@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# KORA STUDIO LIGHT 3.6.1 — verifica dell'installazione.
+# KORA STUDIO LIGHT 3.6.10 — verifica dell'installazione.
 # Ogni controllo è reale: esegue il comando e legge l'esito, non la presenza del file.
 set -uo pipefail
 
@@ -24,7 +24,7 @@ PY=".venv/bin/python"
 [ -x "$PY" ] || PY="python3"
 
 echo "======================================================"
-echo "  KORA STUDIO LIGHT 3.6.1 · Verifica installazione"
+echo "  KORA STUDIO LIGHT 3.6.10 · Verifica installazione"
 echo "======================================================"
 
 # 1-8 · ambiente Python -------------------------------------------------------
@@ -105,6 +105,36 @@ if [ -x "diagnostica_motori.sh" ]; then
   fi
 else
   fail "Script diagnostica_motori.sh mancante"
+fi
+
+# 3.6.10 · voce Kokoro locale (file tuoi, impronte note) ---------------------
+sha256_di() {
+  if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | awk '{print $1}'
+  elif command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}'
+  else "$PY" -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"
+  fi
+}
+TTS_SHA="63c1dd56ba9f6b57bf12d935661c8f99dbb310a9ede64182e6b0c871a560e0c9"
+TEST_SHA="ba9cd94df3e195d62a0fe2085de35e4bbaae81644de439ee846ff3e2d593cb62"
+if [ -f "kora_tts.py" ]; then
+  if [ "$(sha256_di kora_tts.py)" = "$TTS_SHA" ]; then pass "kora_tts.py presente e verificato (impronta attesa)"
+  else fail "kora_tts.py con impronta inattesa: rifai la copia dal pacchetto voce"; fi
+else
+  note "kora_tts.py assente: voce Kokoro spenta, l'app funziona con ElevenLabs"
+fi
+if [ -f "test_kora_tts.py" ]; then
+  if [ "$(sha256_di test_kora_tts.py)" = "$TEST_SHA" ]; then pass "test_kora_tts.py v5 verificato (impronta attesa)"
+  else fail "test_kora_tts.py con impronta inattesa: non è la versione v5 (66 test)"; fi
+else
+  note "test_kora_tts.py assente: verifica della voce non eseguibile da qui"
+fi
+check "Motore voce Kokoro importabile" "$PY" -c 'from kora_studio.agents import kokoro_engine; assert hasattr(kokoro_engine, "produci_reel")'
+check "Kokoro dichiarato accanto a ElevenLabs" bash -c 'grep -q "kokoro_local" kora_studio/agents/voice_director.py'
+KOKORO_ESITO="$("$PY" -c 'from kora_studio.agents import kokoro_engine as k; pronto, motivo = k.disponibile(); print(("1" if pronto else "0") + chr(9) + motivo)' 2>/dev/null)"
+if [ "${KOKORO_ESITO%%"$(printf '\t')"*}" = "1" ]; then
+  pass "Voce Kokoro pronta (kora_tts.py e pesi trovati)"
+else
+  note "Voce Kokoro non ancora pronta: ${KOKORO_ESITO#*"$(printf '\t')"}"
 fi
 
 # ---------------------------------------------------------------- riepilogo

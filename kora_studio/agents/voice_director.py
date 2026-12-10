@@ -20,7 +20,8 @@ import requests
 
 import hashlib
 
-from kora_studio.config import CACHE_DIR, VOICES_PIPER_DIR
+from kora_studio.agents import kokoro_engine
+from kora_studio.config import CACHE_DIR, DATA_DIR, VOICES_PIPER_DIR
 from kora_studio.db.models import StoryboardScene
 from kora_studio.media_tools import probe_media, run_ffmpeg
 from kora_studio.providers.registry import ProviderManager
@@ -33,6 +34,8 @@ VOICE_SOURCES: dict[str, dict[str, str]] = {
     "piper_tts_local": {"provider": "piper_tts_local", "model": "voce locale Piper"},
     "edge_tts_fallback": {"provider": "edge_tts_fallback", "model": "Microsoft Edge Neural"},
     "voce_importata_manuale": {"provider": "import_manuale", "model": "file dell'utente"},
+    # 3.6.10 — motore locale Apache 2.0, costo zero per chiamata
+    "kokoro_local": {"provider": "kokoro_local", "model": "Kokoro-82M (fp32, CPU)"},
 }
 
 
@@ -668,6 +671,21 @@ class VoiceDirector:
                 except Exception as exc:
                     el_failure_reason = f"Voce importata non leggibile ({exc}): genero una sintesi alternativa."
 
+        # 0-bis. 3.6.10 — voce locale Kokoro: default perché costa zero per chiamata.
+        # ElevenLabs resta al suo posto: si usa quando Kokoro non c'è o quando
+        # l'utente importa un MP3 prodotto altrove.
+        if not source_used:
+            try:
+                from kora_studio.agents import kokoro_engine
+
+                pronto, motivo_kokoro = kokoro_engine.disponibile()
+                if pronto:
+                    source_used = "kokoro_local"
+                elif motivo_kokoro:
+                    el_failure_reason = motivo_kokoro
+            except Exception as exc:  # mai bloccare la catena per il motore locale
+                el_failure_reason = f"Motore voce locale non disponibile ({exc}): uso la catena esistente."
+
         # 1. Primary: Official ElevenLabs API (synthesizes exact new script in requested voice)
         el_key = self.providers.get_decrypted_key("elevenlabs_api")
         primary_vid = "brando" if voice_id == "brando_tiziana" else voice_id
@@ -790,7 +808,8 @@ class VoiceDirector:
                 )
 
         # 6. No TTS & script differs from archived recording -> DO NOT insert mismatched old audio!
-        if not source_used or not norm_out.is_file():
+        # (con Kokoro il mix nasce dal loop per scena: norm_out non esiste ancora)
+        if (not source_used or not norm_out.is_file()) and source_used != "kokoro_local":
             return {
                 "voice_id": voice_id,
                 "status": "richiede_sintesi_o_registrazione",
@@ -820,7 +839,13 @@ class VoiceDirector:
         speech_durations_by_scene: dict[int, float] = {}
         if (
             len(spoken_scenes) >= 1
-            and source_used in ("elevenlabs_api", "openai_tts", "piper_tts_local", "edge_tts_fallback")
+            and source_used in (
+                "kokoro_local",
+                "elevenlabs_api",
+                "openai_tts",
+                "piper_tts_local",
+                "edge_tts_fallback",
+            )
         ):
             seg_files: list[tuple[StoryboardScene, Path, float]] = []
             voice_segment_log: list[dict[str, Any]] = []
@@ -851,7 +876,15 @@ class VoiceDirector:
                     },
                     script_version=f"{len(spoken_scenes)} scene · {sc.scene_number:02d}",
                 )
-                seg_key = manifest_hash(seg_manifest)[:32]
+                if source_used == "kokoro_local":
+                    # 3.6.10 — stessa cartella di cache della 3.3, chiave del motore:
+                    # voce, variante e velocità entrano nell'impronta, il payoff
+                    # ricorrente viene riusato e un cambio di variante non riusa l'audio vecchio.
+                    seg_key = kokoro_engine.chiave_scena(
+                        sc.spoken_text.strip(), dati_app=DATA_DIR
+                    )
+                else:
+                    seg_key = manifest_hash(seg_manifest)[:32]
                 seg_dir = CACHE_DIR / "voice_segments"
                 seg_cached = seg_dir / f"{seg_key}.wav"
                 seg_manifest_path = seg_dir / f"{seg_key}.json"
@@ -870,6 +903,8 @@ class VoiceDirector:
                         ok_seg = self._synthesize_piper(sc.spoken_text.strip(), seg_raw)
                     elif source_used == "edge_tts_fallback":
                         ok_seg = self._synthesize_edge_tts(scene_vid, sc.spoken_text.strip(), seg_mp3)
+                    elif source_used == "kokoro_local":
+                        ok_seg = self._sintetizza_kokoro(sc.spoken_text.strip(), seg_raw)
                 except Exception:
                     ok_seg = None
                 if ok_seg and ok_seg.is_file() and ok_seg != seg_cached:
@@ -978,6 +1013,26 @@ class VoiceDirector:
                         3,
                     )
 
+        if not norm_out.is_file():
+            return {
+                "voice_id": voice_id,
+                "status": "richiede_sintesi_o_registrazione",
+                "audio_path": None,
+                "duration_sec": 0.0,
+                "substituted": True,
+                "substitution_notice": (
+                    el_failure_reason
+                    or "Il motore voce selezionato non ha prodotto l'audio delle scene: "
+                    "il Reel prosegue con musica, SFX e sottotitoli, senza una voce discordante."
+                ),
+                "word_check": {
+                    "passed": False,
+                    "expected_words": expected_words,
+                    "reason": "Nessun audio vocale prodotto per il nuovo testo.",
+                },
+                "timing_adjustments": [],
+            }
+
         if actual_dur > total_scene_dur and not aligned_cues:
             timing_adjustments.append(
                 f"Durata audio ({actual_dur:.2f}s) superiore alle scene visive ({total_scene_dur:.2f}s): "
@@ -1027,6 +1082,19 @@ class VoiceDirector:
                 "cache": "per segmento, chiave = hash del manifest",
             },
         }
+
+    def _sintetizza_kokoro(self, testo: str, out_wav: Path) -> Optional[Path]:
+        """Voce locale Kokoro-82M per una scena (nessun parametro artistico).
+
+        Il testo viene spezzato in frasi **dal motore** e concatenato: le pause
+        (0.45 fra le frasi, 1.1 in fondo) sono quelle approvate all'ascolto e non
+        si toccano da qui. `VoceKora()` è già un'istanza unica per processo.
+        """
+        pronto, motivo = kokoro_engine.disponibile(DATA_DIR)
+        if not pronto:
+            raise RuntimeError(motivo)
+        kokoro_engine.sintetizza_scena(testo, percorso_wav=out_wav, dati_app=DATA_DIR)
+        return out_wav if out_wav.is_file() else None
 
     def sync_scenes_to_speech_pacing(
         self,

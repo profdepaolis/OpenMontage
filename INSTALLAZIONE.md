@@ -1,4 +1,4 @@
-# Installazione tecnica — KORA STUDIO LIGHT 3.6.9
+# Installazione tecnica — KORA STUDIO LIGHT 3.6.10
 
 Documento per chi vuole capire cosa fa il doppio clic, o riparare un guasto.
 Per l'uso normale basta `LEGGIMI.txt`.
@@ -106,6 +106,51 @@ raccontano cose diverse» e nessuna via d'uscita visibile.
         -H 'Content-Type: application/json' -d '{"caption_source": "editorial"}'
 
 Dettagli e prove: `docs/KORA_3.6.9_SOTTOTITOLI_EDITORIALI.md`.
+
+## 1a-quater. Voce Kokoro locale (3.6.10)
+
+Kokoro è il motore di voce **predefinito**, accanto a ElevenLabs che resta
+configurato e raggiungibile: stessa interfaccia, stessa cache, stessa timeline.
+Costo per chiamata zero, voce italiana `im_nicola` in fp32, un'unica voce per
+tutte le scene (`stessa_voce`), pause 0,45 s tra le frasi e 1,1 s in chiusura.
+Nessuna scelta artistica da impostare.
+
+### Cosa copiare a mano (una volta sola)
+
+I due file della voce non viaggiano nel pacchetto: sono tuoi e hanno un'impronta nota.
+
+```bash
+cd "$HOME/Kora Studio Light"            # la cartella dell'app installata
+cp "$HOME/Downloads/kora_tts_voce/kora_tts.py" .
+cp "$HOME/Downloads/kora_tts_voce/test_kora_tts.py" .
+shasum -a 256 kora_tts.py test_kora_tts.py
+```
+
+Impronte attese:
+
+- `kora_tts.py` → `63c1dd56ba9f6b57bf12d935661c8f99dbb310a9ede64182e6b0c871a560e0c9` (33 664 byte)
+- `test_kora_tts.py` → `ba9cd94df3e195d62a0fe2085de35e4bbaae81644de439ee846ff3e2d593cb62` (16 439 byte)
+
+`./aggiorna_kora.sh` fa questo da solo se trova i file in `kora_tts_voce/`,
+in `~/Downloads/kora_tts_voce/` o in `~/Downloads/`, e lo dichiara alla tappa
+«5b/7 · Voce Kokoro locale».
+
+### Pesi del modello (~337 MB, non toccati dagli aggiornamenti)
+
+`kokoro-v1.0.onnx` 310,5 MB · `kokoro-v1.0.int8.onnx` 88,1 MB · `voices-v1.0.bin` 26,9 MB,
+in `~/Downloads/kora_tts_voce/modelli-tts` (oppure `KORA_TTS_DIR`). Gli aggiornamenti
+non li scaricano e non li cancellano.
+
+### Prova della voce
+
+```bash
+python3 test_kora_tts.py        # atteso: 66 passati, 0 falliti — con o senza pesi
+./verifica.sh                   # sezione 3.6.10: impronte, motore, pesi
+```
+
+Se il conteggio è 63 o 64 il file di test non è la versione v5: non è un guasto del codice.
+
+Dettagli: `docs/KORA_3.6.10_VOCE_KOKORO.md`.
 
 ## 1b. Sincronizzazione voce/scene/sottotitoli (3.6.6 → 3.6.9)
 

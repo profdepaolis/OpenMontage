@@ -1432,13 +1432,28 @@ class KoraDirector:
 
             # 4. Voiceover FIRST -> measure real speech durations -> lock exact timeline before Sound/Edit
             self._update_job(job_id, JobState.VOICEOVER, f"Preparazione voce ({proj['voice_id']})", completed)
-            voice_res = self.voice_director.prepare_voiceover(
-                scenes=scenes,
-                voice_id=proj["voice_id"],
-                work_dir=project_dir,
-                explicit_paid_authorization=explicit_paid_authorization,
-                project_id=project_id,
-            )
+            try:
+                voice_res = self.voice_director.prepare_voiceover(
+                    scenes=scenes,
+                    voice_id=proj["voice_id"],
+                    work_dir=project_dir,
+                    explicit_paid_authorization=explicit_paid_authorization,
+                    project_id=project_id,
+                )
+            except ValueError as exc:
+                # 3.6.10 — la voce non entra nella durata: si ferma QUI, prima del
+                # render, con il messaggio per l'utente. Un reel fuori tema scoperto
+                # a fine montaggio è precisamente ciò che il preflight evita.
+                reason = str(exc)
+                self._update_job(
+                    job_id,
+                    JobState.RICHIEDE_INTERVENTO,
+                    "Voce non compatibile con la durata",
+                    completed,
+                    intervention_reason=reason,
+                )
+                self.log_job(job_id, "WARN", "VoiceDirector", reason)
+                return {"project": self.get_project(project_id), "job": self.get_job(job_id)}
             speech_durs = voice_res.get("speech_durations_by_scene") or {}
             if speech_durs and proj.get("production_mode", "AUTO") == ProductionMode.AUTO.value:
                 target_frames = int(round(proj["target_duration_sec"] * proj["fps"]))

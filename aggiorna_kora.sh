@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# KORA STUDIO LIGHT 3.6.9 — aggiornamento completo da terminale.
+# KORA STUDIO LIGHT 3.6.10 — aggiornamento completo da terminale.
 #
 # Fa tutto, in ordine, senza doppio clic e senza cancellare nulla dei tuoi dati:
 #   1. trova l'installazione esistente (o ne crea una nuova)
 #   2. backup preventivo: database, progetti e copia del codice attuale
 #   3. ferma il server se è in esecuzione
-#   4. scarica (o usa) il pacchetto 3.6.9 e lo verifica
+#   4. scarica (o usa) il pacchetto 3.6.10 e lo verifica
 #   5. aggiorna SOLO l'applicazione: kora_data/ (foto, progetti, DB, voci,
 #      loghi, Reel) non viene mai toccata
 #   6. setup + verifica + avvio + diagnostica AI
 #   7. se qualcosa fallisce, rimette il codice precedente (i dati non si toccano)
 #
 # Uso:
-#   ./aggiorna_kora.sh                       # scarica 3.6.9 e aggiorna
-#   ./aggiorna_kora.sh --da-zip ~/Downloads/KORA_Studio_Light_3.6.9_installer.zip
+#   ./aggiorna_kora.sh                       # scarica 3.6.10 e aggiorna
+#   ./aggiorna_kora.sh --da-zip ~/Downloads/KORA_Studio_Light_3.6.10_installer.zip
 #   ./aggiorna_kora.sh --cartella ~/Documenti/"Kora Studio Light"
 #   ./aggiorna_kora.sh --solo-verifica       # nessuna modifica: verifica + diagnostica
 #   ./aggiorna_kora.sh --no-avvio            # aggiorna e verifica, non avvia il server
@@ -22,8 +22,8 @@
 #
 set -uo pipefail
 
-VERSIONE="3.6.9"
-ZIP_ID="1f4Bw1HpU1Y71F_nhYCwR6tdGhD6oaEOx"
+VERSIONE="3.6.10"
+ZIP_ID="1R989zufzFxic5SmzR72Pf2jWBzNVCs_W"
 ZIP_NOME="KORA_Studio_Light_${VERSIONE}_installer.zip"
 PORTA="${KORA_PORT:-8020}"
 LAVORO="$(mktemp -d "${TMPDIR:-/tmp}/kora_agg.XXXXXX")"
@@ -174,7 +174,7 @@ ferma_server() {
   fi
 }
 
-# --------------------------------------------------- 4. pacchetto 3.6.9
+# --------------------------------------------------- 4. pacchetto 3.6.10
 scarica_pacchetto() {
   if [ -n "$ZIP_SCARICATO" ]; then
     [ -f "$ZIP_SCARICATO" ] || { ko "file non trovato: $ZIP_SCARICATO"; exit 1; }
@@ -264,6 +264,53 @@ aggiorna_file() {
   return 0
 }
 
+# ------------------------------------------- voce Kokoro: file fuori dal pacchetto
+# kora_tts.py e test_kora_tts.py non viaggiano nel pacchetto: sono file tuoi, con
+# impronta nota. L'aggiornamento li cerca, li copia se li trova e verifica l'impronta.
+KORA_TTS_SHA="63c1dd56ba9f6b57bf12d935661c8f99dbb310a9ede64182e6b0c871a560e0c9"
+KORA_TEST_SHA="ba9cd94df3e195d62a0fe2085de35e4bbaae81644de439ee846ff3e2d593cb62"
+
+hash_file() { # percorso -> sha256
+  if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | awk '{print $1}'
+  elif command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}'
+  else python3 -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"
+  fi
+}
+
+trova_file_voce() { # nome file -> primo percorso trovato
+  local nome="$1" c
+  for c in "$CARTELLA/$nome" "$PWD/$nome" "$PWD/kora_tts_voce/$nome" \
+           "$HOME/Downloads/kora_tts_voce/$nome" "$HOME/Downloads/$nome"; do
+    [ -f "$c" ] && { printf '%s' "$c"; return 0; }
+  done
+  return 1
+}
+
+integrazione_kokoro() {
+  titolo "5b/7" "Voce Kokoro locale (file fuori dal pacchetto)"
+  local coppia nome atteso trovato impronta
+  for coppia in "kora_tts.py:${KORA_TTS_SHA}" "test_kora_tts.py:${KORA_TEST_SHA}"; do
+    nome="${coppia%%:*}"; atteso="${coppia##*:}"
+    if trovato="$(trova_file_voce "$nome")"; then
+      if [ "$trovato" != "$CARTELLA/$nome" ]; then cp -p "$trovato" "$CARTELLA/$nome" 2>/dev/null; fi
+      impronta="$(hash_file "$CARTELLA/$nome")"
+      if [ "$impronta" = "$atteso" ]; then
+        ok "$nome verificato (impronta ${impronta:0:12}…)"
+      else
+        warn "$nome con impronta diversa (${impronta:0:12}… invece di ${atteso:0:12}…): la voce resta attiva, ma rifai la verifica a mano"
+      fi
+    else
+      warn "$nome non trovato: la voce Kokoro resta spenta finché non lo copi (INSTALLAZIONE.md, § Voce Kokoro)"
+    fi
+  done
+  local pesi="${KORA_TTS_DIR:-$HOME/Downloads/kora_tts_voce/modelli-tts}"
+  if [ -f "$pesi/kokoro-v1.0.onnx" ] && [ -f "$pesi/voices-v1.0.bin" ]; then
+    ok "pesi Kokoro già presenti in $pesi (non toccati)"
+  else
+    warn "pesi Kokoro assenti (~337 MB): si installano una volta sola, l'aggiornamento non li scarica né li cancella"
+  fi
+}
+
 rollback() {
   [ -n "$BACKUP_CODICE" ] && [ -f "$BACKUP_CODICE" ] || {
     echo "  Nessuna copia del codice: reinstalla il pacchetto precedente a mano."
@@ -295,6 +342,7 @@ if [ "$SOLO_VERIFICA" -eq 0 ]; then
   else
     ko "copia dei file non riuscita"; rollback; exit 1
   fi
+  integrazione_kokoro
 fi
 
 # --------------------------------------------------- 6. setup e verifica
