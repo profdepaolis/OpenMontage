@@ -14,8 +14,11 @@ alla sezione «Se qualcosa non torna» in fondo.
 Nel riquadro dei file di questa conversazione c'è un unico file:
 
 ```
-KORA_Studio_Light_3.6.10_installer.zip    40 633 486 byte
+pacchetti/KORA_Studio_Light_3.6.10_installer.zip    40 633 486 byte
 ```
+
+(la cartella `dist/` non viene conservata tra una sessione e l'altra: se lì era vuoto,
+il file ora sta in `pacchetti/`)
 
 Scaricalo: finisce in `~/Downloads` (la cartella «Scaricati»).
 Controllo veloce, dal Terminale:
