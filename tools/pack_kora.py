@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Impacchetta KORA STUDIO LIGHT 3.6.2 in una cartella pronta al doppio clic.
+"""Impacchetta KORA STUDIO LIGHT 3.6.10 in una cartella pronta al doppio clic.
 
 Regole:
 - l'interfaccia compilata (frontend/out) viaggia dentro: nessuna build sul Mac dell'utente;
@@ -41,6 +41,7 @@ TOP_FILES = [
     "ripristina.sh",
     "diagnostica_ai.sh",
     "diagnostica_motori.sh",
+    "aggiorna_kora.sh",
     "Installa KORA.command",
     "Avvia KORA.command",
     "LEGGIMI.txt",
@@ -50,6 +51,11 @@ TOP_FILES = [
 ]
 
 REQUIRED = [
+    "kora_studio/agents/kokoro_engine.py",
+    "tests/kora_studio/test_kokoro_engine.py",
+    "tools/verifica_kokoro_engine.py",
+    "docs/KORA_3.6.10_VOCE_KOKORO.md",
+    "aggiorna_kora.sh",
     "tests/kora_studio/test_v368_sync_regression.py",
     "docs/KORA_3.6.8_SINCRONIZZAZIONE_REGRESSIONI.md",
     "diagnostica_sync.sh",
@@ -115,6 +121,12 @@ def main() -> int:
     docs_src = ROOT / "docs"
     if docs_src.is_dir():
         shutil.copytree(docs_src, dest / "docs", ignore=ignore)
+
+    # strumento di verifica dell'adattatore voce (facoltativo, solo se richiesto)
+    harness = ROOT / "tools" / "verifica_kokoro_engine.py"
+    if harness.exists():
+        (dest / "tools").mkdir(exist_ok=True)
+        shutil.copy2(harness, dest / "tools" / harness.name)
 
     demo_src = ROOT / "demo"
     if demo_src.is_dir():
