@@ -31,6 +31,42 @@ Deve dire `40633486` byte. Se dice un altro numero, il download è incompleto: r
 
 ---
 
+## Passo 1b — Se hai già estratto lo zip (cartella in Documenti)
+
+Va bene, ma **non entrare in quella cartella e non lanciare `setup.sh`**: creerebbe
+un'installazione nuova e vuota, senza i tuoi progetti. La cartella estratta serve solo
+come *strumento* per aggiornare quella vera.
+
+Prima trova le due cartelle, dal Terminale:
+
+```bash
+for d in "$HOME"/*/ "$HOME/Documenti"/*/; do
+  [ -f "$d/kora_studio/api/app.py" ] || continue
+  v=$(sed -n 's/.*version="\([0-9.]*\)".*/\1/p' "$d/kora_studio/api/app.py" | head -1)
+  [ -d "$d/kora_data" ] && dat="CON dati" || dat="senza dati"
+  echo "$v · $dat · $d"
+done
+```
+
+Leggi così:
+
+- riga **`3.6.9 · CON dati`** → è la tua **installazione** (quella da aggiornare);
+- riga **`3.6.10 · senza dati`** → è il **pacchetto estratto** (lo strumento, poi si butta).
+
+Poi lancia l'aggiornamento **dalla cartella estratta**, indicando dove sta quella vera
+(sostituisci i due percorsi con quelli stampati sopra):
+
+```bash
+cd "$HOME/Documenti/Kora Studio Light"      # la cartella ESTRATTA (3.6.10)
+bash aggiorna_kora.sh \
+  --cartella "$HOME/Documenti/Kora Studio Light (vecchia)" \
+  --da-zip "$HOME/Downloads/KORA_Studio_Light_3.6.10_installer.zip"
+```
+
+Serve `bash` davanti al nome: dopo l'estrazione il file potrebbe non essere eseguibile.
+
+Alla fine, se la versione è 3.6.10, la cartella estratta la puoi mettere nel cestino.
+
 ## Passo 2 — Apri il Terminale
 
 Menu `Cmd + barra spaziatrice`, scrivi **Terminale**, premi Invio.
