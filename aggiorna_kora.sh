@@ -95,7 +95,12 @@ if [ -n "$CARTELLA" ] && [ -f "$CARTELLA/kora_studio/api/app.py" ]; then
   VECCHIA_VERSIONE="$(sed -n 's/.*version="\([0-9.]*\)".*/\1/p' "$CARTELLA/kora_studio/api/app.py" | head -1)"
   info "versione attuale: ${VECCHIA_VERSIONE:-sconosciuta}"
 else
-  CARTELLA="$HOME/Documenti/Kora Studio Light"
+  # su macOS la cartella si chiama "Documents" (il Finder la mostra come "Documenti")
+  if [ -d "$HOME/Documents" ]; then
+    CARTELLA="$HOME/Documents/Kora Studio Light"
+  else
+    CARTELLA="$HOME/Documenti/Kora Studio Light"
+  fi
   warn "nessuna installazione trovata: la creo in $CARTELLA"
   mkdir -p "$CARTELLA" || { ko "impossibile creare $CARTELLA"; exit 1; }
 fi

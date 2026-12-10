@@ -40,13 +40,17 @@ come *strumento* per aggiornare quella vera.
 Prima trova le due cartelle, dal Terminale:
 
 ```bash
-for d in "$HOME"/*/ "$HOME/Documenti"/*/; do
-  [ -f "$d/kora_studio/api/app.py" ] || continue
-  v=$(sed -n 's/.*version="\([0-9.]*\)".*/\1/p' "$d/kora_studio/api/app.py" | head -1)
+find "$HOME" -maxdepth 5 -path "*/kora_studio/api/app.py" -not -path "*/.venv/*" 2>/dev/null | while read -r f; do
+  d="${f%/kora_studio/api/app.py}"
+  v=$(sed -n 's/.*version="\([0-9.]*\)".*/\1/p' "$f" | head -1)
   [ -d "$d/kora_data" ] && dat="CON dati" || dat="senza dati"
   echo "$v · $dat · $d"
 done
 ```
+
+(Su macOS la cartella si chiama `Documents`: il Finder la mostra come «Documenti», ma
+nel Terminale `~/Documenti` **non esiste**. Se un comando dice «no matches found», è
+questo.)
 
 Leggi così:
 
@@ -57,9 +61,9 @@ Poi lancia l'aggiornamento **dalla cartella estratta**, indicando dove sta quell
 (sostituisci i due percorsi con quelli stampati sopra):
 
 ```bash
-cd "$HOME/Documenti/Kora Studio Light"      # la cartella ESTRATTA (3.6.10)
+cd "$HOME/Documents/Kora Studio Light"      # la cartella ESTRATTA (3.6.10)
 bash aggiorna_kora.sh \
-  --cartella "$HOME/Documenti/Kora Studio Light (vecchia)" \
+  --cartella "$HOME/Documents/Kora Studio Light (vecchia)" \
   --da-zip "$HOME/Downloads/KORA_Studio_Light_3.6.10_installer.zip"
 ```
 
@@ -98,7 +102,7 @@ Il percorso che stampa, senza il `/aggiorna_kora.sh finale`, è la tua cartella.
 Copia queste due righe (sostituisci il percorso solo se al Passo 3 ne è uscito uno diverso):
 
 ```bash
-cd "$HOME/Documenti/Kora Studio Light"
+cd "$HOME/Documents/Kora Studio Light"
 ./aggiorna_kora.sh --da-zip "$HOME/Downloads/KORA_Studio_Light_3.6.10_installer.zip"
 ```
 

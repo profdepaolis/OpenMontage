@@ -8,7 +8,7 @@ Per l'uso normale basta `LEGGIMI.txt`.
 ## 1. Percorso breve (consigliato)
 
 ```bash
-cd "$HOME/Documenti/Kora Studio Light"
+cd "$HOME/Documents/Kora Studio Light"
 ./setup.sh && ./verifica.sh && ./start.sh
 ```
 
