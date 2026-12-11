@@ -688,6 +688,39 @@ class MediaVault:
             row = conn.execute("SELECT * FROM media_assets WHERE id = ?", (asset_id,)).fetchone()
             return self._row_to_dict(row) if row else None
 
+    def delete_asset(self, asset_id: str) -> dict[str, Any]:
+        """Rimuove un materiale dal Vault: riga del database E file su disco.
+
+        Non tocca nulla fuori da `kora_data/` (le copie dell'utente restano dove sono).
+        Restituisce i percorsi effettivamente eliminati, così l'interfaccia può dirlo.
+        """
+        from kora_studio.config import DATA_DIR
+
+        asset = self.get_asset(asset_id)
+        if not asset:
+            raise KeyError(f"Materiale non trovato: {asset_id}")
+        radice = DATA_DIR.resolve()
+        eliminati: list[str] = []
+        for chiave in ("working_path", "original_path", "thumbnail_path"):
+            grezzo = asset.get(chiave)
+            if not grezzo:
+                continue
+            percorso = Path(grezzo)
+            try:
+                if not percorso.resolve().is_relative_to(radice):
+                    continue
+            except Exception:
+                continue
+            if percorso.is_file():
+                try:
+                    percorso.unlink()
+                    eliminati.append(str(percorso))
+                except OSError:
+                    pass
+        with self.db.session() as conn:
+            conn.execute("DELETE FROM media_assets WHERE id = ?", (asset_id,))
+        return {"id": asset_id, "filename": asset.get("filename"), "files_removed": eliminati}
+
     def set_vision_review(self, asset_id: str, review: dict[str, Any]) -> bool:
         """Store a real vision review inside the asset analysis (never overwrites metrics)."""
         with self.db.session() as conn:

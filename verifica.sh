@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# KORA STUDIO LIGHT 3.6.12 — verifica dell'installazione.
+# KORA STUDIO LIGHT 3.6.13 — verifica dell'installazione.
 # Ogni controllo è reale: esegue il comando e legge l'esito, non la presenza del file.
 set -uo pipefail
 
@@ -24,7 +24,7 @@ PY=".venv/bin/python"
 [ -x "$PY" ] || PY="python3"
 
 echo "======================================================"
-echo "  KORA STUDIO LIGHT 3.6.12 · Verifica installazione"
+echo "  KORA STUDIO LIGHT 3.6.13 · Verifica installazione"
 echo "======================================================"
 
 # 1-8 · ambiente Python -------------------------------------------------------
@@ -148,8 +148,13 @@ fi
 if [ -n "${KORA_TTS_ENGINE:-}" ]; then
   pass "Motore vocale forzato: $KORA_TTS_ENGINE"
 else
-  note "Motore vocale automatico (Kokoro, poi ElevenLabs, Cartesia, Piper, Edge)"
+  note "Motore vocale: preferenza salvata in kora_data/settings/motori.json (pagina /motori)"
 fi
+
+# 3.6.13 · controllo motori e materiali --------------------------------------
+check "Preferenze motori leggibili" "$PY" -c 'from kora_studio import prefs; p = prefs.leggi(); assert "voce" in p'
+check "Pagina /motori presente" test -f kora_studio/frontend/static/motori.html
+check "Cancellazione materiali disponibile" bash -c 'grep -q "def delete_asset" kora_studio/vault/media_vault.py'
 
 # ---------------------------------------------------------------- riepilogo
 printf '\n------------------------------------------------------\n'

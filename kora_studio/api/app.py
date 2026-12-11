@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from kora_studio.agents.cinematic_editor import PRESET_DEFINITIONS
 from kora_studio.ai_engine.agents import AGENTS
 from kora_studio.ai_engine.manager import PROVIDER_ORDER as PROVIDER_IDS
+from kora_studio import prefs as motori_prefs
 from kora_studio.agents.director import KoraDirector
 from kora_studio.agents.hyperframes_captions import (
     CAPTION_STYLES,
@@ -205,6 +206,11 @@ class SceneUpdateRequest(BaseModel):
     crop_focus: Optional[dict[str, float]] = None
     caption_style: Optional[str] = None
     caption_overrides: Optional[dict[str, Any]] = None
+
+
+class PreferenzeMotoriRequest(BaseModel):
+    preferito: str = ""
+    abilitati: dict[str, bool] = {}
 
 
 class MediaSelectionRequest(BaseModel):
@@ -457,7 +463,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except Exception as exc:  # pragma: no cover
             _log_error(exc, "refresh_palette_from_vault")
 
-    app = FastAPI(title="KORA STUDIO", version="3.6.12")
+    app = FastAPI(title="KORA STUDIO", version="3.6.13")
 
     def _v35(fn: Any) -> Any:
         """Errori v3.5 tradotti in risposte parlanti: 404 scena, 400 richiesta, 409 blocco."""
@@ -638,6 +644,78 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             "import_voiceover": True,
             "no_voiceover": True,
         }
+
+    @app.delete("/api/vault/{asset_id}", dependencies=[Depends(_require_local_trust)])
+    def delete_vault_asset(asset_id: str) -> dict[str, Any]:
+        try:
+            esito = director.vault.delete_asset(asset_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc).strip("'")) from exc
+        return {"ok": True, **esito}
+
+    # ---- Preferenze dei motori (3.6.13) ---------------------------------
+    @app.get("/api/impostazioni/motori-voce")
+    def leggi_motori_voce() -> dict[str, Any]:
+        from kora_studio.agents import cartesia_tts, kokoro_engine
+
+        from kora_studio.config import VOICES_PIPER_DIR
+
+        riepilogo = motori_prefs.riepilogo()
+        disponibilita: dict[str, dict[str, Any]] = {}
+
+        def _chiave(provider_id: str) -> str:
+            try:
+                return director.providers.get_decrypted_key(provider_id) or ""
+            except Exception:
+                return ""
+
+        try:
+            pronto_k, motivo_k = kokoro_engine.disponibile(KORA_DATA_DIR)
+        except Exception as exc:  # pragma: no cover - difensivo
+            pronto_k, motivo_k = False, str(exc)
+        disponibilita["kokoro"] = {"pronto": bool(pronto_k), "motivo": motivo_k}
+
+        chiave_ca = _chiave("cartesia_api") or os.environ.get("CARTESIA_API_KEY", "")
+        pronto_ca, motivo_ca = cartesia_tts.disponibile(chiave_ca)
+        disponibilita["cartesia"] = {"pronto": bool(pronto_ca), "motivo": motivo_ca}
+
+        for nome, provider in (("elevenlabs", "elevenlabs_api"), ("openai", "openai_api")):
+            ha_chiave = bool(_chiave(provider))
+            disponibilita[nome] = {
+                "pronto": ha_chiave,
+                "motivo": "" if ha_chiave else "chiave API non configurata",
+            }
+
+        try:
+            voci_piper = sorted(VOICES_PIPER_DIR.glob("*.onnx")) if VOICES_PIPER_DIR.is_dir() else []
+        except Exception:
+            voci_piper = []
+        disponibilita["piper"] = {
+            "pronto": bool(voci_piper),
+            "motivo": "" if voci_piper else "nessuna voce .onnx in kora_data/voices/piper",
+        }
+        try:
+            import edge_tts  # noqa: F401
+
+            disponibilita["edge"] = {"pronto": True, "motivo": "richiede rete"}
+        except Exception:
+            disponibilita["edge"] = {"pronto": False, "motivo": "pacchetto edge-tts non installato"}
+        return {"ok": True, **riepilogo, "disponibilita": disponibilita}
+
+    @app.put("/api/impostazioni/motori-voce", dependencies=[Depends(_require_local_trust)])
+    def salva_motori_voce(req: PreferenzeMotoriRequest) -> dict[str, Any]:
+        try:
+            motori_prefs.scrivi({"voce": {"preferito": req.preferito, "abilitati": req.abilitati}})
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"ok": True, **motori_prefs.riepilogo()}
+
+    @app.get("/motori", include_in_schema=False)
+    def pagina_motori() -> FileResponse:
+        pagina = REPO_ROOT / "kora_studio" / "frontend" / "static" / "motori.html"
+        if not pagina.is_file():
+            raise HTTPException(status_code=404, detail="Pagina non trovata")
+        return FileResponse(pagina, media_type="text/html")
 
     @app.get("/api/vault/{asset_id}/file")
     def get_vault_file(asset_id: str) -> FileResponse:

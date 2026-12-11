@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KORA · Motori della voce e materiali</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; background: #0d0f12; color: #e9e6df; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+    header { padding: 28px 32px 12px; border-bottom: 1px solid #1e2228; }
+    h1 { margin: 0 0 6px; font-size: 22px; font-weight: 600; letter-spacing: .2px; }
+    header p { margin: 0; color: #9aa3ad; font-size: 13px; }
+    main { max-width: 880px; padding: 24px 32px 64px; }
+    section { margin-bottom: 40px; }
+    h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .10em; color: #c9a86a; margin: 0 0 14px; }
+    .motore { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center;
+              padding: 12px 14px; border: 1px solid #1e2228; border-radius: 10px; margin-bottom: 8px; background: #11141a; }
+    .motore.off { opacity: .62; }
+    .nome { font-weight: 600; }
+    .stato { font-size: 12px; color: #8b939c; }
+    .stato.ok { color: #7fc69a; }
+    .stato.ko { color: #d98b8b; }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: #c9a86a; }
+    .preferito { font-size: 12px; color: #c9a86a; }
+    button { background: #1c2027; color: #e9e6df; border: 1px solid #2b3038; border-radius: 8px;
+             padding: 8px 14px; font-size: 14px; cursor: pointer; }
+    button:hover { border-color: #3b414b; }
+    button.primario { background: #c9a86a; color: #17150f; border-color: #c9a86a; font-weight: 600; }
+    button.pericolo { border-color: #5a2b2b; color: #e0a0a0; }
+    .barra { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
+    .messaggio { font-size: 13px; color: #9aa3ad; }
+    .messaggio.ok { color: #7fc69a; }
+    .messaggio.ko { color: #d98b8b; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #1a1e24; }
+    th { color: #8b939c; font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+    td.nomefile { word-break: break-all; }
+    .vuoto { color: #8b939c; font-size: 14px; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Motori della voce e materiali</h1>
+  <p>Qui accendi o spegni i motori vocali e decidi quale deve essere usato per primo. Un motore spento non viene mai chiamato, nemmeno come ripiego.</p>
+</header>
+<main>
+  <section>
+    <h2>Motori della voce</h2>
+    <div id="motori"><p class="vuoto">Caricamento…</p></div>
+    <div class="barra">
+      <button class="primario" id="salva">Salva preferenze</button>
+      <span class="messaggio" id="esito"></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Materiali nel Vault</h2>
+    <table>
+      <thead><tr><th>File</th><th>Tipo</th><th>Durata</th><th>Dimensione</th><th></th></tr></thead>
+      <tbody id="vault"><tr><td colspan="5" class="vuoto">Caricamento…</td></tr></tbody>
+    </table>
+  </section>
+</main>
+<script>
+const stato = { preferito: "", abilitati: {} };
+
+function mb(n) { return n ? (n / 1048576).toFixed(1) + " MB" : "—"; }
+function sec(n) { return n ? Number(n).toFixed(1) + " s" : "—"; }
+function el(tag, cls, testo) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (testo !== undefined) n.textContent = testo;
+  return n;
+}
+
+async function caricaMotori() {
+  const r = await fetch("/api/impostazioni/motori-voce");
+  const d = await r.json();
+  const box = document.getElementById("motori");
+  box.innerHTML = "";
+  d.motori.forEach(m => {
+    const riga = el("div", "motore" + (m.abilitato ? "" : " off"));
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = m.abilitato;
+    cb.dataset.id = m.id;
+    cb.addEventListener("change", () => {
+      stato.abilitati[m.id] = cb.checked;
+      riga.classList.toggle("off", !cb.checked);
+    });
+    const destra = el("div");
+    const radio = document.createElement("label");
+    radio.className = "preferito";
+    const r1 = document.createElement("input");
+    r1.type = "radio"; r1.name = "preferito"; r1.value = m.id;
+    r1.checked = d.preferito === m.id;
+    r1.addEventListener("change", () => { stato.preferito = m.id; });
+    radio.appendChild(r1);
+    radio.appendChild(document.createTextNode(" usa per primo"));
+    destra.appendChild(radio);
+
+    const disp = (d.disponibilita || {})[m.id] || {};
+    const stato_txt = disp.pronto ? "pronto" : ("non pronto · " + (disp.motivo || "motivo non dichiarato"));
+    const info = el("div", "stato " + (disp.pronto ? "ok" : "ko"), stato_txt);
+
+    const centro = el("div");
+    centro.appendChild(el("div", "nome", m.etichetta));
+    centro.appendChild(info);
+
+    riga.appendChild(cb);
+    riga.appendChild(centro);
+    riga.appendChild(destra);
+    box.appendChild(riga);
+
+    stato.abilitati[m.id] = m.abilitato;
+  });
+  stato.preferito = d.preferito || "";
+  if (d.preferito_da_ambiente) {
+    document.getElementById("esito").textContent =
+      "Il motore preferito è imposto da KORA_TTS_ENGINE: la scelta salvata qui non ha effetto finché la variabile è attiva.";
+  }
+}
+
+async function salva() {
+  const esito = document.getElementById("esito");
+  esito.className = "messaggio";
+  esito.textContent = "Salvataggio…";
+  const r = await fetch("/api/impostazioni/motori-voce", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ preferito: stato.preferito, abilitati: stato.abilitati })
+  });
+  const d = await r.json();
+  if (r.ok) {
+    esito.className = "messaggio ok";
+    esito.textContent = "Preferenze salvate.";
+    caricaMotori();
+  } else {
+    esito.className = "messaggio ko";
+    esito.textContent = d.detail || "Salvataggio rifiutato.";
+  }
+}
+
+async function caricaVault() {
+  const r = await fetch("/api/vault");
+  const lista = await r.json();
+  const corpo = document.getElementById("vault");
+  corpo.innerHTML = "";
+  if (!Array.isArray(lista) || lista.length === 0) {
+    const tr = document.createElement("tr");
+    const td = el("td", "vuoto", "Nessun materiale nel Vault.");
+    td.colSpan = 5;
+    tr.appendChild(td);
+    corpo.appendChild(tr);
+    return;
+  }
+  lista.forEach(a => {
+    const tr = document.createElement("tr");
+    const td1 = el("td", "nomefile", a.filename || a.id);
+    const td2 = el("td", "", a.media_type || "—");
+    const td3 = el("td", "", sec(a.duration_sec));
+    const td4 = el("td", "", mb(a.file_size));
+    const td5 = document.createElement("td");
+    const b = el("button", "pericolo", "Elimina");
+    b.addEventListener("click", async () => {
+      if (!confirm("Eliminare «" + (a.filename || a.id) + "» dal Vault? L'operazione non è reversibile.")) return;
+      const del = await fetch("/api/vault/" + encodeURIComponent(a.id), { method: "DELETE" });
+      if (del.ok) {
+        tr.remove();
+      } else {
+        const e = await del.json().catch(() => ({}));
+        alert(e.detail || "Eliminazione non riuscita.");
+      }
+    });
+    td5.appendChild(b);
+    tr.append(td1, td2, td3, td4, td5);
+    corpo.appendChild(tr);
+  });
+}
+
+document.getElementById("salva").addEventListener("click", salva);
+caricaMotori();
+caricaVault();
+</script>
+</body>
+</html>

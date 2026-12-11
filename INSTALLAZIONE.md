@@ -1,4 +1,4 @@
-# Installazione tecnica — KORA STUDIO LIGHT 3.6.12
+# Installazione tecnica — KORA STUDIO LIGHT 3.6.13
 
 Documento per chi vuole capire cosa fa il doppio clic, o riparare un guasto.
 Per l'uso normale basta `LEGGIMI.txt`.
@@ -166,6 +166,21 @@ Kokoro ha una sola voce italiana e veniva usata per qualunque profilo. Ora:
 - l'anteprima «Ascolta» usa gli stessi motori della produzione.
 
 Dettagli e variabili: `docs/KORA_3.6.12_VOCE_CARTESIA.md`.
+
+## 1a-sexies. Controllo dei motori e cancellazione materiali (3.6.13)
+
+- Corretto il blocco della produzione con Kokoro: `voice_<voce>_norm.wav` veniva
+  analizzato **prima** di esistere («File non decodificabile con ffprobe… No such
+  file or directory»). Ora il file si analizza solo se c'è.
+- Nuova pagina di controllo: **http://127.0.0.1:8020/motori**. Lì accendi o spegni i
+  motori vocali (Kokoro, ElevenLabs, Cartesia, OpenAI, Piper, Edge), scegli quale usare
+  per primo e vedi per ognuno se è pronto e perché. Edge parte **spento**.
+- Le preferenze stanno in `kora_data/settings/motori.json` e valgono anche per
+  l'anteprima «Ascolta». Un motore spento non viene mai chiamato, nemmeno come ripiego.
+  `KORA_TTS_ENGINE` nell'ambiente ha la precedenza.
+- Nella stessa pagina, l'elenco dei materiali del Vault con il pulsante **Elimina**
+  (rimuove la riga dal catalogo e i file dentro `kora_data/`; i tuoi originali fuori
+  da `kora_data/` non vengono toccati).
 
 ## 1b. Sincronizzazione voce/scene/sottotitoli (3.6.6 → 3.6.9)
 
