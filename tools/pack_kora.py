@@ -55,6 +55,7 @@ REQUIRED = [
     "tests/kora_studio/test_kokoro_engine.py",
     "tools/verifica_kokoro_engine.py",
     "docs/KORA_3.6.10_VOCE_KOKORO.md",
+    "docs/KORA_3.6.12_VOCE_CARTESIA.md",
     "aggiorna_kora.sh",
     "tests/kora_studio/test_v368_sync_regression.py",
     "docs/KORA_3.6.8_SINCRONIZZAZIONE_REGRESSIONI.md",

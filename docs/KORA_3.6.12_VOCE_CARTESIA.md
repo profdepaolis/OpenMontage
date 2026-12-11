@@ -1,4 +1,4 @@
-# KORA STUDIO LIGHT 3.6.11 — voce Cartesia e controllo reale della voce
+# KORA STUDIO LIGHT 3.6.12 — voce Cartesia e controllo reale della voce
 
 ## Il problema che ha aperto questa versione
 
@@ -65,6 +65,18 @@ python3 -m pytest tests/kora_studio/test_cartesia_tts.py tests/kora_studio/test_
 
 Nell'app: **Provider AI → Cartesia Voice API**, incolla la chiave, salva; poi
 **Ascolta** sul profilo scelto e genera un reel.
+
+## 3.6.12 — la voce predefinita è maschile, e la chiave si prova dall'app
+
+- La voce `c8403b5c…` è **maschile**: è dichiarata tale nel codice, quindi un profilo
+  femminile (Tiziana) **non la usa**. Per una voce femminile serve
+  `KORA_CARTESIA_VOICE_TIZIANA` (id di una voce femminile) e
+  `KORA_CARTESIA_VOICE_GENERE_TIZIANA=feminine`.
+- In **Provider AI → Cartesia Voice API** il pulsante di verifica ora fa una **chiamata
+  vera**: sintetizza 30 caratteri e conferma che torni audio. Se la chiave è sbagliata
+  dice 401/403, non un generico errore.
+- 13 test automatici su Cartesia (più 7 su Kokoro) coprono payload, voci per profilo,
+  genere, errori HTTP.
 
 ## Cosa è verificato e cosa no (da leggere)
 

@@ -523,6 +523,29 @@ class ProviderManager:
                 else:
                     status = "errore"
                     errors.append(f"HTTP {r.status_code}")
+            elif provider_id == "cartesia_api":
+                # Prova vera e breve: sintetizza 30 caratteri e controlla che arrivi audio.
+                from kora_studio.agents import cartesia_tts as _cartesia
+
+                voce = _cartesia.voce_per_profilo()
+                payload = _cartesia.costruisci_payload("KORA, prova di voce.", voice_id=voce)
+                r = requests.post(
+                    _cartesia.API_URL,
+                    headers=_cartesia.intestazioni(key, payload["model_id"]),
+                    json=payload,
+                    timeout=20,
+                )
+                if r.status_code in (401, 403):
+                    status = "errore"
+                    errors.append("CARTESIA_API_KEY non valida (401/403)")
+                elif r.status_code >= 400:
+                    status = "errore"
+                    errors.append(f"HTTP {r.status_code}: {str(getattr(r, 'text', ''))[:160]}")
+                elif len(getattr(r, "content", b"") or b"") < 1000:
+                    status = "errore"
+                    errors.append("Risposta ricevuta ma senza audio (meno di 1000 byte)")
+                else:
+                    quota = f"Operativo · modello {payload['model_id']} · voce {voce[:8]}…"
             elif provider_id == "qwen_wan_api":
                 r = requests.get(
                     "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/models",

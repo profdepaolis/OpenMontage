@@ -120,7 +120,7 @@ def test_stima_costo_cresce_con_il_testo():
 def test_genere_dichiarato_per_profilo(monkeypatch):
     monkeypatch.setenv("KORA_CARTESIA_VOICE_GENERE_TIZIANA", "feminine")
     assert C.genere_voce("tiziana") == "feminine"
-    assert C.genere_voce("brando") == ""
+    assert C.genere_voce("brando") == "masculine"
 
 
 def test_il_modulo_non_importa_requests_all_import():
@@ -128,3 +128,18 @@ def test_il_modulo_non_importa_requests_all_import():
     assert "kora_studio.agents.cartesia_tts" in sys.modules
     modulo = types.ModuleType("finto")
     assert modulo is not None
+
+
+def test_la_voce_predefinita_e_maschile():
+    """La voce `c8403b5c…` è maschile: non deve finire su un profilo femminile."""
+    assert C.genere_voce("brando") == "masculine"
+    assert C.genere_voce("tiziana") == "masculine"  # uguale voce: il guard la bloccherà
+    assert C.VOCE_IT_DEFAULT == "c8403b5c-6465-4396-9065-a440d376528a"
+
+
+def test_voce_femminile_dichiarata_per_tiziana(monkeypatch):
+    monkeypatch.setenv("KORA_CARTESIA_VOICE_TIZIANA", "voce-femminile")
+    monkeypatch.setenv("KORA_CARTESIA_VOICE_GENERE_TIZIANA", "feminine")
+    assert C.voce_per_profilo("tiziana") == "voce-femminile"
+    assert C.genere_voce("tiziana") == "feminine"
+    assert C.genere_voce("brando") == "masculine"

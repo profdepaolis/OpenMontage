@@ -68,10 +68,21 @@ def voce_per_profilo(profilo: str = "") -> str:
     return VOCE_IT_DEFAULT
 
 
+#: genere della voce italiana predefinita (`c8403b5c…`): maschile, verificato
+#: dall'utente il 10/12/2026. Serve a non assegnarla a un profilo femminile.
+GENERE_VOCE_IT_DEFAULT = "masculine"
+
+
 def genere_voce(profilo: str = "") -> str:
-    """Genere dichiarato della voce usata per quel profilo ('' se non dichiarato)."""
+    """Genere dichiarato della voce usata per quel profilo (`""` se sconosciuto)."""
     specifico = (os.environ.get(f"KORA_CARTESIA_VOICE_GENERE_{(profilo or '').upper()}") or "").strip()
-    return (specifico or GENERE_VOCE_DEFAULT).lower()
+    if specifico:
+        return specifico.lower()
+    if GENERE_VOCE_DEFAULT:
+        return GENERE_VOCE_DEFAULT
+    if voce_per_profilo(profilo) == VOCE_IT_DEFAULT:
+        return GENERE_VOCE_IT_DEFAULT
+    return ""
 
 
 def disponibile(api_key: Optional[str]) -> tuple[bool, str]:
