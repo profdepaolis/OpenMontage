@@ -105,6 +105,37 @@ def test_pagina_motori_raggiungibile(client):
     assert "Motori della voce" in res.text
 
 
+def test_il_direttore_ha_tutti_i_motori_della_catena():
+    """Regressione 3.6.13: la catena chiamava `_synthesize_cartesia` che non esisteva."""
+    from kora_studio.agents.voice_director import VoiceDirector
+
+    for nome in (
+        "_synthesize_cartesia",
+        "_sintetizza_kokoro",
+        "_synthesize_elevenlabs",
+        "_synthesize_openai_tts",
+        "_synthesize_piper",
+        "_synthesize_edge_tts",
+    ):
+        assert hasattr(VoiceDirector, nome), f"manca {nome}"
+
+
+def test_provider_cartesia_presente_nel_catalogo(client):
+    res = client.get("/api/providers")
+    assert res.status_code == 200, res.text
+    ids = {p["id"] for p in res.json()}
+    assert "cartesia_api" in ids
+
+
+def test_messaggio_chiave_cartesia_e_azionabile():
+    from kora_studio.agents import cartesia_tts
+
+    pronto, motivo = cartesia_tts.disponibile("")
+    assert pronto is False
+    assert "Provider AI" in motivo
+    assert "CARTESIA_API_KEY" in motivo
+
+
 def test_cancellazione_materiale_inesistente(client):
     res = client.delete("/api/vault/asset-che-non-esiste")
     assert res.status_code == 404

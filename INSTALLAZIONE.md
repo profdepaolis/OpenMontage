@@ -167,7 +167,7 @@ Kokoro ha una sola voce italiana e veniva usata per qualunque profilo. Ora:
 
 Dettagli e variabili: `docs/KORA_3.6.12_VOCE_CARTESIA.md`.
 
-## 1a-sexies. Controllo dei motori e cancellazione materiali (3.6.13)
+## 1a-sexies. Controllo dei motori e cancellazione materiali (3.6.13 → 3.6.14)
 
 - Corretto il blocco della produzione con Kokoro: `voice_<voce>_norm.wav` veniva
   analizzato **prima** di esistere («File non decodificabile con ffprobe… No such
@@ -178,6 +178,9 @@ Dettagli e variabili: `docs/KORA_3.6.12_VOCE_CARTESIA.md`.
 - Le preferenze stanno in `kora_data/settings/motori.json` e valgono anche per
   l'anteprima «Ascolta». Un motore spento non viene mai chiamato, nemmeno come ripiego.
   `KORA_TTS_ENGINE` nell'ambiente ha la precedenza.
+- Corretto anche il nome del metodo di sintesi Cartesia (`_synthesize_cartesia`): la
+  catena lo chiamava e non esisteva — «Cartesia non utilizzabile: 'VoiceDirector'
+  object has no attribute…». Ora esiste, e un test impedisce che ricapiti.
 - Nella stessa pagina, l'elenco dei materiali del Vault con il pulsante **Elimina**
   (rimuove la riga dal catalogo e i file dentro `kora_data/`; i tuoi originali fuori
   da `kora_data/` non vengono toccati).

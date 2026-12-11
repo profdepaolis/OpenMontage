@@ -1166,7 +1166,7 @@ class VoiceDirector:
             },
         }
 
-    def _sintetizza_cartesia(self, voice_id: str, testo: str, out_mp3: Path) -> Optional[Path]:
+    def _synthesize_cartesia(self, voice_id: str, testo: str, out_mp3: Path) -> Optional[Path]:
         """Una scena con la voce italiana di Cartesia (id della voce, non un preset)."""
         chiave = self.providers.get_decrypted_key("cartesia_api") or os.environ.get("CARTESIA_API_KEY", "")
         profilo = "brando" if voice_id == "brando_tiziana" else voice_id

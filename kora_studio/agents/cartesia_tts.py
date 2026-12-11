@@ -89,8 +89,9 @@ def disponibile(api_key: Optional[str]) -> tuple[bool, str]:
     """(pronto, motivo) — non fa chiamate di rete."""
     if not (api_key or "").strip():
         return False, (
-            "Cartesia non configurata: incolla la chiave API in Provider AI "
-            "(provider «Cartesia Voice API») oppure imposta CARTESIA_API_KEY."
+            "Cartesia non configurata: apri KORA → Provider AI → «Cartesia Voice API», "
+            "incolla la chiave e salva (oppure avvia con CARTESIA_API_KEY=...). "
+            "Senza chiave la voce resta su Kokoro, che non costa nulla."
         )
     return True, f"Cartesia pronta (modello {modello()}, voce {voce_per_profilo()})."
 
