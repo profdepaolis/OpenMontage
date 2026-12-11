@@ -234,6 +234,28 @@ def _elevenlabs(providers: Any) -> dict[str, Any]:
     }
 
 
+def _cartesia(providers: Any) -> dict[str, Any]:
+    key = ""
+    try:
+        key = providers.get_decrypted_key("cartesia_api") or "" if providers else ""
+    except Exception:
+        key = ""
+    env_key = bool((os.environ.get("CARTESIA_API_KEY") or "").strip())
+    configured = bool(key or env_key)
+    return {
+        "id": "cartesia_tts",
+        "label": "Cartesia (Sonic) · voce italiana",
+        "kind": "tts",
+        "installed": configured,
+        "configured": configured,
+        "path": "",
+        "requirements": "Chiave API Cartesia + rete · nessun modello locale",
+        "notes": "Voce italiana scelta per id; costo per carattere, controllato dal Cost Guard.",
+        "details": {"api_key": configured},
+        "missing": [] if configured else ["chiave Cartesia non configurata"],
+    }
+
+
 def _piper() -> dict[str, Any]:
     binary = shutil.which("piper")
     models = sorted(str(p) for p in VOICES_PIPER_DIR.glob("*.onnx")) if VOICES_PIPER_DIR.is_dir() else []
@@ -296,6 +318,7 @@ def _build(providers: Any) -> list[dict[str, Any]]:
         _piper(),
         _edge_tts(),
         _qwen3_tts(),
+        _cartesia(providers),
     ]
     for engine in engines:
         engine.setdefault("configured", engine.get("installed", False))

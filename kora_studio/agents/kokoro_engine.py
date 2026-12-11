@@ -275,6 +275,21 @@ def messaggio_preflight(errore: ErroreDurataVoce) -> str:
     )
 
 
+def genere_voce_default() -> str:
+    """Genere della voce Kokoro in uso ("masculine"/"feminine"/"").
+
+    Kokoro v1.0 per l'italiano offre due voci: `im_nicola` (maschile, default
+    approvato) e `if_sara` (femminile). Il profilo scelto dall'utente deve
+    corrispondere: se chiede Tiziana non si usa una voce maschile.
+    """
+    voce = (os.environ.get("KORA_TTS_VOICE") or getattr(_carica_modulo(None), "VOCE_DEFAULT", "im_nicola")).strip()
+    if voce.startswith("im_"):
+        return "masculine"
+    if voce.startswith("if_"):
+        return "feminine"
+    return ""
+
+
 def frasi_di(testo: str, dati_app: Optional[Path] = None) -> list[str]:
     """Spezza il testo in frasi **con la funzione del motore** (stessa prosodia).
 

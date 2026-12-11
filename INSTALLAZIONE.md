@@ -1,4 +1,4 @@
-# Installazione tecnica — KORA STUDIO LIGHT 3.6.10
+# Installazione tecnica — KORA STUDIO LIGHT 3.6.11
 
 Documento per chi vuole capire cosa fa il doppio clic, o riparare un guasto.
 Per l'uso normale basta `LEGGIMI.txt`.
@@ -151,6 +151,21 @@ python3 test_kora_tts.py        # atteso: 66 passati, 0 falliti — con o senza 
 Se il conteggio è 63 o 64 il file di test non è la versione v5: non è un guasto del codice.
 
 Dettagli: `docs/KORA_3.6.10_VOCE_KOKORO.md`.
+
+## 1a-quinquies. Voce Cartesia e controllo della voce (3.6.11)
+
+Edge suonava sintetico e una voce femminile poteva uscire maschile (e viceversa):
+Kokoro ha una sola voce italiana e veniva usata per qualunque profilo. Ora:
+
+- **Cartesia (Sonic)** è una sorgente vocale a sé: chiave in **Provider AI → Cartesia
+  Voice API** (o `CARTESIA_API_KEY`), voce italiana predefinita
+  `c8403b5c-6465-4396-9065-a440d376528a`, modelli `sonic-3`/`sonic-2`;
+- la voce **non può più cambiare genere**: se il motore non ha una voce del genere
+  scelto, viene saltato e lo dichiara;
+- puoi forzare il motore: `export KORA_TTS_ENGINE=cartesia` (oppure `kokoro`, `elevenlabs`);
+- l'anteprima «Ascolta» usa gli stessi motori della produzione.
+
+Dettagli e variabili: `docs/KORA_3.6.11_VOCE_CARTESIA.md`.
 
 ## 1b. Sincronizzazione voce/scene/sottotitoli (3.6.6 → 3.6.9)
 

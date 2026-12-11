@@ -318,6 +318,7 @@ def test_engine_inventory_is_honest(client):
         "piper_tts",
         "edge_tts",
         "qwen3_tts",
+        "cartesia_tts",
     } <= ids
     ffmpeg = next(e for e in body["engines"] if e["id"] == "ffmpeg")
     assert ffmpeg["available"] is True and ffmpeg["test_state"] == "superato"
@@ -352,7 +353,7 @@ def test_voices_route_lists_engine_availability(client):
     assert body["ok"] is True
     assert isinstance(body["voices"], list)
     tts_ids = {e["id"] for e in body["tts_engines"]}
-    assert {"elevenlabs", "piper_tts", "edge_tts", "qwen3_tts", "chatterbox_tts"} <= tts_ids
+    assert {"elevenlabs", "piper_tts", "edge_tts", "qwen3_tts", "chatterbox_tts", "cartesia_tts"} <= tts_ids
     for engine in body["tts_engines"]:
         if not engine["available"]:
             assert engine["detail"] or engine["requirements"]

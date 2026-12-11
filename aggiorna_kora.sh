@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# KORA STUDIO LIGHT 3.6.10 — aggiornamento completo da terminale.
+# KORA STUDIO LIGHT 3.6.11 — aggiornamento completo da terminale.
 #
 # Fa tutto, in ordine, senza doppio clic e senza cancellare nulla dei tuoi dati:
 #   1. trova l'installazione esistente (o ne crea una nuova)
@@ -22,8 +22,8 @@
 #
 set -uo pipefail
 
-VERSIONE="3.6.10"
-ZIP_ID="1Fcd-LgDoCcOwOWE4uZFPvy-81PPhNnQp"
+VERSIONE="3.6.11"
+ZIP_ID="1VZq376IqjRThL-OQya1Qc-cPEJVx8wdF"
 ZIP_NOME="KORA_Studio_Light_${VERSIONE}_installer.zip"
 PORTA="${KORA_PORT:-8020}"
 LAVORO="$(mktemp -d "${TMPDIR:-/tmp}/kora_agg.XXXXXX")"

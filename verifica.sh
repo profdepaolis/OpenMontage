@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# KORA STUDIO LIGHT 3.6.10 — verifica dell'installazione.
+# KORA STUDIO LIGHT 3.6.11 — verifica dell'installazione.
 # Ogni controllo è reale: esegue il comando e legge l'esito, non la presenza del file.
 set -uo pipefail
 
@@ -24,7 +24,7 @@ PY=".venv/bin/python"
 [ -x "$PY" ] || PY="python3"
 
 echo "======================================================"
-echo "  KORA STUDIO LIGHT 3.6.10 · Verifica installazione"
+echo "  KORA STUDIO LIGHT 3.6.11 · Verifica installazione"
 echo "======================================================"
 
 # 1-8 · ambiente Python -------------------------------------------------------
@@ -98,8 +98,8 @@ if [ -x "diagnostica_motori.sh" ]; then
   else
     fail "Inventario motori: render FFmpeg non pronto"
   fi
-  if "$PY" -c 'from kora_studio.media.engines import engines_inventory; ids = {e["id"] for e in engines_inventory(None)["engines"]}; assert len(ids) == 12' >/dev/null 2>&1; then
-    pass "12 motori dichiarati separatamente"
+  if "$PY" -c 'from kora_studio.media.engines import engines_inventory; ids = {e["id"] for e in engines_inventory(None)["engines"]}; assert len(ids) == 13' >/dev/null 2>&1; then
+    pass "13 motori dichiarati separatamente"
   else
     fail "Inventario motori incompleto"
   fi
@@ -135,6 +135,20 @@ if [ "${KOKORO_ESITO%%"$(printf '\t')"*}" = "1" ]; then
   pass "Voce Kokoro pronta (kora_tts.py e pesi trovati)"
 else
   note "Voce Kokoro non ancora pronta: ${KOKORO_ESITO#*"$(printf '\t')"}"
+fi
+
+# 3.6.11 · voce Cartesia (API, nessun modello locale) -----------------------
+check "Modulo Cartesia importabile" "$PY" -c 'from kora_studio.agents import cartesia_tts; assert cartesia_tts.VOCE_IT_DEFAULT'
+check "Cartesia censita tra i motori" bash -c 'grep -q "cartesia_tts" kora_studio/media/engines.py'
+if [ -n "${CARTESIA_API_KEY:-}" ]; then
+  pass "Chiave Cartesia dichiarata nell'ambiente (CARTESIA_API_KEY)"
+else
+  note "CARTESIA_API_KEY non impostata: se la chiave è salvata in Provider AI vale quella; nessun errore"
+fi
+if [ -n "${KORA_TTS_ENGINE:-}" ]; then
+  pass "Motore vocale forzato: $KORA_TTS_ENGINE"
+else
+  note "Motore vocale automatico (Kokoro, poi ElevenLabs, Cartesia, Piper, Edge)"
 fi
 
 # ---------------------------------------------------------------- riepilogo

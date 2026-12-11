@@ -20,7 +20,7 @@ import requests
 
 import hashlib
 
-from kora_studio.agents import kokoro_engine
+from kora_studio.agents import cartesia_tts, kokoro_engine
 from kora_studio.config import CACHE_DIR, DATA_DIR, VOICES_PIPER_DIR
 from kora_studio.db.models import StoryboardScene
 from kora_studio.media_tools import probe_media, run_ffmpeg
@@ -36,6 +36,8 @@ VOICE_SOURCES: dict[str, dict[str, str]] = {
     "voce_importata_manuale": {"provider": "import_manuale", "model": "file dell'utente"},
     # 3.6.10 — motore locale Apache 2.0, costo zero per chiamata
     "kokoro_local": {"provider": "kokoro_local", "model": "Kokoro-82M (fp32, CPU)"},
+    # 3.6.11 — voce italiana naturale via API, timbro scelto per id
+    "cartesia_api": {"provider": "cartesia_api", "model": "Cartesia Sonic"},
 }
 
 
@@ -130,6 +132,16 @@ VOICE_CATALOG: dict[str, dict[str, Any]] = {
         "vault_match": None,
     },
 }
+
+
+def motore_preferito() -> str:
+    """Motore vocale scelto dall'utente via `KORA_TTS_ENGINE` (`""` = automatico).
+
+    Valori ammessi: `kokoro`, `elevenlabs`, `cartesia`. Serve a togliere Edge di
+    mezzo quando non piace e a non far decidere all'ordine della catena.
+    """
+    valore = (os.environ.get("KORA_TTS_ENGINE") or "").strip().lower()
+    return valore if valore in {"kokoro", "elevenlabs", "cartesia"} else ""
 
 
 def _scene_fps(scenes: list[StoryboardScene]) -> float:
@@ -674,12 +686,20 @@ class VoiceDirector:
         # 0-bis. 3.6.10 — voce locale Kokoro: default perché costa zero per chiamata.
         # ElevenLabs resta al suo posto: si usa quando Kokoro non c'è o quando
         # l'utente importa un MP3 prodotto altrove.
-        if not source_used:
+        if not source_used and motore_preferito() in ("", "kokoro"):
             try:
                 from kora_studio.agents import kokoro_engine
 
                 pronto, motivo_kokoro = kokoro_engine.disponibile()
-                if pronto:
+                genere_profilo = (VOICE_CATALOG.get(voice_id) or {}).get("gender", "")
+                genere_kokoro = kokoro_engine.genere_voce_default() if pronto else ""
+                if pronto and genere_profilo == "feminine" and genere_kokoro != "feminine":
+                    # mai una voce maschile al posto di una femminile
+                    el_failure_reason = (
+                        "Kokoro usa una voce italiana maschile (im_nicola): per una voce "
+                        "femminile servono ElevenLabs, Cartesia o KORA_TTS_VOICE=if_sara."
+                    )
+                elif pronto:
                     source_used = "kokoro_local"
                 elif motivo_kokoro:
                     el_failure_reason = motivo_kokoro
@@ -690,7 +710,7 @@ class VoiceDirector:
         el_key = self.providers.get_decrypted_key("elevenlabs_api")
         primary_vid = "brando" if voice_id == "brando_tiziana" else voice_id
         el_voice_id = self._get_elevenlabs_voice_id(primary_vid)
-        if not source_used and el_key and el_voice_id:
+        if not source_used and el_key and el_voice_id and motore_preferito() in ("", "elevenlabs"):
             est_el = round(max(0.01, (len(full_text) / 1000.0) * 0.18), 4)
             auth = self.providers.cost_guard.check_authorization(
                 est_el, explicit_user_authorization=explicit_paid_authorization
@@ -776,6 +796,41 @@ class VoiceDirector:
                 except Exception:
                     pass
 
+        # 4-bis. Cartesia (Sonic): voce italiana scelta per id, pagata per carattere
+        if not source_used:
+            ca_key = self.providers.get_decrypted_key("cartesia_api") or os.environ.get("CARTESIA_API_KEY", "")
+            pronto_ca, motivo_ca = cartesia_tts.disponibile(ca_key)
+            if pronto_ca:
+                profilo_ca = "brando" if voice_id == "brando_tiziana" else voice_id
+                genere_profilo = (VOICE_CATALOG.get(voice_id) or {}).get("gender", "")
+                genere_cartesia = cartesia_tts.genere_voce(profilo_ca)
+                if genere_profilo and not genere_profilo.startswith("dual") and genere_cartesia and genere_cartesia != genere_profilo:
+                    nota = (
+                        f"Cartesia configurata con voce {genere_cartesia}: non usata per il profilo "
+                        f"'{VOICE_CATALOG[voice_id]['label']}' ({genere_profilo})."
+                    )
+                    el_failure_reason = f"{el_failure_reason} · {nota}" if el_failure_reason else nota
+                else:
+                    stima = cartesia_tts.stima_costo_eur(len(full_text))
+                    auth = self.providers.cost_guard.check_authorization(
+                        stima, explicit_user_authorization=explicit_paid_authorization
+                    )
+                    if auth["authorized"]:
+                        try:
+                            mp3_ca = work_dir / f"voice_{voice_id}_cartesia.mp3"
+                            self._synthesize_cartesia(voice_id, full_text, mp3_ca)
+                            self.normalize_audio(mp3_ca, norm_out)
+                            source_used = "cartesia_api"
+                            self.providers.cost_guard.record_usage(
+                                "cartesia_api", "text_to_speech", stima, stima, True, "completed"
+                            )
+                        except Exception as exc:
+                            el_failure_reason = f"Cartesia non utilizzabile: {exc}"
+                    else:
+                        el_failure_reason = f"Cartesia bloccata dal Cost Guard: {auth['reason']}"
+            elif motivo_ca:
+                el_failure_reason = f"{el_failure_reason} · {motivo_ca}" if el_failure_reason else motivo_ca
+
         # 4. Local Piper TTS offline (.onnx) — synthesizes exact new script offline at 0 EUR
         if not source_used:
             piper_path = self._synthesize_piper(full_text, raw_out)
@@ -845,6 +900,7 @@ class VoiceDirector:
                 "openai_tts",
                 "piper_tts_local",
                 "edge_tts_fallback",
+                "cartesia_api",
             )
         ):
             seg_files: list[tuple[StoryboardScene, Path, float]] = []
@@ -872,6 +928,7 @@ class VoiceDirector:
                         "voice_sample_id": self._get_elevenlabs_voice_id(scene_vid) or "",
                         "edge_voice": VOICE_CATALOG.get(scene_vid, {}).get("edge_voice", ""),
                         "openai_voice": VOICE_CATALOG.get(scene_vid, {}).get("openai_voice", ""),
+                        "cartesia_voice": cartesia_tts.voce_per_profilo(scene_vid) if source_used == "cartesia_api" else "",
                         "studio": "loudnorm I=-16 TP=-1.5 LRA=9",
                     },
                     script_version=f"{len(spoken_scenes)} scene · {sc.scene_number:02d}",
@@ -905,6 +962,8 @@ class VoiceDirector:
                         ok_seg = self._synthesize_edge_tts(scene_vid, sc.spoken_text.strip(), seg_mp3)
                     elif source_used == "kokoro_local":
                         ok_seg = self._sintetizza_kokoro(sc.spoken_text.strip(), seg_raw)
+                    elif source_used == "cartesia_api":
+                        ok_seg = self._synthesize_cartesia(scene_vid, sc.spoken_text.strip(), seg_mp3)
                 except Exception:
                     ok_seg = None
                 if ok_seg and ok_seg.is_file() and ok_seg != seg_cached:
@@ -1083,6 +1142,19 @@ class VoiceDirector:
             },
         }
 
+    def _sintetizza_cartesia(self, voice_id: str, testo: str, out_mp3: Path) -> Optional[Path]:
+        """Una scena con la voce italiana di Cartesia (id della voce, non un preset)."""
+        chiave = self.providers.get_decrypted_key("cartesia_api") or os.environ.get("CARTESIA_API_KEY", "")
+        profilo = "brando" if voice_id == "brando_tiziana" else voice_id
+        cartesia_tts.sintetizza(
+            chiave,
+            testo,
+            out_mp3,
+            voice_id=cartesia_tts.voce_per_profilo(profilo),
+            language="it",
+        )
+        return out_mp3 if out_mp3.is_file() else None
+
     def _sintetizza_kokoro(self, testo: str, out_wav: Path) -> Optional[Path]:
         """Voce locale Kokoro-82M per una scena (nessun parametro artistico).
 
@@ -1174,6 +1246,21 @@ class VoiceDirector:
                 if p.is_file():
                     return {"path": str(p), "engine": "kora_vault", "media_type": "audio/mpeg"}
 
+        genere_profilo = (VOICE_CATALOG.get(voice_id) or {}).get("gender", "")
+
+        # L'anteprima deve usare lo stesso motore della produzione: prima Kokoro,
+        # poi ElevenLabs, poi Cartesia. Mai una voce di genere diverso da quella scelta.
+        if engine in ("auto", "kokoro"):
+            try:
+                pronto, _motivo = kokoro_engine.disponibile(DATA_DIR)
+                genere_kokoro = kokoro_engine.genere_voce_default() if pronto else ""
+                if pronto and not (genere_profilo == "feminine" and genere_kokoro != "feminine"):
+                    out_k = work_dir / f"sample_{effective_vid}_kokoro.wav"
+                    if self._sintetizza_kokoro(sample_text, out_k):
+                        return {"path": str(out_k), "engine": "kokoro_local", "media_type": "audio/wav"}
+            except Exception:
+                pass
+
         if engine in ("auto", "elevenlabs"):
             el_key = self.providers.get_decrypted_key("elevenlabs_api")
             el_vid = self._get_elevenlabs_voice_id(effective_vid)
@@ -1188,6 +1275,20 @@ class VoiceDirector:
                     if engine == "elevenlabs":
                         raise RuntimeError(f"Anteprima ElevenLabs fallita: {exc}")
 
+        if engine in ("auto", "cartesia"):
+            ca_key = self.providers.get_decrypted_key("cartesia_api") or os.environ.get("CARTESIA_API_KEY", "")
+            pronto_ca, _motivo_ca = cartesia_tts.disponibile(ca_key)
+            genere_cartesia = cartesia_tts.genere_voce(effective_vid)
+            if pronto_ca and not (genere_profilo and genere_cartesia and genere_cartesia != genere_profilo):
+                try:
+                    out_ca = work_dir / f"sample_{effective_vid}_cartesia.mp3"
+                    self._synthesize_cartesia(effective_vid, sample_text, out_ca)
+                    if out_ca.is_file():
+                        return {"path": str(out_ca), "engine": "cartesia_api", "media_type": "audio/mpeg"}
+                except Exception as exc:
+                    if engine == "cartesia":
+                        raise RuntimeError(f"Anteprima Cartesia fallita: {exc}")
+
         if engine in ("auto", "edge"):
             out_edge = work_dir / f"sample_{effective_vid}_edge.mp3"
             res = self._synthesize_edge_tts(effective_vid, sample_text, out_edge)
@@ -1200,9 +1301,9 @@ class VoiceDirector:
             if res and res.is_file():
                 return {"path": str(res), "engine": "piper_tts_local", "media_type": "audio/wav"}
 
-        # Final fallback: original vault voice sample if present
+        # Final fallback: original vault voice sample if present (solo se il genere coincide)
         v_asset = self._find_vault_voice_asset(effective_vid)
-        if v_asset:
+        if v_asset and genere_profilo:
             p = Path(v_asset["working_path"] or v_asset["original_path"])
             if p.is_file():
                 return {"path": str(p), "engine": "kora_vault", "media_type": "audio/mpeg"}
