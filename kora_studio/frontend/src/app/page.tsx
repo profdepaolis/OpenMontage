@@ -373,6 +373,7 @@ export default function KoraStudioPage() {
             <div className="text-[10px] uppercase tracking-[0.2em] text-[#9A8052]">
               The Art of Being · Policoro
             </div>
+            <VersionBadge />
           </div>
           {sidebarBadge && (
             <span className="lg:mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#224C66]/10 px-2.5 py-1 text-[11px] font-medium text-[#224C66]">
@@ -637,6 +638,27 @@ export default function KoraStudioPage() {
           />
         )}
       </main>
+    </div>
+  );
+}
+
+function VersionBadge() {
+  const [versione, setVersione] = useState<string>("");
+  useEffect(() => {
+    let vivo = true;
+    fetch("/api/versione")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (vivo && d && d.versione) setVersione(String(d.versione));
+      })
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  return (
+    <div className="mt-1 text-[10px] tracking-[0.08em] text-[#8B8578]" data-kora-version>
+      {versione ? `Arena ${versione}` : "Arena"}
     </div>
   );
 }

@@ -270,6 +270,48 @@ class VoiceDirector:
         self.providers.db.set_preference(f"elevenlabs_voice_{voice_id}", el_voice_id.strip())
         return {"voice_id": voice_id, "elevenlabs_voice_id": el_voice_id.strip()}
 
+    def motore_previsto(self, voice_id: str) -> str:
+        """Quale motore userà davvero questo profilo, con le preferenze attuali.
+
+        Serve a non scrivere «Piper/Fallback» quando è Cartesia a parlare: la
+        scelta si fa in /motori, e qui si legge il risultato.
+        """
+        meta = VOICE_CATALOG.get(voice_id) or {}
+        genere = meta.get("gender", "")
+        ordine = ["kokoro", "cartesia", "elevenlabs", "openai", "piper"]
+        preferito_ora = motori_prefs.preferito()
+        if preferito_ora in ordine:
+            ordine = [preferito_ora] + [x for x in ordine if x != preferito_ora]
+        for nome in ordine:
+            if not motore_abilitato(nome):
+                continue
+            if nome == "kokoro":
+                try:
+                    pronto, _ = kokoro_engine.disponibile(DATA_DIR)
+                except Exception:
+                    pronto = False
+                if pronto and not (genere == "feminine" and kokoro_engine.genere_voce_default() != "feminine"):
+                    return "Kokoro"
+            elif nome == "cartesia":
+                chiave = self.providers.get_decrypted_key("cartesia_api") or os.environ.get("CARTESIA_API_KEY", "")
+                pronto, _ = cartesia_tts.disponibile(chiave)
+                genere_ca = cartesia_tts.genere_voce(voice_id)
+                coerente = not (genere and not genere.startswith("dual") and genere_ca and genere_ca != genere)
+                if pronto and coerente:
+                    return "Cartesia"
+            elif nome == "elevenlabs":
+                if self.providers.get_decrypted_key("elevenlabs_api") and self._get_elevenlabs_voice_id(
+                    "brando" if voice_id == "brando_tiziana" else voice_id
+                ):
+                    return "ElevenLabs"
+            elif nome == "openai":
+                if self.providers.get_decrypted_key("openai_api"):
+                    return "OpenAI"
+            elif nome == "piper":
+                if VOICES_PIPER_DIR.is_dir() and any(VOICES_PIPER_DIR.glob("*.onnx")):
+                    return "Piper"
+        return "nessun motore pronto"
+
     def list_voices(self) -> list[dict[str, Any]]:
         assets = self.vault.list_assets(media_type="audio")
         eleven_key = self.providers.get_decrypted_key("elevenlabs_api")
@@ -303,6 +345,7 @@ class VoiceDirector:
                     "elevenlabs_configured": el_ready,
                     "openai_tts_configured": bool(openai_key),
                     "piper_local_available": piper_ready,
+                    "engine_previsto": "" if vid == "none" else self.motore_previsto(vid),
                     "status": (
                         "attiva_senza_voce"
                         if vid == "none"

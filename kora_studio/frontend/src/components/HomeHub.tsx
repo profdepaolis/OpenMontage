@@ -628,11 +628,11 @@ export function HomeHub({
                   <option key={v.id} value={v.id}>
                     {v.label}
                     {v.id !== "none"
-                      ? v.elevenlabs_configured
-                        ? " (ElevenLabs pronto)"
-                        : v.piper_local_available
-                          ? " (Piper/Fallback)"
-                          : " (Fallback)"
+                      ? (v as { engine_previsto?: string }).engine_previsto
+                        ? ` · ${(v as { engine_previsto?: string }).engine_previsto}`
+                        : v.elevenlabs_configured
+                          ? " (ElevenLabs pronto)"
+                          : " (motore da configurare)"
                       : ""}
                   </option>
                 ))}

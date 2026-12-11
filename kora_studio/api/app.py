@@ -463,7 +463,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except Exception as exc:  # pragma: no cover
             _log_error(exc, "refresh_palette_from_vault")
 
-    app = FastAPI(title="KORA STUDIO", version="3.6.15")
+    app = FastAPI(title="KORA STUDIO", version="3.6.16")
 
     def _v35(fn: Any) -> Any:
         """Errori v3.5 tradotti in risposte parlanti: 404 scena, 400 richiesta, 409 blocco."""
@@ -601,6 +601,16 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         return {"uploaded": ingested, "errors": errors, "suggested_concepts": suggested_concepts}
 
     # ------------------------------------------------- 3.6.2 inventario motori
+    @app.get("/api/versione")
+    def versione_app() -> dict[str, Any]:
+        """Versione leggibile anche dall'interfaccia: «Arena 3.6.16»."""
+        return {
+            "ok": True,
+            "versione": app.version,
+            "etichetta": f"Arena {app.version}",
+            "canale": "Arena",
+        }
+
     @app.get("/api/media/engines")
     def media_engines(refresh: bool = False) -> dict[str, Any]:
         """Inventario REALE dei motori audiovisivi installati su questa macchina."""
