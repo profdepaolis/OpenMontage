@@ -22,8 +22,8 @@
 #
 set -uo pipefail
 
-VERSIONE="3.6.14"
-ZIP_ID="1NOxsGgjuQ-12lt6RUKzEz8RhGcVJBIYv"
+VERSIONE="3.6.15"
+ZIP_ID="1fN6SMgngZTBrKAXwmgJu4PNJ23F4FUpD"
 ZIP_NOME="KORA_Studio_Light_${VERSIONE}_installer.zip"
 PORTA="${KORA_PORT:-8020}"
 LAVORO="$(mktemp -d "${TMPDIR:-/tmp}/kora_agg.XXXXXX")"

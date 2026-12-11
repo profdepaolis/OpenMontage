@@ -96,6 +96,15 @@ def disponibile(api_key: Optional[str]) -> tuple[bool, str]:
     return True, f"Cartesia pronta (modello {modello()}, voce {voce_per_profilo()})."
 
 
+def velocita() -> float:
+    """Velocità di lettura (0.6–1.5). 1.0 = quella naturale della voce."""
+    try:
+        valore = float((os.environ.get("KORA_CARTESIA_SPEED") or "1.0").strip())
+    except ValueError:
+        return 1.0
+    return min(1.5, max(0.6, valore))
+
+
 def costruisci_payload(
     testo: str,
     *,
@@ -104,12 +113,13 @@ def costruisci_payload(
     model_id: Optional[str] = None,
     sample_rate: int = 44100,
     bit_rate: int = 128000,
+    speed: Optional[float] = None,
 ) -> dict[str, Any]:
     """Corpo della richiesta `/tts/bytes` (funzione pura, verificabile nei test)."""
     testo = (testo or "").strip()
     if not testo:
         raise ValueError("Testo vuoto: niente da sintetizzare.")
-    return {
+    payload: dict[str, Any] = {
         "model_id": (model_id or modello()).strip(),
         "transcript": testo,
         "voice": {"mode": "id", "id": (voice_id or voce_per_profilo()).strip()},
@@ -120,6 +130,10 @@ def costruisci_payload(
             "bit_rate": int(bit_rate),
         },
     }
+    valore_speed = velocita() if speed is None else float(speed)
+    if abs(valore_speed - 1.0) > 0.001:
+        payload["generation_config"] = {"speed": round(valore_speed, 3)}
+    return payload
 
 
 def intestazioni(api_key: str, model_id: Optional[str] = None) -> dict[str, str]:
@@ -139,6 +153,7 @@ def sintetizza(
     voice_id: Optional[str] = None,
     language: str = "it",
     model_id: Optional[str] = None,
+    speed: Optional[float] = None,
     timeout: float = 90.0,
 ) -> Path:
     """Genera l'MP3 della frase e lo scrive in `dest`. Solleva `CartesiaNonDisponibile`."""
@@ -149,7 +164,7 @@ def sintetizza(
         raise CartesiaNonDisponibile(motivo)
 
     payload = costruisci_payload(
-        testo, voice_id=voice_id, language=language, model_id=model_id
+        testo, voice_id=voice_id, language=language, model_id=model_id, speed=speed
     )
     try:
         risposta = requests.post(

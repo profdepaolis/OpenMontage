@@ -124,10 +124,11 @@ def main() -> int:
         shutil.copytree(docs_src, dest / "docs", ignore=ignore)
 
     # strumento di verifica dell'adattatore voce (facoltativo, solo se richiesto)
-    harness = ROOT / "tools" / "verifica_kokoro_engine.py"
-    if harness.exists():
-        (dest / "tools").mkdir(exist_ok=True)
-        shutil.copy2(harness, dest / "tools" / harness.name)
+    for nome in ("verifica_kokoro_engine.py", "prova_cartesia.py"):
+        harness = ROOT / "tools" / nome
+        if harness.exists():
+            (dest / "tools").mkdir(exist_ok=True)
+            shutil.copy2(harness, dest / "tools" / harness.name)
 
     demo_src = ROOT / "demo"
     if demo_src.is_dir():

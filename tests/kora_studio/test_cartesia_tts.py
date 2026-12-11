@@ -143,3 +143,19 @@ def test_voce_femminile_dichiarata_per_tiziana(monkeypatch):
     assert C.voce_per_profilo("tiziana") == "voce-femminile"
     assert C.genere_voce("tiziana") == "feminine"
     assert C.genere_voce("brando") == "masculine"
+
+
+def test_velocita_entra_nel_payload_solo_se_diversa_da_uno(monkeypatch):
+    monkeypatch.delenv("KORA_CARTESIA_SPEED", raising=False)
+    assert "generation_config" not in C.costruisci_payload("ciao")
+    monkeypatch.setenv("KORA_CARTESIA_SPEED", "1.10")
+    assert C.costruisci_payload("ciao")["generation_config"] == {"speed": 1.1}
+
+
+def test_velocita_fuori_scala_viene_limitata(monkeypatch):
+    monkeypatch.setenv("KORA_CARTESIA_SPEED", "3")
+    assert C.velocita() == 1.5
+    monkeypatch.setenv("KORA_CARTESIA_SPEED", "0.1")
+    assert C.velocita() == 0.6
+    monkeypatch.setenv("KORA_CARTESIA_SPEED", "non-un-numero")
+    assert C.velocita() == 1.0
