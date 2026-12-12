@@ -44,7 +44,31 @@ export default function SyncPanel({ projectId }: Props) {
       .asrStatus()
       .then((s) => setAsr({ available: s.available, message: s.message }))
       .catch(() => setAsr(null));
-  }, [load]);
+    // 3.6.17 — la scelta dei sottotitoli è una preferenza del progetto: si rilegge.
+    koraApi
+      .getCaptionSource(projectId)
+      .then((r) => setCaptionSource(r.caption_source === "editorial" ? "editorial" : "transcript"))
+      .catch(() => undefined);
+  }, [load, projectId]);
+
+  const changeCaptionSource = async (value: "transcript" | "editorial") => {
+    setCaptionSource(value);
+    try {
+      await koraApi.setCaptionSource(projectId, value);
+      setMsg({
+        kind: "ok",
+        text:
+          value === "editorial"
+            ? "Sottotitoli dichiarati editoriali e salvati: restano una sintesi, il controllo qualità li segnala ma non blocca più l'export."
+            : "Sottotitoli dichiarati fedeli alla trascrizione e salvati: un testo diverso dalla voce torna a essere un errore.",
+      });
+    } catch (err) {
+      setMsg({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Scelta non salvata.",
+      });
+    }
+  };
 
   const rebuild = async () => {
     setBusy("rebuild");
@@ -77,14 +101,27 @@ export default function SyncPanel({ projectId }: Props) {
     try {
       const res = await koraApi.verifySync(projectId);
       setIssues(res.issues || []);
-      setMsg({
-        kind: res.ok ? "ok" : "err",
-        text: res.ok
-          ? res.verified
-            ? "Sincronizzazione verificata sulla trascrizione della voce."
-            : "Nessun conflitto. Sincronizzazione dichiarata, non verificata dalla voce."
-          : "Conflitti da risolvere prima di esportare.",
-      });
+      if (res.caption_source === "editorial" || res.caption_source === "transcript") {
+        setCaptionSource(res.caption_source);
+      }
+      if (res.stato === "timeline_assente") {
+        // 3.6.17 — non è un conflitto: manca proprio la timeline.
+        setMsg({
+          kind: "info",
+          text:
+            "Nessuna timeline ancora: genera il voiceover, poi premi «Ricalcola allineamento». " +
+            "I conflitti si possono cercare solo dopo che i tempi esistono.",
+        });
+      } else {
+        setMsg({
+          kind: res.ok ? "ok" : "err",
+          text: res.ok
+            ? res.verified
+              ? "Sincronizzazione verificata sulla trascrizione della voce."
+              : "Nessun conflitto. Sincronizzazione dichiarata, non verificata dalla voce."
+            : "Conflitti da risolvere prima di esportare.",
+        });
+      }
     } catch (err) {
       setMsg({ kind: "err", text: err instanceof Error ? err.message : "Verifica non riuscita." });
     } finally {
@@ -172,7 +209,7 @@ export default function SyncPanel({ projectId }: Props) {
           <span className="mb-1 block uppercase tracking-wide text-[10px] text-[#8C8273]">Testo dei sottotitoli</span>
           <select
             value={captionSource}
-            onChange={(e) => setCaptionSource(e.target.value as "transcript" | "editorial")}
+            onChange={(e) => void changeCaptionSource(e.target.value as "transcript" | "editorial")}
             className="w-full rounded-lg border border-[#DDD4C4] bg-white px-2.5 py-1.5 text-[11px] text-[#2A2A28]"
           >
             <option value="transcript">Fedeli alla trascrizione approvata</option>

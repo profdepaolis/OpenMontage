@@ -1291,11 +1291,23 @@ export const koraApi = {
       project_id: string;
       ok: boolean;
       verified: boolean;
+      /** 3.6.17 — «timeline_assente» non è un conflitto: è un lavoro che manca. */
+      stato?: "timeline_assente" | "conflitti" | "ok";
+      caption_source?: "transcript" | "editorial";
       alignment?: string;
       words?: number;
       cues?: number;
       issues: SyncIssue[];
     }>(`/api/projects/${projectId}/sync/verify`, { method: "POST" }),
+  getCaptionSource: (projectId: string) =>
+    apiFetch<{ project_id: string; caption_source: "transcript" | "editorial" }>(
+      `/api/projects/${projectId}/caption-source`
+    ),
+  setCaptionSource: (projectId: string, captionSource: "transcript" | "editorial") =>
+    apiFetch<{ project_id: string; caption_source: string; ok: boolean }>(
+      `/api/projects/${projectId}/caption-source`,
+      { method: "PUT", body: JSON.stringify({ caption_source: captionSource }) }
+    ),
   asrStatus: () =>
     apiFetch<{
       available: boolean;

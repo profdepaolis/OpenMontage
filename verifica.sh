@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# KORA STUDIO LIGHT 3.6.16 — verifica dell'installazione.
+# KORA STUDIO LIGHT 3.6.17 — verifica dell'installazione.
 # Ogni controllo è reale: esegue il comando e legge l'esito, non la presenza del file.
 set -uo pipefail
 
@@ -24,7 +24,7 @@ PY=".venv/bin/python"
 [ -x "$PY" ] || PY="python3"
 
 echo "======================================================"
-echo "  KORA STUDIO LIGHT 3.6.16 · Verifica installazione"
+echo "  KORA STUDIO LIGHT 3.6.17 · Verifica installazione"
 echo "======================================================"
 
 # 1-8 · ambiente Python -------------------------------------------------------

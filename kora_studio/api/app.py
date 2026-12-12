@@ -463,7 +463,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except Exception as exc:  # pragma: no cover
             _log_error(exc, "refresh_palette_from_vault")
 
-    app = FastAPI(title="KORA STUDIO", version="3.6.16")
+    app = FastAPI(title="KORA STUDIO", version="3.6.17")
 
     def _v35(fn: Any) -> Any:
         """Errori v3.5 tradotti in risposte parlanti: 404 scena, 400 richiesta, 409 blocco."""
@@ -603,7 +603,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
     # ------------------------------------------------- 3.6.2 inventario motori
     @app.get("/api/versione")
     def versione_app() -> dict[str, Any]:
-        """Versione leggibile anche dall'interfaccia: «Arena 3.6.16»."""
+        """Versione leggibile anche dall'interfaccia: «Arena 3.6.17»."""
         return {
             "ok": True,
             "versione": app.version,
@@ -1865,6 +1865,10 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
                 "project_id": project_id,
                 "ok": False,
                 "verified": False,
+                # 3.6.17 — «timeline_assente» non è un conflitto: è un lavoro
+                # che manca. Il pannello lo dice con le sue parole.
+                "stato": "timeline_assente",
+                "caption_source": director.caption_source_for(project_id),
                 "issues": [
                     {
                         "code": "timeline_assente",
@@ -1878,9 +1882,12 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         )
         issues = manager.validate(timeline, total_duration_sec=total_sec)
         transcript = timeline.get("transcript") or {}
+        errori = any(i["severity"] == "error" for i in issues)
         return {
             "project_id": project_id,
-            "ok": not any(i["severity"] == "error" for i in issues),
+            "ok": not errori,
+            "stato": "conflitti" if errori else "ok",
+            "caption_source": director.caption_source_for(project_id),
             "verified": transcript.get("alignment") == "asr" and bool(transcript.get("verified")),
             "alignment": transcript.get("alignment"),
             "verification": transcript.get("verification") or {},
@@ -1890,6 +1897,35 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             "audio": timeline.get("audio"),
             "issues": issues,
         }
+
+    @app.get("/api/projects/{project_id}/caption-source")
+    def get_caption_source(project_id: str) -> dict[str, Any]:
+        """3.6.17 — quale testo va nei sottotitoli, come dichiarato dall'utente."""
+        if not director.get_project(project_id):
+            raise HTTPException(status_code=404, detail="Progetto non trovato")
+        return {
+            "project_id": project_id,
+            "caption_source": director.caption_source_for(project_id),
+        }
+
+    @app.put(
+        "/api/projects/{project_id}/caption-source",
+        dependencies=[Depends(_require_local_trust)],
+    )
+    def put_caption_source(project_id: str, req: dict[str, Any]) -> dict[str, Any]:
+        """Salva «Fedeli alla trascrizione» oppure «Editoriali sintetici».
+
+        Non ricostruisce la timeline e non tocca l'audio: registra soltanto la
+        dichiarazione, così il controllo di qualità sa se un sottotitolo diverso
+        dal parlato è una scelta o un errore.
+        """
+        if not director.get_project(project_id):
+            raise HTTPException(status_code=404, detail="Progetto non trovato")
+        try:
+            valore = director.set_caption_source(project_id, req.get("caption_source"))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        return {"project_id": project_id, "caption_source": valore, "ok": True}
 
     @app.post("/api/projects/{project_id}/captions/align", dependencies=[Depends(_require_local_trust)])
     def project_align_captions(project_id: str, payload: Optional[dict[str, Any]] = None) -> dict[str, Any]:

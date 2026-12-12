@@ -720,6 +720,20 @@ class KoraDirector:
         """
         return str(self.db.get_preference(f"caption_source_{project_id}") or "transcript")
 
+    def set_caption_source(self, project_id: str, value: str) -> str:
+        """3.6.17 — dichiarazione dei sottotitoli salvata subito.
+
+        Prima la scelta «Testo dei sottotitoli» valeva solo se si premeva
+        «Ricalcola allineamento»: chi cambiava il menu e premeva «Verifica
+        sincronizzazione» continuava a leggere «conflitti». Ora la scelta è una
+        preferenza del progetto, indipendente dalla timeline.
+        """
+        valido = str(value or "").strip().lower()
+        if valido not in ("transcript", "editorial"):
+            raise ValueError("Valore non valido: usa transcript o editorial.")
+        self.db.set_preference(f"caption_source_{project_id}", valido)
+        return valido
+
     @staticmethod
     def _caption_timings(
         timeline: Optional[dict[str, Any]],
