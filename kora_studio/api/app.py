@@ -1338,7 +1338,11 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         stato = sonic_signature.stato(profilo=profilo or config.get("profilo"))
         risoluzione = dict(stato.get("risoluzione") or {})
         pronto, motivo = cartesia_tts.disponibile(_chiave_cartesia())
-        anteprima = cartesia_client.prepara_testo(str(config.get("testo") or sonic_signature.TESTO_FIRMA))
+        anteprima = cartesia_client.prepara_testo(
+            str(config.get("testo") or sonic_signature.TESTO_FIRMA),
+            velocita=config.get("velocita"),
+            emozione=str(config.get("emozione") or ""),
+        )
         return {
             "ok": True,
             "config": config,
