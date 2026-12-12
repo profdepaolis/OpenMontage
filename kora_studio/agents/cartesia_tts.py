@@ -167,6 +167,17 @@ def intestazioni(api_key: str, model_id: Optional[str] = None) -> dict[str, str]
     }
 
 
+def _client(api_key: Optional[str] = None, **override: Any):
+    """Costruisce l'unico adapter Cartesia con la configurazione corrente di KORA."""
+    from kora_studio.agents import cartesia_client as cc
+
+    impostazioni = cc.CartesiaSettings.da_ambiente(api_key=api_key)
+    for chiave, valore in override.items():
+        if valore is not None:
+            setattr(impostazioni, chiave, valore)
+    return cc.CartesiaClient(impostazioni)
+
+
 def sintetizza(
     api_key: str,
     testo: str,
@@ -177,114 +188,67 @@ def sintetizza(
     model_id: Optional[str] = None,
     speed: Optional[float] = None,
     timeout: float = 90.0,
+    emotion: Optional[str] = None,
 ) -> Path:
-    """Genera l'MP3 della frase e lo scrive in `dest`. Solleva `CartesiaNonDisponibile`."""
-    import requests
+    """Genera l'MP3 della frase e lo scrive in `dest`.
+
+    Da 3.7.0 il lavoro vero lo fa `agents/cartesia_client.py`: retry controllati,
+    errori tipizzati, scrittura atomica, misura della durata e cache SHA-256.
+    Qui resta la compatibilità con i chiamanti storici.
+    """
+    from kora_studio.agents import cartesia_client as cc
 
     pronto, motivo = disponibile(api_key)
     if not pronto:
         raise CartesiaNonDisponibile(motivo)
 
-    payload = costruisci_payload(
-        testo, voice_id=voice_id, language=language, model_id=model_id, speed=speed
-    )
+    client = _client(api_key, model=model_id, language=language, timeout=timeout)
     try:
-        risposta = requests.post(
-            API_URL,
-            headers=intestazioni(api_key, model_id),
-            json=payload,
-            timeout=timeout,
+        esito = client.sintetizza(
+            testo,
+            Path(dest),
+            voice_id=voice_id or voce_per_profilo(),
+            speed=speed,
+            emotion=emotion,
         )
-    except Exception as exc:  # rete assente, DNS, timeout
-        raise CartesiaNonDisponibile(f"Cartesia non raggiungibile: {exc}") from exc
-
-    if risposta.status_code >= 400:
-        dettaglio = ""
-        try:
-            dettaglio = risposta.text[:300]
-        except Exception:
-            dettaglio = ""
-        raise CartesiaNonDisponibile(
-            f"Cartesia ha risposto {risposta.status_code}: {dettaglio or 'nessun dettaglio'}"
-        )
-
-    contenuto = risposta.content or b""
-    if len(contenuto) < 1000:
-        raise CartesiaNonDisponibile(
-            f"Cartesia ha restituito {len(contenuto)} byte: non è audio utilizzabile."
-        )
-
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_bytes(contenuto)
-    return dest
+    except cc.CartesiaError as exc:
+        raise CartesiaNonDisponibile(str(exc)) from exc
+    return esito.percorso
 
 
 def elenca_voci(api_key: Optional[str] = None, timeout: float = 30.0) -> list[dict[str, Any]]:
-    """Voci disponibili sull'account Cartesia, per sceglierne una femminile.
+    """Voci disponibili sull'account Cartesia (per sceglierne una dal pannello Motori).
 
-    Serve a rispondere a «quale id ha una voce donna?» senza aprire il sito di
-    Cartesia. Restituisce solo i campi utili; se la risposta è diversa da quella
-    attesa, solleva `CartesiaNonDisponibile` con il motivo leggibile.
+    Passa dall'adapter unico: stessi errori tipizzati, stessi retry, stessa
+    intestazione `Cartesia-Version`. Restituisce solo i campi utili all'interfaccia.
     """
-    import requests
+    from kora_studio.agents import cartesia_client as cc
 
     chiave = (api_key or os.environ.get("CARTESIA_API_KEY") or "").strip()
     pronto, motivo = disponibile(chiave)
     if not pronto:
         raise CartesiaNonDisponibile(motivo)
-
-    url = "https://api.cartesia.ai/voices"
     try:
-        risposta = requests.get(
-            url,
-            headers={
-                "X-API-Key": chiave,
-                "Cartesia-Version": versione_api(),
-                "Accept": "application/json",
-            },
-            params={"limit": 100},
-            timeout=timeout,
-        )
-    except Exception as exc:
-        raise CartesiaNonDisponibile(f"Cartesia non raggiungibile: {exc}") from exc
+        return _client(chiave, timeout=timeout).voci()
+    except cc.CartesiaError as exc:
+        raise CartesiaNonDisponibile(str(exc)) from exc
 
-    if risposta.status_code >= 400:
-        dettaglio = ""
-        try:
-            dettaglio = risposta.text[:300]
-        except Exception:
-            dettaglio = ""
-        raise CartesiaNonDisponibile(
-            f"Cartesia ha risposto {risposta.status_code} all'elenco voci: {dettaglio or 'nessun dettaglio'}"
-        )
 
+def diagnostica(api_key: Optional[str] = None) -> dict[str, Any]:
+    """Stato del provider per l'interfaccia: non solleva mai."""
+    from kora_studio.agents import cartesia_client as cc
+
+    chiave = (api_key or os.environ.get("CARTESIA_API_KEY") or "").strip()
     try:
-        corpo = risposta.json()
-    except Exception as exc:
-        raise CartesiaNonDisponibile("Cartesia ha restituito un elenco voci non leggibile.") from exc
-
-    grezzo = corpo.get("data") if isinstance(corpo, dict) else corpo
-    if not isinstance(grezzo, list):
-        raise CartesiaNonDisponibile("Formato elenco voci inatteso: manca la lista delle voci.")
-
-    voci: list[dict[str, Any]] = []
-    for voce in grezzo:
-        if not isinstance(voce, dict):
-            continue
-        identificativo = str(voce.get("id") or "").strip()
-        if not identificativo:
-            continue
-        voci.append(
-            {
-                "id": identificativo,
-                "nome": str(voce.get("name") or "").strip(),
-                "genere": str(voce.get("gender") or "").strip().lower(),
-                "lingua": str(voce.get("language") or "").strip(),
-                "descrizione": str(voce.get("description") or "").strip()[:160],
-                "pubblica": bool(voce.get("is_public")) if "is_public" in voce else None,
-            }
-        )
-    return voci
+        client = _client(chiave)
+    except Exception as exc:  # configurazione illeggibile
+        return {"ok": False, "configurata": bool(chiave), "raggiungibile": False, "errore": str(exc)}
+    stato = client.stato()
+    stato["voce_predefinita"] = voce_per_profilo()
+    stato["voci_profili"] = {
+        profilo: voce_per_profilo(profilo) for profilo in ("brando", "tiziana", "felice")
+    }
+    return stato
 
 
 def stima_costo_eur(numero_caratteri: int, per_1k_caratteri_eur: float = 0.05) -> float:

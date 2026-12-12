@@ -6,12 +6,37 @@ from pathlib import Path
 from typing import Any, Optional
 
 from kora_studio.agents.audio_timeline import VoiceTruncationError
+from kora_studio.agents.audio_qc import verifica_audio
 from kora_studio.db.models import StoryboardScene
 from kora_studio.media_tools import run_ffmpeg
 from kora_studio.vault.sound_library import SoundLibrary
 
 # 3.6.6 — nessun ritardo "magico": l'offset della voce è dichiarato nel manifest.
 VOICE_START_OFFSET_SEC = 0.0
+
+#: 3.7.0 — sinonimi univoci tra il vocabolario dei JSON esterni e il catalogo reale.
+#: Solo equivalenze certe (`mare` = onde del mare): nulla di inventato, e ogni
+#: sostituzione viene dichiarata nel piano audio (`alias_applicati`).
+ALIAS_SFX = {
+    "mare": "onde",
+    "sea": "onde",
+    "onde_del_mare": "onde",
+    "spiaggia": "ambiente_spiaggia",
+    "beach": "ambiente_spiaggia",
+    "wind": "vento",
+    "vento_marino": "vento",
+    "clacson": "passi",  # non usato: mantenuto esplicito per non indovinare
+}
+_ALIAS_SICURI = {k: v for k, v in ALIAS_SFX.items() if k != "clacson"}
+
+
+class MixAudioVuoto(RuntimeError):
+    """Nessuna sorgente audio reale: il Reel uscirebbe muto senza dirlo.
+
+    3.7.0 — Errore 01. Non si esporta silenzio per omissione: o l'utente ha
+    chiesto un Reel muto (`senza_audio`), o la produzione si ferma qui con
+    l'elenco di ciò che manca.
+    """
 
 
 class SoundDesigner:
@@ -109,6 +134,8 @@ class SoundDesigner:
         music_volume: Optional[float] = None,
         voice_volume: float = 1.05,
         production_id: Any = None,
+        consenti_silenzio: bool = False,
+        ambienti: Optional[dict[str, Any]] = None,
     ) -> dict[str, Any]:
         all_sounds = self.sound_library.list_sounds()
         by_cat: dict[str, list[dict[str, Any]]] = {}
@@ -122,15 +149,28 @@ class SoundDesigner:
             if cues and cues.get("music_id"):
                 music = self.sound_library.get_sound(cues["music_id"]) or music
         sfx_cues: list[dict[str, Any]] = []
+        alias_applicati: dict[str, str] = {}
+        volumi_ambienti = {k: v for k, v in (ambienti or {}).items() if isinstance(v, (int, float))}
         for scene in scenes:
             cat = (cues or {}).get("cues", {}).get(scene.scene_number, scene.sfx_category)
-            if not cat or cat in ("nessuno", "none") or cat not in by_cat:
+            if not cat or cat in ("nessuno", "none"):
+                continue
+            originale = cat
+            if cat not in by_cat and cat.lower() in _ALIAS_SICURI:
+                cat = _ALIAS_SICURI[cat.lower()]
+                alias_applicati[originale] = cat
+            if cat not in by_cat:
                 continue
             sfx = by_cat[cat][0]
             # Keep SFX subtle and physically justified by scene content
             gain = 0.22 if not scene.is_outro else 0.16
             if cat in ("tazzine", "bicchieri"):
                 gain = 0.28
+            # il JSON può dichiarare il volume dell'ambiente (vento 0.5, mare 0.35…)
+            for chiave in (cat, originale):
+                if chiave in volumi_ambienti:
+                    gain = float(volumi_ambienti[chiave])
+                    break
             sfx_cues.append(
                 {
                     "scene_number": scene.scene_number,
@@ -153,6 +193,10 @@ class SoundDesigner:
             "music_volume": music_volume,
             "voice_volume": float(voice_volume),
             "sfx_cues": sfx_cues,
+            # 3.7.0 — il silenzio è una scelta dichiarata, non un effetto collaterale
+            "silenzio_esplicito": bool(consenti_silenzio),
+            "alias_applicati": alias_applicati,
+            "ambienti_richiesti": volumi_ambienti,
         }
 
 
@@ -214,10 +258,37 @@ class SoundDesigner:
     ) -> Path:
         """Mix voiceover + music (ducked, with custom offset) + scene SFX with fade-in/out and anti-clipping limiter."""
         output_wav.parent.mkdir(parents=True, exist_ok=True)
+        silenzio_voluto = bool(audio_plan.get("silenzio_esplicito"))
         has_voice = bool(voice_audio_path and voice_audio_path.is_file())
         music = audio_plan.get("music") if audio_plan.get("include_music", True) else None
+        musica_richiesta = bool(music)
         has_music = bool(music and Path(music["file_path"]).is_file())
-        sfx_cues = [c for c in audio_plan.get("sfx_cues", []) if Path(c["file_path"]).is_file()][:16]
+        cue_richieste = [c for c in audio_plan.get("sfx_cues", [])]
+        sfx_cues = [c for c in cue_richieste if Path(c["file_path"]).is_file()][:16]
+
+        # 3.7.0 — Errore 01: si ferma QUI, non a fine montaggio con un MP4 muto.
+        if not silenzio_voluto:
+            if not has_voice and not has_music and not sfx_cues:
+                mancanti: list[str] = []
+                if musica_richiesta and not has_music:
+                    mancanti.append(
+                        f"musica «{(music or {}).get('name', 'traccia scelta')}» non trovata su disco"
+                    )
+                if voice_audio_path and not has_voice:
+                    mancanti.append(f"voiceover non trovato ({voice_audio_path})")
+                if cue_richieste and not sfx_cues:
+                    mancanti.append(f"{len(cue_richieste)} effetti sonori non trovati su disco")
+                dettaglio = (" Cause: " + "; ".join(mancanti) + ".") if mancanti else ""
+                raise MixAudioVuoto(
+                    "Nessuna sorgente audio reale per il mix: il Reel uscirebbe muto. "
+                    "Aggiungi musica o effetti, genera il voiceover, oppure dichiara il Reel "
+                    "intenzionalmente muto («senza_audio»)." + dettaglio
+                )
+            if musica_richiesta and not has_music:
+                raise MixAudioVuoto(
+                    f"La musica richiesta non è disponibile su disco ({(music or {}).get('file_path')}): "
+                    "non la sostituisco con un'altra traccia. Ricarica il file o disattiva la musica."
+                )
 
         # Build deterministic FFmpeg filter_complex starting from silent stereo bed
         inputs: list[str] = [
@@ -306,4 +377,12 @@ class SoundDesigner:
             ],
             timeout=120,
         )
+
+        # 3.7.0 — la presenza dello stream non basta: si misura l'energia.
+        esito = verifica_audio(output_wav, atteso_audio=not silenzio_voluto)
+        audio_plan["mix_verifica"] = esito
+        if esito["stato"] == "muto" and not silenzio_voluto:
+            raise MixAudioVuoto(
+                "Il mix è stato creato ma è silenzio digitale: " + esito["messaggio"]
+            )
         return output_wav

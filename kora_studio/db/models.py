@@ -5,7 +5,14 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from kora_studio.concept_text import (
+    CAMPI_LISTA,
+    CAMPI_TESTO,
+    lista_di_testi,
+    testo_da_valore,
+)
 
 
 class JobState(str, Enum):
@@ -162,6 +169,20 @@ class CreativeConcept(BaseModel):
     fallback_reason: Optional[str] = None
     anti_repetition_notes: list[str] = Field(default_factory=list)
     creative_request: dict[str, Any] = Field(default_factory=dict)
+
+    # 3.7.0 — Errore 02: i modelli AI restituiscono liste dove lo schema vuole
+    # stringhe. Il contenuto non si perde e non si inventa: si unisce in una
+    # frase nell'ordine dato (kora_studio/concept_text.py). La validazione resta
+    # severa su tutto il resto: tipi sbagliati non testuali continuano a fallire.
+    @field_validator(*CAMPI_TESTO, mode="before")
+    @classmethod
+    def _testo_coerente(cls, valore: Any) -> str:
+        return testo_da_valore(valore)
+
+    @field_validator(*CAMPI_LISTA, mode="before")
+    @classmethod
+    def _lista_coerente(cls, valore: Any) -> list[str]:
+        return lista_di_testi(valore)
 
 
 class ThemeProposalLite(BaseModel):

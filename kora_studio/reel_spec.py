@@ -467,8 +467,9 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
         )
     if any((s.get("testi_schermo") or s.get("titolo_schermo")) for s in (dati.get("scene") or []) if isinstance(s, dict)):
         limiti_render.append(
-            "Testi a schermo temporizzati: vengono importati e conservati nel progetto; "
-            "l'impaginazione grafica nel render non è ancora guidata da questi tempi."
+            "Testi a schermo temporizzati: dal 3.7.0 sono disegnati nel render con testo, inizio, fine, "
+            "posizione, font, dimensione, colore, allineamento, spaziatura, opacità e dissolvenze. "
+            "«scale_in» è reso come dissolvenza con micro-slide: un PNG di overlay non si scala per-frame."
         )
 
     scene_grezze = dati.get("scene")

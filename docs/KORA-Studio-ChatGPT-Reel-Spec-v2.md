@@ -1,5 +1,7 @@
 # KORA STUDIO — Come si progetta un Reel — Protocollo v2
 
+Versione documento: **3.7.0** (12 dicembre 2026).
+
 Documento di riferimento per ChatGPT e per gli altri agenti che progettano i Reel KORA. Descrive il formato `kora-reel/2` accettato dall'app: campi, valori ammessi, limiti tecnici, modalità creative, gestione delle clip, testi temporizzati, audio, retrocompatibilità e checklist di validazione.
 
 Regola di fondo: **l'app non impone scelte creative**. Blocca solo ciò che è tecnicamente impossibile (un file illeggibile, una durata fuori dai limiti fisici del montaggio, un testo che sborda dalla sua scena). Tutto il resto — quante scene, quanta voce, quali parole — è dell'Art Director, e al massimo produce un avviso.
@@ -154,6 +156,25 @@ Animazioni: `nessuna fade_in fade_out fade_in_out slide_up slide_down scale_in`.
 `fine` non può superare la durata della scena.
 
 Il vecchio campo `titolo_schermo` (protocollo v1) resta valido: diventa il primo testo della scena, da 0 alla fine.
+
+**Cosa succede davvero (3.7.0).** Dal 3.7.0 i testi sono **disegnati nel video**:
+
+| Campo | Supportato dall'importatore | Operativo nel render |
+|---|---|---|
+| `testo` | sì | sì (a capo automatico, massimo 4 righe) |
+| `inizio` / `fine` | sì (relativi alla scena) | sì (dissolvenza ai bordi) |
+| `posizione` | sì (7 valori) | sì |
+| `font` | sì (`brand_default`, `kora_serif`, `kora_sans`) | sì: Playfair Display / Space Grotesk degli asset KORA |
+| `dimensione` | sì | sì (18–220 px) |
+| `colore` | sì (`#RRGGBB` o nome della palette) | sì |
+| `allineamento` | sì | sì |
+| `spaziatura` | sì | sì (letter-spacing in px) |
+| `opacita` | sì | sì |
+| `animazione_ingresso` | sì | `fade_in`, `slide_up`, `slide_down` |
+| `animazione_uscita` | sì | `fade_out` |
+| `scale_in` | accettato | reso come dissolvenza con micro-slide (dichiarato, non identico) |
+
+I testi compaiono **anche senza voiceover**: sono un livello grafico indipendente.
 
 ---
 
@@ -358,6 +379,7 @@ Il caso di collaudo reale: `docs/KORA_Teaser_01_Il_Vento_v2.json` — 5 scene, 2
 - I file `kora-reel/1` restano **validi**: vengono letti con le regole v2 (limiti nuovi, voce facoltativa, `titolo_schermo` convertito in testo temporizzato). L'esito lo dichiara.
 - I progetti già importati non cambiano: le nuove informazioni (trim, testi, voiceover, formato) sono campi facoltativi con valori predefiniti innocui.
 - Il vecchio `modalita: "AUTO"|"GUIDATA"` continua a essere la modalità di produzione; la modalità creativa si chiama `modalita_creativa`.
+- **3.7.0** — i Reel importati possono essere prodotti in modalità «motore» (`POST /api/reel/{id}/produzione`): nessun agente creativo, nessuna rigenerazione di testi, materiali, durata o CTA.
 
 ---
 
@@ -383,6 +405,41 @@ Il caso di collaudo reale: `docs/KORA_Teaser_01_Il_Vento_v2.json` — 5 scene, 2
 
 ## 12. Cosa l'app fa e cosa non fa ancora (dichiarato, non nascosto)
 
-**Fa:** valida il file per intero, cerca i materiali da solo (blocco `materiali`, cartelle vicine al JSON, cartella di lavoro, Media Vault, cartella scelta a mano) riconoscendo spazi, accenti, maiuscole, underscore e sottocartelle, importa i materiali nel Media Vault senza rinominarli, crea il progetto con le scene, i tempi in frame, i trim, i testi e le impostazioni di audio/voiceover; dichiara i sottotitoli editoriali; rifiuta senza creare nulla se qualcosa non torna.
+**Fa:** valida il file per intero; cerca e riconosce i materiali da solo (blocco `materiali`, cartelle vicine al JSON, cartella di lavoro, Media Vault, cartella scelta a mano) gestendo spazi, accenti, maiuscole, underscore e sottocartelle; importa nel Media Vault **senza rinominare**; crea il progetto con scene, tempi in frame, trim, testi e impostazioni audio; **disegna i testi a schermo** con tempi, posizione, font, colore, allineamento, spaziatura, opacità e dissolvenze; monta 1080×1920 a 25 fps con il logo originale; **verifica l'audio misurando l'energia** (LUFS/RMS, picco, silenzio, clip) e **si rifiuta di esportare un Reel muto** se il silenzio non è dichiarato; esegue un **preflight** prima del render; produce un **report QC con PASS / FAIL / WARNING / NOT TESTED**; in modalità «motore» non chiama nessun agente creativo.
 
-**Non fa ancora** (e lo scrive nell'esito, senza fingere): il render lavora a **25 fps e 9:16**; i **testi a schermo** sono conservati nel progetto ma la loro impaginazione grafica non è ancora guidata dai tempi dichiarati; l'**audio originale delle clip** non entra nel mix; **intro/outro** dichiarate non vengono montate automaticamente; il **voiceover** non viene generato se disattivato, ma è comunque un passaggio da avviare a mano quando è attivo.
+**Non fa ancora** (e lo scrive nell'esito, senza fingere):
+
+- il render lavora a **1080×1920 e 25 fps**: `4:5`, `1:1`, `16:9`, 24/30/60 fps sono validati ma **non resi**;
+- l'**audio originale delle clip** non entra nel mix (si usa musica, ambienti, SFX e voiceover);
+- **intro/outro dichiarate** nel blocco `progetto` non vengono montate automaticamente: per la chiusura si usa una **scena** con `outro: true` e il logo originale;
+- **`scale_in`** è reso come dissolvenza con micro-slide;
+- i testi vanno a capo automaticamente ma restano **massimo 4 righe** per segmento;
+- il **voiceover** non viene generato in modalità «motore»: o esiste già un file audio, o il preflight blocca con il motivo;
+- i **sottotitoli editoriali** sono disattivati per impostazione predefinita nella produzione da JSON (si attivano con `include_subtitles`).
+
+---
+
+## 13. Produzione da JSON (3.7.0)
+
+Il flusso è esattamente questo, e nessun passaggio salta:
+
+```
+JSON → validazione → riconoscimento materiali → preflight → timeline
+     → audio (piano + mix verificato) → render (video + testi) → QC → MP4 esportato
+```
+
+Comandi utili (host locale):
+
+```
+POST /api/reel/importa              file JSON + cartella materiali
+POST /api/reel/{id}/preflight       cosa manca, prima di spendere tempo di render
+POST /api/reel/{id}/produzione      monta, monta l'audio, renderizza, controlla, esporta
+```
+
+Il preflight blocca la produzione se: manca un materiale, un file è sparito dal disco, il voiceover è richiesto ma non esiste, FFmpeg non è disponibile. Avvisa (senza bloccare) per: durata diversa dal dichiarato, testi oltre la scena, logo non montato in chiusura.
+
+---
+
+## 14. Cartesia (voce)
+
+Cartesia è l'unico motore vocale usato quando serve una voce KORA; dettagli tecnici in `docs/KORA_CARTESIA.md`. In sintesi: endpoint `/tts/bytes`, elenco `/voices`, modello configurabile (`sonic-3` predefinito, `sonic-3.6` selezionabile), velocità 0,6–1,5, cache SHA-256, retry controllati, errori tipizzati, scrittura atomica e verifica della durata. Se il voiceover è disattivato **non viene fatta alcuna chiamata** e il Reel esce con musica, ambienti e testi.

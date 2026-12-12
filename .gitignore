@@ -137,3 +137,15 @@ gfpgan/
 
 # pacchetti di rilascio (grandi, distribuiti via Drive)
 pacchetti/
+
+# Archivio di audit (artefatto di consegna, non sorgente)
+KORA_STUDIO_AUDIT/
+KORA_*.zip
+ReelFactoryAI_*.zip
+
+# artefatti di collaudo 3.7.0 (grandi, consegnati via Drive)
+consegna_3.7.0/
+dl_370/
+
+# materiali forniti dal cliente (input, non sorgente)
+google_drive/

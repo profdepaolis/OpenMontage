@@ -66,50 +66,91 @@ def test_intestazioni_dichiarano_versione_api_e_chiave():
     assert head["Content-Type"] == "application/json"
 
 
-def test_sintetizza_scrive_il_file(monkeypatch, tmp_path):
+CHIAVE_PROVA = "sk_car_chiave_di_prova_per_i_test"
+
+
+@pytest.fixture(autouse=True)
+def _cache_isolata(tmp_path, monkeypatch):
+    """La cache SHA-256 non deve attraversare i test (né la macchina dell'utente)."""
+    monkeypatch.setenv("KORA_CARTESIA_CACHE_DIR", str(tmp_path / "cache_cartesia"))
+
+
+class _RispostaFinta:
+    def __init__(self, stato=200, contenuto=b"", headers=None, testo=""):
+        self.status_code = stato
+        self.content = contenuto
+        self.headers = headers or {"content-type": "audio/mpeg"}
+        self.text = testo
+
+
+def _instrada(monkeypatch, risposta):
+    """Sostituisce SOLO il trasporto HTTP dell'adapter unico (nessuna rete)."""
     chiamate: list[dict] = []
 
-    class Risposta:
-        status_code = 200
-        content = b"ID3" + b"\x00" * 5000
-        text = ""
+    def finto_request(self, metodo, url, **kwargs):
+        chiamate.append({"metodo": metodo, "url": url, **kwargs})
+        if callable(risposta):
+            return risposta(len(chiamate))
+        return risposta
 
-    def finto_post(url, headers=None, json=None, timeout=None):
-        chiamate.append({"url": url, "headers": headers, "json": json})
-        return Risposta()
+    monkeypatch.setattr("requests.Session.request", finto_request)
+    return chiamate
 
-    monkeypatch.setattr("requests.post", finto_post)
+
+def _mp3_reale(tmp_path, secondi=1.0):
+    """MP3 vero per superare il controllo di durata (3.7.0)."""
+    import shutil
+    import subprocess
+
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        pytest.skip("FFmpeg non disponibile per generare l'audio di prova")
+    uscita = tmp_path / "voce_reale.mp3"
+    subprocess.run(
+        [ffmpeg, "-y", "-loglevel", "error", "-f", "lavfi",
+         "-i", f"sine=frequency=440:duration={secondi}", "-c:a", "libmp3lame", "-b:a", "128k", str(uscita)],
+        check=True, timeout=60,
+    )
+    return uscita.read_bytes()
+
+
+def test_sintetizza_scrive_il_file(monkeypatch, tmp_path):
+    reale = _mp3_reale(tmp_path)
+    chiamate = _instrada(monkeypatch, _RispostaFinta(contenuto=reale))
     dest = tmp_path / "voce.mp3"
-    C.sintetizza("chiave", "Buongiorno KORA.", dest, language="it")
+    C.sintetizza(CHIAVE_PROVA, "Buongiorno KORA.", dest, language="it")
 
     assert dest.is_file() and dest.stat().st_size > 1000
     assert chiamate[0]["url"] == "https://api.cartesia.ai/tts/bytes"
     assert chiamate[0]["json"]["voice"]["id"] == VOCE_UTENTE
-    assert chiamate[0]["headers"]["X-API-Key"] == "chiave"
+    assert chiamate[0]["headers"]["X-API-Key"] == CHIAVE_PROVA
 
 
 def test_errore_http_diventa_messaggio_leggibile(monkeypatch, tmp_path):
-    class Risposta:
-        status_code = 401
-        content = b""
-        text = '{"error":"invalid api key"}'
-
-    monkeypatch.setattr("requests.post", lambda *a, **k: Risposta())
+    _instrada(
+        monkeypatch,
+        _RispostaFinta(stato=401, headers={"content-type": "application/json"},
+                       testo='{"error":"invalid api key"}'),
+    )
     with pytest.raises(C.CartesiaNonDisponibile) as info:
-        C.sintetizza("chiave-sbagliata", "testo", tmp_path / "x.mp3")
+        C.sintetizza(CHIAVE_PROVA, "testo", tmp_path / "x.mp3")
     assert "401" in str(info.value)
     assert not (tmp_path / "x.mp3").exists()
 
 
 def test_risposta_troppo_corta_non_diventa_audio(monkeypatch, tmp_path):
-    class Risposta:
-        status_code = 200
-        content = b"xx"
-        text = ""
-
-    monkeypatch.setattr("requests.post", lambda *a, **k: Risposta())
+    _instrada(monkeypatch, _RispostaFinta(contenuto=b"xx"))
     with pytest.raises(C.CartesiaNonDisponibile):
-        C.sintetizza("chiave", "testo", tmp_path / "y.mp3")
+        C.sintetizza(CHIAVE_PROVA, "testo", tmp_path / "y.mp3")
+
+
+def test_audio_senza_durata_non_diventa_voce(monkeypatch, tmp_path):
+    """3.7.0 — byte plausibili ma non audio: l'adapter misura e rifiuta."""
+    _instrada(monkeypatch, _RispostaFinta(contenuto=b"ID3" + b"\x00" * 5000))
+    with pytest.raises(C.CartesiaNonDisponibile) as info:
+        C.sintetizza(CHIAVE_PROVA, "testo", tmp_path / "z.mp3")
+    assert "durata" in str(info.value).lower() or "leggibile" in str(info.value).lower()
+    assert not (tmp_path / "z.mp3").exists()
 
 
 def test_stima_costo_cresce_con_il_testo():

@@ -14,6 +14,9 @@ from kora_studio.agents.brand_guardian import BrandGuardian
 from kora_studio.brand.brand_brain import BrandBrain
 from kora_studio.config import DEFAULT_FPS
 from kora_studio.db.database import Database, utcnow_iso
+from kora_studio.concept_text import normalizza_payload_concept
+from pydantic import ValidationError
+
 from kora_studio.db.models import (
     ThemeProposalLite,
     ThemeProposalsLiteEnvelope,
@@ -377,7 +380,11 @@ class CreativeDirector:
         system_prompt = (
             "Sei il Direttore Creativo di KORA Beach Club (Policoro). Rispetta l'identità luxury "
             "mediterranea, calma ed evocativa. Niente slogan aggressivi, sconti o prezzi. Usa SOLO gli ID "
-            "asset reali dell'inventario. Rispondi SOLO con JSON valido: "
+            "asset reali dell'inventario. REGOLA DI TIPO: narrative_arc, visual_mood, ending, hook, "
+            "central_idea, message, voiceover_script e primary_emotion sono STRINGHE, non liste "
+            "(es. \"narrative_arc\": \"Apertura quieta → attesa → rivelazione\"). moodboard_tags, "
+            "required_materials, available_asset_ids e missing_materials sono liste di stringhe. "
+            "Rispondi SOLO con JSON valido: "
             '{"concepts": [{"title","central_idea","message","primary_emotion","hook","narrative_arc",'
             '"ending","voiceover_script","visual_mood","moodboard_tags","required_materials",'
             '"available_asset_ids","missing_materials","objective","recommended_voice_id","duration_sec",'
@@ -410,8 +417,54 @@ class CreativeDirector:
         parsed = self._parse_and_validate_llm_concepts(
             result.text, req, valid_asset_ids, result.provider
         )
-        if not parsed:
-            return None, f"AI Engine ({result.provider}/{result.model}): risposta non interpretabile"
+        if parsed:
+            return parsed, None
+
+        # 3.7.0 — un solo tentativo di recupero, con istruzione correttiva. Il
+        # retry è "controllato": al massimo uno, e solo se il problema è di schema.
+        errore_schema = getattr(self, "_ultimo_errore_parsing", "") or "struttura non riconosciuta"
+        if not self._schema_retry_enabled():
+            return None, f"AI Engine ({result.provider}/{result.model}): risposta non conforme allo schema — {errore_schema}"
+        messaggi_correzione = [
+            *messages,
+            {"role": "assistant", "content": (result.text or "")[:2000]},
+            {
+                "role": "user",
+                "content": (
+                    "La risposta precedente non rispetta lo schema. Correggi e restituisci di nuovo "
+                    "SOLO il JSON: narrative_arc e visual_mood sono stringhe, non liste. "
+                    f"Dettaglio tecnico: {errore_schema}"
+                ),
+            },
+        ]
+        try:
+            retry = engine.call(
+                "creative_director",
+                messaggi_correzione,
+                json_mode=True,
+                timeout=self._ideation_timeout(),
+            )
+        except Exception as exc:  # rete, timeout, provider: si torna al fallback
+            return None, (
+                f"AI Engine ({result.provider}/{result.model}): risposta non conforme allo schema "
+                f"({errore_schema}); il secondo tentativo è fallito ({exc.__class__.__name__})."
+            )
+        parsed = self._parse_and_validate_llm_concepts(
+            retry.text, req, valid_asset_ids, retry.provider
+        )
+        if parsed:
+            return parsed, None
+        return None, (
+            f"AI Engine ({retry.provider}/{retry.model}): due risposte consecutive non conformi allo "
+            f"schema — {errore_schema}"
+        )
+
+    @staticmethod
+    def _schema_retry_enabled() -> bool:
+        """Il retry di schema si spegne con KORA_AI_SCHEMA_RETRY=0 (una sola chiamata)."""
+        import os
+
+        return (os.environ.get("KORA_AI_SCHEMA_RETRY", "1").strip() or "1") not in ("0", "false", "False")
         return parsed, None
 
     def _ideation_timeout(self) -> float:
@@ -539,11 +592,18 @@ class CreativeDirector:
         data = self._extract_json_block(raw_txt)
         items = data.get("concepts") if isinstance(data, dict) else data
         if not isinstance(items, list) or not items:
+            self._ultimo_errore_parsing = "risposta senza elenco di concept"
             return None
         out: list[CreativeConcept] = []
+        # 3.7.0 — un concept non valido non porta via gli altri: si registra e si
+        # prosegue. Se nessuno sopravvive il chiamante usa il fallback deterministico.
+        self._ultimo_errore_parsing = ""
+        scartati: list[str] = []
         for idx, raw in enumerate(items):
             if not isinstance(raw, dict):
+                scartati.append(f"concept {idx + 1}: non è un oggetto")
                 continue
+            raw = normalizza_payload_concept(raw)
             cleaned_ids = [aid for aid in (raw.get("available_asset_ids") or []) if aid in valid_asset_ids]
             if not cleaned_ids:
                 cleaned_ids = list(valid_asset_ids)[:6]
@@ -571,8 +631,18 @@ class CreativeDirector:
                     raw[field_name] = 0.75
                 else:
                     raw[field_name] = ""
-            concept = CreativeConcept(**raw)
+            try:
+                concept = CreativeConcept(**raw)
+            except ValidationError as exc:
+                # Errore 02: il messaggio dice esattamente quale campo e di che
+                # tipo, senza ricopiare il testo creativo dell'AI nei log.
+                dettagli = "; ".join(
+                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()[:4]
+                )
+                scartati.append(f"concept {idx + 1}: {dettagli}")
+                continue
             if not self.guardian.validate_copy(concept.voiceover_script)["approved"]:
+                scartati.append(f"concept {idx + 1}: copy non conforme al Brand Guardian")
                 continue
             orig, notes = self.anti_rep.evaluate_originality(
                 concept.title, concept.hook, [concept.message]
@@ -580,6 +650,8 @@ class CreativeDirector:
             concept.originality_score = orig
             concept.anti_repetition_notes = notes
             out.append(concept)
+        if scartati:
+            self._ultimo_errore_parsing = " | ".join(scartati)[:600]
         return out or None
 
     def _season_context(self) -> str:

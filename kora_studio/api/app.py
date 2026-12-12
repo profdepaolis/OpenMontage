@@ -595,7 +595,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except Exception as exc:  # pragma: no cover
             _log_error(exc, "refresh_palette_from_vault")
 
-    app = FastAPI(title="KORA STUDIO", version="3.6.23")
+    app = FastAPI(title="KORA STUDIO", version="3.7.0")
 
     def _v35(fn: Any) -> Any:
         """Errori v3.5 tradotti in risposte parlanti: 404 scena, 400 richiesta, 409 blocco."""
@@ -735,7 +735,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
     # ------------------------------------------------- 3.6.2 inventario motori
     @app.get("/api/versione")
     def versione_app() -> dict[str, Any]:
-        """Versione leggibile anche dall'interfaccia: «Arena 3.6.23»."""
+        """Versione leggibile anche dall'interfaccia: «Arena 3.7.0»."""
         return {
             "ok": True,
             "versione": app.version,
@@ -1032,6 +1032,58 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             "percorso_utilizzato": riepilogo.get("cartella_usata", ""),
             "report": riepilogo,
         }
+
+    # ------------------------------------------------------------------ 3.7.0
+    @app.post(
+        "/api/reel/{project_id}/preflight",
+        dependencies=[Depends(_require_local_trust)],
+    )
+    def preflight_reel(project_id: str) -> dict[str, Any]:
+        """3.7.0 — controlli PRIMA del render: materiali, durata, testi, audio, logo."""
+        from kora_studio.agents.production_json import preflight
+
+        progetto = director.get_project(project_id)
+        if not progetto:
+            raise HTTPException(status_code=404, detail="Progetto non trovato")
+        _, scene = director._project_scenes(project_id)
+        project_dir = director.project_dir_for(project_id)
+        voce = project_dir / "voiceover.mp3"
+        return preflight(
+            progetto,
+            scene,
+            vault=director.vault,
+            project_dir=project_dir,
+            voiceover_path=voce if voce.is_file() else None,
+        )
+
+    @app.post(
+        "/api/reel/{project_id}/produzione",
+        dependencies=[Depends(_require_local_trust)],
+    )
+    def produci_reel_da_json(project_id: str, req: dict[str, Any] | None = None) -> dict[str, Any]:
+        """3.7.0 — produzione «motore»: nessun agente creativo, nessuna rigenerazione.
+
+        Il progetto nasce dall'importazione di un file `kora-reel/1|2`: qui si
+        monta, si fa l'audio, si renderizza e si controlla, senza toccare testi,
+        materiali, durata o CTA decisi fuori da KORA.
+        """
+        from kora_studio.agents.production_json import produci_da_json
+
+        richiesta = req or {}
+        progetto = director.get_project(project_id)
+        if not progetto:
+            raise HTTPException(status_code=404, detail="Progetto non trovato")
+        try:
+            return produci_da_json(
+                director,
+                project_id,
+                include_subtitles=bool(richiesta.get("include_subtitles", False)),
+                voiceover_path=(
+                    Path(richiesta["voiceover_path"]) if richiesta.get("voiceover_path") else None
+                ),
+            )
+        except Exception as exc:  # il motivo deve arrivare all'utente, non sparire
+            raise HTTPException(status_code=500, detail=f"Produzione interrotta: {exc}") from exc
 
     @app.post(
         "/api/projects/{project_id}/materiali/ricollega",

@@ -15,6 +15,7 @@ from typing import Any, Optional
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from kora_studio.agents.ai_media_lab import AIMediaLab
+from kora_studio.agents import text_overlay
 from kora_studio.agents.colorist import Colorist
 from kora_studio.agents.hyperframes_captions import (
     CAPTION_STYLES,
@@ -496,8 +497,9 @@ class CinematicEditor:
         hyperframes: Optional[dict[str, Any]] = None,
         caption_overrides: Optional[dict[str, Any]] = None,
         caption_timings: Optional[dict[Any, list[dict[str, Any]]]] = None,
+        screen_texts: bool = True,
     ) -> dict[str, Any]:
-        """Assemble full 1080x1920 25fps H.264/AAC Rec.709 MP4 with transitions & captions (KORA / Hyperframes)."""
+        """Assemble full 1080x1920 25fps H.264/AAC Rec.709 MP4 with transitions, captions and editorial texts."""
         if not scenes:
             raise ValueError("Impossibile renderizzare: storyboard vuoto.")
         total_frames = sum(s.duration_frames for s in scenes)
@@ -622,6 +624,34 @@ class CinematicEditor:
                     next_idx += 1
                     seg_counter += 1
 
+        # 3.7.0 — testi_schermo: prima accettati e conservati, ora disegnati davvero.
+        testi_segmenti: list[dict[str, Any]] = []
+        if screen_texts and any(getattr(sc, "screen_texts", None) for sc in scenes):
+            testi_segmenti = text_overlay.segmenti_testo(
+                scenes,
+                sub_dir / "screen_texts",
+                larghezza=DEFAULT_WIDTH,
+                altezza=DEFAULT_HEIGHT,
+                fps=fps,
+            )
+            for indice_testo, segmento in enumerate(testi_segmenti):
+                inputs.extend(
+                    [
+                        "-framerate", str(fps), "-loop", "1",
+                        "-t", f"{max(0.2, segmento['durata_sec']):.4f}",
+                        "-i", str(segmento["png"]),
+                    ]
+                )
+                filtri = text_overlay.filtri_overlay(segmento, next_idx, indice_testo)
+                filter_parts.append(filtri["sorgente"])
+                uscita_testo = f"[vtxtapply{indice_testo}]"
+                filter_parts.append(
+                    f"{cur_v}{filtri['etichetta']}overlay=x=0:y={filtri['y']}:"
+                    f"eof_action=pass:repeatlast=0{uscita_testo}"
+                )
+                cur_v = uscita_testo
+                next_idx += 1
+
         filter_parts.append(f"{cur_v}format=yuv420p[vfinal]")
         output_mp4.parent.mkdir(parents=True, exist_ok=True)
 
@@ -716,6 +746,18 @@ class CinematicEditor:
             "caption_engine": CAPTION_STYLES.get(active_caption_style, {}).get("engine", "kora_native"),
             "hyperframes_config": hf_cfg,
             "hyperframes_workspace": hyperframes_ws,
+            # 3.7.0 — prova che i testi editoriali sono stati disegnati
+            "screen_texts_rendered": len(testi_segmenti),
+            "screen_texts": [
+                {
+                    "scene_number": seg["scene_number"],
+                    "testo": seg["testo"],
+                    "start_sec": seg["start_sec"],
+                    "end_sec": seg["end_sec"],
+                    "png": str(seg["png"]),
+                }
+                for seg in testi_segmenti
+            ],
         }
 
 
