@@ -54,12 +54,26 @@ def versione_api(model_id: Optional[str] = None) -> str:
     return VERSIONE_API.get(model, VERSIONE_API_DEFAULT)
 
 
+def _da_preferenze(profilo: str) -> str:
+    """Voce dichiarata in KORA → /motori (3.6.18). Nessun errore se il file manca."""
+    try:
+        from kora_studio import prefs
+
+        return prefs.voce_cartesia(profilo)
+    except Exception:
+        return ""
+
+
 def voce_per_profilo(profilo: str = "") -> str:
     """Voice id per un profilo (brando, tiziana, felice…).
 
-    Ordine: `KORA_CARTESIA_VOICE_<PROFILO>` → `KORA_CARTESIA_VOICE_ID` → default.
-    Così una voce femminile si può assegnare a Tiziana senza toccare il codice.
+    Ordine: `/motori` (motori.json) → `KORA_CARTESIA_VOICE_<PROFILO>` →
+    `KORA_CARTESIA_VOICE_ID` → default. Così una voce femminile si assegna a
+    Tiziana dall'interfaccia, senza toccare il codice e senza riavviare.
     """
+    da_motori = _da_preferenze(profilo)
+    if da_motori:
+        return da_motori
     chiave = f"KORA_CARTESIA_VOICE_{(profilo or '').upper()}"
     for nome in (chiave, "KORA_CARTESIA_VOICE_ID"):
         valore = (os.environ.get(nome) or "").strip()
@@ -75,6 +89,14 @@ GENERE_VOCE_IT_DEFAULT = "masculine"
 
 def genere_voce(profilo: str = "") -> str:
     """Genere dichiarato della voce usata per quel profilo (`""` se sconosciuto)."""
+    try:
+        from kora_studio import prefs
+
+        da_motori = prefs.genere_cartesia(profilo)
+    except Exception:
+        da_motori = ""
+    if da_motori:
+        return da_motori
     specifico = (os.environ.get(f"KORA_CARTESIA_VOICE_GENERE_{(profilo or '').upper()}") or "").strip()
     if specifico:
         return specifico.lower()
@@ -195,6 +217,74 @@ def sintetizza(
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(contenuto)
     return dest
+
+
+def elenca_voci(api_key: Optional[str] = None, timeout: float = 30.0) -> list[dict[str, Any]]:
+    """Voci disponibili sull'account Cartesia, per sceglierne una femminile.
+
+    Serve a rispondere a «quale id ha una voce donna?» senza aprire il sito di
+    Cartesia. Restituisce solo i campi utili; se la risposta è diversa da quella
+    attesa, solleva `CartesiaNonDisponibile` con il motivo leggibile.
+    """
+    import requests
+
+    chiave = (api_key or os.environ.get("CARTESIA_API_KEY") or "").strip()
+    pronto, motivo = disponibile(chiave)
+    if not pronto:
+        raise CartesiaNonDisponibile(motivo)
+
+    url = "https://api.cartesia.ai/voices"
+    try:
+        risposta = requests.get(
+            url,
+            headers={
+                "X-API-Key": chiave,
+                "Cartesia-Version": versione_api(),
+                "Accept": "application/json",
+            },
+            params={"limit": 100},
+            timeout=timeout,
+        )
+    except Exception as exc:
+        raise CartesiaNonDisponibile(f"Cartesia non raggiungibile: {exc}") from exc
+
+    if risposta.status_code >= 400:
+        dettaglio = ""
+        try:
+            dettaglio = risposta.text[:300]
+        except Exception:
+            dettaglio = ""
+        raise CartesiaNonDisponibile(
+            f"Cartesia ha risposto {risposta.status_code} all'elenco voci: {dettaglio or 'nessun dettaglio'}"
+        )
+
+    try:
+        corpo = risposta.json()
+    except Exception as exc:
+        raise CartesiaNonDisponibile("Cartesia ha restituito un elenco voci non leggibile.") from exc
+
+    grezzo = corpo.get("data") if isinstance(corpo, dict) else corpo
+    if not isinstance(grezzo, list):
+        raise CartesiaNonDisponibile("Formato elenco voci inatteso: manca la lista delle voci.")
+
+    voci: list[dict[str, Any]] = []
+    for voce in grezzo:
+        if not isinstance(voce, dict):
+            continue
+        identificativo = str(voce.get("id") or "").strip()
+        if not identificativo:
+            continue
+        voci.append(
+            {
+                "id": identificativo,
+                "nome": str(voce.get("name") or "").strip(),
+                "genere": str(voce.get("gender") or "").strip().lower(),
+                "lingua": str(voce.get("language") or "").strip(),
+                "descrizione": str(voce.get("description") or "").strip()[:160],
+                "pubblica": bool(voce.get("is_public")) if "is_public" in voce else None,
+            }
+        )
+    return voci
 
 
 def stima_costo_eur(numero_caratteri: int, per_1k_caratteri_eur: float = 0.05) -> float:

@@ -463,7 +463,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except Exception as exc:  # pragma: no cover
             _log_error(exc, "refresh_palette_from_vault")
 
-    app = FastAPI(title="KORA STUDIO", version="3.6.17")
+    app = FastAPI(title="KORA STUDIO", version="3.6.18")
 
     def _v35(fn: Any) -> Any:
         """Errori v3.5 tradotti in risposte parlanti: 404 scena, 400 richiesta, 409 blocco."""
@@ -603,7 +603,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
     # ------------------------------------------------- 3.6.2 inventario motori
     @app.get("/api/versione")
     def versione_app() -> dict[str, Any]:
-        """Versione leggibile anche dall'interfaccia: «Arena 3.6.17»."""
+        """Versione leggibile anche dall'interfaccia: «Arena 3.6.18»."""
         return {
             "ok": True,
             "versione": app.version,
@@ -719,6 +719,58 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {"ok": True, **motori_prefs.riepilogo()}
+
+    @app.get("/api/impostazioni/cartesia")
+    def leggi_voci_cartesia() -> dict[str, Any]:
+        """3.6.18 — quale voce Cartesia parla per ogni profilo (e di che genere)."""
+        from kora_studio.agents import cartesia_tts
+
+        blocco = motori_prefs.leggi()["voce"]["cartesia"]
+        profili = []
+        for profilo in motori_prefs.PROFILI_VOCE:
+            voci = blocco["voci"]
+            generi = blocco["generi"]
+            profili.append(
+                {
+                    "profilo": profilo,
+                    "voce_id": voci.get(profilo, ""),
+                    "genere": generi.get(profilo, ""),
+                    "voce_effettiva": cartesia_tts.voce_per_profilo(profilo),
+                    "genere_effettivo": cartesia_tts.genere_voce(profilo),
+                    "dichiarata": bool(voci.get(profilo)),
+                }
+            )
+        return {"profili": profili, "default": cartesia_tts.VOCE_IT_DEFAULT}
+
+    @app.put("/api/impostazioni/cartesia", dependencies=[Depends(_require_local_trust)])
+    def salva_voce_cartesia(req: dict[str, Any]) -> dict[str, Any]:
+        """Assegna la voce Cartesia di un profilo. Vuoto = torna alla voce predefinita."""
+        try:
+            blocco = motori_prefs.imposta_cartesia(
+                str(req.get("profilo") or ""),
+                str(req.get("voce_id") or ""),
+                str(req.get("genere") or ""),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"ok": True, **blocco}
+
+    @app.get("/api/media/cartesia/voci", dependencies=[Depends(_require_local_trust)])
+    def elenca_voci_cartesia() -> dict[str, Any]:
+        """Le voci dell'account Cartesia, per scegliere quella di Tiziana."""
+        from kora_studio.agents import cartesia_tts
+
+        chiave = ""
+        try:
+            chiave = director.providers.get_decrypted_key("cartesia_api") or ""
+        except Exception:
+            chiave = ""
+        chiave = chiave or os.environ.get("CARTESIA_API_KEY", "")
+        try:
+            voci = cartesia_tts.elenca_voci(chiave)
+        except cartesia_tts.CartesiaNonDisponibile as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        return {"ok": True, "totale": len(voci), "voci": voci}
 
     @app.get("/motori", include_in_schema=False)
     def pagina_motori() -> FileResponse:

@@ -16,6 +16,18 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 
+@pytest.fixture(autouse=True)
+def _preferenze_motori_isolate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """3.6.18 — i test non devono mai scrivere nel `motori.json` vero.
+
+    `prefs.FILE_PREFERENZE` è calcolato all'import: senza questo aggancio un
+    test che salva una voce Cartesia la salverebbe nell'installazione reale.
+    """
+    from kora_studio import prefs
+
+    monkeypatch.setattr(prefs, "FILE_PREFERENZE", Path(tmp_path) / "settings_isolate" / "motori.json")
+
+
 @pytest.fixture()
 def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """Redirect kora_studio runtime directories to an isolated temp workspace."""

@@ -23,6 +23,12 @@ FILE_PREFERENZE = DATA_DIR / "settings" / "motori.json"
 
 MOTORI_VOCE = ("kokoro", "elevenlabs", "cartesia", "openai", "piper", "edge")
 
+#: profili vocali di KORA: ognuno può avere una voce Cartesia con il suo timbro
+PROFILI_VOCE = ("brando", "tiziana", "felice")
+
+#: generi ammessi per una voce (giusto per non fidarsi di stringhe libere)
+GENERI_VOCE = ("masculine", "feminine", "neutral")
+
 ETICHETTE = {
     "kokoro": "Kokoro (locale, gratis)",
     "elevenlabs": "ElevenLabs (API)",
@@ -44,8 +50,28 @@ DEFAULT: dict[str, Any] = {
             "piper": True,
             "edge": False,
         },
+        # 3.6.18 — una voce Cartesia per profilo: Tiziana non deve mai
+        # prendere in prestito la voce maschile di Brando.
+        "cartesia": {"voci": {}, "generi": {}},
     }
 }
+
+
+def _cartesia_pulita(blocco: Any) -> dict[str, Any]:
+    """Tiene solo profili noti, id plausibili e generi ammessi."""
+    blocco = blocco if isinstance(blocco, dict) else {}
+    voci_in = blocco.get("voci") if isinstance(blocco.get("voci"), dict) else {}
+    generi_in = blocco.get("generi") if isinstance(blocco.get("generi"), dict) else {}
+    voci: dict[str, str] = {}
+    generi: dict[str, str] = {}
+    for profilo in PROFILI_VOCE:
+        valore = str(voci_in.get(profilo) or "").strip()
+        if valore and len(valore) <= 64 and valore.isprintable():
+            voci[profilo] = valore
+        genere = str(generi_in.get(profilo) or "").strip().lower()
+        if genere in GENERI_VOCE:
+            generi[profilo] = genere
+    return {"voci": voci, "generi": generi}
 
 
 def _percorso(percorso: Path | None = None) -> Path:
@@ -69,6 +95,7 @@ def leggi(percorso: Path | None = None) -> dict[str, Any]:
         for nome in MOTORI_VOCE:
             if nome in abilitati:
                 dati["voce"]["abilitati"][nome] = bool(abilitati[nome])
+        dati["voce"]["cartesia"] = _cartesia_pulita(voce.get("cartesia"))
     return dati
 
 
@@ -84,7 +111,9 @@ def scrivi(nuove: dict[str, Any], percorso: Path | None = None) -> dict[str, Any
         raise ValueError(f"Il motore preferito '{preferito}' è spento: accendilo o scegline un altro.")
     if not any(abilitati.values()):
         raise ValueError("Almeno un motore vocale deve restare acceso.")
-    dati = {"voce": {"preferito": preferito, "abilitati": abilitati}}
+    # le voci Cartesia già dichiarate non si perdono salvando i soli interruttori
+    cartesia = _cartesia_pulita(voce.get("cartesia") if "cartesia" in voce else leggi(percorso)["voce"].get("cartesia"))
+    dati = {"voce": {"preferito": preferito, "abilitati": abilitati, "cartesia": cartesia}}
     p = _percorso(percorso)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(dati, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -120,3 +149,47 @@ def riepilogo(percorso: Path | None = None) -> dict[str, Any]:
             for nome in MOTORI_VOCE
         ],
     }
+
+
+def voce_cartesia(profilo: str, percorso: Path | None = None) -> str:
+    """Voice id Cartesia dichiarato per quel profilo (`""` se non c'è)."""
+    return str(
+        (leggi(percorso)["voce"]["cartesia"]["voci"] or {}).get((profilo or "").strip().lower()) or ""
+    )
+
+
+def genere_cartesia(profilo: str, percorso: Path | None = None) -> str:
+    """Genere dichiarato per la voce di quel profilo (`""` se non c'è)."""
+    return str(
+        (leggi(percorso)["voce"]["cartesia"]["generi"] or {}).get((profilo or "").strip().lower()) or ""
+    )
+
+
+def imposta_cartesia(
+    profilo: str, voice_id: str = "", genere: str = "", percorso: Path | None = None
+) -> dict[str, Any]:
+    """Assegna (o cancella, con stringa vuota) la voce Cartesia di un profilo."""
+    profilo = (profilo or "").strip().lower()
+    if profilo not in PROFILI_VOCE:
+        raise ValueError(f"Profilo sconosciuto: usa {', '.join(PROFILI_VOCE)}.")
+    attuale = leggi(percorso)["voce"]["cartesia"]
+    voci = dict(attuale["voci"])
+    generi = dict(attuale["generi"])
+    id_pulito = str(voice_id or "").strip()
+    if id_pulito:
+        voci[profilo] = id_pulito
+    else:
+        voci.pop(profilo, None)
+    genere_pulito = str(genere or "").strip().lower()
+    if genere_pulito:
+        if genere_pulito not in GENERI_VOCE:
+            raise ValueError(f"Genere non valido: usa {', '.join(GENERI_VOCE)}.")
+        generi[profilo] = genere_pulito
+    elif not id_pulito:
+        generi.pop(profilo, None)
+    dati = leggi(percorso)
+    dati["voce"]["cartesia"] = _cartesia_pulita({"voci": voci, "generi": generi})
+    p = _percorso(percorso)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(dati, ensure_ascii=False, indent=2), encoding="utf-8")
+    return dati["voce"]["cartesia"]

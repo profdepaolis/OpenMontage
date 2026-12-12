@@ -867,9 +867,14 @@ class VoiceDirector:
                 genere_profilo = (VOICE_CATALOG.get(voice_id) or {}).get("gender", "")
                 genere_cartesia = cartesia_tts.genere_voce(profilo_ca)
                 if genere_profilo and not genere_profilo.startswith("dual") and genere_cartesia and genere_cartesia != genere_profilo:
+                    # 3.6.18 — non basta dire «non usata»: va detto dove si assegna
+                    # la voce giusta, altrimenti il messaggio è un vicolo cieco.
+                    etichetta_profilo = VOICE_CATALOG[voice_id]["label"]
                     nota = (
-                        f"Cartesia configurata con voce {genere_cartesia}: non usata per il profilo "
-                        f"'{VOICE_CATALOG[voice_id]['label']}' ({genere_profilo})."
+                        f"Cartesia ha una voce {genere_cartesia} (non {genere_profilo}): per "
+                        f"«{etichetta_profilo}» serve una voce {genere_profilo}. Assegnala in "
+                        f"/motori → «Voci Cartesia per profilo» (oppure incolla l'id in "
+                        f"motori.json). Fino ad allora non uso una voce del genere sbagliato."
                     )
                     el_failure_reason = f"{el_failure_reason} · {nota}" if el_failure_reason else nota
                 else:
