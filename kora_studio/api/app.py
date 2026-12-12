@@ -1239,6 +1239,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
                     "voce_effettiva": cartesia_tts.voce_per_profilo(profilo),
                     "genere_effettivo": cartesia_tts.genere_voce(profilo),
                     "dichiarata": bool(voci.get(profilo)),
+                    "origine": cartesia_tts.risolvi_voce(profilo).get("origine", ""),
                 }
             )
         return {"profili": profili, "default": cartesia_tts.VOCE_IT_DEFAULT}
@@ -1312,15 +1313,48 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         text_overlay.disegna_png(testo, uscita, stile=stile)
         return FileResponse(_safe_workspace_file(uscita), media_type="image/png")
 
-    @app.get("/api/brand/firma")
-    def firma_stato() -> dict[str, Any]:
-        from kora_studio.agents import sonic_signature
+    def _chiave_cartesia() -> str:
+        """Chiave Cartesia dal vault provider, con l'ambiente come ultima risorsa."""
+        chiave = ""
+        try:
+            chiave = director.providers.get_decrypted_key("cartesia_api") or ""
+        except Exception:
+            chiave = ""
+        return (chiave or os.environ.get("CARTESIA_API_KEY", "") or "").strip()
 
+    @app.get("/api/brand/firma")
+    def firma_stato(profilo: str | None = None) -> dict[str, Any]:
+        """Tutto ciò che serve all'interfaccia per dire la verità sullo stato.
+
+        3.7.2 — prima la pagina non sapeva quale voce avrebbe parlato né se
+        Cartesia fosse pronta: ora lo dice l'API, con la stessa risoluzione
+        usata dalla generazione (nessun calcolo duplicato nella pagina).
+        """
+        from kora_studio.agents import cartesia_client, cartesia_tts, sonic_signature
+
+        config = sonic_signature.leggi_config()
+        # il profilo scelto nella pagina vince sulla configurazione salvata:
+        # così cambiare la tendina mostra subito la voce che parlerebbe
+        stato = sonic_signature.stato(profilo=profilo or config.get("profilo"))
+        risoluzione = dict(stato.get("risoluzione") or {})
+        pronto, motivo = cartesia_tts.disponibile(_chiave_cartesia())
+        anteprima = cartesia_client.prepara_testo(str(config.get("testo") or sonic_signature.TESTO_FIRMA))
         return {
             "ok": True,
-            "config": sonic_signature.leggi_config(),
-            "stato": sonic_signature.stato(),
+            "config": config,
+            "stato": stato,
             "testo_istituzionale": sonic_signature.TESTO_FIRMA,
+            # chi parlerebbe, da dove viene quella voce, con quale modello
+            "voce_effettiva": risoluzione.get("voice_id", ""),
+            "voce_profilo": risoluzione.get("profilo", ""),
+            "voce_origine": risoluzione.get("origine", ""),
+            "voce_motivo": risoluzione.get("motivo", ""),
+            "modello": risoluzione.get("modello") or cartesia_tts.modello(),
+            "cartesia_pronta": bool(pronto),
+            "motivo": "" if pronto else motivo,
+            # il testo esattamente come arriverà a Cartesia
+            "testo_inviato": anteprima.get("testo", ""),
+            "testo_note": anteprima.get("note", []),
         }
 
     @app.put("/api/brand/firma", dependencies=[Depends(_require_local_trust)])
@@ -1333,26 +1367,24 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
     @app.post("/api/brand/firma/genera", dependencies=[Depends(_require_local_trust)])
     def firma_genera(req: dict[str, Any] | None = None) -> dict[str, Any]:
         """Genera o riusa la firma. Riuso = zero chiamate a Cartesia."""
-        from kora_studio.agents import sonic_signature
+        from kora_studio.agents import cartesia_tts, sonic_signature
 
         richiesta = req or {}
         config = richiesta.get("config") or sonic_signature.leggi_config()
         client = None
         motivo_motore = ""
+        pronto = False
         if richiesta.get("forza") or not sonic_signature.asset_attuale():
-            chiave = ""
-            try:
-                chiave = director.providers.get_decrypted_key("cartesia_api") or ""
-            except Exception:
-                chiave = ""
-            chiave = chiave or os.environ.get("CARTESIA_API_KEY", "")
-            from kora_studio.agents import cartesia_tts
-
+            chiave = _chiave_cartesia()
             pronto, motivo_motore = cartesia_tts.disponibile(chiave)
             if pronto:
                 client = cartesia_tts._client(chiave)
         esito = sonic_signature.genera(config, client=client, forza=bool(richiesta.get("forza")))
-        if not esito.get("ok") and motivo_motore:
+        esito["cartesia_pronta"] = bool(pronto) or bool(
+            (esito.get("risoluzione") or {}).get("voice_id")
+        )
+        if motivo_motore and not esito.get("ok"):
+            esito["motivo_motore"] = motivo_motore
             esito["motivo"] = esito.get("motivo") or motivo_motore
         return esito
 
@@ -1377,12 +1409,34 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
 
     @app.get("/api/brand/firma/audio")
     def firma_audio() -> FileResponse:
+        """Il file della firma, servito perché il lettore lo possa suonare.
+
+        3.7.2 — prima la pagina faceva `window.open` su questo indirizzo: con il
+        404 del caso si apriva una scheda bianca con il JSON dell'errore.
+        """
         from kora_studio.agents import sonic_signature
 
         asset = sonic_signature.asset_attuale()
-        if not asset:
-            raise HTTPException(status_code=404, detail="Nessuna firma in libreria")
-        return FileResponse(_safe_workspace_file(Path(asset["file"])), media_type="audio/mpeg")
+        if not asset or not str(asset.get("file") or "").strip():
+            raise HTTPException(
+                status_code=404,
+                detail="Nessuna firma in libreria: premi «Genera» in Identità sonora",
+            )
+        file = _safe_workspace_file(Path(asset["file"]))
+        if not file.is_file():
+            raise HTTPException(
+                status_code=404,
+                detail="La firma è registrata ma il file audio non c'è più: rigenerala",
+            )
+        suffisso = file.suffix.lower()
+        tipo = {".mp3": "audio/mpeg", ".wav": "audio/wav", ".m4a": "audio/mp4", ".ogg": "audio/ogg"}.get(
+            suffisso, "application/octet-stream"
+        )
+        return FileResponse(
+            file,
+            media_type=tipo,
+            headers={"Content-Disposition": f'inline; filename="{file.name}"', "Cache-Control": "no-store"},
+        )
 
     @app.get("/identita-sonora", include_in_schema=False)
     def pagina_identita_sonora() -> FileResponse:

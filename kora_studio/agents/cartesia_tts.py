@@ -64,22 +64,90 @@ def _da_preferenze(profilo: str) -> str:
         return ""
 
 
+def _genere_dichiarato(profilo: str) -> str:
+    """Genere dalla configurazione (Motori o ambiente): nessuna deduzione, nessuna ricorsione."""
+    nome = (profilo or "").strip().lower()
+    try:
+        from kora_studio import prefs
+
+        da_motori = prefs.genere_cartesia(nome)
+    except Exception:
+        da_motori = ""
+    if da_motori:
+        return da_motori
+    specifico = (os.environ.get(f"KORA_CARTESIA_VOICE_GENERE_{nome.upper()}") or "").strip()
+    if specifico:
+        return specifico.lower()
+    return GENERE_VOCE_DEFAULT
+
+
+def _genere_effettivo(profilo: str, voice_id: str) -> str:
+    """Genere dichiarato; se non c'è, si deduce solo per la voce predefinita."""
+    dichiarato = _genere_dichiarato(profilo)
+    if dichiarato:
+        return dichiarato
+    return GENERE_VOCE_IT_DEFAULT if (voice_id or "").strip() == VOCE_IT_DEFAULT else ""
+
+
+def risolvi_voce(profilo: str = "") -> dict[str, Any]:
+    """**Unica fonte autorevole** del Voice ID Cartesia di un profilo.
+
+    Tutti i punti dell'applicazione (pannello Motori, anteprima, voiceover
+    automatico, firma sonora, produzione da JSON, preflight, rendering) passano
+    da qui: un solo ordine di risoluzione, un solo significato di «voce del
+    profilo». Se il Voice ID viene salvato in Motori, è immediatamente
+    disponibile ovunque, senza riavvii e senza configurazioni duplicate.
+
+    Ordine: Motori (`kora_data/settings/motori.json`) →
+    `KORA_CARTESIA_VOICE_<PROFILO>` → `KORA_CARTESIA_VOICE_ID` → voce
+    predefinita dell'account. `origine` dice sempre da dove arriva il valore,
+    così l'interfaccia lo mostra invece di indovinarlo.
+    """
+    nome = (profilo or "").strip().lower()
+
+    def esito(voice_id: str, origine: str, dichiarata: bool, motivo: str) -> dict[str, Any]:
+        return {
+            "profilo": nome,
+            "voice_id": (voice_id or "").strip(),
+            "origine": origine,
+            "dichiarata": bool(dichiarata),
+            "genere": _genere_effettivo(nome, voice_id),
+            "modello": modello(),
+            "motivo": motivo,
+        }
+
+    da_motori = ""
+    try:
+        da_motori = _da_preferenze(nome)
+    except Exception:  # preferenze illeggibili: non è un errore fatale
+        da_motori = ""
+    if da_motori:
+        return esito(da_motori, "motori", True, "voce scelta in KORA → Motori → Cartesia")
+
+    chiave = f"KORA_CARTESIA_VOICE_{nome.upper()}"
+    da_profilo = (os.environ.get(chiave) or "").strip()
+    if da_profilo:
+        return esito(da_profilo, "ambiente:profilo", False, f"impostata dalla variabile {chiave}")
+
+    da_ambiente = (os.environ.get("KORA_CARTESIA_VOICE_ID") or "").strip()
+    if da_ambiente:
+        return esito(da_ambiente, "ambiente:generale", False, "impostata da KORA_CARTESIA_VOICE_ID")
+
+    return esito(
+        VOCE_IT_DEFAULT,
+        "predefinita",
+        False,
+        "nessuna voce scelta in Motori: si usa la voce predefinita dell'account",
+    )
+
+
 def voce_per_profilo(profilo: str = "") -> str:
     """Voice id per un profilo (brando, tiziana, felice…).
 
-    Ordine: `/motori` (motori.json) → `KORA_CARTESIA_VOICE_<PROFILO>` →
-    `KORA_CARTESIA_VOICE_ID` → default. Così una voce femminile si assegna a
-    Tiziana dall'interfaccia, senza toccare il codice e senza riavviare.
+    Compatibilità: resta il nome storico, ma il valore arriva solo da
+    `risolvi_voce`, che è l'unica funzione che decide.
     """
-    da_motori = _da_preferenze(profilo)
-    if da_motori:
-        return da_motori
-    chiave = f"KORA_CARTESIA_VOICE_{(profilo or '').upper()}"
-    for nome in (chiave, "KORA_CARTESIA_VOICE_ID"):
-        valore = (os.environ.get(nome) or "").strip()
-        if valore:
-            return valore
-    return VOCE_IT_DEFAULT
+    return str(risolvi_voce(profilo).get("voice_id") or "")
 
 
 #: genere della voce italiana predefinita (`c8403b5c…`): maschile, verificato
@@ -88,20 +156,14 @@ GENERE_VOCE_IT_DEFAULT = "masculine"
 
 
 def genere_voce(profilo: str = "") -> str:
-    """Genere dichiarato della voce usata per quel profilo (`""` se sconosciuto)."""
-    try:
-        from kora_studio import prefs
+    """Genere della voce usata per quel profilo (`""` se sconosciuto).
 
-        da_motori = prefs.genere_cartesia(profilo)
-    except Exception:
-        da_motori = ""
-    if da_motori:
-        return da_motori
-    specifico = (os.environ.get(f"KORA_CARTESIA_VOICE_GENERE_{(profilo or '').upper()}") or "").strip()
-    if specifico:
-        return specifico.lower()
-    if GENERE_VOCE_DEFAULT:
-        return GENERE_VOCE_DEFAULT
+    Prima la dichiarazione esplicita (Motori o ambiente); solo se manca si
+    deduce dal fatto che la voce sia quella predefinita dell'account.
+    """
+    dichiarato = _genere_dichiarato(profilo)
+    if dichiarato:
+        return dichiarato
     if voce_per_profilo(profilo) == VOCE_IT_DEFAULT:
         return GENERE_VOCE_IT_DEFAULT
     return ""
@@ -136,26 +198,31 @@ def costruisci_payload(
     sample_rate: int = 44100,
     bit_rate: int = 128000,
     speed: Optional[float] = None,
+    emotion: Optional[str] = None,
 ) -> dict[str, Any]:
-    """Corpo della richiesta `/tts/bytes` (funzione pura, verificabile nei test)."""
-    testo = (testo or "").strip()
-    if not testo:
+    """Corpo della richiesta `/tts/bytes` (funzione pura, verificabile nei test).
+
+    Non è una seconda implementazione: delega all'unico adapter, così velocità,
+    emozione e pulizia del testo hanno un solo comportamento in tutta l'app.
+    """
+    from kora_studio.agents import cartesia_client as cc
+
+    if not (testo or "").strip():
         raise ValueError("Testo vuoto: niente da sintetizzare.")
-    payload: dict[str, Any] = {
-        "model_id": (model_id or modello()).strip(),
-        "transcript": testo,
-        "voice": {"mode": "id", "id": (voice_id or voce_per_profilo()).strip()},
-        "language": (language or "it").strip(),
-        "output_format": {
-            "container": "mp3",
-            "sample_rate": int(sample_rate),
-            "bit_rate": int(bit_rate),
-        },
-    }
-    valore_speed = velocita() if speed is None else float(speed)
-    if abs(valore_speed - 1.0) > 0.001:
-        payload["generation_config"] = {"speed": round(valore_speed, 3)}
-    return payload
+    impostazioni = cc.CartesiaSettings(
+        api_key="",
+        model=(model_id or modello()).strip(),
+        language=(language or "it").strip(),
+        sample_rate=int(sample_rate),
+        bit_rate=int(bit_rate),
+    )
+    client = cc.CartesiaClient(impostazioni)
+    return client.payload(
+        testo,
+        voice_id=(voice_id or voce_per_profilo()).strip(),
+        speed=velocita() if speed is None else speed,
+        emotion=emotion,
+    )
 
 
 def intestazioni(api_key: str, model_id: Optional[str] = None) -> dict[str, str]:

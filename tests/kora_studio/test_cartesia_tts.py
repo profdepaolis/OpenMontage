@@ -187,10 +187,21 @@ def test_voce_femminile_dichiarata_per_tiziana(monkeypatch):
 
 
 def test_velocita_entra_nel_payload_solo_se_diversa_da_uno(monkeypatch):
+    """3.7.1-hotfix.1 — la velocità è un tag documentato, non `generation_config`.
+
+    La scala di `generation_config.speed` cambia con la versione dell'API
+    (2025-04-16: -1…+1 con 0 = normale) e il campo `emotion` non esiste in
+    quella versione. Il tag `<speed ratio>` ha un solo significato possibile
+    (0.6–1.5, 1.0 = normale) ed è documentato per sonic-3 e successivi.
+    """
     monkeypatch.delenv("KORA_CARTESIA_SPEED", raising=False)
-    assert "generation_config" not in C.costruisci_payload("ciao")
+    normale = C.costruisci_payload("ciao")
+    assert "generation_config" not in normale
+    assert normale["transcript"] == "ciao"
     monkeypatch.setenv("KORA_CARTESIA_SPEED", "1.10")
-    assert C.costruisci_payload("ciao")["generation_config"] == {"speed": 1.1}
+    veloce = C.costruisci_payload("ciao")
+    assert "generation_config" not in veloce
+    assert veloce["transcript"] == '<speed ratio="1.1"/> ciao'
 
 
 def test_velocita_fuori_scala_viene_limitata(monkeypatch):

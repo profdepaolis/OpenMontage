@@ -101,10 +101,21 @@ def normalizza_config(grezzo: Optional[dict[str, Any]]) -> dict[str, Any]:
 
 
 def impronta(config: dict[str, Any], *, voice_id: str, modello: str) -> str:
-    """Identità dei parametri: se cambia, la firma va rigenerata."""
+    """Identità dei parametri: se cambia, la firma va rigenerata.
+
+    Il testo entra nell'impronta **come verrà inviato** (tag SSML normalizzati):
+    uno spazio in più non deve far rigenerare una firma già approvata.
+    """
+    testo = str(config.get("testo") or TESTO_FIRMA)
+    try:
+        from kora_studio.agents.cartesia_client import prepara_testo
+
+        testo = str(prepara_testo(testo)["testo"] or testo)
+    except Exception:
+        pass
     materiale = "|".join(
         [
-            str(config.get("testo") or TESTO_FIRMA),
+            testo,
             str(voice_id or ""),
             str(modello or ""),
             f"{float(config.get('velocita') or VELOCITA_DEFAULT):.3f}",
@@ -167,9 +178,10 @@ def scrivi_config(config: dict[str, Any], base: Optional[Path] = None) -> dict[s
     return pulito
 
 
-def stato(base: Optional[Path] = None) -> dict[str, Any]:
+def stato(base: Optional[Path] = None, profilo: Optional[str] = None) -> dict[str, Any]:
     meta = leggi_meta(base)
     asset = asset_attuale(base)
+    profilo_ora = str(profilo or leggi_config(base).get("profilo") or "brando").strip().lower()
     return {
         "libreria": str(cartella(base)),
         "presente": bool(asset),
@@ -182,25 +194,38 @@ def stato(base: Optional[Path] = None) -> dict[str, Any]:
         "voce": meta.get("voice_id"),
         "modello": meta.get("modello"),
         "generato_il": meta.get("generato_il"),
+        # 3.7.2 — chi parlerebbe adesso, e da dove arriva quella voce
+        "risoluzione": risolvi_profilo(profilo_ora),
     }
 
 
+def risolvi_profilo(profilo: str) -> dict[str, Any]:
+    """Il voice ID del profilo, risolto **dalla stessa funzione di tutto il resto**.
+
+    Fino alla 3.7.1 questo modulo leggeva le preferenze con una funzione che non
+    esisteva (`prefs.leggi_preferenze`): l'errore veniva inghiottito e il profilo
+    risultava sempre senza voce, mentre Motori la mostrava. Ora c'è una sola
+    fonte (3.7.2): `cartesia_tts.risolvi_voce`.
+    """
+    from kora_studio.agents import cartesia_tts
+
+    try:
+        return dict(cartesia_tts.risolvi_voce(profilo))
+    except Exception as errore:  # risoluzione impossibile: si dice, non si finge
+        return {
+            "profilo": (profilo or "").strip().lower(),
+            "voice_id": "",
+            "origine": "errore",
+            "dichiarata": False,
+            "genere": "",
+            "modello": "",
+            "motivo": f"voce non risolvibile: {errore}",
+        }
+
+
 def _voce_per_profilo(profilo: str) -> str:
-    """Voice ID Cartesia del profilo, dalle preferenze dell'app (mai inventato)."""
-    try:
-        from kora_studio.prefs import leggi_preferenze
-    except Exception:  # pragma: no cover
-        return ""
-    try:
-        preferenze = leggi_preferenze() or {}
-    except Exception:  # pragma: no cover
-        return ""
-    cartesia = ((preferenze.get("voce") or {}).get("cartesia") or {})
-    voci = cartesia.get("voci") or {}
-    valore = voci.get(str(profilo).lower())
-    if isinstance(valore, dict):
-        return str(valore.get("voice_id") or valore.get("id") or "")
-    return str(valore or "")
+    """Compatibilità: voice ID del profilo (vuoto solo se la risoluzione fallisce)."""
+    return str(risolvi_profilo(profilo).get("voice_id") or "")
 
 
 def genera(
@@ -214,66 +239,74 @@ def genera(
 ) -> dict[str, Any]:
     """Genera (o riusa) la firma. Restituisce sempre cosa è successo, senza fingere."""
     cfg = normalizza_config(config)
-    profilo = str(profilo_voce or cfg["profilo"])
-    voce = str(voice_id or _voce_per_profilo(profilo) or "").strip()
+    profilo = str(profilo_voce or cfg["profilo"]).strip().lower()
+    risoluzione = risolvi_profilo(profilo)
+    voce = str(voice_id or risoluzione.get("voice_id") or "").strip()
+    risoluzione["voice_id"] = voce or risoluzione.get("voice_id", "")
     modello = ""
     if client is not None:
         modello = str(getattr(getattr(client, "settings", None), "model", "") or "")
+    # Senza client (riuso) il modello è quello che l'app userebbe: così
+    # l'impronta non cambia solo perché il client non è stato costruito.
+    modello = modello or str(risoluzione.get("modello") or "")
+    risoluzione["modello"] = modello
 
     if not voce:
         return {
             "ok": False,
             "motivo": (
-                f"nessun Voice ID Cartesia configurato per il profilo «{profilo}»: "
-                "apri KORA → Motori → Cartesia e scegli la voce"
+                f"nessun Voice ID Cartesia per il profilo «{profilo}»: "
+                "apri KORA → Motori → Cartesia, scegli la voce e salva"
             ),
             "riuso": False,
             "chiamate_api": 0,
             "config": cfg,
+            "risoluzione": risoluzione,
         }
 
     marca = impronta(cfg, voice_id=voce, modello=modello)
     esistente = asset_attuale(base)
-    if (
-        esistente
-        and not forza
-        and esistente.get("impronta") == marca
-        and (esistente.get("approvato") or cfg.get("usa_asset_approvato") is False)
+    stesso_contenuto = bool(esistente) and esistente.get("impronta") == marca
+    # Riuso: stessa firma già in libreria. Vale anche se non è ancora approvata
+    # (l'utente deve poterla ascoltare e approvare senza pagare una seconda volta)
+    # e anche senza client, come quando un Reel monta la firma esistente.
+    if stesso_contenuto and not forza and (
+        esistente.get("approvato") or client is None or cfg.get("usa_asset_approvato") is False
     ):
+        approvato = bool(esistente.get("approvato"))
         return {
             "ok": True,
             "riuso": True,
             "chiamate_api": 0,
             "file": esistente["file"],
             "durata_sec": esistente.get("durata_sec"),
-            "approvato": bool(esistente.get("approvato")),
+            "approvato": approvato,
             "impronta": marca,
             "testo": esistente.get("testo") or cfg["testo"],
             "config": cfg,
-            "motivo": "asset approvato riusato: nessuna chiamata a Cartesia",
+            "risoluzione": risoluzione,
+            "motivo": (
+                "firma approvata riusata: nessuna chiamata a Cartesia"
+                if approvato
+                else "firma già generata: ascoltala e approvala (nessuna nuova chiamata)"
+            ),
         }
 
     if client is None:
-        # riuso possibile anche senza client: è il caso del Reel che monta la firma
-        if esistente and esistente.get("impronta") == marca:
-            return {
-                "ok": True,
-                "riuso": True,
-                "chiamate_api": 0,
-                "file": esistente["file"],
-                "durata_sec": esistente.get("durata_sec"),
-                "approvato": bool(esistente.get("approvato")),
-                "impronta": marca,
-                "testo": esistente.get("testo") or cfg["testo"],
-                "config": cfg,
-                "motivo": "asset in libreria: nessun client necessario",
-            }
         return {
             "ok": False,
-            "motivo": "firma non presente nella libreria e nessun motore vocale disponibile",
+            "motivo": (
+                "Cartesia non è disponibile in questo momento: controlla la chiave API "
+                "in Provider AI → Cartesia, poi riprova"
+                if not esistente
+                else "testo o voce sono cambiati: Cartesia non è disponibile per rigenerare la firma"
+            ),
             "riuso": False,
             "chiamate_api": 0,
             "config": cfg,
+            "risoluzione": risoluzione,
+            "file": esistente.get("file") if esistente else None,
+            "approvato": bool(esistente.get("approvato")) if esistente else False,
         }
 
     destinazione = cartella(base) / f"{NOME_ASSET}.mp3"
@@ -292,6 +325,7 @@ def genera(
             "riuso": False,
             "chiamate_api": 1,
             "config": cfg,
+            "risoluzione": risoluzione,
         }
 
     percorso = Path(getattr(risultato, "percorso", destinazione))
@@ -323,6 +357,7 @@ def genera(
         "impronta": marca,
         "testo": cfg["testo"],
         "config": cfg,
+        "risoluzione": risoluzione,
         "motivo": "firma generata ora: va ascoltata e approvata",
     }
 

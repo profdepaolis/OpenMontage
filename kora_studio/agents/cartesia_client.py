@@ -28,6 +28,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import time
 import uuid
@@ -35,6 +36,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from typing import Any, Callable, Optional
+
+_re = re
 
 API_BASE_DEFAULT = "https://api.cartesia.ai"
 
@@ -228,15 +231,235 @@ def _sembra_uuid(valore: str) -> bool:
         return False
 
 
-def pulisci_testo(testo: str) -> str:
-    """Toglie markdown, URL ed emoji: quello che l'API non deve leggere ad alta voce."""
-    import re
+#: Tag SSML che Cartesia Sonic interpreta davvero.
+#: Fonte: documentazione Cartesia, «SSML Tags» (sonic-3 e successivi):
+#: `<break time>`, `<speed ratio 0.6–1.5>`, `<volume ratio 0.5–2.0>`,
+#: `<emotion value>`, `<spell>`. Nessun altro tag viene inoltrato.
+TAG_SSML_AMMESSI = ("break", "speed", "volume", "emotion", "spell")
 
-    testo = re.sub(r"```.*?```", " ", testo or "", flags=re.S)
-    testo = re.sub(r"[#*_>`~]+", " ", testo)
-    testo = re.sub(r"https?://\S+", " ", testo)
-    testo = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", "", testo)
-    return re.sub(r"\s+", " ", testo).strip()
+#: limiti dichiarati dal contratto del modello
+RAPPORTO_VELOCITA = (0.6, 1.5)
+RAPPORTO_VOLUME = (0.5, 2.0)
+
+#: Cartesia limita le pause a 30 s: oltre, si taglia e lo si dice.
+PAUSA_MASSIMA_SEC = 30.0
+PAUSA_MINIMA_SEC = 0.05
+
+_RE_TAG_QUALSIVOGLIA = _re.compile(r"<\s*(/?)\s*([A-Za-z][A-Za-z0-9]*)\b([^<>]*?)(/?)\s*>")
+_RE_ATTRIBUTO = _re.compile(
+    r"""([A-Za-z][A-Za-z0-9_-]*)\s*=\s*"([^"]*)"|([A-Za-z][A-Za-z0-9_-]*)\s*=\s*'([^']*)'"""
+)
+#: forma canonica dei tag ammessi (già normalizzati): serve a proteggerli
+#: durante la pulizia di markdown e caratteri estranei.
+_RE_TAG_CANONICO = _re.compile(
+    r"</spell>|<spell>|<break\s+time=\"[0-9.]+s\"/>|<speed\s+ratio=\"[0-9.]+\"/>"
+    r"|<volume\s+ratio=\"[0-9.]+\"/>|<emotion\s+value=\"[a-z ]+\"/>"
+)
+
+
+def _attributi(grezzo: str) -> dict[str, str]:
+    attributi: dict[str, str] = {}
+    for trovato in _RE_ATTRIBUTO.finditer(grezzo or ""):
+        nome = (trovato.group(1) or trovato.group(3) or "").strip().lower()
+        valore = trovato.group(2) if trovato.group(1) else trovato.group(4)
+        if nome:
+            attributi[nome] = (valore or "").strip()
+    return attributi
+
+
+def _secondi_pausa(valore: str) -> Optional[float]:
+    """`"0.6s"`, `"600ms"`, `"0.6"` → secondi. `None` se non è un tempo valido."""
+    testo = (valore or "").strip().lower().replace(" ", "")
+    if not testo:
+        return None
+    trovato = _re.fullmatch(r"([0-9]*\.?[0-9]+)(ms|s)?", testo)
+    if not trovato:
+        return None
+    numero = float(trovato.group(1))
+    secondi = numero / 1000.0 if (trovato.group(2) or "s") == "ms" else numero
+    return round(min(PAUSA_MASSIMA_SEC, max(PAUSA_MINIMA_SEC, secondi)), 3)
+
+
+def _numero_rapporto(valore: str, limiti: tuple[float, float]) -> Optional[float]:
+    try:
+        numero = float((valore or "").strip())
+    except (TypeError, ValueError):
+        return None
+    minimo, massimo = limiti
+    return round(min(massimo, max(minimo, numero)), 3)
+
+
+def normalizza_ssml(testo: str) -> tuple[str, list[str]]:
+    """Lascia passare solo i tag che Cartesia supporta, con attributi validi.
+
+    Restituisce il testo e l'elenco delle correzioni fatte (da mostrare all'utente,
+    mai da nascondere): tag sconosciuti rimossi, valori fuori scala riportati.
+    """
+    note: list[str] = []
+    spell_aperto = False
+
+    def sostituisci(trovato: "_re.Match[str]") -> str:
+        nonlocal spell_aperto
+        chiusura = trovato.group(1) == "/"
+        nome = trovato.group(2).lower()
+        if nome not in TAG_SSML_AMMESSI:
+            note.append(f"tag <{nome}> non supportato da Cartesia: rimosso")
+            return " "
+        attributi = _attributi(trovato.group(3))
+
+        if nome == "spell":
+            if chiusura:
+                if not spell_aperto:
+                    note.append("</spell> senza <spell>: rimosso")
+                    return ""
+                spell_aperto = False
+                return "</spell>"
+            if spell_aperto:  # <spell> annidato: non ha senso
+                note.append("<spell> annidato: rimosso")
+                return ""
+            spell_aperto = True
+            return "<spell>"
+
+        if chiusura:  # </break>, </speed>… non esistono: sono tag auto-chiusi
+            note.append(f"chiusura </{nome}> senza senso: rimossa")
+            return " "
+
+        if nome == "break":
+            grezzo = attributi.get("time", "")
+            secondi = _secondi_pausa(grezzo)
+            if secondi is None:
+                note.append("tag <break> senza un tempo valido: rimosso")
+                return " "
+            atteso = (grezzo or "").strip().lower().replace(" ", "")
+            canonico = f"{secondi:g}s"
+            if atteso not in (canonico, f"{int(secondi * 1000)}ms"):
+                note.append(f"pausa «{grezzo}» riportata a {canonico}")
+            return f'<break time="{canonico}"/>'
+
+        if nome in ("speed", "volume"):
+            limiti = RAPPORTO_VELOCITA if nome == "speed" else RAPPORTO_VOLUME
+            grezzo = attributi.get("ratio", "")
+            valore = _numero_rapporto(grezzo, limiti)
+            if valore is None:
+                note.append(f"tag <{nome}> senza «ratio» valido: rimosso")
+                return " "
+            if (grezzo or "").strip() and float(grezzo) != valore:
+                note.append(
+                    f"{nome} {grezzo} fuori dall'intervallo {limiti[0]}–{limiti[1]}: riportato a {valore:g}"
+                )
+            return f'<{nome} ratio="{valore:g}"/>'
+
+        # emotion
+        valore = attributi.get("value", "").strip().lower()
+        valore = _re.sub(r"[^a-z ]", "", valore).strip()
+        if not valore:
+            note.append("tag <emotion> senza un valore leggibile: rimosso")
+            return " "
+        return f'<emotion value="{valore}"/>'
+
+    pulito = _RE_TAG_QUALSIVOGLIA.sub(sostituisci, testo or "")
+    if spell_aperto:
+        pulito += "</spell>"
+        note.append("<spell> non chiuso: chiuso in fondo al testo")
+    # una sola riga per tipo di correzione
+    uniche: list[str] = []
+    for voce in note:
+        if voce not in uniche:
+            uniche.append(voce)
+    return pulito, uniche
+
+
+def _proteggi_tag(testo: str) -> tuple[str, list[str]]:
+    """Sostituisce i tag ammessi con segnaposto: la pulizia non deve toccarli."""
+    tag: list[str] = []
+
+    def sostituisci(trovato: "_re.Match[str]") -> str:
+        tag.append(trovato.group(0))
+        return f"\x00K{len(tag) - 1}\x00"
+
+    return _RE_TAG_CANONICO.sub(sostituisci, testo), tag
+
+
+#: valori di emozione leggibili: lettere e spazi, come negli esempi Cartesia
+#: (`<emotion value="angry"/>`). Il controllo è in beta: resta una guida.
+_RE_EMOZIONE = _re.compile(r"[^a-z ]+")
+
+
+def valore_emozione(emozione: str) -> str:
+    """Riduce l'emozione scritta in interfaccia a un valore di tag valido."""
+    return _re.sub(r"\s+", " ", _RE_EMOZIONE.sub(" ", (emozione or "").lower())).strip()
+
+
+def prepara_testo(
+    testo: str, *, emozione: str = "", velocita: Optional[Any] = None
+) -> dict[str, Any]:
+    """Come il testo arriverà davvero a Cartesia + cosa è stato corretto.
+
+    Velocità ed emozione viaggiano **nel testo**, con i tag documentati per
+    sonic-3 e successivi (`<speed ratio="0.6–1.5"/>`, `<emotion value="…"/>`).
+    Non si usa `generation_config`: la scala di quel campo cambia con la
+    versione dell'API (nella 2025-04-16 è -1…+1 con 0 = normale) e il campo
+    `emotion` non esiste. Un tag nel testo ha un solo significato possibile.
+
+    `pulisci_testo` resta il nome storico e restituisce solo la stringa; questa
+    funzione è quella che l'interfaccia usa per mostrare il testo inviato.
+    """
+    originale = testo or ""
+    normalizzato, note = normalizza_ssml(originale)
+    protetto, tag = _proteggi_tag(normalizzato)
+
+    protetto = _re.sub(r"```.*?```", " ", protetto, flags=_re.S)
+    protetto = _re.sub(r"[#*_>`~]+", " ", protetto)
+    protetto = _re.sub(r"https?://\S+", " ", protetto)
+    protetto = _re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", "", protetto)
+    # parentesi angolari rimaste: non sono tag supportati, non vanno lette
+    if _re.search(r"[<>]", protetto):
+        note.append("parentesi angolari non riconosciute: rimosse")
+        protetto = _re.sub(r"[<>]", " ", protetto)
+
+    for indice, valore in enumerate(tag):
+        protetto = protetto.replace(f"\x00K{indice}\x00", valore)
+    finale = _re.sub(r"\s+", " ", protetto).strip()
+
+    # Controlli espressivi: si aggiungono in testa, dopo la pulizia, così la
+    # pulizia non li può toccare. Non si duplicano se sono già nel testo.
+    prefisso: list[str] = []
+    if velocita is not None:
+        rapporto = clamp_speed(velocita)
+        if abs(rapporto - 1.0) > 0.005:
+            if _re.search(r"<speed\b", finale, _re.I):
+                note.append("velocità già indicata nel testo con un tag: quella dell'interfaccia non viene aggiunta")
+            else:
+                prefisso.append(f'<speed ratio="{rapporto:g}"/>')
+    emozione_pulita = valore_emozione(emozione)
+    if emozione_pulita:
+        if _re.search(r"<emotion\b", finale, _re.I):
+            note.append("emozione già indicata nel testo con un tag: quella dell'interfaccia non viene aggiunta")
+        else:
+            prefisso.append(f'<emotion value="{emozione_pulita}"/>')
+            note.append(
+                f'emozione «{emozione_pulita}» espressa con il tag <emotion> (Cartesia: controllo in beta)'
+            )
+    if prefisso:
+        finale = " ".join(prefisso) + " " + finale
+    # spazi attorno ai tag di controllo: Cartesia non li richiede. Davanti a
+    # <spell> invece lo spazio resta: è parte della frase («spelled <spell>Bob</spell>»).
+    # (solo se il tag segue una parola: tra due tag lo spazio resta, così restano
+    # leggibili e non si incollano l'uno all'altro)
+    finale = _re.sub(r"(?<![>/])\s+(<(?:break|speed|volume|emotion)\b)", r"\1", finale)
+    finale = _re.sub(r"(/>|</spell>)\s+", r"\1 ", finale).strip()
+    return {
+        "testo": finale,
+        "originale": originale,
+        "note": note,
+        "tag": tag,
+        "modificato": finale != originale.strip(),
+    }
+
+
+def pulisci_testo(testo: str) -> str:
+    """Toglie markdown, URL ed emoji, **conservando** i tag SSML supportati."""
+    return str(prepara_testo(testo)["testo"])
 
 
 def chiave_cache(
@@ -373,7 +596,11 @@ class CartesiaClient:
 
     def intestazioni(self) -> dict[str, str]:
         chiave = valida_chiave(self.settings.api_key)
+        # Cartesia documenta `Authorization: Bearer`; `X-API-Key` resta
+        # accettata ed è quella usata dalle integrazioni storiche. Se ne
+        # mandano entrambe: una in più non fa danno, una mancante sì.
         return {
+            "Authorization": f"Bearer {chiave}",
             "X-API-Key": chiave,
             "Cartesia-Version": versione_api_per(self.settings.model),
             "Content-Type": "application/json",
@@ -613,7 +840,11 @@ class CartesiaClient:
         speed: Optional[float] = None,
         emotion: Optional[str] = None,
     ) -> dict[str, Any]:
-        trascrizione = pulisci_testo(testo)
+        trascrizione = prepara_testo(
+            testo,
+            emozione=(self.settings.emotion if emotion is None else str(emotion)),
+            velocita=(self.settings.speed if speed is None else speed),
+        )["testo"]
         if not trascrizione:
             raise CartesiaError(
                 "Testo del voiceover vuoto dopo la pulizia.", tipo=ErroreCartesia.VALIDATION
@@ -623,17 +854,12 @@ class CartesiaClient:
                 "Nessun ID voce Cartesia impostato per questo profilo: aprilo in KORA → Motori.",
                 tipo=ErroreCartesia.CONFIG,
             )
-        generazione: dict[str, Any] = {"speed": clamp_speed(self.settings.speed if speed is None else speed)}
-        emozione = (self.settings.emotion if emotion is None else str(emotion)).strip()
-        if emozione:
-            generazione["emotion"] = emozione
         return {
             "model_id": self.settings.model,
             "transcript": trascrizione,
             "voice": {"mode": "id", "id": (voice_id or "").strip()},
             "language": self.settings.language,
             "output_format": self.settings.output_format,
-            "generation_config": generazione,
         }
 
     def sintetizza(
@@ -649,8 +875,8 @@ class CartesiaClient:
         """Genera l'MP3, verifica la durata e restituisce il risultato misurato."""
         destinazione = Path(destinazione)
         payload = self.payload(testo, voice_id=voice_id, speed=speed, emotion=emotion)
-        speed_finale = float(payload["generation_config"]["speed"])
-        emozione = str(payload["generation_config"].get("emotion") or "")
+        speed_finale = clamp_speed(self.settings.speed if speed is None else speed)
+        emozione = valore_emozione(self.settings.emotion if emotion is None else str(emotion))
         chiave = chiave_cache(
             testo=payload["transcript"],
             voice_id=payload["voice"]["id"],

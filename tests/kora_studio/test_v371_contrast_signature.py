@@ -245,7 +245,15 @@ def test_firma_si_rigenera_solo_se_i_parametri_cambiano(tmp_path: Path):
     assert primo["file"]
 
 
-def test_firma_senza_voice_id_non_inventa_una_voce(tmp_path: Path):
+def test_firma_senza_voice_id_non_inventa_una_voce(tmp_path: Path, monkeypatch):
+    """3.7.1-hotfix.1 — «nessuna voce» significa *risoluzione vuota*, non
+    «il chiamante non ha passato un ID»: la voce arriva dal profilo e, se non
+    c'è, la firma si ferma invece di prendere in prestito un'altra voce."""
+    monkeypatch.setattr(
+        sonic_signature,
+        "risolvi_profilo",
+        lambda profilo: {"profilo": profilo, "voice_id": "", "origine": "errore", "modello": ""},
+    )
     esito = sonic_signature.genera(
         {"abilitata": True}, client=_ClientFinto(), base=tmp_path / "firma", voice_id=""
     )

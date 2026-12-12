@@ -57,7 +57,14 @@ def genera_voiceover(
             "chiamate_api": 0,
             "segmenti": [],
         }
-    if not str(voice_id or "").strip():
+    voce = str(voice_id or "").strip()
+    if not voce and str(profilo or "").strip():
+        # 3.7.2 — la voce del profilo viene dall'unica fonte di risoluzione,
+        # la stessa che alimenta Motori, la firma e la produzione da JSON.
+        from kora_studio.agents import cartesia_tts
+
+        voce = str(cartesia_tts.risolvi_voce(profilo).get("voice_id") or "").strip()
+    if not voce:
         return {
             "ok": False,
             "motivo": (
@@ -74,7 +81,7 @@ def genera_voiceover(
         testo = str(scena.spoken_text).strip()
         uscita = cartella / f"vo_s{scena.scene_number}.mp3"
         try:
-            esito = client.sintetizza(testo, uscita, voice_id=voice_id)
+            esito = client.sintetizza(testo, uscita, voice_id=voce)
         except Exception as errore:
             return {
                 "ok": False,

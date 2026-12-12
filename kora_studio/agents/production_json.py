@@ -60,12 +60,14 @@ def _voce_del_progetto(reel_spec: dict[str, Any], proj: dict[str, Any]) -> str:
 
 
 def _voice_id_profilo(profilo: str) -> str:
+    """Voice ID del profilo: passa dall'unica risoluzione dell'applicazione.
+
+    3.7.2 — niente `except` che restituisce `""`: se la risoluzione fallisce,
+    il preflight deve dirlo, non fingere che il profilo non abbia voce.
+    """
     from kora_studio.agents import cartesia_tts
 
-    try:
-        return str(cartesia_tts.voce_per_profilo(profilo) or "").strip()
-    except Exception:
-        return ""
+    return str(cartesia_tts.voce_per_profilo(profilo) or "").strip()
 
 
 def _sorgenti_testo(scenes: list[Any], vault: Any) -> dict[int, dict[str, Any]]:

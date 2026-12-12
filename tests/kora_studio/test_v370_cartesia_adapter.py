@@ -131,10 +131,11 @@ def test_payload_ha_la_forma_documentata():
     client = cc.CartesiaClient(cc.CartesiaSettings(api_key="sk_car_x", model="sonic-3"), session=SessioneFinta([]))
     payload = client.payload("Il vento.", voice_id="uuid-voce", speed=1.2)
     assert payload["model_id"] == "sonic-3"
-    assert payload["transcript"] == "Il vento."
+    # 3.7.1-hotfix.1 — la velocità è il tag documentato, non `generation_config`
+    assert payload["transcript"] == '<speed ratio="1.2"/> Il vento.'
     assert payload["voice"] == {"mode": "id", "id": "uuid-voce"}
     assert payload["output_format"]["container"] == "mp3"
-    assert payload["generation_config"]["speed"] == 1.2
+    assert "generation_config" not in payload
 
 
 def test_payload_rifiuta_testo_vuoto_e_voce_mancante():
@@ -153,6 +154,7 @@ def test_intestazioni_contengono_chiave_versione_e_accept():
     client = cc.CartesiaClient(cc.CartesiaSettings(api_key="sk_car_x", model="sonic-3.6"), session=SessioneFinta([]))
     intestazioni = client.intestazioni()
     assert intestazioni["X-API-Key"] == "sk_car_x"
+    assert intestazioni["Authorization"] == "Bearer sk_car_x"
     assert intestazioni["Cartesia-Version"] == cc.VERSIONI_API["sonic-3.6"]
     assert intestazioni["Accept"] == "audio/mpeg"
 

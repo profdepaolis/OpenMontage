@@ -32,6 +32,19 @@
     .anteprima img { display: block; width: 100%; }
     .griglia { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     code { background: #11141a; border: 1px solid #232830; border-radius: 6px; padding: 1px 6px; font-size: 12.5px; }
+    .scheda { display: grid; grid-template-columns: 190px 1fr; gap: 8px 16px; align-items: baseline;
+              border: 1px solid #1e2228; border-radius: 10px; background: #11141a;
+              padding: 14px 16px; margin-bottom: 20px; font-size: 13px; }
+    .scheda dt { color: #8b939c; }
+    .scheda dd { margin: 0; color: #e9e6df; }
+    .scheda .voce { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; word-break: break-all; }
+    .scheda .piccolo { color: #8b939c; font-size: 12px; }
+    .note { margin: 8px 0 0; padding-left: 18px; color: #d9c08b; font-size: 12.5px; }
+    .note li { margin-bottom: 2px; }
+    .lettore { margin-top: 16px; }
+    .lettore audio { width: 100%; max-width: 460px; display: block; }
+    button[disabled] { opacity: .45; cursor: not-allowed; }
+    button[disabled]:hover { border-color: #2b3038; }
   </style>
 </head>
 <body>
@@ -45,6 +58,16 @@
 <main>
   <section>
     <h2>Firma sonora</h2>
+    <dl class="scheda" id="scheda">
+      <dt>Cartesia</dt><dd id="valCartesia">lettura…</dd>
+      <dt>Profilo</dt><dd id="valProfilo">—</dd>
+      <dt>Voice ID che parla</dt><dd class="voce" id="valVoce">—</dd>
+      <dt>Modello</dt><dd id="valModello">—</dd>
+      <dt>Testo inviato</dt><dd id="valTesto">—</dd>
+      <dt>Asset in libreria</dt><dd id="valAsset">—</dd>
+    </dl>
+    <ul class="note" id="noteTesto" hidden></ul>
+
     <div class="riga"><label for="abilitata">Firma attiva nei Reel</label>
       <input id="abilitata" type="checkbox" /></div>
     <div class="riga"><label for="testo">Testo pronunciato</label>
@@ -78,8 +101,12 @@
     <div class="barra">
       <button class="primario" id="salva">Salva configurazione</button>
       <button id="genera">Genera / riusa</button>
-      <button id="ascolta">Ascolta</button>
-      <button id="approva">Approva questa versione</button>
+      <button id="ascolta" disabled>Ascolta</button>
+      <button id="approva" disabled>Approva questa versione</button>
+    </div>
+    <div class="lettore" id="lettoreBox" hidden>
+      <audio id="lettore" controls preload="none"></audio>
+      <div class="nota" id="lettoreInfo"></div>
     </div>
     <div class="nota">Se l'asset approvato esiste e i parametri non cambiano, KORA non chiama
       Cartesia: riusa il file della libreria del brand.</div>
@@ -169,18 +196,112 @@ function mostraStato(testo, classe) {
   el.textContent = testo;
 }
 
-async function carica() {
+// ---------------------------------------------------------------- scheda stato
+// Tutto quello che la pagina mostra arriva da /api/brand/firma: la pagina non
+// ricalcola nulla per conto suo (era così che Motori e firma potevano dire cose
+// diverse sulla stessa voce).
+
+let ultimoStato = null;
+
+function assetValido(dati) {
+  const s = (dati && dati.stato) || {};
+  return Boolean(s.presente && s.file);
+}
+
+function mostraScheda(dati) {
+  const s = dati.stato || {};
+  const r = s.risoluzione || {};
+
+  const pronto = !!dati.cartesia_pronta;
+  $("valCartesia").className = pronto ? "ok" : "ko";
+  $("valCartesia").textContent = pronto
+    ? "pronta — chiave configurata"
+    : "non pronta — " + (dati.motivo || "chiave API Cartesia assente");
+
+  const origine = { motori: "voce scelta in KORA → Motori",
+                    "ambiente:profilo": "impostata dall'ambiente per il profilo",
+                    "ambiente:generale": "impostata dall'ambiente",
+                    predefinita: "voce predefinita dell'account",
+                    errore: "voce non risolvibile" }[r.origine] || r.origine || "—";
+  $("valProfilo").textContent = `${r.profilo || "—"} — ${origine}`;
+
+  $("valVoce").textContent = r.voice_id || "nessuna voce";
+  $("valModello").textContent = dati.modello || r.modello || "—";
+
+  const note = dati.testo_note || [];
+  $("valTesto").textContent = dati.testo_inviato || "—";
+  const lista = $("noteTesto");
+  lista.innerHTML = "";
+  note.forEach((n) => {
+    const li = document.createElement("li");
+    li.textContent = n;
+    lista.appendChild(li);
+  });
+  lista.hidden = note.length === 0;
+
+  if (s.presente) {
+    const durata = s.durata_sec ? `${s.durata_sec} s` : "durata sconosciuta";
+    $("valAsset").textContent = `${durata} · ${s.approvato ? "approvata" : "da approvare"}` +
+      (s.generato_il ? ` · ${String(s.generato_il).replace("T", " ")}` : "");
+    $("valAsset").className = s.approvato ? "ok" : "attesa";
+  } else {
+    $("valAsset").textContent = "nessun file: premi «Genera / riusa» o carica un audio";
+    $("valAsset").className = "attesa";
+  }
+}
+
+let marcaLettore = "";
+function aggiornaLettore(dati) {
+  const valido = assetValido(dati);
+  $("ascolta").disabled = !valido;
+  $("approva").disabled = !valido;
+  $("lettoreBox").hidden = !valido;
+  const audio = $("lettore");
+  if (!valido) {
+    marcaLettore = "";
+    audio.removeAttribute("src");
+    audio.removeAttribute("data-marca");
+    audio.load();
+    $("lettoreInfo").textContent = "";
+    return;
+  }
+  const s = dati.stato || {};
+  const marca = encodeURIComponent(s.generato_il || s.file || "firma");
+  if (marcaLettore !== marca) {          // firma nuova: il lettore ricarica davvero
+    marcaLettore = marca;
+    audio.src = "/api/brand/firma/audio?v=" + marca;
+  }
+  $("lettoreInfo").textContent = s.approvato
+    ? "Firma approvata: i Reel la riusano così com'è, senza chiamare Cartesia."
+    : "Firma non ancora approvata: ascoltala e poi premi «Approva questa versione».";
+}
+
+const lettore = $("lettore");
+lettore.addEventListener("error", () => {
+  if (!lettore.getAttribute("src")) return;
+  $("ascolta").disabled = true;
+  $("approva").disabled = true;
+  $("lettoreInfo").textContent =
+    "Il file della firma non è leggibile (potrebbe essere stato spostato): rigenerala con «Genera / riusa».";
+  mostraStato("Il file della firma non è leggibile: rigenerala.", "ko");
+});
+
+async function carica(profilo) {
   try {
-    const r = await fetch("/api/brand/firma");
-    const d = await r.json();
-    scriviForm(d.config || {});
-    const s = d.stato || {};
-    if (s.presente) {
-      mostraStato(
-        `Firma in libreria: ${s.durata_sec} s · ${s.approvato ? "approvata" : "da approvare"} · ` +
-        `profilo ${s.profilo || "—"} · ${s.file}`, s.approvato ? "ok" : "attesa");
+    const indirizzo = "/api/brand/firma" + (profilo ? "?profilo=" + encodeURIComponent(profilo) : "");
+    const r = await fetch(indirizzo);
+    const dati = await r.json();
+    ultimoStato = dati;
+    if (!profilo) scriviForm(dati.config || {});
+    mostraScheda(dati);
+    aggiornaLettore(dati);
+    const s = dati.stato || {};
+    if (!s.presente) {
+      mostraStato("Nessuna firma in libreria: «Genera / riusa» la crea (una sola chiamata a Cartesia).", "attesa");
+    } else if (s.approvato) {
+      mostraStato(`Firma approvata, pronta per i Reel (${s.durata_sec ?? "?"} s).`, "ok");
     } else {
-      mostraStato("Nessuna firma in libreria: generane una o carica un file già prodotto.", "attesa");
+      mostraStato("Firma in libreria ma non approvata: ascoltala e approvala.", "attesa");
     }
   } catch (e) {
     mostraStato("Stato non leggibile: " + e, "ko");
@@ -202,26 +323,37 @@ $("genera").onclick = async () => {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ config: leggiForm() }),
   });
-  const d = await r.json();
+  let d = {};
+  try { d = await r.json(); } catch (e) { d = {}; }
   if (d.ok) {
-    mostraStato((d.riuso ? "Asset riusato" : "Firma generata") +
-      `: ${d.durata_sec} s · chiamate a Cartesia: ${d.chiamate_api} · ${d.motivo || ""}`,
-      d.approvato ? "ok" : "attesa");
+    const voce = (d.risoluzione || {}).voice_id || "";
+    mostraStato((d.riuso ? "Firma riusata (nessuna chiamata)" : "Firma generata") +
+      `: ${d.durata_sec ?? "?"} s · chiamate a Cartesia: ${d.chiamate_api} · ` +
+      `voce ${voce || "—"} · ${d.motivo || ""}`, d.approvato ? "ok" : "attesa");
   } else {
-    mostraStato("Non generata: " + (d.motivo || "motivo sconosciuto"), "ko");
+    mostraStato("Non generata: " + (d.motivo || d.detail || "motivo sconosciuto"), "ko");
   }
+  await carica($("profilo").value);   // la schermata riflette sempre lo stato vero
 };
 
-$("ascolta").onclick = () => { window.open("/api/brand/firma/audio", "_blank"); };
+$("ascolta").onclick = () => {
+  const audio = $("lettore");
+  if (!audio.getAttribute("src")) { mostraStato("Nessun file da ascoltare: genera la firma.", "ko"); return; }
+  $("lettoreBox").hidden = false;
+  audio.currentTime = 0;
+  audio.play().catch(() => mostraStato("Il browser ha bloccato la riproduzione: usa il lettore qui sopra.", "ko"));
+};
 
 $("approva").onclick = async () => {
   const r = await fetch("/api/brand/firma/approva", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ approvato: true }),
   });
-  const d = await r.json();
+  let d = {};
+  try { d = await r.json(); } catch (e) { d = {}; }
   mostraStato(d.ok ? "Firma approvata: i Reel la riuseranno senza chiamare Cartesia."
-                   : (d.motivo || "Approvazione non riuscita"), d.ok ? "ok" : "ko");
+                   : (d.motivo || d.detail || "Approvazione non riuscita"), d.ok ? "ok" : "ko");
+  if (d.ok) await carica($("profilo").value);
 };
 
 $("caricaEsterno").onclick = async () => {
@@ -229,9 +361,11 @@ $("caricaEsterno").onclick = async () => {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ percorso: $("percorsoEsterno").value, testo: $("testo").value }),
   });
-  const d = await r.json();
+  let d = {};
+  try { d = await r.json(); } catch (e) { d = {}; }
   mostraStato(d.ok ? `File caricato e approvato (${d.durata_sec} s).`
                    : ("Caricamento non riuscito: " + (d.detail || d.motivo || "")), d.ok ? "ok" : "ko");
+  if (d.ok) await carica($("profilo").value);
 };
 
 $("anteprimaBtn").onclick = async () => {
@@ -255,6 +389,8 @@ $("anteprimaBtn").onclick = async () => {
   $("anteprimaImg").src = URL.createObjectURL(blob);
   $("anteprimaBox").hidden = false;
 };
+
+$("profilo").addEventListener("change", () => carica($("profilo").value));
 
 ["velocita", "volume", "fondoLum", "picchiLum"].forEach((id) =>
   $(id).addEventListener("input", aggiornaEtichette));
