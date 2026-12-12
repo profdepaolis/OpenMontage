@@ -463,7 +463,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except Exception as exc:  # pragma: no cover
             _log_error(exc, "refresh_palette_from_vault")
 
-    app = FastAPI(title="KORA STUDIO", version="3.6.18")
+    app = FastAPI(title="KORA STUDIO", version="3.6.19")
 
     def _v35(fn: Any) -> Any:
         """Errori v3.5 tradotti in risposte parlanti: 404 scena, 400 richiesta, 409 blocco."""
@@ -603,7 +603,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
     # ------------------------------------------------- 3.6.2 inventario motori
     @app.get("/api/versione")
     def versione_app() -> dict[str, Any]:
-        """Versione leggibile anche dall'interfaccia: «Arena 3.6.18»."""
+        """Versione leggibile anche dall'interfaccia: «Arena 3.6.19»."""
         return {
             "ok": True,
             "versione": app.version,
@@ -719,6 +719,119 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {"ok": True, **motori_prefs.riepilogo()}
+
+    # ------------------------------------------------- 3.6.19 import da ChatGPT
+    @app.get("/api/reel/spec")
+    def specifica_reel() -> dict[str, Any]:
+        """Limiti e vocabolario del file `kora-reel/1` (il contratto da dare a ChatGPT)."""
+        from kora_studio import reel_spec
+
+        return reel_spec.limiti()
+
+    @app.post("/api/reel/importa", dependencies=[Depends(_require_local_trust)])
+    def importa_reel(req: dict[str, Any]) -> dict[str, Any]:
+        """Crea un progetto Reel da un file scritto fuori (ChatGPT) più i materiali.
+
+        O si importa tutto, o non si crea nulla: il file viene validato per intero
+        prima di toccare il database.
+        """
+        from kora_studio import reel_spec
+
+        dati = req.get("reel") if isinstance(req.get("reel"), dict) else req
+        cartella = str(req.get("cartella_materiali") or "").strip()
+        try:
+            normalizzato = reel_spec.normalizza(dati)
+        except reel_spec.ReelSpecError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail={"messaggio": "File non importabile", "problemi": exc.problemi},
+            ) from exc
+
+        avvisi = list(normalizzato["avvisi"])
+        base: Optional[Path] = None
+        if cartella:
+            candidata = Path(cartella).expanduser()
+            if not candidata.is_absolute() or not candidata.is_dir():
+                raise HTTPException(
+                    status_code=400,
+                    detail="cartella_materiali: indica una cartella esistente, con percorso assoluto (es. ~/Desktop/vela).",
+                )
+            base = candidata
+
+        richiesti = [s["materiale"] for s in normalizzato["scene"] if s["materiale"]]
+        asset_per_nome: dict[str, str] = {}
+        mancanti: list[str] = []
+        for nome in dict.fromkeys(richiesti):
+            if base is None:
+                mancanti.append(nome)
+                continue
+            percorso = base / nome
+            if not percorso.is_file():
+                mancanti.append(nome)
+                continue
+            try:
+                asset = director.vault.ingest_file(
+                    percorso, origin="reel_import", tags=["reel_import"]
+                )
+                asset_per_nome[nome] = str(asset["id"])
+            except Exception as exc:  # file illeggibile, formato non supportato
+                avvisi.append(f"{nome}: non importato ({exc})")
+                mancanti.append(nome)
+
+        if mancanti:
+            avvisi.append(
+                "Materiali non trovati: " + ", ".join(mancanti) + ". Le scene restano da abbinare a mano."
+            )
+
+        scene = reel_spec.costruisci_scene(normalizzato)
+        for scena in scene:
+            nome = next(
+                (s["materiale"] for s in normalizzato["scene"] if s["numero"] == scena.scene_number),
+                "",
+            )
+            if nome and nome in asset_per_nome:
+                scena.selected_asset_id = asset_per_nome[nome]
+
+        progetto = normalizzato["progetto"]
+        prefs_extra: dict[str, Any] = {
+            "origine": "chatgpt_reel_spec",
+            "reel_spec": {
+                "obiettivo": progetto["obiettivo"],
+                "pubblico": progetto["pubblico"],
+                "call_to_action": progetto["call_to_action"],
+                "musica": normalizzato["musica"],
+            },
+        }
+        creato = director.create_project(
+            title=progetto["titolo"],
+            theme=progetto["tema"],
+            mode="theme",
+            preset=progetto["preset"],
+            production_mode=progetto["modalita"],
+            voice_id=progetto["voce"],
+            target_duration_sec=progetto["durata_secondi"],
+            concept=None,
+            preferences=prefs_extra,
+            prebuilt_scenes=scene,
+        )
+        director.set_caption_source(creato["id"], "editorial")
+        return {
+            "ok": True,
+            "progetto": creato["id"],
+            "titolo": creato["title"],
+            "scene": len(scene),
+            "durata_secondi": progetto["durata_secondi"],
+            "media_importati": len(asset_per_nome),
+            "media_mancanti": mancanti,
+            "avvisi": avvisi,
+        }
+
+    @app.get("/importa", include_in_schema=False)
+    def pagina_importa() -> FileResponse:
+        pagina = REPO_ROOT / "kora_studio" / "frontend" / "static" / "importa.html"
+        if not pagina.is_file():
+            raise HTTPException(status_code=404, detail="Pagina non trovata")
+        return FileResponse(pagina, media_type="text/html")
 
     @app.get("/api/impostazioni/cartesia")
     def leggi_voci_cartesia() -> dict[str, Any]:

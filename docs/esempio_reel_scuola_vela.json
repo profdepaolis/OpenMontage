@@ -1,0 +1,114 @@
+{
+  "formato": "kora-reel/1",
+  "progetto": {
+    "titolo": "La scuola di vela KORA",
+    "tema": "Scuola di vela a Policoro — prima campagna",
+    "preset": "KORA Cinematic Identity",
+    "voce": "brando",
+    "durata_secondi": 30,
+    "modalita": "GUIDATA",
+    "obiettivo": "Far sapere che al KORA è nata una scuola di vela per principianti",
+    "pubblico": "famiglie e giovani coppie di Policoro e dintorni, 28-50 anni",
+    "call_to_action": "Scrivici per la lezione di prova"
+  },
+  "musica": {
+    "brano": "musica_cinematic",
+    "volume": 0.22,
+    "entrata": "dopo 1 s",
+    "note": "Chitarra e archi leggeri, niente percussioni finché non si esce in mare"
+  },
+  "scene": [
+    {
+      "numero": 1,
+      "durata_secondi": 4,
+      "obiettivo": "gancio: il vento che sorprende",
+      "voce": "C'era un vento che nessuno aspettava.",
+      "sottotitolo": "Un vento che nessuno aspettava",
+      "inquadratura": "campo_ampio",
+      "movimento": "slow_push_in",
+      "transizione": "warm_fade",
+      "materiale": "vela_01.jpg",
+      "perche": "Orizzonte largo: dà respiro e apre il Reel senza spiegazioni",
+      "sfx": "mare"
+    },
+    {
+      "numero": 2,
+      "durata_secondi": 4.5,
+      "obiettivo": "radice: il mare insegna da sempre",
+      "voce": "A Policoro, il mare insegna da sempre.",
+      "sottotitolo": "A Policoro il mare insegna da sempre",
+      "inquadratura": "piano_medio",
+      "movimento": "pan_right",
+      "transizione": "cross_dissolve",
+      "materiale": "vela_02.jpg",
+      "perche": "Il pan destro accompagna lo sguardo verso la costa",
+      "sfx": "mare"
+    },
+    {
+      "numero": 3,
+      "durata_secondi": 4,
+      "obiettivo": "novità: la scuola nasce quest'anno",
+      "voce": "Da quest'anno, lo insegna KORA.",
+      "sottotitolo": "Da quest'anno lo insegna KORA",
+      "inquadratura": "dettaglio_ravvicinato",
+      "movimento": "static_breathe",
+      "transizione": "cut_on_motion",
+      "materiale": "vela_03.jpg",
+      "perche": "Dettaglio della cima: il gesto concreto che apre il tema «scuola»",
+      "sfx": "corda"
+    },
+    {
+      "numero": 4,
+      "durata_secondi": 5,
+      "obiettivo": "offerta: come funziona il corso",
+      "voce": "Tre giorni, una barca, un equipaggio che impara insieme.",
+      "sottotitolo": "Tre giorni, una barca, un equipaggio",
+      "inquadratura": "piano_medio",
+      "movimento": "slow_push_in",
+      "transizione": "cross_dissolve",
+      "materiale": "vela_04.jpg",
+      "perche": "Persone in barca: rende l'idea di gruppo, non di corso solitario",
+      "sfx": "mare"
+    },
+    {
+      "numero": 5,
+      "durata_secondi": 4.5,
+      "obiettivo": "metodo: si impara facendo",
+      "voce": "La mattina si studia il vento, il pomeriggio si esce.",
+      "sottotitolo": "Mattina: il vento. Pomeriggio: si esce",
+      "inquadratura": "dettaglio_ravvicinato",
+      "movimento": "pan_left",
+      "transizione": "cut_on_motion",
+      "materiale": "vela_05.jpg",
+      "perche": "Il pan sinistro torna verso la riva, come il ritmo della giornata",
+      "sfx": "onde"
+    },
+    {
+      "numero": 6,
+      "durata_secondi": 4,
+      "obiettivo": "chiusura emotiva",
+      "voce": "Si torna a terra con qualcosa che resta.",
+      "sottotitolo": "Si torna a terra con qualcosa che resta",
+      "inquadratura": "campo_ampio",
+      "movimento": "slow_pull_out",
+      "transizione": "cross_dissolve",
+      "materiale": "vela_06.jpg",
+      "perche": "Il pull out allontana: fine del viaggio, sguardo che si apre",
+      "sfx": "mare"
+    },
+    {
+      "numero": 7,
+      "durata_secondi": 4,
+      "obiettivo": "firma KORA e invito",
+      "voce": "The Art of Being.",
+      "sottotitolo": "Scrivici per la lezione di prova",
+      "inquadratura": "outro_logo",
+      "movimento": "static_breathe",
+      "transizione": "fade_black",
+      "materiale": "logo_kora.png",
+      "perche": "Logo su fondo calmo: chiude la firma del brand",
+      "titolo_schermo": "KORA · Scuola di Vela",
+      "outro": true
+    }
+  ]
+}

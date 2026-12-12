@@ -54,6 +54,19 @@
   </section>
 
   <section>
+    <h2>Voci Cartesia per profilo</h2>
+    <p class="vuoto" style="margin:0 0 10px">
+      Cartesia ha una voce per ogni profilo: senza una voce femminile assegnata, «Tiziana» non può usarla e il Reel
+      lo dichiara. Incolla qui l'identificativo della voce, oppure elenca le voci del tuo account e scegli quella giusta.
+    </p>
+    <div id="cartesia"><p class="vuoto">Caricamento…</p></div>
+    <div class="barra">
+      <button id="elenca-cartesia">Elenca voci del mio account Cartesia</button>
+      <span class="messaggio" id="esito-cartesia"></span>
+    </div>
+  </section>
+
+  <section>
     <h2>Materiali nel Vault</h2>
     <table>
       <thead><tr><th>File</th><th>Tipo</th><th>Durata</th><th>Dimensione</th><th></th></tr></thead>
@@ -141,6 +154,105 @@ async function salva() {
   }
 }
 
+const GENERI = ["", "feminine", "masculine", "neutral"];
+
+async function caricaCartesia() {
+  const box = document.getElementById("cartesia");
+  const r = await fetch("/api/impostazioni/cartesia");
+  const d = await r.json();
+  box.innerHTML = "";
+  (d.profili || []).forEach(p => {
+    const riga = el("div", "motore");
+    const centro = el("div");
+    centro.appendChild(el("div", "nome", p.profilo));
+    const eff = p.voce_effettiva + (p.genere_effettivo ? " · " + p.genere_effettivo : "");
+    const info = el("div", "stato " + (p.genere_effettivo === "masculine" && p.profilo === "tiziana" ? "ko" : "ok"),
+      (p.dichiarata ? "dichiarata: " : "predefinita: ") + eff);
+    centro.appendChild(info);
+
+    const destra = el("div");
+    const campo = document.createElement("input");
+    campo.type = "text";
+    campo.placeholder = "voice id";
+    campo.value = p.voce_id || "";
+    campo.dataset.profilo = p.profilo;
+    campo.style.minWidth = "260px";
+    const genere = document.createElement("select");
+    GENERI.forEach(g => {
+      const o = document.createElement("option");
+      o.value = g; o.textContent = g || "(genere non indicato)";
+      genere.appendChild(o);
+    });
+    genere.value = p.genere || "";
+    genere.dataset.profilo = p.profilo;
+    const salvaVoce = document.createElement("button");
+    salvaVoce.textContent = "Salva";
+    salvaVoce.addEventListener("click", () => salvaVoceCartesia(campo.dataset.profilo, campo.value, genere.value));
+    destra.appendChild(campo);
+    destra.appendChild(genere);
+    destra.appendChild(salvaVoce);
+
+    riga.appendChild(centro);
+    riga.appendChild(destra);
+    box.appendChild(riga);
+  });
+}
+
+async function salvaVoceCartesia(profilo, voceId, genere) {
+  const esito = document.getElementById("esito-cartesia");
+  esito.className = "messaggio";
+  esito.textContent = "Salvataggio…";
+  const r = await fetch("/api/impostazioni/cartesia", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ profilo: profilo, voce_id: voceId, genere: genere })
+  });
+  const d = await r.json();
+  if (r.ok) {
+    esito.className = "messaggio ok";
+    esito.textContent = "Voce di " + profilo + " salvata.";
+    caricaCartesia();
+  } else {
+    esito.className = "messaggio ko";
+    esito.textContent = d.detail || "Salvataggio rifiutato.";
+  }
+}
+
+async function elencaCartesia() {
+  const esito = document.getElementById("esito-cartesia");
+  esito.className = "messaggio";
+  esito.textContent = "Chiedo le voci a Cartesia…";
+  const r = await fetch("/api/media/cartesia/voci");
+  const d = await r.json();
+  if (!r.ok) {
+    esito.className = "messaggio ko";
+    esito.textContent = d.detail || "Elenco non disponibile.";
+    return;
+  }
+  const box = document.getElementById("cartesia");
+  box.innerHTML = "";
+  const titolo = el("div", "nome", "Voci del tuo account (" + d.totale + ")");
+  box.appendChild(titolo);
+  (d.voci || []).forEach(v => {
+    const riga = el("div", "motore");
+    const centro = el("div");
+    centro.appendChild(el("div", "nome", (v.nome || "(senza nome)") + (v.genere ? " · " + v.genere : "")));
+    centro.appendChild(el("div", "stato ok", v.id + (v.descrizione ? " · " + v.descrizione : "")));
+    const destra = el("div");
+    ["brando", "tiziana", "felice"].forEach(profilo => {
+      const b = document.createElement("button");
+      b.textContent = "usa per " + profilo;
+      b.addEventListener("click", () => salvaVoceCartesia(profilo, v.id, v.genere || ""));
+      destra.appendChild(b);
+    });
+    riga.appendChild(centro);
+    riga.appendChild(destra);
+    box.appendChild(riga);
+  });
+  esito.className = "messaggio ok";
+  esito.textContent = "Scegli una voce femminile per Tiziana.";
+}
+
 async function caricaVault() {
   const r = await fetch("/api/vault");
   const lista = await r.json();
@@ -179,7 +291,9 @@ async function caricaVault() {
 }
 
 document.getElementById("salva").addEventListener("click", salva);
+document.getElementById("elenca-cartesia").addEventListener("click", elencaCartesia);
 caricaMotori();
+caricaCartesia();
 caricaVault();
 </script>
 </body>

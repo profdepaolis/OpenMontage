@@ -374,6 +374,13 @@ export default function KoraStudioPage() {
               The Art of Being · Policoro
             </div>
             <VersionBadge />
+            {/* 3.6.19 — il file scritto fuori (ChatGPT) entra da qui */}
+            <a
+              href="/importa"
+              className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#DDD4C4] px-2.5 py-1 text-[10px] font-medium text-[#4A443C] hover:bg-[#EFE8DB]/70"
+            >
+              Importa Reel da file
+            </a>
           </div>
           {sidebarBadge && (
             <span className="lg:mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#224C66]/10 px-2.5 py-1 text-[11px] font-medium text-[#224C66]">
