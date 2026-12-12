@@ -218,7 +218,14 @@ porta_pid() {
 processi_kora() {
   {
     porta_pid
-    pgrep -f "${CARTELLA}/.venv/bin/python -m kora_studio serve" 2>/dev/null
+    if command -v lsof >/dev/null 2>&1; then
+      local pid cwd
+      for pid in $(pgrep -f "python -m kora_studio serve" 2>/dev/null); do
+        [ "$pid" = "$$" ] && continue
+        cwd="$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -1)"
+        [ -n "$cwd" ] && [ "$cwd" = "$CARTELLA" ] && echo "$pid"
+      done
+    fi
   } | sort -u | grep -v '^$'
 }
 
@@ -1053,9 +1060,13 @@ chiudi_istanza_prova() { # porta
     sleep 0.5; atteso=$((atteso + 1))
   done
   # rete di sicurezza: nessun processo di prova deve restare in ascolto
-  for q in $(pgrep -f -- "--port ${porta}$" 2>/dev/null); do kill -TERM "$q" 2>/dev/null; done
+  for q in $(pgrep -f "kora_studio serve --host 127.0.0.1 --port ${porta}$" 2>/dev/null); do
+    [ "$q" = "$$" ] || kill -TERM "$q" 2>/dev/null
+  done
   sleep 1
-  for q in $(pgrep -f -- "--port ${porta}$" 2>/dev/null); do kill -KILL "$q" 2>/dev/null; done
+  for q in $(pgrep -f "kora_studio serve --host 127.0.0.1 --port ${porta}$" 2>/dev/null); do
+    [ "$q" = "$$" ] || kill -KILL "$q" 2>/dev/null
+  done
   return 0
 }
 
