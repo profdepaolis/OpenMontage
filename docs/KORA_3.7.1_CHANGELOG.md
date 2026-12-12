@@ -123,3 +123,58 @@ contrasto automatico, audio clip spento.
    testo) arriva a 1,7:1 nel caso peggiore: il QC lo dichiara.
 3. L'impaginazione del logo resta una verifica visiva, non automatica.
 4. macOS reale: non collaudato.
+
+---
+
+## 3.7.1-hotfix.1 — la voce della firma sonora
+
+**Data:** 19 novembre 2026 · hotfix mirato, nessuna nuova installazione
+
+### Il difetto
+
+In `/identita-sonora` la firma rispondeva «nessun Voice ID Cartesia configurato
+per il profilo brando» mentre `/motori` mostrava la voce del profilo. Cause:
+
+1. `sonic_signature._voce_per_profilo` importava `prefs.leggi_preferenze`, che
+   non esiste; l'errore era catturato da un `except` e il Voice ID risultava
+   sempre vuoto;
+2. `cartesia_client.pulisci_testo` includeva `>` nella classe dei caratteri
+   markdown da rimuovere e spezzava i tag SSML prima dell'invio.
+
+Inoltre *Ascolta* apriva una scheda bianca con il JSON dell'errore e i pulsanti
+*Ascolta*/*Approva* restavano attivi senza alcun file.
+
+### La correzione
+
+- `cartesia_tts.risolvi_voce(profilo)` è l'unica fonte della voce, con origine
+  e motivo dichiarati; la usano Motori, anteprima, voiceover automatico, firma,
+  produzione da JSON, preflight e rendering. Nessun `except` silenzioso.
+- `prepara_testo()` conserva i soli tag documentati (`break`, `speed`,
+  `volume`, `emotion`, `spell`), normalizza valori fuori scala e dichiara ogni
+  correzione; i tag non supportati vengono tolti con il motivo.
+- velocità ed emozione viaggiano come tag nel testo, non in
+  `generation_config` (la scala di quel campo cambia con la versione API e
+  `emotion` non esiste nella 2025-04-16);
+- intestazioni con `Authorization: Bearer` in aggiunta a `X-API-Key`;
+- una firma generata e non ancora approvata si **riascolta** senza una seconda
+  sintesi a pagamento;
+- `GET /api/brand/firma` espone `voce_effettiva`, `voce_origine`, `voce_motivo`,
+  `modello`, `cartesia_pronta`, `testo_inviato`, `testo_note`;
+- l'audio si serve `inline`, con il tipo corretto e `no-store`;
+- pagina Identità sonora: scheda di stato, lettore integrato, *Ascolta* e
+  *Approva* disabilitati senza un file valido.
+
+### Test
+
+29 test nuovi in `tests/kora_studio/test_v371_hotfix1_voce_cartesia.py`
+(trasporto HTTP simulato, nessuna rete). Suite `tests/kora_studio`:
+542 PASS, 6 FAIL preesistenti (FFmpeg assente nell'ambiente di collaudo),
+32 SKIP.
+
+### Distribuzione
+
+`aggiorna_kora_3.7.1_hotfix1.sh`: un solo comando, backup verificato dei soli
+file sostituiti, SHA-256 per file, controlli offline, test, confronto dati
+prima/dopo, riavvio e verifiche dal vivo, rollback. Collaudo: 27 PASS
+(applicazione), 24 PASS (rilancio), 2 PASS (rollback), sorgente errata fermata
+prima di scrivere. Guida: `docs/KORA_3.7.1_HOTFIX1_VOCE_CARTESIA.md`.

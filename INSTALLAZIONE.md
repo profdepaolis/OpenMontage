@@ -80,6 +80,27 @@ nessuna nuova firma sonora se ne esiste già una. Rollback:
 `bash aggiorna_kora.sh --rollback` (oppure con un backup preciso come argomento).
 Dettagli e collaudo: `docs/KORA_3.7.1_AGGIORNAMENTO_MACOS.md`.
 
+## 1a-quater. Hotfix 3.7.1-hotfix.1 (la voce della firma sonora)
+
+Correzione mirata: `/identita-sonora` diceva «nessun Voice ID Cartesia
+configurato per il profilo brando» anche con la voce dichiarata in `/motori`.
+Sono due difetti nel codice, non nella configurazione: la firma leggeva le
+preferenze con una funzione inesistente (errore inghiottito, Voice ID sempre
+vuoto) e la pulizia del testo spezzava i tag SSML (`<break time="0.6s"/>`).
+
+Un solo comando: verifica lo SHA-256 dello script, fa il backup dei soli file
+sostituiti, scarica e verifica gli 11 file, esegue controlli offline e test,
+confronta i dati prima/dopo, riavvia KORA. Nessuna chiamata Cartesia.
+
+```bash
+curl -fsSL "https://raw.githubusercontent.com/profdepaolis/OpenMontage/0355e0a321bb9933cbddcfdd6521adfb3a31f1ee/aggiorna_kora_3.7.1_hotfix1.sh" -o /tmp/aggiorna_kora_3.7.1_hotfix1.sh && echo "d782c26cc3c88d5df4a89bc50ce92f55788354a75dc6fcd95c8297cf1da8608c  /tmp/aggiorna_kora_3.7.1_hotfix1.sh" | shasum -a 256 -c - && bash /tmp/aggiorna_kora_3.7.1_hotfix1.sh
+```
+
+Rollback: `bash /tmp/aggiorna_kora_3.7.1_hotfix1.sh --rollback`.
+`kora_data`, database, Media Vault, progetti, Brand Profile, profili vocali,
+`.env` e chiave API non vengono mai toccati. Dettagli, diagnosi e collaudo:
+`docs/KORA_3.7.1_HOTFIX1_VOCE_CARTESIA.md`.
+
 ## 1a. Motore di trascrizione (3.6.7, facoltativo)
 
     ./installa_asr.sh --verifica     # controlla architettura, Python, RAM, spazio
