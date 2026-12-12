@@ -136,6 +136,8 @@ class SoundDesigner:
         production_id: Any = None,
         consenti_silenzio: bool = False,
         ambienti: Optional[dict[str, Any]] = None,
+        firma: Optional[dict[str, Any]] = None,
+        clip_audio: Optional[list[dict[str, Any]]] = None,
     ) -> dict[str, Any]:
         all_sounds = self.sound_library.list_sounds()
         by_cat: dict[str, list[dict[str, Any]]] = {}
@@ -185,6 +187,37 @@ class SoundDesigner:
                 }
             )
 
+        # 3.7.1 — audio originale delle clip: rispettato, mai inventato
+        clip_cues: list[dict[str, Any]] = []
+        for voce in clip_audio or []:
+            percorso = Path(str(voce.get("file_path") or ""))
+            if not percorso.is_file():
+                continue
+            clip_cues.append(
+                {
+                    "scene_number": voce.get("scene_number"),
+                    "file_path": str(percorso),
+                    "start_sec": round(float(voce.get("start_sec") or 0.0), 3),
+                    "duration_sec": round(max(0.05, float(voce.get("duration_sec") or 0.0)), 3),
+                    "trim_in_sec": round(float(voce.get("trim_in_sec") or 0.0), 3),
+                    "gain": float(voce.get("gain") or 0.35),
+                }
+            )
+
+        # 3.7.1 — firma sonora: elemento autonomo, non un voiceover
+        firma_piano: Optional[dict[str, Any]] = None
+        if firma and firma.get("montabile") and Path(str(firma.get("file") or "")).is_file():
+            firma_piano = {
+                "file_path": str(firma["file"]),
+                "testo": firma.get("testo"),
+                "durata_sec": round(float(firma.get("durata_sec") or 0.0), 3),
+                "start_sec": round(max(0.0, float(firma.get("start_sec") or 0.0)), 3),
+                "volume": float(firma.get("volume") or 0.9),
+                "ducking_musica": bool(firma.get("ducking_musica")),
+                "dissolvenza_musica_sec": float(firma.get("dissolvenza_musica_sec") or 0.8),
+                "riuso": bool(firma.get("riuso")),
+            }
+
         return {
             "music": music,
             "cue_source": (cues or {}).get("engine", "deterministic") if include_music else "disabled",
@@ -193,6 +226,8 @@ class SoundDesigner:
             "music_volume": music_volume,
             "voice_volume": float(voice_volume),
             "sfx_cues": sfx_cues,
+            "clip_audio": clip_cues,
+            "firma": firma_piano,
             # 3.7.0 — il silenzio è una scelta dichiarata, non un effetto collaterale
             "silenzio_esplicito": bool(consenti_silenzio),
             "alias_applicati": alias_applicati,
@@ -249,6 +284,29 @@ class SoundDesigner:
         parts.append(f"volume={float(volume):.3f}[vo]")
         return ",".join(parts)
 
+    @staticmethod
+    def _ducking_filter(*, start_sec: float, duration_sec: float, rampa: float = 0.8) -> str:
+        """Abbassa la musica mentre parla la firma, con rampe, senza gradini.
+
+        Espressione deterministica (nessun sidechain imprevedibile): 1 → 0,45
+        in `rampa` secondi prima dell'ingresso, ritorno a 1 in `rampa` dopo.
+        """
+        inizio = max(0.0, float(start_sec))
+        fine = inizio + max(0.2, float(duration_sec))
+        rampa = max(0.05, float(rampa))
+        a0 = max(0.0, inizio - rampa)
+        a1 = inizio
+        a2 = fine
+        a3 = fine + rampa
+        profondo = 0.45
+        espressione = (
+            f"if(lt(t,{a0:.3f}),1,"
+            f"if(lt(t,{a1:.3f}),1-{1 - profondo:.3f}*(t-{a0:.3f})/{rampa:.3f},"
+            f"if(lt(t,{a2:.3f}),{profondo:.3f},"
+            f"if(lt(t,{a3:.3f}),{profondo:.3f}+{1 - profondo:.3f}*(t-{a2:.3f})/{rampa:.3f},1))))"
+        )
+        return f"volume='{espressione}':eval=frame"
+
     def render_mix(
         self,
         total_duration_sec: float,
@@ -265,10 +323,13 @@ class SoundDesigner:
         has_music = bool(music and Path(music["file_path"]).is_file())
         cue_richieste = [c for c in audio_plan.get("sfx_cues", [])]
         sfx_cues = [c for c in cue_richieste if Path(c["file_path"]).is_file()][:16]
+        clip_cues = [c for c in (audio_plan.get("clip_audio") or []) if Path(c["file_path"]).is_file()][:12]
+        firma = audio_plan.get("firma") or {}
+        firma_ok = bool(firma.get("file_path") and Path(str(firma["file_path"])).is_file())
 
         # 3.7.0 — Errore 01: si ferma QUI, non a fine montaggio con un MP4 muto.
         if not silenzio_voluto:
-            if not has_voice and not has_music and not sfx_cues:
+            if not has_voice and not has_music and not sfx_cues and not clip_cues and not firma_ok:
                 mancanti: list[str] = []
                 if musica_richiesta and not has_music:
                     mancanti.append(
@@ -327,11 +388,18 @@ class SoundDesigner:
             raw_mvol = audio_plan.get("music_volume")
             music_vol = float(raw_mvol) if raw_mvol is not None else default_mvol
             fade_out_start = max(0.5, total_duration_sec - 1.8)
+            duck = ""
+            if firma_ok and firma.get("ducking_musica"):
+                duck = "," + self._ducking_filter(
+                    start_sec=float(firma.get("start_sec") or 0.0),
+                    duration_sec=float(firma.get("durata_sec") or 0.0),
+                    rampa=float(firma.get("dissolvenza_musica_sec") or 0.8),
+                )
             filter_parts.append(
                 f"[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
                 f"atrim=0:{total_duration_sec:.3f},asetpts=PTS-STARTPTS,"
                 f"afade=t=in:st=0:d=1.0,afade=t=out:st={fade_out_start:.3f}:d=1.8,"
-                f"volume={music_vol:.3f}[mus]"
+                f"volume={music_vol:.3f}{duck}[mus]"
             )
             mix_labels.append("[mus]")
             idx += 1
@@ -349,6 +417,35 @@ class SoundDesigner:
                 f"volume={gain:.3f},adelay={delay_ms}|{delay_ms}[sfx{k}]"
             )
             mix_labels.append(f"[sfx{k}]")
+            idx += 1
+
+        for k, clip in enumerate(clip_cues):
+            inputs.extend(["-ss", f"{float(clip['trim_in_sec']):.3f}", "-i", str(clip["file_path"])])
+            delay_ms = max(0, int(round(float(clip["start_sec"]) * 1000)))
+            durata_clip = max(0.1, float(clip["duration_sec"]))
+            fade_st = max(0.05, durata_clip - 0.25)
+            filter_parts.append(
+                f"[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
+                f"atrim=0:{durata_clip:.3f},asetpts=PTS-STARTPTS,"
+                f"afade=t=in:st=0:d=0.12,afade=t=out:st={fade_st:.3f}:d=0.25,"
+                f"volume={float(clip['gain']):.3f},adelay={delay_ms}|{delay_ms}[clip{k}]"
+            )
+            mix_labels.append(f"[clip{k}]")
+            idx += 1
+
+        if firma_ok:
+            inputs.extend(["-i", str(firma["file_path"])])
+            attesa_ms = max(0, int(round(float(firma.get("start_sec") or 0.0) * 1000)))
+            durata_firma = max(0.2, float(firma.get("durata_sec") or 0.2))
+            coda = max(0.05, durata_firma - 0.2)
+            filter_parts.append(
+                f"[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
+                f"atrim=0:{durata_firma:.3f},asetpts=PTS-STARTPTS,"
+                f"afade=t=in:st=0:d=0.06,afade=t=out:st={coda:.3f}:d=0.2,"
+                f"volume={float(firma.get('volume') or 0.9):.3f},"
+                f"adelay={attesa_ms}|{attesa_ms}[firma]"
+            )
+            mix_labels.append("[firma]")
             idx += 1
 
         n_mix = len(mix_labels)

@@ -97,7 +97,11 @@ def test_preflight_blocca_il_file_sparito(tmp_path: Path):
     assert "file assente" in esito["blocchi"][0]["dettaglio"]
 
 
-def test_preflight_blocca_voiceover_richiesto_senza_file(tmp_path: Path):
+def test_preflight_blocca_voiceover_richiesto_senza_file(tmp_path: Path, monkeypatch):
+    # 3.7.1 — senza Voice ID configurato il voiceover non è generabile: blocco
+    import kora_studio.agents.production_json as pj
+
+    monkeypatch.setattr(pj, "_voice_id_profilo", lambda profilo: "")
     clip = _file(tmp_path)
     esito = preflight(
         _progetto(voiceover_abilitato=True),

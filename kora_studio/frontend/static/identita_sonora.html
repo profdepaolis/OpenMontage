@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KORA · Identità sonora</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; background: #0d0f12; color: #e9e6df;
+           font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+    header { padding: 28px 32px 12px; border-bottom: 1px solid #1e2228; }
+    h1 { margin: 0 0 6px; font-size: 22px; font-weight: 600; letter-spacing: .2px; }
+    header p { margin: 0; color: #9aa3ad; font-size: 13px; max-width: 780px; }
+    main { max-width: 940px; padding: 24px 32px 64px; }
+    section { margin-bottom: 38px; }
+    h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .10em; color: #c9a86a; margin: 0 0 14px; }
+    .riga { display: grid; grid-template-columns: 210px 1fr; gap: 14px; align-items: center; margin-bottom: 10px; }
+    label { color: #b9c0c8; font-size: 13px; }
+    input[type="text"], input[type="number"], select { background: #11141a; color: #e9e6df; border: 1px solid #232830;
+           border-radius: 8px; padding: 8px 10px; font-size: 14px; width: 100%; box-sizing: border-box; }
+    input[type="range"] { width: 100%; accent-color: #c9a86a; }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: #c9a86a; }
+    button { background: #1c2027; color: #e9e6df; border: 1px solid #2b3038; border-radius: 8px;
+             padding: 8px 14px; font-size: 14px; cursor: pointer; }
+    button:hover { border-color: #3b414b; }
+    button.primario { background: #c9a86a; color: #17150f; border-color: #c9a86a; font-weight: 600; }
+    .barra { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+    .nota { color: #8b939c; font-size: 12.5px; margin-top: 8px; }
+    .stato { border: 1px solid #1e2228; border-radius: 10px; background: #11141a; padding: 12px 14px; font-size: 13px; }
+    .ok { color: #7fc69a; } .ko { color: #d98b8b; } .attesa { color: #d9c08b; }
+    .anteprima { margin-top: 14px; border: 1px solid #1e2228; border-radius: 10px; overflow: hidden; max-width: 320px; }
+    .anteprima img { display: block; width: 100%; }
+    .griglia { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    code { background: #11141a; border: 1px solid #232830; border-radius: 6px; padding: 1px 6px; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Identità sonora — Sonic Branding</h1>
+  <p>La firma vocale di KORA è un elemento autonomo del brand: si genera una volta,
+     si ascolta, si approva e si riusa. Non è un voiceover narrativo: può suonare anche
+     in un Reel che non ha voce nelle scene.</p>
+</header>
+
+<main>
+  <section>
+    <h2>Firma sonora</h2>
+    <div class="riga"><label for="abilitata">Firma attiva nei Reel</label>
+      <input id="abilitata" type="checkbox" /></div>
+    <div class="riga"><label for="testo">Testo pronunciato</label>
+      <input id="testo" type="text" value="KORA. The Art of Being." /></div>
+    <div class="riga"><label for="profilo">Profilo Cartesia</label>
+      <select id="profilo">
+        <option value="brando">Brando</option>
+        <option value="tiziana">Tiziana</option>
+        <option value="felice">Felice</option>
+      </select></div>
+    <div class="riga"><label for="velocita">Velocità (<span id="velocitaVal">0.98</span>)</label>
+      <input id="velocita" type="range" min="0.6" max="1.5" step="0.01" value="0.98" /></div>
+    <div class="riga"><label for="emozione">Interpretazione (emozione)</label>
+      <input id="emozione" type="text" placeholder="vuoto = naturale" /></div>
+    <div class="riga"><label for="volume">Volume nei Reel (<span id="volumeVal">0.9</span>)</label>
+      <input id="volume" type="range" min="0" max="1.5" step="0.05" value="0.9" /></div>
+    <div class="riga"><label for="posizione">Ingresso</label>
+      <select id="posizione">
+        <option value="outro">Nella scena finale (outro)</option>
+        <option value="fine">A fine Reel</option>
+      </select></div>
+    <div class="riga"><label for="ingresso">Attesa dall'inizio scena (s)</label>
+      <input id="ingresso" type="number" min="0" max="3" step="0.05" value="0.15" /></div>
+    <div class="riga"><label for="ducking">Abbassa la musica mentre parla</label>
+      <input id="ducking" type="checkbox" checked /></div>
+    <div class="riga"><label for="dissolvenza">Dissolvenza musica (s)</label>
+      <input id="dissolvenza" type="number" min="0" max="3" step="0.1" value="0.8" /></div>
+    <div class="riga"><label for="usaAsset">Usa l'asset approvato</label>
+      <input id="usaAsset" type="checkbox" checked /></div>
+
+    <div class="barra">
+      <button class="primario" id="salva">Salva configurazione</button>
+      <button id="genera">Genera / riusa</button>
+      <button id="ascolta">Ascolta</button>
+      <button id="approva">Approva questa versione</button>
+    </div>
+    <div class="nota">Se l'asset approvato esiste e i parametri non cambiano, KORA non chiama
+      Cartesia: riusa il file della libreria del brand.</div>
+    <div id="stato" class="stato" style="margin-top:14px">Lettura stato…</div>
+    <div class="barra">
+      <input id="percorsoEsterno" type="text" placeholder="Percorso di un file audio già prodotto" />
+      <button id="caricaEsterno">Carica file</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Leggibilità dei testi — anteprima</h2>
+    <div class="riga"><label for="testoAnteprima">Testo</label>
+      <input id="testoAnteprima" type="text" value="Il vento ha una nuova direzione." /></div>
+    <div class="riga"><label for="fondoLum">Luminosità del fondo (<span id="fondoVal">0.75</span>)</label>
+      <input id="fondoLum" type="range" min="0" max="1" step="0.01" value="0.75" /></div>
+    <div class="riga"><label for="picchiLum">Riflessi / picchi (<span id="picchiVal">0.85</span>)</label>
+      <input id="picchiLum" type="range" min="0" max="1" step="0.01" value="0.85" /></div>
+    <div class="riga"><label for="coloreManuale">Colore</label>
+      <select id="coloreManuale">
+        <option value="auto">Automatico (misurato)</option>
+        <option value="ivory">Avorio</option>
+        <option value="blu_kora">Blu KORA</option>
+      </select></div>
+    <div class="barra"><button class="primario" id="anteprimaBtn">Mostra anteprima</button></div>
+    <div class="anteprima" id="anteprimaBox" hidden><img id="anteprimaImg" alt="Anteprima testo" /></div>
+    <div class="nota">L'anteprima usa lo stesso motore dei Reel: colore scelto sulla luminanza,
+      ombra morbida, gradiente locale solo se serve. Nel Reel la luminanza viene misurata
+      sui fotogrammi veri, non su questi due numeri.</div>
+  </section>
+
+  <section>
+    <h2>Come si usa nel protocollo JSON</h2>
+    <div class="stato"><code>audio.firma_vocale.abilitata</code> · <code>testo</code> ·
+      <code>profilo</code> · <code>volume</code> · <code>ducking_musica</code> ·
+      <code>posizione</code> · <code>usa_asset_approvato</code><br />
+      Contrasto: <code>testi.contrasto.automatico</code> · <code>rapporto_minimo</code> ·
+      per singolo testo <code>contrasto.ombra</code> / <code>gradiente</code> /
+      <code>sfondo</code> / <code>colore</code>.</div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+function leggiForm() {
+  return {
+    abilitata: $("abilitata").checked,
+    testo: $("testo").value,
+    profilo: $("profilo").value,
+    velocita: parseFloat($("velocita").value),
+    emozione: $("emozione").value,
+    volume: parseFloat($("volume").value),
+    posizione: $("posizione").value,
+    ingresso_secondi: parseFloat($("ingresso").value),
+    ducking_musica: $("ducking").checked,
+    dissolvenza_musica_sec: parseFloat($("dissolvenza").value),
+    usa_asset_approvato: $("usaAsset").checked,
+  };
+}
+
+function scriviForm(cfg) {
+  $("abilitata").checked = !!cfg.abilitata;
+  $("testo").value = cfg.testo || "KORA. The Art of Being.";
+  $("profilo").value = cfg.profilo || "brando";
+  $("velocita").value = cfg.velocita ?? 0.98;
+  $("emozione").value = cfg.emozione || "";
+  $("volume").value = cfg.volume ?? 0.9;
+  $("posizione").value = cfg.posizione || "outro";
+  $("ingresso").value = cfg.ingresso_secondi ?? 0.15;
+  $("ducking").checked = !!cfg.ducking_musica;
+  $("dissolvenza").value = cfg.dissolvenza_musica_sec ?? 0.8;
+  $("usaAsset").checked = cfg.usa_asset_approvato ?? true;
+  aggiornaEtichette();
+}
+
+function aggiornaEtichette() {
+  $("velocitaVal").textContent = $("velocita").value;
+  $("volumeVal").textContent = $("volume").value;
+  $("fondoVal").textContent = $("fondoLum").value;
+  $("picchiVal").textContent = $("picchiLum").value;
+}
+
+function mostraStato(testo, classe) {
+  const el = $("stato");
+  el.className = "stato " + (classe || "");
+  el.textContent = testo;
+}
+
+async function carica() {
+  try {
+    const r = await fetch("/api/brand/firma");
+    const d = await r.json();
+    scriviForm(d.config || {});
+    const s = d.stato || {};
+    if (s.presente) {
+      mostraStato(
+        `Firma in libreria: ${s.durata_sec} s · ${s.approvato ? "approvata" : "da approvare"} · ` +
+        `profilo ${s.profilo || "—"} · ${s.file}`, s.approvato ? "ok" : "attesa");
+    } else {
+      mostraStato("Nessuna firma in libreria: generane una o carica un file già prodotto.", "attesa");
+    }
+  } catch (e) {
+    mostraStato("Stato non leggibile: " + e, "ko");
+  }
+}
+
+$("salva").onclick = async () => {
+  const r = await fetch("/api/brand/firma", {
+    method: "PUT", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(leggiForm()),
+  });
+  if (r.ok) { mostraStato("Configurazione salvata.", "ok"); carica(); }
+  else mostraStato("Salvataggio non riuscito.", "ko");
+};
+
+$("genera").onclick = async () => {
+  mostraStato("Generazione in corso…", "attesa");
+  const r = await fetch("/api/brand/firma/genera", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ config: leggiForm() }),
+  });
+  const d = await r.json();
+  if (d.ok) {
+    mostraStato((d.riuso ? "Asset riusato" : "Firma generata") +
+      `: ${d.durata_sec} s · chiamate a Cartesia: ${d.chiamate_api} · ${d.motivo || ""}`,
+      d.approvato ? "ok" : "attesa");
+  } else {
+    mostraStato("Non generata: " + (d.motivo || "motivo sconosciuto"), "ko");
+  }
+};
+
+$("ascolta").onclick = () => { window.open("/api/brand/firma/audio", "_blank"); };
+
+$("approva").onclick = async () => {
+  const r = await fetch("/api/brand/firma/approva", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ approvato: true }),
+  });
+  const d = await r.json();
+  mostraStato(d.ok ? "Firma approvata: i Reel la riuseranno senza chiamare Cartesia."
+                   : (d.motivo || "Approvazione non riuscita"), d.ok ? "ok" : "ko");
+};
+
+$("caricaEsterno").onclick = async () => {
+  const r = await fetch("/api/brand/firma/carica", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ percorso: $("percorsoEsterno").value, testo: $("testo").value }),
+  });
+  const d = await r.json();
+  mostraStato(d.ok ? `File caricato e approvato (${d.durata_sec} s).`
+                   : ("Caricamento non riuscito: " + (d.detail || d.motivo || "")), d.ok ? "ok" : "ko");
+};
+
+$("anteprimaBtn").onclick = async () => {
+  const corpo = {
+    testo: {
+      testo: $("testoAnteprima").value,
+      posizione: "center",
+      dimensione: 58,
+      colore: $("coloreManuale").value === "auto" ? "auto" : $("coloreManuale").value,
+      contrasto: { automatico: $("coloreManuale").value === "auto" },
+    },
+    luminanza_fondo: parseFloat($("fondoLum").value),
+    luminanza_picchi: parseFloat($("picchiLum").value),
+  };
+  const r = await fetch("/api/testi/anteprima", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(corpo),
+  });
+  if (!r.ok) { mostraStato("Anteprima non disponibile.", "ko"); return; }
+  const blob = await r.blob();
+  $("anteprimaImg").src = URL.createObjectURL(blob);
+  $("anteprimaBox").hidden = false;
+};
+
+["velocita", "volume", "fondoLum", "picchiLum"].forEach((id) =>
+  $(id).addEventListener("input", aggiornaEtichette));
+
+carica();
+</script>
+</body>
+</html>

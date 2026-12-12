@@ -1,0 +1,329 @@
+{
+  "project_id": "prj_6ab49a6580",
+  "titolo": "KORA — Teaser 01 — Il vento — versione 3.7.1 (contrasto adattivo + firma sonora)",
+  "modalita": "produzione_da_json",
+  "versione_motore": "3.7.1",
+  "fps": 25,
+  "durata_sec": 23.0,
+  "timeline": {
+    "intro_montata": false,
+    "outro_montata": false,
+    "scene_totali": 7,
+    "durata_sec": 23.0
+  },
+  "file": "/tmp/final23/exports/prj_6ab49a6580/prj_6ab49a6580_reel.mp4",
+  "audio_plan": {
+    "music": {
+      "id": "mus_next_to_you_cc0",
+      "name": "Next to You — Joth (CC0)",
+      "category": "musica_cinematic",
+      "file_path": "/tmp/final23/sound_library/next_to_you_joth_cc0.mp3",
+      "duration_sec": 83.54,
+      "license": "CC0 1.0 Public Domain",
+      "source": "opengameart.org/content/next-to-you",
+      "tags": [
+        "cinematic",
+        "pianoforte",
+        "delicato",
+        "mediterraneo",
+        "emozionante"
+      ],
+      "bpm": null,
+      "mood": "caldo e contemplativo",
+      "created_at": "2026-12-12T17:07:47.194652+00:00"
+    },
+    "include_music": true,
+    "sfx_cues": [
+      {
+        "scene_number": 1,
+        "sound_id": "sfx_vento_pergolato",
+        "sound_name": "Brezza leggera sul pergolato",
+        "category": "vento",
+        "file_path": "/tmp/final23/sound_library/sfx_vento_pergolato.wav",
+        "license": "CC0 1.0 (KORA Local Foley Synth)",
+        "start_sec": 0.15,
+        "duration_sec": 2.8,
+        "gain": 0.5
+      },
+      {
+        "scene_number": 3,
+        "sound_id": "sfx_vento_pergolato",
+        "sound_name": "Brezza leggera sul pergolato",
+        "category": "vento",
+        "file_path": "/tmp/final23/sound_library/sfx_vento_pergolato.wav",
+        "license": "CC0 1.0 (KORA Local Foley Synth)",
+        "start_sec": 5.15,
+        "duration_sec": 3.8,
+        "gain": 0.5
+      },
+      {
+        "scene_number": 5,
+        "sound_id": "sfx_onde_ionio",
+        "sound_name": "Onde morbide sullo Ionio",
+        "category": "onde",
+        "file_path": "/tmp/final23/sound_library/sfx_onde_ionio.wav",
+        "license": "CC0 1.0 (KORA Local Foley Synth)",
+        "start_sec": 11.15,
+        "duration_sec": 4.8,
+        "gain": 0.35
+      },
+      {
+        "scene_number": 6,
+        "sound_id": "sfx_onde_ionio",
+        "sound_name": "Onde morbide sullo Ionio",
+        "category": "onde",
+        "file_path": "/tmp/final23/sound_library/sfx_onde_ionio.wav",
+        "license": "CC0 1.0 (KORA Local Foley Synth)",
+        "start_sec": 16.15,
+        "duration_sec": 3.8,
+        "gain": 0.35
+      }
+    ],
+    "clip_audio": [],
+    "firma": null,
+    "silenzio_esplicito": false
+  },
+  "mix_verifica": {
+    "percorso": "/tmp/final23/projects/prj_6ab49a6580/audio_mix.wav",
+    "esiste": true,
+    "stream": [
+      {
+        "codec": "pcm_s16le",
+        "canali": 2,
+        "freq": "48000"
+      }
+    ],
+    "ha_stream_audio": true,
+    "durata_sec": 23.0,
+    "lufs": -33.1,
+    "picco_db": -18.0,
+    "rms_db": null,
+    "metodo": "ebur128",
+    "silenzio": false,
+    "clipping": false,
+    "atteso_audio": true,
+    "stato": "ok",
+    "messaggio": "Audio udibile: -33.1 dB, picco -18.0 dB."
+  },
+  "voiceover": {
+    "richiesto": false,
+    "generato": false,
+    "chiamate_api": 0,
+    "motivo": "voiceover narrativo disattivato: nessuna chiamata di narrazione",
+    "file": ""
+  },
+  "firma": {
+    "richiesta": true,
+    "montata": false,
+    "testo": "KORA. The Art of Being.",
+    "durata_sec": 0.0,
+    "start_sec": 20.2,
+    "fine_sec": null,
+    "posizione": "outro",
+    "riuso": false,
+    "chiamate_api": 0,
+    "volume": 0.9,
+    "ducking_musica": true,
+    "motivo": "nessun Voice ID Cartesia configurato per il profilo «brando»: apri KORA → Motori → Cartesia e scegli la voce",
+    "profilo": "brando"
+  },
+  "screen_texts": [
+    {
+      "scene_number": 3,
+      "testo": "Qualcosa sta cambiando.",
+      "start_sec": 5.0,
+      "end_sec": 9.0,
+      "png": "/tmp/final23/projects/prj_6ab49a6580/subtitles/screen_texts/text_s3_0.png",
+      "contrasto": {
+        "applicato": "auto",
+        "colore": "blu_kora",
+        "colore_hex": "#224C66",
+        "rapporto": 5.7,
+        "sotto_soglia": false,
+        "intervento": "ombra"
+      }
+    },
+    {
+      "scene_number": 5,
+      "testo": "Il vento ha una nuova direzione.",
+      "start_sec": 11.0,
+      "end_sec": 16.0,
+      "png": "/tmp/final23/projects/prj_6ab49a6580/subtitles/screen_texts/text_s5_0.png",
+      "contrasto": {
+        "applicato": "auto",
+        "colore": "ivory",
+        "colore_hex": "#F7F3EA",
+        "rapporto": 14.52,
+        "sotto_soglia": false,
+        "intervento": "ombra"
+      }
+    },
+    {
+      "scene_number": 6,
+      "testo": "29 · 30 DICEMBRE 2026",
+      "start_sec": 16.0,
+      "end_sec": 20.0,
+      "png": "/tmp/final23/projects/prj_6ab49a6580/subtitles/screen_texts/text_s6_0.png",
+      "contrasto": {
+        "applicato": "auto",
+        "colore": "ivory",
+        "colore_hex": "#F7F3EA",
+        "rapporto": 13.14,
+        "sotto_soglia": false,
+        "intervento": "ombra"
+      }
+    },
+    {
+      "scene_number": 7,
+      "testo": "The Art of Being.",
+      "start_sec": 20.0,
+      "end_sec": 23.0,
+      "png": "/tmp/final23/projects/prj_6ab49a6580/subtitles/screen_texts/text_s7_0.png",
+      "contrasto": {
+        "applicato": "auto",
+        "colore": "ivory",
+        "colore_hex": "#F7F3EA",
+        "rapporto": 18.96,
+        "sotto_soglia": false,
+        "intervento": "ombra"
+      }
+    }
+  ],
+  "testi_contrasto": {
+    "testi": 4,
+    "misurati": 4,
+    "sotto_soglia": 0,
+    "rapporto_minimo": 4.5,
+    "rapporto_peggiore": 5.7,
+    "rapporto_picchi_peggiore": 1.71,
+    "colori": [
+      "#224C66",
+      "#F7F3EA"
+    ],
+    "interventi": [
+      "ombra"
+    ]
+  },
+  "clip_senza_audio": [],
+  "logo": {
+    "originale_usato": "/tmp/final23/vault/originals/ast_d5402062d761_LOGO_KORA.PNG",
+    "sostituzione": {
+      "scene_number": 7,
+      "da": "logo_kora.png",
+      "a": "ast_d5402062d761_LOGO_KORA.PNG"
+    }
+  },
+  "qc": {
+    "file": "/tmp/final23/projects/prj_6ab49a6580/prj_6ab49a6580_reel.mp4",
+    "durata_sec": 23.0,
+    "pronto_per_pubblicazione": true,
+    "esito": "WARNING",
+    "controlli": [
+      {
+        "controllo": "File esportato",
+        "esito": "PASS",
+        "dettaglio": "16.29 MB",
+        "critico": true
+      },
+      {
+        "controllo": "Integrità video",
+        "esito": "PASS",
+        "dettaglio": "codec h264",
+        "critico": true
+      },
+      {
+        "controllo": "Risoluzione",
+        "esito": "PASS",
+        "dettaglio": "1080×1920 (atteso 1080×1920)",
+        "critico": true
+      },
+      {
+        "controllo": "Frame rate",
+        "esito": "PASS",
+        "dettaglio": "25.00 fps (atteso 25)",
+        "critico": true
+      },
+      {
+        "controllo": "Durata",
+        "esito": "PASS",
+        "dettaglio": "23.00 s (attesi 23.00 s, scarto 0.00 s)",
+        "critico": true
+      },
+      {
+        "controllo": "Numero di scene",
+        "esito": "PASS",
+        "dettaglio": "7 scene",
+        "critico": false
+      },
+      {
+        "controllo": "Audio udibile",
+        "esito": "PASS",
+        "dettaglio": "Audio udibile: -14.0 dB, picco -1.3 dB.",
+        "critico": true
+      },
+      {
+        "controllo": "Sincronia audio/video",
+        "esito": "PASS",
+        "dettaglio": "Audio e video hanno la stessa durata.",
+        "critico": false
+      },
+      {
+        "controllo": "Testi a schermo",
+        "esito": "PASS",
+        "dettaglio": "4 disegnati su 4 richiesti",
+        "critico": true
+      },
+      {
+        "controllo": "Contrasto testi",
+        "esito": "PASS",
+        "dettaglio": "4 testi misurati, peggiore 5.7:1 (soglia 4.5:1)",
+        "critico": false
+      },
+      {
+        "controllo": "Firma sonora",
+        "esito": "WARNING",
+        "dettaglio": "richiesta ma non montata: nessun Voice ID Cartesia configurato per il profilo «brando»: apri KORA → Motori → Cartesia e scegli la voce",
+        "critico": false
+      },
+      {
+        "controllo": "Logo originale",
+        "esito": "PASS",
+        "dettaglio": "la scena finale monta il logo originale del Vault: /tmp/final23/vault/originals/ast_d5402062d761_LOGO_KORA.PNG",
+        "critico": true
+      },
+      {
+        "controllo": "Impaginazione logo",
+        "esito": "NOT TESTED",
+        "dettaglio": "Dimensione e posizione del logo nel fotogramma vanno guardate: nessun test automatico",
+        "critico": false
+      }
+    ],
+    "passati": [
+      "File esportato",
+      "Integrità video",
+      "Risoluzione",
+      "Frame rate",
+      "Durata",
+      "Numero di scene",
+      "Audio udibile",
+      "Sincronia audio/video",
+      "Testi a schermo",
+      "Contrasto testi",
+      "Logo originale"
+    ],
+    "falliti": [],
+    "avvisi": [
+      {
+        "controllo": "Firma sonora",
+        "dettaglio": "richiesta ma non montata: nessun Voice ID Cartesia configurato per il profilo «brando»: apri KORA → Motori → Cartesia e scegli la voce"
+      }
+    ],
+    "non_testati": [
+      {
+        "controllo": "Impaginazione logo",
+        "dettaglio": "Dimensione e posizione del logo nel fotogramma vanno guardate: nessun test automatico"
+      }
+    ],
+    "motivo_blocco": ""
+  }
+}

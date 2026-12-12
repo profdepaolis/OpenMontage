@@ -498,6 +498,9 @@ class CinematicEditor:
         caption_overrides: Optional[dict[str, Any]] = None,
         caption_timings: Optional[dict[Any, list[dict[str, Any]]]] = None,
         screen_texts: bool = True,
+        sorgenti_testo: Optional[dict[int, Any]] = None,
+        contrasto_auto: bool = True,
+        rapporto_contrasto_minimo: float = 4.5,
     ) -> dict[str, Any]:
         """Assemble full 1080x1920 25fps H.264/AAC Rec.709 MP4 with transitions, captions and editorial texts."""
         if not scenes:
@@ -633,6 +636,9 @@ class CinematicEditor:
                 larghezza=DEFAULT_WIDTH,
                 altezza=DEFAULT_HEIGHT,
                 fps=fps,
+                sorgenti=sorgenti_testo,
+                contrasto_auto=contrasto_auto,
+                rapporto_minimo=rapporto_contrasto_minimo,
             )
             for indice_testo, segmento in enumerate(testi_segmenti):
                 inputs.extend(
@@ -755,9 +761,30 @@ class CinematicEditor:
                     "start_sec": seg["start_sec"],
                     "end_sec": seg["end_sec"],
                     "png": str(seg["png"]),
+                    "contrasto": {
+                        k: (seg.get("contrasto") or {}).get(k)
+                        for k in (
+                            "applicato",
+                            "colore",
+                            "colore_hex",
+                            "rapporto",
+                            "sotto_soglia",
+                            "intervento",
+                        )
+                    },
                 }
                 for seg in testi_segmenti
             ],
+            # 3.7.1 — evidenza misurabile della leggibilità
+            "testi_contrasto": {
+                "stili": [seg.get("contrasto") for seg in testi_segmenti],
+                "riassunto": __import__(
+                    "kora_studio.agents.text_contrast", fromlist=["riassunto"]
+                ).riassunto(
+                    [seg.get("contrasto") or {} for seg in testi_segmenti],
+                    rapporto_minimo=rapporto_contrasto_minimo,
+                ),
+            },
         }
 
 

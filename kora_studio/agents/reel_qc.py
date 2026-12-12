@@ -58,6 +58,8 @@ def qc_reel(
     larghezza: int = 1080,
     altezza: int = 1920,
     tolleranza_durata: float = 0.35,
+    testi_contrasto: Optional[dict[str, Any]] = None,
+    firma: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """Esito completo del Reel, pronto per il report di accettazione."""
     percorso = Path(mp4_path)
@@ -171,6 +173,73 @@ def qc_reel(
                 critico=True,
             )
         )
+
+    # --- leggibilità dei testi (3.7.1) -------------------------------------- #
+    if testi_richiesti <= 0:
+        pass
+    elif not testi_contrasto or not testi_contrasto.get("stili"):
+        controlli.append(
+            _controllo(
+                "Contrasto testi",
+                NOT_TESTED,
+                "nessuna misura di luminanza disponibile: il contrasto non è stato verificato",
+            )
+        )
+    else:
+        riassunto = testi_contrasto.get("riassunto") or {}
+        misurati = int(riassunto.get("misurati") or 0)
+        sotto = int(riassunto.get("sotto_soglia") or 0)
+        peggiore = riassunto.get("rapporto_peggiore")
+        minimo = float(riassunto.get("rapporto_minimo") or 4.5)
+        if misurati == 0:
+            controlli.append(
+                _controllo(
+                    "Contrasto testi",
+                    NOT_TESTED,
+                    "testi disegnati ma nessun fondo misurabile (sorgente assente)",
+                )
+            )
+        elif sotto == 0:
+            controlli.append(
+                _controllo(
+                    "Contrasto testi",
+                    PASS,
+                    f"{misurati} testi misurati, peggiore {peggiore}:1 (soglia {minimo:g}:1)",
+                )
+            )
+        else:
+            controlli.append(
+                _controllo(
+                    "Contrasto testi",
+                    WARNING,
+                    f"{sotto} testi su {misurati} sotto {minimo:g}:1 (peggiore {peggiore}:1): "
+                    "serve un intervento manuale",
+                )
+            )
+
+    # --- firma sonora (3.7.1) ----------------------------------------------- #
+    if firma is not None:
+        richiesta = bool(firma.get("richiesta"))
+        montata = bool(firma.get("montata"))
+        if not richiesta:
+            controlli.append(_controllo("Firma sonora", PASS, "non richiesta dal progetto"))
+        elif montata:
+            controlli.append(
+                _controllo(
+                    "Firma sonora",
+                    PASS,
+                    f"«{firma.get('testo') or 'KORA. The Art of Being.'}» montata in {firma.get('posizione') or 'outro'} "
+                    f"({firma.get('durata_sec')} s, asset riusato: {'sì' if firma.get('riuso') else 'no'})",
+                )
+            )
+        else:
+            controlli.append(
+                _controllo(
+                    "Firma sonora",
+                    WARNING,
+                    f"richiesta ma non montata: {firma.get('motivo') or 'asset non disponibile'}",
+                )
+            )
 
     if logo_richiesto:
         if logo_originale:

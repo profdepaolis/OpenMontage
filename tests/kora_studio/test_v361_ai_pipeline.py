@@ -544,11 +544,24 @@ def test_full_pipeline_with_stub_cli(director: KoraDirector, isolated_env, tmp_p
     output = Path(done["output_video_path"])
     assert output.is_file() and output.stat().st_size > 200_000
 
+    import shutil
     import subprocess
+
+    # 3.7.1 — niente percorso cablato: prima `.venv/bin/ffprobe`, che esiste solo
+    # se si è installata la virtualenv del progetto. Qui si usa l'FFprobe che
+    # l'applicazione trova davvero (PATH o percorsi noti), e se non c'è il test
+    # si salta dichiarandolo, invece di fallire per un dettaglio d'ambiente.
+    from kora_studio.media_tools import find_ffprobe
+
+    ffprobe = find_ffprobe() or shutil.which("ffprobe")
+    if not ffprobe:
+        import pytest
+
+        pytest.skip("FFprobe non disponibile in questo ambiente: controllo non eseguito")
 
     probe = json.loads(
         subprocess.run(
-            [".venv/bin/ffprobe", "-v", "error", "-print_format", "json", "-show_streams", "-show_format", str(output)],
+            [ffprobe, "-v", "error", "-print_format", "json", "-show_streams", "-show_format", str(output)],
             capture_output=True,
             text=True,
             check=True,

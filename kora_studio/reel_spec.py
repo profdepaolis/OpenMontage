@@ -210,6 +210,58 @@ def _numero(
     return numero
 
 
+#: 3.7.1 — vocabolario del contrasto adattivo dei testi
+CONTRASTO_CHIAVI = ("automatico", "colore", "ombra", "contorno", "gradiente", "sfondo", "opacita", "rapporto_minimo")
+
+
+def _contrasto_testo(grezzo: Any, dove: str, problemi: list[str], avvisi: list[str]) -> dict[str, Any]:
+    """Valida il blocco `contrasto` di un testo. Campi ignoti: avviso, non blocco."""
+    if grezzo in (None, "", {}):
+        return {}
+    if not isinstance(grezzo, dict):
+        problemi.append(f"{dove}.contrasto: deve essere un oggetto")
+        return {}
+    for chiave in grezzo:
+        if chiave not in CONTRASTO_CHIAVI:
+            avvisi.append(f"{dove}.contrasto.{chiave}: campo non riconosciuto, ignorato.")
+    risultato: dict[str, Any] = {}
+    if "automatico" in grezzo:
+        risultato["automatico"] = bool(grezzo.get("automatico"))
+    if grezzo.get("colore") not in (None, ""):
+        risultato["colore"] = str(grezzo.get("colore"))
+    if grezzo.get("opacita") not in (None, ""):
+        opacita = _numero(grezzo.get("opacita"), f"{dove}.contrasto.opacita", problemi, minimo=0.1, default=1.0)
+        risultato["opacita"] = round(min(1.0, opacita), 3)
+    if grezzo.get("rapporto_minimo") not in (None, ""):
+        rapporto = _numero(
+            grezzo.get("rapporto_minimo"), f"{dove}.contrasto.rapporto_minimo", problemi, minimo=1.0, default=4.5
+        )
+        risultato["rapporto_minimo"] = round(min(21.0, rapporto), 2)
+
+    for chiave, ammessi in (
+        ("ombra", ("attiva", "opacita", "raggio", "offset")),
+        ("contorno", ("attivo", "spessore", "opacita")),
+        ("gradiente", ("attivo", "opacita", "feather")),
+        ("sfondo", ("attivo", "opacita", "raggio", "margine")),
+    ):
+        blocco = grezzo.get(chiave)
+        if blocco is None:
+            continue
+        if isinstance(blocco, bool):
+            risultato[chiave] = {"attiva" if chiave == "ombra" else "attivo": blocco}
+            continue
+        if not isinstance(blocco, dict):
+            problemi.append(f"{dove}.contrasto.{chiave}: oggetto o true/false")
+            continue
+        pulito = {k: v for k, v in blocco.items() if k in ammessi and v is not None}
+        for campo in ("opacita",):
+            if campo in pulito:
+                valore = _numero(pulito[campo], f"{dove}.contrasto.{chiave}.{campo}", problemi, minimo=0, default=0.3)
+                pulito[campo] = round(min(1.0, valore), 3)
+        risultato[chiave] = pulito
+    return risultato
+
+
 def _testi_schermo(grezzi: Any, percorso: str, durata: float, problemi: list[str], avvisi: list[str]) -> list[dict[str, Any]]:
     """Testi editoriali con tempi **relativi all'inizio della scena**."""
     if grezzi in (None, ""):
@@ -264,6 +316,10 @@ def _testi_schermo(grezzi: Any, percorso: str, durata: float, problemi: list[str
         for campo in ("dimensione", "colore", "allineamento", "spaziatura", "opacita"):
             if testo.get(campo) not in (None, ""):
                 voce[campo] = testo[campo]
+        # 3.7.1 — contrasto adattivo: automatico salvo impianto manuale
+        contrasto = _contrasto_testo(testo.get("contrasto"), dove, problemi, avvisi)
+        if contrasto:
+            voce["contrasto"] = contrasto
         if len(contenuto) > CONSIGLI["sottotitolo_caratteri_max"]:
             avvisi.append(
                 f"{dove}: {len(contenuto)} caratteri, oltre i "
@@ -271,6 +327,44 @@ def _testi_schermo(grezzi: Any, percorso: str, durata: float, problemi: list[str
             )
         testi.append(voce)
     return testi
+
+
+def _firma_vocale(grezzo: Any, problemi: list[str], avvisi: list[str]) -> dict[str, Any]:
+    """3.7.1 — KORA Sonic Signature: elemento autonomo, spento se non richiesto."""
+    from kora_studio.agents.sonic_signature import normalizza_config
+
+    if grezzo in (None, "", {}):
+        cfg = normalizza_config({})
+        cfg["abilitata"] = False
+        return cfg
+    if isinstance(grezzo, bool):
+        grezzo = {"abilitata": grezzo}
+    if not isinstance(grezzo, dict):
+        problemi.append("audio.firma_vocale: deve essere un oggetto")
+        return normalizza_config({})
+    chiavi = {
+        "abilitata",
+        "profilo",
+        "testo",
+        "usa_asset_approvato",
+        "posizione",
+        "volume",
+        "ducking_musica",
+        "ingresso_secondi",
+        "dissolvenza_musica_sec",
+        "velocita",
+        "emozione",
+        "asset",
+    }
+    for chiave in grezzo:
+        if chiave not in chiavi:
+            avvisi.append(f"audio.firma_vocale.{chiave}: campo non riconosciuto, ignorato.")
+    cfg = normalizza_config({k: v for k, v in grezzo.items() if k in chiavi})
+    if grezzo.get("asset"):
+        cfg["asset"] = str(grezzo["asset"])
+    if cfg["abilitata"] and not str(cfg.get("testo") or "").strip():
+        problemi.append("audio.firma_vocale.testo: vuoto")
+    return cfg
 
 
 def _intro_outro(grezzo: Any, tipo_ammessi: tuple[str, ...], campo: str, problemi: list[str], avvisi: list[str]) -> dict[str, Any]:
@@ -365,6 +459,8 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
     problemi: list[str] = []
     avvisi: list[str] = []
     limiti_render: list[str] = []
+    #: 3.7.1 — note informative (non sono problemi): cosa il motore fa davvero
+    note: list[str] = []
 
     if not isinstance(dati, dict):
         raise ReelSpecError(["Il file deve essere un oggetto JSON."])
@@ -443,6 +539,16 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
         "note": _norm(musica_grezza.get("note") or ""),
     }
     ambienti = audio_grezzo.get("ambienti") if isinstance(audio_grezzo.get("ambienti"), dict) else {}
+    firma_vocale = _firma_vocale(
+        audio_grezzo.get("firma_vocale") or dati.get("firma_vocale"), problemi, avvisi
+    )
+    # 3.7.1 — impostazioni di contrasto valide per tutti i testi del Reel
+    testi_grezzo = dati.get("testi") if isinstance(dati.get("testi"), dict) else {}
+    contrasto_default = _contrasto_testo(
+        testi_grezzo.get("contrasto"), "testi.contrasto", problemi, avvisi
+    )
+    contrasto_default.setdefault("automatico", True)
+    contrasto_default.setdefault("rapporto_minimo", 4.5)
     senza_audio = bool(grezzo_prog.get("senza_audio", audio_grezzo.get("senza_audio", False)))
 
     if fps != FPS_DEFAULT:
@@ -456,20 +562,20 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
             f"(1080×1920). La richiesta resta registrata nel progetto."
         )
     if intro["tipo"] != "nessuna" or outro["tipo"] != "nessuna":
-        limiti_render.append(
-            "Intro/outro dichiarate: il render attuale monta solo le scene descritte. "
-            "Aggiungi una scena dedicata se vuoi vederle nel video."
+        note.append(
+            "Intro/outro dichiarate: dal 3.7.1 sono montate come scene dedicate "
+            f"({intro['tipo']} {intro['durata_secondi']} s in testa, {outro['tipo']} {outro['durata_secondi']} s in coda)."
         )
     if any(s.get("audio_originale") for s in (dati.get("scene") or []) if isinstance(s, dict)):
-        limiti_render.append(
-            "Audio originale delle clip: il render attuale monta il video senza audio di scena; "
-            "la richiesta resta registrata nel progetto."
+        note.append(
+            "Audio originale delle clip: dal 3.7.1 entra nel mix con trim, volume e dissolvenze; "
+            "se la clip non ha traccia audio il QC lo segnala."
         )
     if any((s.get("testi_schermo") or s.get("titolo_schermo")) for s in (dati.get("scene") or []) if isinstance(s, dict)):
-        limiti_render.append(
-            "Testi a schermo temporizzati: dal 3.7.0 sono disegnati nel render con testo, inizio, fine, "
-            "posizione, font, dimensione, colore, allineamento, spaziatura, opacità e dissolvenze. "
-            "«scale_in» è reso come dissolvenza con micro-slide: un PNG di overlay non si scala per-frame."
+        note.append(
+            "Testi a schermo: dal 3.7.1 il colore è scelto misurando la luminanza dell'area sotto le lettere "
+            "(avorio su fondo scuro, blu KORA su fondo chiaro) con ombra morbida e, se serve, gradiente "
+            "locale. Il contrasto misurato finisce nel report QC."
         )
 
     scene_grezze = dati.get("scene")
@@ -500,6 +606,10 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
         sottotitolo = _norm(grezza.get("sottotitolo") or grezza.get("subtitle_text") or "")
         titolo_schermo = _norm(grezza.get("titolo_schermo") or "")
         testi = _testi_schermo(grezza.get("testi_schermo"), percorso, durata, problemi, avvisi)
+        for voce_testo in testi:
+            contrasto_voce = dict(contrasto_default)
+            contrasto_voce.update(voce_testo.get("contrasto") or {})
+            voce_testo["contrasto"] = contrasto_voce
         if not testi and titolo_schermo:
             # il vecchio campo singolo diventa il primo testo temporizzato
             testi = [
@@ -682,8 +792,11 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
         "scene": scene,
         "musica": musica,
         "ambienti": {k: v for k, v in ambienti.items() if v not in (None, "")},
+        "firma_vocale": firma_vocale,
+        "testi_contrasto": contrasto_default,
         "materiali": materiali,
         "avvisi": avvisi,
+        "note": note,
         "limiti_render": limiti_render,
     }
 

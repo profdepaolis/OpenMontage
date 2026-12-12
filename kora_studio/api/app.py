@@ -595,7 +595,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except Exception as exc:  # pragma: no cover
             _log_error(exc, "refresh_palette_from_vault")
 
-    app = FastAPI(title="KORA STUDIO", version="3.7.0")
+    app = FastAPI(title="KORA STUDIO", version="3.7.1")
 
     def _v35(fn: Any) -> Any:
         """Errori v3.5 tradotti in risposte parlanti: 404 scena, 400 richiesta, 409 blocco."""
@@ -993,6 +993,11 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
                 "call_to_action": progetto["call_to_action"],
                 "musica": normalizzato["musica"],
                 "ambienti": normalizzato.get("ambienti") or {},
+                # 3.7.1 — identità sonora e voce dichiarate restano nel progetto
+                "firma_vocale": normalizzato.get("firma_vocale") or {},
+                "voce": progetto.get("voce"),
+                "durata_secondi": progetto.get("durata_secondi"),
+                "testi_contrasto": (normalizzato.get("testi_contrasto") or {}),
             },
         }
         creato = director.create_project(
@@ -1028,6 +1033,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             "fps": progetto.get("fps"),
             "formato_video": progetto.get("formato_video"),
             "avvisi": riepilogo["avvisi"] + list(normalizzato.get("limiti_render") or []),
+            "note": list(normalizzato.get("note") or []),
             "limiti_render": list(normalizzato.get("limiti_render") or []),
             "percorso_utilizzato": riepilogo.get("cartella_usata", ""),
             "report": riepilogo,
@@ -1266,6 +1272,124 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except cartesia_tts.CartesiaNonDisponibile as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         return {"ok": True, "totale": len(voci), "voci": voci}
+
+    # ------------------------------------------------------------------ 3.7.1
+    @app.get("/api/brand/palette")
+    def palette_brand() -> dict[str, Any]:
+        """I colori che il contrasto adattivo può usare: nessun colore estraneo a KORA."""
+        from kora_studio.agents import text_contrast
+
+        return {
+            "colori": {
+                "ivory": "#%02X%02X%02X" % text_contrast.AVORIO,
+                "blu_kora": "#%02X%02X%02X" % text_contrast.BLU_KORA,
+                "ossidiana": "#%02X%02X%02X" % text_contrast.OSSIDIANA,
+                "oro": "#%02X%02X%02X" % text_contrast.ORO,
+            },
+            "rapporto_minimo": text_contrast.RAPPORTO_MINIMO,
+            "interventi": list(text_contrast.INTERVENTI),
+        }
+
+    @app.post("/api/testi/anteprima", dependencies=[Depends(_require_local_trust)])
+    def anteprima_testo(req: dict[str, Any]) -> FileResponse:
+        """Anteprima di un testo con il contrasto scelto su un fondo dichiarato."""
+        from kora_studio.agents import text_contrast, text_overlay
+        from kora_studio.config import DATA_DIR
+
+        testo = dict(req.get("testo") or {})
+        if not str(testo.get("testo") or "").strip():
+            raise HTTPException(status_code=400, detail="serve un testo da disegnare")
+        fondo = float(req.get("luminanza_fondo", 0.5) or 0.0)
+        analisi = {
+            "luminanza_mediana": fondo,
+            "luminanza_p95": float(req.get("luminanza_picchi", fondo) or fondo),
+            "campionamenti": 1,
+            "metodo": "anteprima",
+        }
+        stile = text_contrast.stile_automatico(testo.get("contrasto") or {}, analisi)
+        uscita = Path(DATA_DIR) / "cache" / "anteprime" / "testo_anteprima.png"
+        uscita.parent.mkdir(parents=True, exist_ok=True)
+        text_overlay.disegna_png(testo, uscita, stile=stile)
+        return FileResponse(_safe_workspace_file(uscita), media_type="image/png")
+
+    @app.get("/api/brand/firma")
+    def firma_stato() -> dict[str, Any]:
+        from kora_studio.agents import sonic_signature
+
+        return {
+            "ok": True,
+            "config": sonic_signature.leggi_config(),
+            "stato": sonic_signature.stato(),
+            "testo_istituzionale": sonic_signature.TESTO_FIRMA,
+        }
+
+    @app.put("/api/brand/firma", dependencies=[Depends(_require_local_trust)])
+    def firma_salva(req: dict[str, Any]) -> dict[str, Any]:
+        from kora_studio.agents import sonic_signature
+
+        config = sonic_signature.scrivi_config(req.get("config") if "config" in req else req)
+        return {"ok": True, "config": config, "stato": sonic_signature.stato()}
+
+    @app.post("/api/brand/firma/genera", dependencies=[Depends(_require_local_trust)])
+    def firma_genera(req: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Genera o riusa la firma. Riuso = zero chiamate a Cartesia."""
+        from kora_studio.agents import sonic_signature
+
+        richiesta = req or {}
+        config = richiesta.get("config") or sonic_signature.leggi_config()
+        client = None
+        motivo_motore = ""
+        if richiesta.get("forza") or not sonic_signature.asset_attuale():
+            chiave = ""
+            try:
+                chiave = director.providers.get_decrypted_key("cartesia_api") or ""
+            except Exception:
+                chiave = ""
+            chiave = chiave or os.environ.get("CARTESIA_API_KEY", "")
+            from kora_studio.agents import cartesia_tts
+
+            pronto, motivo_motore = cartesia_tts.disponibile(chiave)
+            if pronto:
+                client = cartesia_tts._client(chiave)
+        esito = sonic_signature.genera(config, client=client, forza=bool(richiesta.get("forza")))
+        if not esito.get("ok") and motivo_motore:
+            esito["motivo"] = esito.get("motivo") or motivo_motore
+        return esito
+
+    @app.post("/api/brand/firma/approva", dependencies=[Depends(_require_local_trust)])
+    def firma_approva(req: dict[str, Any] | None = None) -> dict[str, Any]:
+        from kora_studio.agents import sonic_signature
+
+        approvato = bool((req or {}).get("approvato", True))
+        return sonic_signature.approva(approvato=approvato)
+
+    @app.post("/api/brand/firma/carica", dependencies=[Depends(_require_local_trust)])
+    def firma_carica(req: dict[str, Any]) -> dict[str, Any]:
+        from kora_studio.agents import sonic_signature
+
+        percorso = str(req.get("percorso") or "").strip()
+        if not percorso:
+            raise HTTPException(status_code=400, detail="serve il percorso di un file audio")
+        esito = sonic_signature.carica_esterno(Path(percorso).expanduser(), testo=req.get("testo"))
+        if not esito.get("ok"):
+            raise HTTPException(status_code=400, detail=esito.get("motivo") or "caricamento non riuscito")
+        return esito
+
+    @app.get("/api/brand/firma/audio")
+    def firma_audio() -> FileResponse:
+        from kora_studio.agents import sonic_signature
+
+        asset = sonic_signature.asset_attuale()
+        if not asset:
+            raise HTTPException(status_code=404, detail="Nessuna firma in libreria")
+        return FileResponse(_safe_workspace_file(Path(asset["file"])), media_type="audio/mpeg")
+
+    @app.get("/identita-sonora", include_in_schema=False)
+    def pagina_identita_sonora() -> FileResponse:
+        pagina = REPO_ROOT / "kora_studio" / "frontend" / "static" / "identita_sonora.html"
+        if not pagina.is_file():
+            raise HTTPException(status_code=404, detail="Pagina non trovata")
+        return FileResponse(pagina, media_type="text/html")
 
     @app.get("/motori", include_in_schema=False)
     def pagina_motori() -> FileResponse:

@@ -1,0 +1,207 @@
+{
+  "formato": "kora-reel/2",
+  "progetto": {
+    "titolo": "KORA — Teaser 01 — Il vento — 25 s (outro esteso per la firma vocale)",
+    "tema": "Una nuova esperienza KORA, anticipata dal vento.",
+    "modalita_creativa": "TEASER",
+    "preset": "KORA Cinematic Identity",
+    "voiceover_abilitato": false,
+    "fps": 25,
+    "formato_video": "9:16",
+    "produzione": "GUIDATA",
+    "intro": {
+      "tipo": "nessuna"
+    },
+    "outro": {
+      "tipo": "nessuna"
+    },
+    "obiettivo": "Creare curiosità senza svelare la scuola di vela.",
+    "pubblico": "Famiglie, giovani, clienti KORA e pubblico del territorio.",
+    "call_to_action": "29 · 30 DICEMBRE 2026"
+  },
+  "audio": {
+    "musica": {
+      "brano": "Minimal Cinematic Ambient",
+      "volume": 0.22,
+      "entrata": "dopo 1 s",
+      "uscita": "dissolvenza finale 2 s",
+      "ducking": false,
+      "note": "Strumentale minimalista, senza canto."
+    },
+    "ambienti": {
+      "vento": 0.5,
+      "mare": 0.35
+    },
+    "firma_vocale": {
+      "abilitata": true,
+      "profilo": "brando",
+      "testo": "KORA. The Art of Being.",
+      "usa_asset_approvato": true,
+      "posizione": "outro",
+      "volume": 0.9,
+      "ducking_musica": true,
+      "ingresso_secondi": 0.2,
+      "dissolvenza_musica_sec": 0.8
+    }
+  },
+  "scene": [
+    {
+      "numero": 1,
+      "durata_secondi": 3,
+      "materiale": "master_01_vela.mp4",
+      "voiceover_abilitato": false,
+      "movimento": "none",
+      "transizione": "none",
+      "inquadratura": "primissimo_piano",
+      "trim_in": 0,
+      "trim_out": 3,
+      "audio_originale": false,
+      "sfx": "vento"
+    },
+    {
+      "durata_secondi": 2,
+      "materiale": "VELA 6.jpeg",
+      "voiceover_abilitato": false,
+      "inquadratura": "primissimo_piano",
+      "movimento": "slow_push_in",
+      "transizione": "none",
+      "numero": 2
+    },
+    {
+      "numero": 3,
+      "durata_secondi": 4,
+      "materiale": "master_01_vela.mp4",
+      "voiceover_abilitato": false,
+      "movimento": "none",
+      "transizione": "none",
+      "inquadratura": "dettaglio_ravvicinato",
+      "trim_in": 3,
+      "trim_out": 7,
+      "audio_originale": false,
+      "sfx": "vento",
+      "testi_schermo": [
+        {
+          "testo": "Qualcosa sta cambiando.",
+          "inizio": 0,
+          "fine": 4,
+          "posizione": "center",
+          "font": "brand_default",
+          "dimensione": 60,
+          "colore": "#FAF7F2",
+          "allineamento": "center",
+          "opacita": 1.0,
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "fade_out"
+        }
+      ]
+    },
+    {
+      "durata_secondi": 2,
+      "materiale": "VELA 10.jpeg",
+      "voiceover_abilitato": false,
+      "inquadratura": "dettaglio_ravvicinato",
+      "movimento": "slow_push_in",
+      "transizione": "none",
+      "numero": 4
+    },
+    {
+      "numero": 5,
+      "durata_secondi": 5,
+      "materiale": "master_02_mare.mp4",
+      "voiceover_abilitato": false,
+      "movimento": "none",
+      "transizione": "none",
+      "inquadratura": "campo_ampio",
+      "trim_in": 0,
+      "trim_out": 5,
+      "audio_originale": false,
+      "sfx": "mare",
+      "testi_schermo": [
+        {
+          "testo": "Il vento ha una nuova direzione.",
+          "inizio": 0,
+          "fine": 5,
+          "posizione": "center",
+          "font": "brand_default",
+          "dimensione": 52,
+          "colore": "#FAF7F2",
+          "allineamento": "center",
+          "opacita": 1.0,
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "fade_out"
+        }
+      ]
+    },
+    {
+      "numero": 6,
+      "durata_secondi": 4,
+      "materiale": "master_02_mare.mp4",
+      "voiceover_abilitato": false,
+      "movimento": "none",
+      "transizione": "none",
+      "inquadratura": "campo_ampio",
+      "trim_in": 6,
+      "trim_out": 10,
+      "audio_originale": false,
+      "sfx": "mare",
+      "testi_schermo": [
+        {
+          "testo": "29 · 30 DICEMBRE 2026",
+          "inizio": 0,
+          "fine": 4,
+          "posizione": "center",
+          "font": "brand_default",
+          "dimensione": 60,
+          "colore": "#FAF7F2",
+          "allineamento": "center",
+          "opacita": 1.0,
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "fade_out"
+        }
+      ]
+    },
+    {
+      "numero": 7,
+      "durata_secondi": 5,
+      "materiale": "logo_kora.png",
+      "voiceover_abilitato": false,
+      "movimento": "none",
+      "transizione": "fade_black",
+      "inquadratura": "outro_logo",
+      "testi_schermo": [
+        {
+          "testo": "The Art of Being.",
+          "inizio": 0,
+          "fine": 5.0,
+          "posizione": "bottom",
+          "font": "brand_default",
+          "dimensione": 60,
+          "colore": "#FAF7F2",
+          "allineamento": "center",
+          "opacita": 1.0,
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "fade_out"
+        }
+      ],
+      "outro": true
+    }
+  ],
+  "testi": {
+    "contrasto": {
+      "automatico": true,
+      "rapporto_minimo": 4.5,
+      "ombra": {
+        "attiva": true,
+        "opacita": 0.45,
+        "raggio": 7,
+        "offset": 3
+      },
+      "gradiente": {
+        "opacita": 0.28
+      },
+      "sfondo": {
+        "attivo": false
+      }
+    }
+  }
+}

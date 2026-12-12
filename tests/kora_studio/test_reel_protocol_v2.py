@@ -363,10 +363,11 @@ def test_import_v1_continua_a_funzionare(client):
     assert res.json()["protocollo"] == "kora-reel/1"
 
 
-def test_limiti_render_dichiarati_nell_esito(client):
+def test_note_render_dichiarate_nell_esito(client):
+    """3.7.1 — intro/outro, audio clip e contrasto sono implementati: ora sono note, non limiti."""
     dati = client.post("/api/reel/importa", json={"reel": _carica(TEASER_V2)}).json()
-    assert any("Testi a schermo" in a for a in dati["limiti_render"])
-    assert any("Audio originale" in a for a in dati["limiti_render"])
+    assert any("Testi a schermo" in a for a in dati["note"])
+    assert any("Audio originale" in a for a in dati["note"])
 
 
 def test_spec_endpoint_parla_v2(client):

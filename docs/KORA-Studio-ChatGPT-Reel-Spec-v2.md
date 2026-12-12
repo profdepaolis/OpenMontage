@@ -1,6 +1,6 @@
 # KORA STUDIO — Come si progetta un Reel — Protocollo v2
 
-Versione documento: **3.7.0** (12 dicembre 2026).
+Versione documento: **3.7.1** (12 dicembre 2026).
 
 Documento di riferimento per ChatGPT e per gli altri agenti che progettano i Reel KORA. Descrive il formato `kora-reel/2` accettato dall'app: campi, valori ammessi, limiti tecnici, modalità creative, gestione delle clip, testi temporizzati, audio, retrocompatibilità e checklist di validazione.
 
@@ -176,6 +176,49 @@ Il vecchio campo `titolo_schermo` (protocollo v1) resta valido: diventa il primo
 
 I testi compaiono **anche senza voiceover**: sono un livello grafico indipendente.
 
+### 5.1 Contrasto adattivo (3.7.1) — operativo
+
+Il colore del testo non è più una scommessa. Il motore misura la luminanza **dell'area
+occupata dalle lettere** (l'ingombro reale del PNG, non il fotogramma intero) su più
+fotogrammi della durata del testo, e sceglie:
+
+| Fondo tipico misurato | Colore | Note |
+|---|---|---|
+| scuro | avorio `#F7F3EA` | identità KORA |
+| chiaro | blu KORA `#224C66` | solo dove serve davvero |
+| con riflessi forti | il migliore dei due + gradiente locale | il gradiente è spento di default |
+
+```json
+"testi": {
+  "contrasto": {
+    "automatico": true,
+    "rapporto_minimo": 4.5,
+    "ombra": {"attiva": true, "opacita": 0.45, "raggio": 7, "offset": 3},
+    "contorno": {"attivo": false, "spessore": 2, "opacita": 0.35},
+    "gradiente": {"opacita": 0.28},
+    "sfondo": {"attivo": false, "opacita": 0.32, "raggio": 26, "margine": 26}
+  }
+}
+```
+
+Lo stesso blocco può stare **dentro un singolo testo** (`testi_schermo[0].contrasto`),
+dove vince sulle impostazioni generali.
+
+| Campo | Valori | Effetto |
+|---|---|---|
+| `automatico` | true/false | `false` = usa il `colore` scritto, senza misure |
+| `colore` | `auto`, nome palette o `#RRGGBB` | colore manuale |
+| `rapporto_minimo` | 1–21 (default 4,5) | soglia WCAG di riferimento |
+| `ombra` | `attiva`, `opacita`, `raggio`, `offset` | ombra gaussiana morbida |
+| `contorno` | `attivo`, `spessore`, `opacita` | contorno sottile, spento di default |
+| `gradiente` | `attivo`, `opacita`, `feather` | alone ellittico dietro al testo; `false` = vietato |
+| `sfondo` | `attivo`, `opacita`, `raggio`, `margine` | ultima risorsa, mai un rettangolo nero pieno |
+| `opacita` | 0,1–1 | opacità complessiva del testo |
+
+Il rapporto misurato finisce nel report e nel controllo qualità («Contrasto testi»):
+PASS sopra soglia, WARNING se un testo resta sotto, NOT TESTED se la sorgente non è
+misurabile. `false` esplicito su un rinforzo = divieto, non «scegli tu».
+
 ---
 
 ## 6. Clip video: uso non distruttivo
@@ -296,9 +339,10 @@ Cinque materiali, sette scene, 23 secondi: è il file `docs/KORA_Teaser_01_Il_Ve
 
 `/importa` offre: **Seleziona JSON**, campo **Percorso materiali**, **Sfoglia cartella** (elenco reale delle cartelle del computer), **Rileva automaticamente**, **Verifica materiali** (anteprima prima di importare), **Importa progetto**, **Ricollega materiali mancanti** e la **cartella principale di lavoro** nelle impostazioni. La verifica non crea progetti e non copia file: solo l'importazione tocca il Media Vault.
 
-## 8. Intro e outro
+## 8. Intro e outro (operative dal 3.7.1)
 
-Se abilitate, la loro durata **si aggiunge** alla durata delle scene; non vengono mai aggiunte scene non richieste. Per un teaser che finisce con il logo, la strada più sicura è una scena finale con `"outro": true` e `materiale: "logo_kora.png"`: entra nella timeline come tutte le altre.
+Se abilitate, la loro durata **si aggiunge** alla durata delle scene e vengono montate
+come scene vere (logo originale del Vault, eventuale testo); non vengono mai aggiunte scene non richieste. Per un teaser che finisce con il logo, la strada più sicura è una scena finale con `"outro": true` e `materiale: "logo_kora.png"`: entra nella timeline come tutte le altre.
 
 La chiusura si può dichiarare in due modi, entrambi equivalenti:
 
@@ -414,7 +458,7 @@ Il caso di collaudo reale: `docs/KORA_Teaser_01_Il_Vento_v2.json` — 5 scene, 2
 - **intro/outro dichiarate** nel blocco `progetto` non vengono montate automaticamente: per la chiusura si usa una **scena** con `outro: true` e il logo originale;
 - **`scale_in`** è reso come dissolvenza con micro-slide;
 - i testi vanno a capo automaticamente ma restano **massimo 4 righe** per segmento;
-- il **voiceover** non viene generato in modalità «motore»: o esiste già un file audio, o il preflight blocca con il motivo;
+- il **voiceover** viene generato automaticamente se il JSON lo chiede e il profilo ha un Voice ID (3.7.1); se non c'è né file né Voice ID, il preflight blocca con il motivo;
 - i **sottotitoli editoriali** sono disattivati per impostazione predefinita nella produzione da JSON (si attivano con `include_subtitles`).
 
 ---
@@ -436,10 +480,51 @@ POST /api/reel/{id}/preflight       cosa manca, prima di spendere tempo di rende
 POST /api/reel/{id}/produzione      monta, monta l'audio, renderizza, controlla, esporta
 ```
 
-Il preflight blocca la produzione se: manca un materiale, un file è sparito dal disco, il voiceover è richiesto ma non esiste, FFmpeg non è disponibile. Avvisa (senza bloccare) per: durata diversa dal dichiarato, testi oltre la scena, logo non montato in chiusura.
+Il preflight blocca la produzione se: manca un materiale, un file è sparito dal disco, il voiceover è richiesto senza file **e** senza Voice ID, FFmpeg non è disponibile. Avvisa (senza bloccare) per: durata diversa dal dichiarato, testi oltre la scena, logo non montato in chiusura, firma sonora senza asset approvato, clip senza traccia audio.
+
+### 13.1 Cosa fa la produzione da JSON dal 3.7.1
+
+1. monta intro/outro **solo** se dichiarate, con ricalcolo dei tempi di tutte le scene;
+2. genera il voiceover scena per scena (profilo → Voice ID → sintesi → misura durata → verifica spazio) e, se non ci sta, **propone l'estensione**;
+3. misura il contrasto di ogni testo sui fotogrammi veri e disegna con lo stile scelto;
+4. porta nel mix l'audio originale delle clip (`audio_originale`, `volume_originale`), segnalando le clip mute;
+5. monta la **KORA Sonic Signature** se richiesta, riusando l'asset approvato (zero chiamate);
+6. fa il QC completo (contrasto, firma, logo, audio, durata, testi) e scrive il manifest.
 
 ---
 
-## 14. Cartesia (voce)
+## 14. KORA Sonic Signature (3.7.1)
+
+La firma vocale istituzionale non è un voiceover: è un asset del brand, approvato una
+volta e riusato. Nel JSON:
+
+```json
+"audio": {
+  "firma_vocale": {
+    "abilitata": true,
+    "profilo": "brando",
+    "testo": "KORA. The Art of Being.",
+    "usa_asset_approvato": true,
+    "posizione": "outro",
+    "volume": 0.9,
+    "ducking_musica": true,
+    "ingresso_secondi": 0.2,
+    "dissolvenza_musica_sec": 0.8
+  }
+}
+```
+
+- spenta di default: un JSON che non la nomina **non** aggiunge firme vocali;
+- `usa_asset_approvato: true` → riuso dalla libreria, nessuna chiamata a Cartesia;
+- al suo ingresso la musica scende a 0,45 con rampe (`ducking_musica`);
+- se la firma è più lunga dello spazio disponibile, il report propone l'estensione
+  della scena finale: la voce **non** viene accelerata;
+- nessuna trascrizione o sottotitolo automatico è generato per la sola firma.
+
+Dettagli e procedura di approvazione: `docs/KORA_SONIC_SIGNATURE.md`.
+
+---
+
+## 15. Cartesia (voce)
 
 Cartesia è l'unico motore vocale usato quando serve una voce KORA; dettagli tecnici in `docs/KORA_CARTESIA.md`. In sintesi: endpoint `/tts/bytes`, elenco `/voices`, modello configurabile (`sonic-3` predefinito, `sonic-3.6` selezionabile), velocità 0,6–1,5, cache SHA-256, retry controllati, errori tipizzati, scrittura atomica e verifica della durata. Se il voiceover è disattivato **non viene fatta alcuna chiamata** e il Reel esce con musica, ambienti e testi.
