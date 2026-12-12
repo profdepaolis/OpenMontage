@@ -61,6 +61,25 @@ diagnostica con esito onesto, stop del server via `pgrep` quando `lsof` non c'è
 download fallito gestito con messaggio e rimedio, `--solo-verifica` senza modifiche.
 
 
+## 1a-ter. Aggiornamento alla 3.7.1 (macOS, da Terminale)
+
+Un solo comando: l'aggiornatore trova l'installazione, fa un backup completo
+(applicazione + `kora_data` + credenziali), verifica il pacchetto 3.7.1 e il suo md5,
+sostituisce **solo** l'applicazione, prepara le dipendenze, avvia KORA e stampa un
+riepilogo PASS/FAIL con i controlli su database, progetti, Media Vault, pannello Cartesia,
+Identità sonora, endpoint della firma e importatore JSON.
+
+```bash
+curl -fsSL "https://drive.google.com/uc?export=download&id=<ID_AGGIORNATORE>" \
+  -o /tmp/aggiorna_kora_3.7.1.sh && bash /tmp/aggiorna_kora_3.7.1.sh
+```
+
+`kora_data/` (database, Vault, progetti, voci, brand, firme), `.env`, `.kora_master.key`
+e `.venv` non vengono mai toccati. Nessun `sudo`, nessuna chiamata Cartesia a pagamento,
+nessuna nuova firma sonora se ne esiste già una. Rollback:
+`bash aggiorna_kora.sh --rollback` (oppure con un backup preciso come argomento).
+Dettagli e collaudo: `docs/KORA_3.7.1_AGGIORNAMENTO_MACOS.md`.
+
 ## 1a. Motore di trascrizione (3.6.7, facoltativo)
 
     ./installa_asr.sh --verifica     # controlla architettura, Python, RAM, spazio
