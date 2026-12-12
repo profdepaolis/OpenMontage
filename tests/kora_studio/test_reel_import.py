@@ -164,3 +164,107 @@ def test_pagina_importa_raggiungibile(client):
     res = client.get("/importa")
     assert res.status_code == 200
     assert "Importa un Reel scritto fuori" in res.text
+
+
+# ---------------------------------------------------------------- teaser muto 3.6.20
+TEASER = {
+    "formato": "kora-reel/1",
+    "progetto": {
+        "titolo": "KORA — Teaser 01 — Il vento",
+        "tema": "Il vento anticipa una nuova esperienza KORA.",
+        "preset": "KORA Cinematic Identity",
+        "voce": "brando",
+        "modalita": "GUIDATA",
+        "durata_secondi": 20,
+        "obiettivo": "Suscitare attesa per il 29 e 30 dicembre.",
+        "call_to_action": "29 e 30 dicembre 2026. Segna le date.",
+    },
+    "musica": {"brano": "Minimal Cinematic Ambient", "volume": 0.22, "note": "Nessun voiceover."},
+    "scene": [
+        {
+            "numero": 1,
+            "durata_secondi": 3,
+            "obiettivo": "Gancio visivo.",
+            "voce": "",
+            "inquadratura": "primissimo_piano",
+            "movimento": "static_breathe",
+            "transizione": "cut_on_motion",
+            "materiale": "teaser01_01_vela.mp4",
+        },
+        {
+            "numero": 2,
+            "durata_secondi": 4,
+            "voce": "",
+            "titolo_schermo": "Qualcosa sta cambiando.",
+            "inquadratura": "dettaglio_ravvicinato",
+            "movimento": "tilt_up",
+            "materiale": "teaser01_02_vela.mp4",
+        },
+        {
+            "numero": 3,
+            "durata_secondi": 6,
+            "voce": "",
+            "titolo_schermo": "Il vento ha una nuova direzione.",
+            "inquadratura": "campo_ampio",
+            "movimento": "static_breathe",
+            "materiale": "teaser01_03_mare.mp4",
+        },
+        {
+            "numero": 4,
+            "durata_secondi": 4,
+            "voce": "",
+            "titolo_schermo": "29 · 30 DICEMBRE 2026",
+            "inquadratura": "campo_ampio",
+            "movimento": "slow_pull_out",
+            "materiale": "teaser01_04_mare.mp4",
+        },
+        {
+            "numero": 5,
+            "durata_secondi": 3,
+            "voce": "",
+            "titolo_schermo": "The Art of Being.",
+            "inquadratura": "outro_logo",
+            "movimento": "static_breathe",
+            "materiale": "logo_kora.png",
+            "outro": True,
+        },
+    ],
+}
+
+
+def test_teaser_senza_voce_accettato():
+    normalizzato = reel_spec.normalizza(TEASER)
+    assert normalizzato["progetto"]["senza_voce"] is True
+    assert len(normalizzato["scene"]) == 5
+    assert normalizzato["progetto"]["durata_secondi"] == 20.0
+    assert any("muto" in a for a in normalizzato["avvisi"])
+
+
+def test_teaser_importato_come_progetto(client):
+    res = client.post("/api/reel/importa", json={"reel": TEASER})
+    assert res.status_code == 200, res.text
+    dati = res.json()
+    assert dati["senza_voce"] is True
+    assert dati["scene"] == 5
+    progetto = client.get(f"/api/projects/{dati['progetto']}").json()
+    progetto = progetto.get("project", progetto)
+    assert progetto["preferences"]["senza_voce"] is True
+    assert [s["title_text"] for s in progetto["storyboard"]][1] == "Qualcosa sta cambiando."
+
+
+def test_scena_muta_dentro_un_reel_narrato_rifiutata():
+    reel = dict(TEASER)
+    reel["scene"] = [dict(s) for s in TEASER["scene"]]
+    reel["scene"][0] = {**reel["scene"][0], "voce": "Il vento arriva prima di tutto."}
+    # la scena 3 resta muta e senza titolo: dentro un Reel che parla è un buco
+    reel["scene"][2].pop("titolo_schermo", None)
+    with pytest.raises(reel_spec.ReelSpecError) as errore:
+        reel_spec.normalizza(reel)
+    assert any("senza voce" in p for p in errore.value.problemi)
+
+
+def test_dichiarazione_senza_voce_esplicita_accettata():
+    reel = dict(TEASER)
+    reel["progetto"] = {**TEASER["progetto"], "senza_voce": True}
+    normalizzato = reel_spec.normalizza(reel)
+    assert normalizzato["progetto"]["senza_voce"] is True

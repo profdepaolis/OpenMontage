@@ -463,7 +463,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except Exception as exc:  # pragma: no cover
             _log_error(exc, "refresh_palette_from_vault")
 
-    app = FastAPI(title="KORA STUDIO", version="3.6.19")
+    app = FastAPI(title="KORA STUDIO", version="3.6.20")
 
     def _v35(fn: Any) -> Any:
         """Errori v3.5 tradotti in risposte parlanti: 404 scena, 400 richiesta, 409 blocco."""
@@ -603,7 +603,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
     # ------------------------------------------------- 3.6.2 inventario motori
     @app.get("/api/versione")
     def versione_app() -> dict[str, Any]:
-        """Versione leggibile anche dall'interfaccia: «Arena 3.6.19»."""
+        """Versione leggibile anche dall'interfaccia: «Arena 3.6.20»."""
         return {
             "ok": True,
             "versione": app.version,
@@ -795,6 +795,9 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         progetto = normalizzato["progetto"]
         prefs_extra: dict[str, Any] = {
             "origine": "chatgpt_reel_spec",
+            # 3.6.20 — un teaser muto va dichiarato anche nel progetto: chi
+            # renderizza deve sapere che la voce non è «mancata», è voluta.
+            "senza_voce": bool(progetto.get("senza_voce")),
             "reel_spec": {
                 "obiettivo": progetto["obiettivo"],
                 "pubblico": progetto["pubblico"],
@@ -823,6 +826,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             "durata_secondi": progetto["durata_secondi"],
             "media_importati": len(asset_per_nome),
             "media_mancanti": mancanti,
+            "senza_voce": bool(progetto.get("senza_voce")),
             "avvisi": avvisi,
         }
 

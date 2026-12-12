@@ -181,6 +181,7 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
     voce = _norm(grezzo_prog.get("voce") or grezzo_prog.get("voice") or "brando").lower()
     if voce not in VOCI:
         problemi.append(f"progetto.voce: «{voce}» non è ammesso (usa: {', '.join(VOCI)})")
+    senza_voce = bool(grezzo_prog.get("senza_voce", False))
     modalita = _norm(grezzo_prog.get("modalita") or "GUIDATA").upper()
     if modalita not in MODALITA:
         problemi.append(f"progetto.modalita: usa AUTO o GUIDATA (trovato «{modalita}»)")
@@ -194,6 +195,7 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
         raise ReelSpecError(problemi + ["scene: serve una lista con almeno una scena"])
 
     scene: list[dict[str, Any]] = []
+    mute_senza_titolo: list[str] = []
     for indice, grezza in enumerate(scene_grezze):
         percorso = f"scene[{indice}]"
         if not isinstance(grezza, dict):
@@ -214,8 +216,12 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
                 )
         testo_voce = _norm(grezza.get("voce") or grezza.get("spoken_text") or grezza.get("testo_voce"))
         sottotitolo = _norm(grezza.get("sottotitolo") or grezza.get("subtitle_text") or "")
-        if not testo_voce and not _norm(grezza.get("titolo_schermo")):
-            problemi.append(f"{percorso}.voce: manca il testo pronunciato")
+        titolo_schermo = _norm(grezza.get("titolo_schermo") or "")
+        # 3.6.20 — un teaser può non avere voce: la scena muta si accetta, ma se
+        # il Reel altrove parla, quella scena deve almeno dire qualcosa a schermo.
+        # La decisione si prende dopo aver visto tutte le scene (sotto).
+        if not testo_voce and not titolo_schermo:
+            mute_senza_titolo.append(percorso)
         if durata and testo_voce:
             parole = len([p for p in testo_voce.split() if p])
             ammesse = LIMITI["parole_al_secondo_max"] * durata
@@ -231,6 +237,8 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
             )
         if not sottotitolo and testo_voce:
             avvisi.append(f"{percorso}.sottotitolo: vuoto, userò il testo della voce.")
+        if not testo_voce and not sottotitolo and not titolo_schermo:
+            avvisi.append(f"{percorso}: scena affidata solo al materiale e al suono.")
 
         scena = {
             "numero": numero,
@@ -262,10 +270,31 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
             "materiale": _norm(grezza.get("materiale") or grezza.get("asset") or ""),
             "perche": _norm(grezza.get("perche") or grezza.get("visual_rationale") or ""),
             "sfx": _norm(grezza.get("sfx") or ""),
-            "titolo_schermo": _norm(grezza.get("titolo_schermo") or ""),
+            "titolo_schermo": titolo_schermo,
             "outro": bool(grezza.get("outro", False)),
         }
         scene.append(scena)
+
+    parlato = [s for s in scene if s["spoken_text"].strip()]
+    if scene and not parlato:
+        # nessuna scena parla: è un Reel muto, e lo dichiariamo noi per scritto
+        senza_voce = True
+        avvisi.append(
+            "Nessuna scena ha testo di voce: questo è un Reel muto (musica, suoni, testi a schermo). "
+            "Se doveva avere la voce fuori campo, aggiungi i testi e reimporta."
+        )
+    elif not senza_voce and mute_senza_titolo:
+        problemi.append(
+            "scene senza voce e senza titolo a schermo in un Reel narrato: "
+            + ", ".join(mute_senza_titolo)
+            + ". Scrivi il testo della voce, oppure un titolo a schermo, "
+            "oppure dichiara «senza_voce: true» nel progetto se è un teaser muto."
+        )
+    elif senza_voce and len(parlato) < len(scene):
+        avvisi.append(
+            f"{len(scene) - len(parlato)} scena/e senza voce dentro un Reel con voce: "
+            "è una scelta, ma controlla che i titoli a schermo bastino."
+        )
 
     numeri = [s["numero"] for s in scene]
     if len(set(numeri)) != len(numeri):
@@ -309,6 +338,7 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
             "pubblico": _norm(grezzo_prog.get("pubblico") or ""),
             "call_to_action": _norm(grezzo_prog.get("call_to_action") or ""),
             "caption_source": "editorial",
+            "senza_voce": senza_voce,
         },
         "scene": scene,
         "musica": {

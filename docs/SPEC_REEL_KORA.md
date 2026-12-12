@@ -44,6 +44,7 @@ Più una **cartella di materiali** con i file citati in `scene[].materiale`, con
 | `obiettivo` | consigliato | cosa deve ottenere la campagna |
 | `pubblico` | consigliato | a chi parla |
 | `call_to_action` | consigliato | l'invito finale, esatto |
+| `senza_voce` | no | `true` per un **teaser muto** (musica, suoni, testi a schermo) |
 
 `durata_secondi` e `fps` si possono indicare ma **non comandano**: KORA ricava la durata dalla somma delle scene e lavora sempre a **25 fps**.
 
@@ -65,7 +66,7 @@ Più una **cartella di materiali** con i file citati in `scene[].materiale`, con
 | `titolo_schermo` | no | testo sovraimpresso (di solito nella scena finale) |
 | `outro` | no | `true` solo nell'ultima scena |
 
-\* obbligatorio tranne quando la scena ha solo `titolo_schermo` (scena di sola firma).
+\* obbligatorio tranne quando la scena ha un `titolo_schermo` o quando il Reel è un **teaser muto** (vedi §3.1).
 
 Si accettano anche sinonimi italiani: `"campo ampio"`, `"zoom in"`, `"carrello indietro"`, `"panoramica destra"`, `"dissolvenza"`, `"stacco"`, `"fade a nero"`. KORA li traduce.
 
@@ -87,6 +88,14 @@ Sono **errori** (il file viene rifiutato, con l'elenco preciso dei punti da corr
 Sono **avvisi** (il file entra, ma KORA te lo dice): voce troppo veloce, sottotitolo troppo lungo, materiale che non trova nella cartella, nessuna scena dichiarata `outro`.
 
 ---
+
+### 3.1 Reel senza voce (teaser)
+
+Un teaser può non avere voce fuori campo: musica, suoni, testi a schermo. In quel caso:
+
+- se **nessuna** scena ha `voce`, KORA capisce da sé che è un Reel muto, lo dichiara nel progetto (`senza_voce: true`) e te lo dice nell'esito;
+- se **alcune** scene parlano e altre no, le scene mute devono avere un `titolo_schermo`, altrimenti il file viene rifiutato (è un buco nella narrazione);
+- per essere espliciti si può sempre scrivere `"senza_voce": true` dentro `progetto`.
 
 ## 3. Come si scrive un Reel KORA (regole di contenuto)
 
