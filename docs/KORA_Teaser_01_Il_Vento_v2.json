@@ -10,8 +10,12 @@
     "fps": 25,
     "formato_video": "9:16",
     "produzione": "GUIDATA",
-    "intro": { "tipo": "nessuna" },
-    "outro": { "tipo": "nessuna" },
+    "intro": {
+      "tipo": "nessuna"
+    },
+    "outro": {
+      "tipo": "nessuna"
+    },
     "senza_audio": false,
     "obiettivo": "Generare curiosità e attesa per la presentazione del 29 e 30 dicembre 2026.",
     "pubblico": "Clienti KORA, famiglie, giovani, appassionati del mare e pubblico del territorio.",
@@ -26,7 +30,16 @@
       "ducking": false,
       "note": "Musica strumentale minimalista, nessuna voce cantata. Valorizzare vento e mare."
     },
-    "ambienti": { "vento": 0.5, "mare": 0.35 }
+    "ambienti": {
+      "vento": 0.5,
+      "mare": 0.35
+    }
+  },
+  "materiali": {
+    "cartella": "~/Desktop/KORA_CAMPAGNA_VELA_2026/01_TEASER_IL_VENTO/materiali",
+    "ricerca_automatica": true,
+    "ricerca_ricorsiva": true,
+    "associazione_automatica": true
   },
   "scene": [
     {

@@ -193,3 +193,54 @@ def imposta_cartesia(
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(dati, ensure_ascii=False, indent=2), encoding="utf-8")
     return dati["voce"]["cartesia"]
+
+
+# --------------------------------------------------------------------------
+# 3.6.22 — cartella principale di lavoro per i materiali.
+# File separato: `motori.json` resta la preferenza dei motori vocali, e chi
+# legge l'uno non deve rischiare di sovrascrivere l'altro.
+# --------------------------------------------------------------------------
+
+FILE_IMPORTAZIONE = DATA_DIR / "settings" / "importazione.json"
+
+
+def importazione(percorso: Path | None = None) -> dict[str, Any]:
+    """Preferenze di importazione: per ora la cartella principale di lavoro."""
+    p = Path(percorso) if percorso is not None else FILE_IMPORTAZIONE
+    dati: dict[str, Any] = {"cartella_lavoro": "", "ultima_cartella": ""}
+    if p.is_file():
+        try:
+            salvato = json.loads(p.read_text(encoding="utf-8"))
+        except (ValueError, OSError):
+            salvato = {}
+        for chiave in dati:
+            valore = str(salvato.get(chiave) or "").strip()
+            if valore and len(valore) <= 512:
+                dati[chiave] = valore
+    return dati
+
+
+def imposta_importazione(**campi: str) -> dict[str, Any]:
+    """Salva la cartella di lavoro. Percorsi non validi vengono rifiutati."""
+    p = FILE_IMPORTAZIONE
+    dati = importazione()
+    for chiave, valore in campi.items():
+        if chiave not in ("cartella_lavoro", "ultima_cartella"):
+            continue
+        testo = str(valore or "").strip()
+        if not testo:
+            dati[chiave] = ""
+            continue
+        if len(testo) > 512:
+            raise ValueError("Percorso troppo lungo.")
+        candidata = Path(os.path.expanduser(testo))
+        if not candidata.is_dir():
+            raise ValueError(f"Cartella non accessibile: {testo}")
+        dati[chiave] = str(candidata.resolve())
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(dati, ensure_ascii=False, indent=2), encoding="utf-8")
+    return dati
+
+
+def cartella_lavoro() -> str:
+    return str(importazione().get("cartella_lavoro") or "")

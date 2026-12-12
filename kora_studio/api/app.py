@@ -444,6 +444,138 @@ def _director_for(db: "Database", key: str) -> "KoraDirector":
     return created
 
 
+MATERIALI_ESTENSIONI = (".jpg", ".jpeg", ".png", ".webp", ".heic", ".mp4", ".mov", ".m4v", ".wav", ".mp3", ".aac", ".svg")
+
+
+def _scene_per_materiale(normalizzato: dict[str, Any]) -> list[tuple[str, list[int]]]:
+    """Nomi richiesti in ordine, con le scene che li usano (riuso incluso)."""
+    ordine: list[str] = []
+    scene: dict[str, list[int]] = {}
+    for voce in normalizzato["scene"]:
+        nome = str(voce.get("materiale") or "").strip()
+        if not nome:
+            continue
+        if nome not in scene:
+            scene[nome] = []
+            ordine.append(nome)
+        scene[nome].append(int(voce["numero"]))
+    for extra in (normalizzato["progetto"].get("intro") or {}, normalizzato["progetto"].get("outro") or {}):
+        nome = str(extra.get("materiale") or "").strip()
+        if nome and nome not in scene:
+            scene[nome] = []
+            ordine.append(nome)
+    return [(nome, scene[nome]) for nome in ordine]
+
+
+def _cartelle_materiali(req: dict[str, Any], normalizzato: dict[str, Any]) -> tuple[list[Path], list[str]]:
+    """Ordine di ricerca dei materiali, quello documentato nel protocollo.
+
+    1 percorso dichiarato nel JSON · 2 sottocartella `materiali` accanto al file ·
+    3 cartella del file · 4 cartella di lavoro delle impostazioni · 5 cartella scelta
+    a mano. Il Media Vault è il sesto tentativo, dentro il risolutore.
+    """
+    from kora_studio import materiali_import as mi
+    from kora_studio import prefs
+
+    avvisi: list[str] = []
+    blocco = normalizzato.get("materiali") or {}
+    percorso_json = str(req.get("percorso_json") or "").strip()
+    base: Optional[Path] = None
+    if percorso_json:
+        try:
+            base = mi.espandi_percorso(percorso_json).parent
+        except ValueError:
+            avvisi.append(f"percorso_json: «{percorso_json}» non è un percorso valido.")
+    dichiarata = str(blocco.get("cartella") or "").strip()
+    automatica = bool(blocco.get("ricerca_automatica", True))
+
+    candidate: list[Path] = []
+
+    def aggiungi(percorso: Path, etichetta: str, obbligatoria: bool = False) -> None:
+        if percorso in candidate:
+            return
+        if mi.cartella_esistente(percorso):
+            candidate.append(percorso)
+        elif obbligatoria:
+            # un percorso digitato a mano è un'istruzione, non un'ipotesi: si dice subito
+            raise HTTPException(
+                status_code=400,
+                detail=f"cartella_materiali: la cartella non esiste o non è accessibile ({percorso}).",
+            )
+        else:
+            avvisi.append(f"{etichetta}: cartella non accessibile ({percorso}).")
+
+    if dichiarata:
+        try:
+            aggiungi(mi.espandi_percorso(dichiarata, base), "materiali.cartella")
+        except ValueError:
+            avvisi.append("materiali.cartella: percorso vuoto o non valido.")
+    if base is not None and automatica:
+        aggiungi(base / "materiali", "cartella «materiali» accanto al file")
+        aggiungi(base, "cartella del file JSON")
+    lavoro = prefs.cartella_lavoro()
+    if lavoro and automatica:
+        try:
+            aggiungi(mi.espandi_percorso(lavoro), "cartella di lavoro")
+        except ValueError:
+            avvisi.append("impostazioni: cartella di lavoro non valida.")
+    manuale = str(req.get("cartella_materiali") or "").strip()
+    if manuale:
+        try:
+            percorso_manuale = mi.espandi_percorso(manuale, base)
+        except ValueError:
+            raise HTTPException(
+                status_code=400,
+                detail="cartella_materiali: indica una cartella esistente (es. ~/Desktop/vela).",
+            ) from None
+        aggiungi(percorso_manuale, "cartella scelta a mano", obbligatoria=True)
+    return candidate, avvisi
+
+
+def _cerca_materiali(
+    normalizzato: dict[str, Any],
+    cartelle: list[Path],
+    avvisi: list[str],
+    vault: Any,
+) -> dict[str, Any]:
+    """Esegue la ricerca e prepara il report (nessuna scrittura su disco o DB)."""
+    from kora_studio import materiali_import as mi
+
+    richiesti = _scene_per_materiale(normalizzato)
+    ricorsiva = bool((normalizzato.get("materiali") or {}).get("ricerca_ricorsiva", True))
+    try:
+        assets = vault.list_assets()
+    except Exception:
+        assets = []
+    esito = mi.risolvi_materiali(richiesti, cartelle, ricorsiva=ricorsiva, vault_assets=assets)
+    materiali = esito["materiali"]
+    usata = next((Path(m.origine) for m in materiali if m.stato == "trovato" and m.percorso), None)
+    riepilogo = mi.report(
+        materiali=materiali,
+        scene_totali=len(normalizzato["scene"]),
+        durata_secondi=float(normalizzato["progetto"]["durata_secondi"]),
+        cartelle=cartelle,
+        cartella_usata=usata,
+        duplicati=esito["duplicati"],
+        avvisi=avvisi,
+    )
+    if not cartelle:
+        riepilogo["avvisi"].append(
+            "Nessuna cartella consultata: aggiungi un blocco «materiali» al file o scegli la cartella. "
+            "Per ora si guarda solo nel Media Vault."
+        )
+    for ambiguo in riepilogo["ambigui"]:
+        riepilogo["avvisi"].append(
+            f"{ambiguo['nome']}: più file ugualmente plausibili, nessuna associazione fatta "
+            f"({len(ambiguo['candidati'])} candidati)."
+        )
+    if riepilogo["mancanti"]:
+        riepilogo["avvisi"].append(
+            "Materiali non trovati: " + ", ".join(riepilogo["mancanti"]) + "."
+        )
+    return {"materiali": materiali, "report": riepilogo}
+
+
 def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAPI:
     db = Database(db_path=db_path)
     import kora_studio.config as _cfg
@@ -463,7 +595,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except Exception as exc:  # pragma: no cover
             _log_error(exc, "refresh_palette_from_vault")
 
-    app = FastAPI(title="KORA STUDIO", version="3.6.21")
+    app = FastAPI(title="KORA STUDIO", version="3.6.22")
 
     def _v35(fn: Any) -> Any:
         """Errori v3.5 tradotti in risposte parlanti: 404 scena, 400 richiesta, 409 blocco."""
@@ -603,7 +735,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
     # ------------------------------------------------- 3.6.2 inventario motori
     @app.get("/api/versione")
     def versione_app() -> dict[str, Any]:
-        """Versione leggibile anche dall'interfaccia: «Arena 3.6.21»."""
+        """Versione leggibile anche dall'interfaccia: «Arena 3.6.22»."""
         return {
             "ok": True,
             "versione": app.version,
@@ -728,17 +860,43 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
 
         return reel_spec.limiti()
 
+    @app.post("/api/reel/materiali/verifica", dependencies=[Depends(_require_local_trust)])
+    def verifica_materiali_reel(req: dict[str, Any]) -> dict[str, Any]:
+        """3.6.22 — cosa manca prima di importare: nessun progetto creato, nessun file copiato."""
+        from kora_studio import reel_spec
+
+        dati = req.get("reel") if isinstance(req.get("reel"), dict) else req
+        try:
+            normalizzato = reel_spec.normalizza(dati)
+        except reel_spec.ReelSpecError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail={"messaggio": "File non importabile", "problemi": exc.problemi},
+            ) from exc
+        cartelle, avvisi = _cartelle_materiali(req, normalizzato)
+        esito = _cerca_materiali(normalizzato, cartelle, avvisi, director.vault)
+        return {
+            "ok": True,
+            "titolo": normalizzato["progetto"]["titolo"],
+            "protocollo": normalizzato["progetto"]["formato_origine"],
+            "report": esito["report"],
+            "materiali": [m.come_dict() for m in esito["materiali"]],
+        }
+
     @app.post("/api/reel/importa", dependencies=[Depends(_require_local_trust)])
     def importa_reel(req: dict[str, Any]) -> dict[str, Any]:
         """Crea un progetto Reel da un file scritto fuori (ChatGPT) più i materiali.
 
         O si importa tutto, o non si crea nulla: il file viene validato per intero
-        prima di toccare il database.
+        prima di toccare il database. I materiali si cercano nell'ordine del
+        protocollo (blocco `materiali`, cartelle vicine al JSON, impostazioni,
+        Vault, cartella scelta a mano) e si associano solo se il nome è univoco.
         """
+        from kora_studio import materiali_import as mi
+        from kora_studio import prefs as preferenze
         from kora_studio import reel_spec
 
         dati = req.get("reel") if isinstance(req.get("reel"), dict) else req
-        cartella = str(req.get("cartella_materiali") or "").strip()
         try:
             normalizzato = reel_spec.normalizza(dati)
         except reel_spec.ReelSpecError as exc:
@@ -747,52 +905,66 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
                 detail={"messaggio": "File non importabile", "problemi": exc.problemi},
             ) from exc
 
-        avvisi = list(normalizzato["avvisi"])
-        base: Optional[Path] = None
-        if cartella:
-            candidata = Path(cartella).expanduser()
-            if not candidata.is_absolute() or not candidata.is_dir():
-                raise HTTPException(
-                    status_code=400,
-                    detail="cartella_materiali: indica una cartella esistente, con percorso assoluto (es. ~/Desktop/vela).",
-                )
-            base = candidata
+        cartelle, avvisi = _cartelle_materiali(req, normalizzato)
+        esito = _cerca_materiali(normalizzato, cartelle, avvisi, director.vault)
+        materiali = esito["materiali"]
+        riepilogo = esito["report"]
 
-        richiesti = [s["materiale"] for s in normalizzato["scene"] if s["materiale"]]
-        asset_per_nome: dict[str, str] = {}
-        mancanti: list[str] = []
-        for nome in dict.fromkeys(richiesti):
-            if base is None:
-                mancanti.append(nome)
-                continue
-            percorso = base / nome
-            if not percorso.is_file():
-                mancanti.append(nome)
+        # copia nel Vault solo ciò che è stato trovato su disco e non è già dentro
+        for voce in materiali:
+            if voce.stato != "trovato" or voce.asset_id or not voce.percorso:
                 continue
             try:
                 asset = director.vault.ingest_file(
-                    percorso, origin="reel_import", tags=["reel_import"]
+                    voce.percorso, origin="reel_import", tags=["reel_import"]
                 )
-                asset_per_nome[nome] = str(asset["id"])
+                voce.asset_id = str(asset["id"])
             except Exception as exc:  # file illeggibile, formato non supportato
-                avvisi.append(f"{nome}: non importato ({exc})")
-                mancanti.append(nome)
+                voce.stato = "mancante"
+                riepilogo["avvisi"].append(f"{voce.nome}: non importato ({exc})")
 
-        if mancanti:
-            avvisi.append(
-                "Materiali non trovati: " + ", ".join(mancanti) + ". Le scene restano da abbinare a mano."
+        riepilogo["individuati"] = sum(1 for m in materiali if m.stato == "trovato")
+        riepilogo["mancanti"] = [m.nome for m in materiali if m.stato == "mancante"]
+        riepilogo["ambigui"] = [
+            {"nome": m.nome, "candidati": m.candidati} for m in materiali if m.stato == "ambiguo"
+        ]
+        riepilogo["materiali"] = [m.come_dict() for m in materiali]
+        riepilogo["scene_associabili"] = len(
+            {n for m in materiali if m.stato == "trovato" and m.asset_id for n in m.scene}
+        )
+        associati = {f"{m.nome}": m.asset_id for m in materiali if m.asset_id}
+        if riepilogo["mancanti"]:
+            riepilogo["avvisi"].append(
+                "Materiali non trovati: "
+                + ", ".join(riepilogo["mancanti"])
+                + ". Le scene restano da abbinare a mano (Ricollega materiali)."
             )
 
+        per_scena: dict[int, str] = {}
+        for voce in materiali:
+            if voce.stato == "trovato" and voce.asset_id:
+                for numero in voce.scene:
+                    per_scena[numero] = voce.asset_id
+
+        associazione_automatica = bool(
+            (normalizzato.get("materiali") or {}).get("associazione_automatica", True)
+        )
         scene = reel_spec.costruisci_scene(normalizzato)
-        for scena in scene:
-            nome = next(
-                (s["materiale"] for s in normalizzato["scene"] if s["numero"] == scena.scene_number),
-                "",
+        if associazione_automatica:
+            for scena in scene:
+                asset_id = per_scena.get(scena.scene_number)
+                if asset_id:
+                    scena.selected_asset_id = asset_id
+        else:
+            riepilogo["avvisi"].append(
+                "associazione_automatica spenta: materiali importati, scene da abbinare a mano."
             )
-            if nome and nome in asset_per_nome:
-                scena.selected_asset_id = asset_per_nome[nome]
 
         progetto = normalizzato["progetto"]
+        scene_materiali: dict[str, str] = {}
+        for nome, numeri in _scene_per_materiale(normalizzato):
+            for numero in numeri:
+                scene_materiali[str(numero)] = nome
         prefs_extra: dict[str, Any] = {
             "origine": "chatgpt_reel_spec",
             # 3.6.21 / kora-reel/2 — la voce è facoltativa e dichiarata, non presunta.
@@ -805,6 +977,16 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             "outro": progetto.get("outro"),
             "senza_audio": bool(progetto.get("senza_audio")),
             "limiti_render": normalizzato.get("limiti_render") or [],
+            # 3.6.22 — come sono stati trovati i materiali, per poterli ricollegare
+            "materiali": normalizzato.get("materiali") or {},
+            "materiali_scene": scene_materiali,
+            "materiali_report": {
+                "cartella_usata": riepilogo.get("cartella_usata", ""),
+                "cartelle_consultate": riepilogo.get("cartelle_consultate", []),
+                "individuati": riepilogo["individuati"],
+                "mancanti": riepilogo["mancanti"],
+                "ambigui": riepilogo["ambigui"],
+            },
             "reel_spec": {
                 "obiettivo": progetto["obiettivo"],
                 "pubblico": progetto["pubblico"],
@@ -826,23 +1008,153 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             prebuilt_scenes=scene,
         )
         director.set_caption_source(creato["id"], "editorial")
+        if riepilogo.get("cartella_usata"):
+            try:
+                preferenze.imposta_importazione(ultima_cartella=str(riepilogo["cartella_usata"]))
+            except ValueError:
+                pass
         return {
             "ok": True,
             "progetto": creato["id"],
             "titolo": creato["title"],
             "scene": len(scene),
             "durata_secondi": progetto["durata_secondi"],
-            "media_importati": len(asset_per_nome),
-            "media_mancanti": mancanti,
+            "media_importati": len(associati),
+            "media_mancanti": riepilogo["mancanti"],
             "senza_voce": not bool(progetto.get("voiceover_abilitato")),
             "voiceover_abilitato": bool(progetto.get("voiceover_abilitato")),
             "modalita_creativa": progetto.get("modalita_creativa"),
             "protocollo": progetto.get("formato_origine"),
             "fps": progetto.get("fps"),
             "formato_video": progetto.get("formato_video"),
-            "avvisi": avvisi + list(normalizzato.get("limiti_render") or []),
+            "avvisi": riepilogo["avvisi"] + list(normalizzato.get("limiti_render") or []),
             "limiti_render": list(normalizzato.get("limiti_render") or []),
+            "percorso_utilizzato": riepilogo.get("cartella_usata", ""),
+            "report": riepilogo,
         }
+
+    @app.post(
+        "/api/projects/{project_id}/materiali/ricollega",
+        dependencies=[Depends(_require_local_trust)],
+    )
+    def ricollega_materiali(project_id: str, req: dict[str, Any]) -> dict[str, Any]:
+        """3.6.22 — riabbina i materiali mancanti di un progetto già importato."""
+        from kora_studio import materiali_import as mi
+
+        progetto = director.get_project(project_id)
+        if not progetto:
+            raise HTTPException(status_code=404, detail="Progetto non trovato.")
+        preferenze_progetto = progetto.get("preferences") or {}
+        nomi: dict[str, list[int]] = {}
+        for numero, nome in (preferenze_progetto.get("materiali_scene") or {}).items():
+            nomi.setdefault(str(nome), []).append(int(numero))
+        if not nomi:
+            raise HTTPException(
+                status_code=400,
+                detail="Questo progetto non dichiara materiali per nome: non c'è nulla da ricollegare.",
+            )
+        blocco = preferenze_progetto.get("materiali") or {}
+        finto = {
+            "materiali": blocco,
+            "progetto": {"intro": {}, "outro": {}},
+            "scene": [{"numero": sorted(numeri)[0], "materiale": nome} for nome, numeri in nomi.items()],
+        }
+        cartelle, avvisi = _cartelle_materiali(req, finto)
+        richiesti = [(nome, sorted(numeri)) for nome, numeri in nomi.items()]
+        ricorsiva = bool(blocco.get("ricerca_ricorsiva", True))
+        esito = mi.risolvi_materiali(
+            richiesti, cartelle, ricorsiva=ricorsiva, vault_assets=director.vault.list_assets()
+        )
+        associazioni: dict[int, str] = {}
+        for voce in esito["materiali"]:
+            if voce.stato != "trovato":
+                continue
+            if not voce.asset_id and voce.percorso:
+                try:
+                    asset = director.vault.ingest_file(
+                        voce.percorso, origin="reel_import", tags=["reel_import"]
+                    )
+                    voce.asset_id = str(asset["id"])
+                except Exception as exc:
+                    avvisi.append(f"{voce.nome}: non importato ({exc})")
+                    voce.stato = "mancante"
+                    continue
+            for numero in voce.scene:
+                associazioni[numero] = voce.asset_id
+        cambi = director.collega_materiali(project_id, associazioni)
+        riepilogo = mi.report(
+            materiali=esito["materiali"],
+            scene_totali=len(nomi),
+            durata_secondi=float(progetto.get("target_duration_sec") or 0),
+            cartelle=cartelle,
+            cartella_usata=next(
+                (Path(m.origine) for m in esito["materiali"] if m.stato == "trovato" and m.percorso),
+                None,
+            ),
+            duplicati=esito["duplicati"],
+            avvisi=avvisi,
+        )
+        return {"ok": True, "progetto": project_id, **cambi, "report": riepilogo}
+
+    @app.get("/api/fs/cartelle", dependencies=[Depends(_require_local_trust)])
+    def sfoglia_cartelle(percorso: str = "") -> dict[str, Any]:
+        """3.6.22 — elenco delle sottocartelle, per il pulsante «Sfoglia cartella».
+
+        Legge solo cartelle reali del computer su cui gira KORA, senza scrivere
+        nulla e senza aggirare i permessi del sistema: se macOS nega l'accesso,
+        l'errore viene riportato così com'è.
+        """
+        from kora_studio import materiali_import as mi
+        from kora_studio import prefs as preferenze
+
+        try:
+            base = mi.espandi_percorso(percorso) if percorso.strip() else Path.home()
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=f"Percorso non valido: {exc}") from exc
+        if not mi.cartella_esistente(base):
+            raise HTTPException(status_code=400, detail=f"Cartella non accessibile: {base}")
+        cartelle: list[dict[str, str]] = []
+        json_trovati: list[str] = []
+        try:
+            for voce in sorted(base.iterdir(), key=lambda p: p.name.casefold()):
+                if voce.name.startswith("."):
+                    continue
+                try:
+                    if voce.is_dir():
+                        cartelle.append({"nome": voce.name, "percorso": str(voce)})
+                    elif voce.suffix.lower() == ".json":
+                        json_trovati.append(str(voce))
+                except OSError:
+                    continue
+        except PermissionError as exc:
+            raise HTTPException(
+                status_code=403,
+                detail=f"macOS non concede l'accesso a questa cartella ({exc}).",
+            ) from exc
+        genitore = str(base.parent) if base.parent != base else ""
+        return {
+            "percorso": str(base),
+            "genitore": genitore,
+            "cartelle": cartelle[:500],
+            "json": json_trovati[:200],
+            "cartella_lavoro": preferenze.cartella_lavoro(),
+        }
+
+    @app.get("/api/impostazioni/importazione")
+    def leggi_impostazioni_importazione() -> dict[str, Any]:
+        from kora_studio import prefs as preferenze
+
+        return {"ok": True, **preferenze.importazione()}
+
+    @app.put("/api/impostazioni/importazione", dependencies=[Depends(_require_local_trust)])
+    def salva_impostazioni_importazione(req: dict[str, Any]) -> dict[str, Any]:
+        from kora_studio import prefs as preferenze
+
+        try:
+            dati = preferenze.imposta_importazione(cartella_lavoro=str(req.get("cartella_lavoro") or ""))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"ok": True, **dati}
 
     @app.get("/importa", include_in_schema=False)
     def pagina_importa() -> FileResponse:

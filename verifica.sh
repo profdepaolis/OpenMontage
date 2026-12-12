@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# KORA STUDIO LIGHT 3.6.21 — verifica dell'installazione.
+# KORA STUDIO LIGHT 3.6.22 — verifica dell'installazione.
 # Ogni controllo è reale: esegue il comando e legge l'esito, non la presenza del file.
 set -uo pipefail
 
@@ -24,7 +24,7 @@ PY=".venv/bin/python"
 [ -x "$PY" ] || PY="python3"
 
 echo "======================================================"
-echo "  KORA STUDIO LIGHT 3.6.21 · Verifica installazione"
+echo "  KORA STUDIO LIGHT 3.6.22 · Verifica installazione"
 echo "======================================================"
 
 # 1-8 · ambiente Python -------------------------------------------------------
@@ -57,7 +57,7 @@ check "Pacchetto kora_studio importabile" "$PY" -c 'import kora_studio'
 check "Agenti v3.5 importabili" "$PY" -c 'from kora_studio.agents import caption_designer, script_director, art_director, scene_generator'
 check "API KORA costruibile" "$PY" -c 'from kora_studio.api.app import create_app; create_app(auto_seed=False)'
 check "CLI KORA risponde" "$PY" -m kora_studio --help
-# 3.6.21 · protocollo kora-reel/2 --------------------------------------------
+# 3.6.22 · protocollo kora-reel/2 --------------------------------------------
 if "$PY" - <<'PYV2' >/dev/null 2>&1
 import json
 from pathlib import Path
@@ -73,6 +73,35 @@ assert n["scene"][1]["trim_in_sec"] == 3.0 and n["scene"][1]["trim_out_sec"] == 
 assert len(n["scene"][3]["testi_schermo"]) == 1
 PYV2
 then pass "Protocollo kora-reel/2: teaser v2 valido senza voce (5 scene, 23 s)"; else fail "Protocollo kora-reel/2: teaser v2 NON valido"; fi
+if "$PY" - <<'PYMAT' >/dev/null 2>&1
+import json
+import tempfile
+from pathlib import Path
+from kora_studio import materiali_import as mi
+from kora_studio import reel_spec
+
+reel = json.loads(Path("docs/KORA_Teaser_01_Il_Vento_v2_FOTO.json").read_text())
+n = reel_spec.normalizza(reel)
+assert n["materiali"]["ricerca_automatica"] is True
+assert n["materiali"]["cartella"].startswith("~/")
+assert mi.slug("VELA 6.jpeg") == mi.slug("véla_6.jpeg")
+assert mi.espandi_percorso("~") == Path.home().resolve()
+
+with tempfile.TemporaryDirectory() as tmp:
+    cartella = Path(tmp) / "materiali"
+    (cartella / "sotto").mkdir(parents=True)
+    for nome in ("VELA 6.jpeg", "VELA 10.jpeg", "logo_kora.png"):
+        (cartella / nome).write_bytes(b"x")
+    (cartella / "sotto" / "master_01_vela.mp4").write_bytes(b"x")
+    esito = mi.risolvi_materiali(
+        [("VELA 6.jpeg", [4]), ("VELA 10.jpeg", [5]), ("logo_kora.png", [7]), ("master_01_vela.mp4", [1, 2])],
+        [cartella],
+    )
+    stati = {m.nome: m.stato for m in esito["materiali"]}
+    assert set(stati.values()) == {"trovato"}, stati
+PYMAT
+then pass "Riconoscimento materiali: nomi, accenti, sottocartelle, ~"; else fail "Riconoscimento materiali NON funzionante"; fi
+check "Blocco «materiali» nel contratto v2" "$PY" -c 'from kora_studio.reel_spec import limiti; b = limiti()["materiali_blocco"]; assert b["facoltativo"] is True and len(b["ordine_di_ricerca"]) == 6'
 check "Movimento «none» non anima la clip" "$PY" -c 'from kora_studio.agents.ai_media_lab import motion_expressions; assert motion_expressions("none", 25)[0] == "1.0"'
 check "Limiti v2: 1-30 scene, 0,5-60 s" "$PY" -c 'from kora_studio.reel_spec import LIMITI; assert (LIMITI["scene_min"], LIMITI["scene_max"], LIMITI["durata_scena_max_sec"], LIMITI["durata_reel_max_sec"]) == (1, 30, 60.0, 180.0)'
 check "Motore di movimento disponibile" "$PY" -c 'from kora_studio.agents.ai_media_lab import motion_expressions; assert motion_expressions("slow_push_in", 25)'

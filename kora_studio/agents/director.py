@@ -1786,6 +1786,35 @@ class KoraDirector:
             return {"project": self.get_project(project_id), "job": self.get_job(job_id)}
 
     # --------------------------------------------------------- Cinematic Preview
+    def collega_materiali(
+        self,
+        project_id: str,
+        associazioni: dict[int, str],
+        *,
+        motivo: str = "Materiali ricollegati",
+    ) -> dict[str, int]:
+        """3.6.22 — assegna ai numeri di scena gli asset trovati (ricollega).
+
+        `associazioni` è `{numero_scena: asset_id}`. Restituisce quante scene sono
+        state davvero cambiate: nessun conteggio gonfiato per le scene già a posto.
+        """
+        if not associazioni:
+            return {"scene_collegate": 0, "scene_richieste": 0}
+        _progetto, scene = self._project_scenes(project_id)
+        cambiate = 0
+        richieste = 0
+        for scena in scene:
+            asset_id = associazioni.get(scena.scene_number)
+            if not asset_id:
+                continue
+            richieste += 1
+            if scena.selected_asset_id != asset_id:
+                scena.selected_asset_id = asset_id
+                cambiate += 1
+        if cambiate:
+            self._persist_scenes(project_id, scene, motivo)
+        return {"scene_collegate": cambiate, "scene_richieste": richieste}
+
     def _project_scenes(self, project_id: str) -> tuple[dict[str, Any], list[StoryboardScene]]:
         proj = self.get_project(project_id)
         if not proj:

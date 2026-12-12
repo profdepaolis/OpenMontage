@@ -299,6 +299,67 @@ def _intro_outro(grezzo: Any, tipo_ammessi: tuple[str, ...], campo: str, problem
     }
 
 
+#: 3.6.22 — dove cercare i materiali, e come riconoscerli.
+MATERIALI_DEFAULT: dict[str, Any] = {
+    "cartella": "",
+    "ricerca_automatica": True,
+    "ricerca_ricorsiva": True,
+    "associazione_automatica": True,
+}
+MATERIALI_CHIAVI = tuple(MATERIALI_DEFAULT)
+
+
+def _booleano(valore: Any, campo: str, problemi: list[str], default: bool = True) -> bool:
+    if valore is None or valore == "":
+        return default
+    if isinstance(valore, bool):
+        return valore
+    if isinstance(valore, (int, float)) and valore in (0, 1):
+        return bool(valore)
+    testo = _norm(valore).lower()
+    if testo in ("true", "si", "sì", "yes", "1", "on"):
+        return True
+    if testo in ("false", "no", "0", "off"):
+        return False
+    problemi.append(f"materiali.{campo}: atteso true/false, trovato «{valore}»")
+    return default
+
+
+def _materiali(grezzo: Any, problemi: list[str], avvisi: list[str]) -> dict[str, Any]:
+    """Blocco facoltativo `materiali`: dove sono i file e come cercarli.
+
+    Non tocca il disco: qui si valida la dichiarazione, la ricerca vera la fa
+    `kora_studio.materiali_import` al momento dell'importazione.
+    """
+    if grezzo is None:
+        return dict(MATERIALI_DEFAULT)
+    if isinstance(grezzo, str):
+        grezzo = {"cartella": grezzo}
+    if not isinstance(grezzo, dict):
+        problemi.append("materiali: deve essere un oggetto (cartella, ricerca_automatica, …)")
+        return dict(MATERIALI_DEFAULT)
+    cartella = _norm(grezzo.get("cartella") or grezzo.get("cartella_materiali") or "")
+    if len(cartella) > 512:
+        problemi.append("materiali.cartella: percorso troppo lungo")
+        cartella = ""
+    if cartella.startswith("file://"):
+        avvisi.append("materiali.cartella: percorso con «file://», si usa il percorso semplice.")
+        cartella = cartella[len("file://") :]
+    sconosciute = sorted(set(grezzo) - set(MATERIALI_CHIAVI))
+    if sconosciute:
+        avvisi.append(
+            "materiali: chiavi ignorate (non fanno parte del protocollo): " + ", ".join(sconosciute)
+        )
+    return {
+        "cartella": cartella,
+        "ricerca_automatica": _booleano(grezzo.get("ricerca_automatica"), "ricerca_automatica", problemi),
+        "ricerca_ricorsiva": _booleano(grezzo.get("ricerca_ricorsiva"), "ricerca_ricorsiva", problemi),
+        "associazione_automatica": _booleano(
+            grezzo.get("associazione_automatica"), "associazione_automatica", problemi
+        ),
+    }
+
+
 def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
     """Trasforma il file v1/v2 in una descrizione pronta per il regista."""
     problemi: list[str] = []
@@ -579,6 +640,12 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
             "Scelta dell'Art Director, non un errore."
         )
 
+    materiali = _materiali(dati.get("materiali"), problemi, avvisi)
+    if materiali["cartella"] and not materiali["ricerca_automatica"]:
+        avvisi.append(
+            "materiali: ricerca_automatica è spenta, si userà solo la cartella dichiarata."
+        )
+
     if problemi:
         raise ReelSpecError(problemi)
 
@@ -608,6 +675,7 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
         "scene": scene,
         "musica": musica,
         "ambienti": {k: v for k, v in ambienti.items() if v not in (None, "")},
+        "materiali": materiali,
         "avvisi": avvisi,
         "limiti_render": limiti_render,
     }
@@ -679,6 +747,27 @@ def limiti() -> dict[str, Any]:
         "transizioni_ammesse": list(TRANSIZIONI),
         "posizioni_testo": list(POSIZIONI_TESTO),
         "animazioni": list(ANIMAZIONI),
+        "materiali_blocco": {
+            "campo": "materiali",
+            "facoltativo": True,
+            "chiavi": list(MATERIALI_CHIAVI),
+            "default": dict(MATERIALI_DEFAULT),
+            "percorsi": "assoluti (~/Desktop/…) o relativi alla cartella del file JSON",
+            "ordine_di_ricerca": [
+                "materiali.cartella dichiarata nel file",
+                "sottocartella «materiali» accanto al file JSON",
+                "cartella che contiene il file JSON",
+                "cartella principale di lavoro (Impostazioni)",
+                "Media Vault, se il nome è univoco",
+                "cartella scelta a mano nell'interfaccia",
+            ],
+            "corrispondenza": [
+                "esatto",
+                "senza_maiuscole",
+                "normalizzato (accenti, spazi, underscore, trattini)",
+                "media_vault",
+            ],
+        },
         "tipi_intro": list(TIPI_INTRO),
         "tipi_outro": list(TIPI_OUTRO),
         "sinonimi_accettati": {

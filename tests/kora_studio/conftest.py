@@ -71,6 +71,7 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     import kora_studio.agents.ai_media_lab as ml_mod
     import kora_studio.backup.backup_manager as bm_mod
     import kora_studio.api.app as app_mod
+    import kora_studio.prefs as prefs_mod
 
     monkeypatch.setattr(cfg, "DATA_DIR", data_dir)
     monkeypatch.setattr(cfg, "VAULT_DIR", vault_dir)
@@ -98,6 +99,13 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         (ml_mod, {"CACHE_DIR": cache_dir}),
         (bm_mod, {"DATA_DIR": data_dir, "BACKUPS_DIR": backups_dir, "CACHE_DIR": cache_dir, "PROJECTS_DIR": projects_dir, "EXPORTS_DIR": exports_dir, "VAULT_ORIGINALS_DIR": originals_dir}),
         (app_mod, {"BACKUPS_DIR": backups_dir, "PROJECTS_DIR": projects_dir}),
+        (
+            prefs_mod,
+            {
+                "FILE_PREFERENZE": data_dir / "settings" / "motori.json",
+                "FILE_IMPORTAZIONE": data_dir / "settings" / "importazione.json",
+            },
+        ),
     ]:
         for attr, val in attrs.items():
             if hasattr(mod, attr):

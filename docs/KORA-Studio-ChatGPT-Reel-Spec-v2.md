@@ -27,9 +27,12 @@ La modalità è un'impostazione di progetto: `progetto.modalita_creativa`. Cambi
   "formato": "kora-reel/2",
   "progetto": { … },
   "audio": { "musica": { … }, "ambienti": { … } },
+  "materiali": { "cartella": "~/Desktop/…/materiali", "ricerca_automatica": true },
   "scene": [ { … } ]
 }
 ```
+
+`progetto`, `audio` e `scene` sono i blocchi storici; `materiali` è facoltativo e dice dove cercare i file (§7). Senza `materiali` il file resta valido: i nomi si cercano nella cartella che scegli nell'interfaccia.
 
 ### 2.1 Blocco `progetto`
 
@@ -172,15 +175,115 @@ Regole:
 
 ---
 
-## 7. Intro e outro
+## 7. Materiali: percorsi e riconoscimento automatico
+
+Un Reel dichiara i materiali **per nome**, non per percorso. Da 3.6.22 il file può anche dire *dove* cercarli e *come* riconoscerli: è il blocco facoltativo `materiali`.
+
+```json
+"materiali": {
+  "cartella": "~/Desktop/KORA_CAMPAGNA_VELA_2026/01_TEASER_IL_VENTO/materiali",
+  "ricerca_automatica": true,
+  "ricerca_ricorsiva": true,
+  "associazione_automatica": true
+}
+```
+
+| Chiave | Obbligatoria | Valori | Default | Cosa fa |
+|---|---|---|---|---|
+| `cartella` | no | percorso assoluto, relativo o con `~` | vuoto | il primo posto dove cercare |
+| `ricerca_automatica` | no | `true` / `false` | `true` | oltre alla cartella dichiarata, guarda anche accanto al file JSON e nella cartella di lavoro |
+| `ricerca_ricorsiva` | no | `true` / `false` | `true` | scende nelle sottocartelle (fino a 6 livelli) |
+| `associazione_automatica` | no | `true` / `false` | `true` | assegna i materiali trovati alle scene; se `false` li importa soltanto |
+
+### 7.1 Percorsi assoluti
+
+`"cartella": "/Users/rapace/Desktop/KORA_CAMPAGNA_VELA_2026/01_TEASER_IL_VENTO/materiali"` — usato così com'è. Se la cartella non esiste, KORA lo dice e passa al passo successivo; non inventa un percorso simile.
+
+### 7.2 Percorsi relativi e `~`
+
+`~` vale la home reale dell'utente (`/Users/<nome>` su macOS), quindi `~/Desktop/…` funziona come nel Finder. Un percorso relativo (`"./materiali"`, `"materiali"`, `"../materiali"`) è risolto rispetto alla **cartella del file JSON**, che l'interfaccia comunica nel campo «Percorso del file JSON sul computer»; se quel percorso non è noto, rispetto alla cartella di lavoro dell'app. Le variabili d'ambiente (`$HOME`) vengono espanse.
+
+### 7.3 Cartelle materiali: l'ordine di ricerca
+
+Per ogni nome richiesto KORA prova, in quest'ordine, e si ferma al primo posto che risponde:
+
+1. `materiali.cartella` dichiarata nel file;
+2. sottocartella `materiali` accanto al file JSON;
+3. cartella che contiene il file JSON;
+4. cartella principale di lavoro salvata nelle impostazioni dell'app;
+5. Media Vault, se esiste **un solo** asset con quel nome;
+6. cartella scelta a mano nell'interfaccia (campo «Percorso materiali» o pulsante «Sfoglia cartella»).
+
+Con `ricerca_automatica: false` restano solo il punto 1, il 5 e il 6. Le cartelle inesistenti non fermano nulla: vengono elencate fra gli avvisi.
+
+### 7.4 Riconoscimento del nome
+
+Tre livelli, dal più stretto al più largo:
+
+1. **esatto** — `VELA 6.jpeg` trova `VELA 6.jpeg`;
+2. **senza_maiuscole** — `vela 6.jpeg` trova `VELA 6.jpeg`;
+3. **normalizzato** — accenti, spazi, underscore e trattini non contano: `Véla-6.jpeg`, `VELA_6.jpeg` e `VELA 6.jpeg` sono lo stesso nome.
+
+Il nome esatto vince sempre. Se due file diversi sono ugualmente plausibili allo stesso livello, il nome resta **ambiguo**: nessuna associazione, l'ambiguità viene mostrata con i percorsi candidati. Non si rinomina e non si sposta nessun file: il Vault ne fa una copia di lavoro, l'originale resta dov'è.
+
+### 7.5 Ricerca automatica e associazione automatica
+
+La ricerca produce un **report** prima di importare: richiesti, individuati, mancanti, ambigui, duplicati (lo stesso nome in più cartelle), cartella effettivamente usata, scene associabili, durata prevista. Solo dopo si importa. L'associazione automatica assegna a ogni scena il materiale col suo nome; lo stesso file usato in più scene resta **un solo** asset, e ogni scena conserva il proprio `trim_in`/`trim_out`.
+
+### 7.6 Autorizzazioni di macOS
+
+KORA legge solo le cartelle che il sistema le concede. Se macOS nega l'accesso (Desktop, Documenti, iCloud Drive la prima volta), l'errore viene riportato così com'è e si risolve dalle **Impostazioni di Sistema → Privacy e sicurezza → Accesso completo al disco** oppure scegliendo una cartella già autorizzata. Nessun tentativo di aggirare i permessi, nessuna copia forzata.
+
+### 7.7 Materiali mancanti
+
+Un materiale non trovato non blocca l'importazione: il progetto nasce, la scena resta senza asset e il nome finisce nell'elenco. Dal pannello si può premere **Ricollega materiali mancanti** (`POST /api/projects/{id}/materiali/ricollega`) dopo aver messo i file nella cartella: KORA ricorda i nomi dichiarati e riabbina solo ciò che serve, senza ricreare il progetto.
+
+### 7.8 Esempio JSON completo
+
+```json
+{
+  "formato": "kora-reel/2",
+  "progetto": {
+    "titolo": "KORA — Teaser 01 — Il vento",
+    "modalita_creativa": "CINEMATIC",
+    "voiceover_abilitato": false,
+    "fps": 25,
+    "formato_video": "9:16"
+  },
+  "materiali": {
+    "cartella": "~/Desktop/KORA_CAMPAGNA_VELA_2026/01_TEASER_IL_VENTO/materiali",
+    "ricerca_automatica": true,
+    "ricerca_ricorsiva": true,
+    "associazione_automatica": true
+  },
+  "scene": [
+    { "numero": 1, "durata_secondi": 3, "materiale": "master_01_vela.mp4", "trim_in": 0, "trim_out": 3, "movimento": "none" },
+    { "numero": 2, "durata_secondi": 4, "materiale": "master_01_vela.mp4", "trim_in": 3, "trim_out": 7,
+      "testi_schermo": [{ "testo": "Qualcosa sta cambiando.", "inizio": 0.5, "fine": 3.8 }] },
+    { "numero": 3, "durata_secondi": 3, "materiale": "master_02_mare.mp4", "trim_in": 0, "trim_out": 3 },
+    { "numero": 4, "durata_secondi": 4, "materiale": "VELA 6.jpeg" },
+    { "numero": 5, "durata_secondi": 3, "materiale": "VELA 10.jpeg" },
+    { "numero": 6, "durata_secondi": 3, "materiale": "master_02_mare.mp4", "trim_in": 3, "trim_out": 6 },
+    { "numero": 7, "durata_secondi": 3, "materiale": "logo_kora.png", "outro": true }
+  ]
+}
+```
+
+Cinque materiali, sette scene, 23 secondi: è il file `docs/KORA_Teaser_01_Il_Vento_v2_FOTO.json`, quello usato per il collaudo.
+
+### 7.9 Interfaccia
+
+`/importa` offre: **Seleziona JSON**, campo **Percorso materiali**, **Sfoglia cartella** (elenco reale delle cartelle del computer), **Rileva automaticamente**, **Verifica materiali** (anteprima prima di importare), **Importa progetto**, **Ricollega materiali mancanti** e la **cartella principale di lavoro** nelle impostazioni. La verifica non crea progetti e non copia file: solo l'importazione tocca il Media Vault.
+
+## 8. Intro e outro
 
 Se abilitate, la loro durata **si aggiunge** alla durata delle scene; non vengono mai aggiunte scene non richieste. Per un teaser che finisce con il logo, la strada più sicura è una scena finale con `"outro": true` e `materiale: "logo_kora.png"`: entra nella timeline come tutte le altre.
 
 ---
 
-## 8. Esempi
+## 9. Esempi
 
-### 8.1 Reel narrativo (NARRATIVE)
+### 9.1 Reel narrativo (NARRATIVE)
 
 ```json
 {
@@ -211,7 +314,7 @@ Se abilitate, la loro durata **si aggiunge** alla durata delle scene; non vengon
 }
 ```
 
-### 8.2 Reel cinematografico (CINEMATIC)
+### 9.2 Reel cinematografico (CINEMATIC)
 
 ```json
 {
@@ -229,7 +332,7 @@ Se abilitate, la loro durata **si aggiunge** alla durata delle scene; non vengon
 }
 ```
 
-### 8.3 Teaser (TEASER)
+### 9.3 Teaser (TEASER)
 
 Il caso di collaudo reale: `docs/KORA_Teaser_01_Il_Vento_v2.json` — 5 scene, 23 s, due clip da 10 s usate a intervalli diversi + logo, nessun voiceover, tre testi a schermo.
 
@@ -243,7 +346,7 @@ Il caso di collaudo reale: `docs/KORA_Teaser_01_Il_Vento_v2.json` — 5 scene, 2
 
 ---
 
-## 9. Retrocompatibilità
+## 10. Retrocompatibilità
 
 - I file `kora-reel/1` restano **validi**: vengono letti con le regole v2 (limiti nuovi, voce facoltativa, `titolo_schermo` convertito in testo temporizzato). L'esito lo dichiara.
 - I progetti già importati non cambiano: le nuove informazioni (trim, testi, voiceover, formato) sono campi facoltativi con valori predefiniti innocui.
@@ -251,7 +354,7 @@ Il caso di collaudo reale: `docs/KORA_Teaser_01_Il_Vento_v2.json` — 5 scene, 2
 
 ---
 
-## 10. Checklist di validazione (da fare prima di consegnare un file)
+## 11. Checklist di validazione (da fare prima di consegnare un file)
 
 1. `formato` = `kora-reel/2`.
 2. `progetto.titolo` presente; `modalita_creativa` tra i cinque valori.
@@ -265,11 +368,13 @@ Il caso di collaudo reale: `docs/KORA_Teaser_01_Il_Vento_v2.json` — 5 scene, 2
 10. Nessuna scena con `movimento` o `transizione` inventati; per le clip già animate usa `none`.
 11. Se il Reel finisce con la firma: ultima scena `outro: true`, `inquadratura: outro_logo`, `materiale` = logo originale.
 12. In fondo alla risposta elenca i nomi esatti dei file da mettere nella cartella materiali.
+13. Se conosci il percorso sul computer, dichiaralo in `materiali.cartella` (assoluto o con `~`).
+14. Se un nome esiste in due copie, scrivilo una volta sola: le copie le segnala KORA, non le sceglie.
 
 ---
 
-## 11. Cosa l'app fa e cosa non fa ancora (dichiarato, non nascosto)
+## 12. Cosa l'app fa e cosa non fa ancora (dichiarato, non nascosto)
 
-**Fa:** valida il file per intero, importa i materiali nel Media Vault senza copiarli, crea il progetto con le scene, i tempi in frame, i trim, i testi e le impostazioni di audio/voiceover; dichiara i sottotitoli editoriali; rifiuta senza creare nulla se qualcosa non torna.
+**Fa:** valida il file per intero, cerca i materiali da solo (blocco `materiali`, cartelle vicine al JSON, cartella di lavoro, Media Vault, cartella scelta a mano) riconoscendo spazi, accenti, maiuscole, underscore e sottocartelle, importa i materiali nel Media Vault senza rinominarli, crea il progetto con le scene, i tempi in frame, i trim, i testi e le impostazioni di audio/voiceover; dichiara i sottotitoli editoriali; rifiuta senza creare nulla se qualcosa non torna.
 
 **Non fa ancora** (e lo scrive nell'esito, senza fingere): il render lavora a **25 fps e 9:16**; i **testi a schermo** sono conservati nel progetto ma la loro impaginazione grafica non è ancora guidata dai tempi dichiarati; l'**audio originale delle clip** non entra nel mix; **intro/outro** dichiarate non vengono montate automaticamente; il **voiceover** non viene generato se disattivato, ma è comunque un passaggio da avviare a mano quando è attivo.

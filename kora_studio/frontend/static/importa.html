@@ -9,66 +9,301 @@
   body { margin:0; font-family: ui-sans-serif, -apple-system, "Segoe UI", sans-serif; background:#F6F1E7; color:#2A2A28; }
   header { padding:28px 32px 8px; }
   h1 { margin:0 0 6px; font-size:22px; letter-spacing:-0.01em; }
-  header p { margin:0; color:#6C6459; font-size:13px; max-width:820px; line-height:1.5; }
-  main { padding:16px 32px 48px; display:grid; gap:18px; max-width:1100px; }
+  header p { margin:0; color:#6C6459; font-size:13px; max-width:860px; line-height:1.5; }
+  main { padding:16px 32px 64px; display:grid; gap:18px; max-width:1100px; }
   section { background:#fff; border:1px solid #EDE6D9; border-radius:16px; padding:18px 20px; }
   h2 { font-size:14px; margin:0 0 10px; }
   label { display:block; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:#8C8273; margin:12px 0 4px; }
   textarea, input[type=text] { width:100%; box-sizing:border-box; font:13px ui-monospace, SFMono-Regular, Menlo, monospace; border:1px solid #DDD4C4; border-radius:10px; padding:10px 12px; background:#FCFAF6; color:#2A2A28; }
-  textarea { min-height:220px; resize:vertical; }
-  .barra { display:flex; gap:10px; align-items:center; margin-top:14px; flex-wrap:wrap; }
+  textarea { min-height:170px; resize:vertical; }
+  .barra { display:flex; gap:8px; align-items:center; margin-top:14px; flex-wrap:wrap; }
   button { border:1px solid #DDD4C4; background:#fff; border-radius:999px; padding:7px 16px; font-size:12px; cursor:pointer; }
   button.primario { background:#1F2A24; color:#fff; border-color:#1F2A24; }
+  button.minuto { padding:5px 12px; font-size:11px; }
   button:disabled { opacity:.5; cursor:default; }
   .esito { font-size:12px; }
   .ok { color:#1E6B45; }
   .ko { color:#8A2B2B; }
+  .avviso { color:#8A6A1E; }
   pre { background:#FCFAF6; border:1px solid #EDE6D9; border-radius:10px; padding:12px; font-size:12px; overflow:auto; max-height:340px; }
   ul { margin:6px 0 0 18px; padding:0; font-size:12px; color:#6C6459; }
   code { background:#F1EADF; padding:1px 5px; border-radius:5px; font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:12px; margin-top:8px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid #F1EADF; vertical-align:top; }
+  th { font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:#8C8273; font-weight:600; }
+  td.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break:break-all; }
+  .pill { display:inline-block; font-size:10px; padding:2px 8px; border-radius:999px; border:1px solid #DDD4C4; }
+  .pill.ok { color:#1E6B45; border-color:#BFDCCB; background:#F1F8F3; }
+  .pill.ko { color:#8A2B2B; border-color:#E8C9C9; background:#FBF1F1; }
+  .pill.amb { color:#8A6A1E; border-color:#E8DCC0; background:#FBF6EA; }
+  .riquadro { display:flex; gap:18px; flex-wrap:wrap; margin-top:10px; }
+  .dato { min-width:96px; }
+  .dato b { display:block; font-size:20px; letter-spacing:-0.02em; }
+  .dato span { font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:#8C8273; }
+  dialog { border:1px solid #DDD4C4; border-radius:16px; padding:0; width:min(560px, 92vw); }
+  dialog header { padding:14px 18px 6px; }
+  dialog main { padding:0 18px 18px; max-width:none; }
+  #elenco { max-height:300px; overflow:auto; border:1px solid #EDE6D9; border-radius:10px; margin-top:8px; }
+  .riga { display:flex; justify-content:space-between; gap:10px; padding:7px 10px; border-bottom:1px solid #F6F1E7; font-size:12px; }
+  .riga button { padding:2px 10px; font-size:11px; }
+  .riga:hover { background:#FCFAF6; }
 </style>
 </head>
 <body>
 <header>
   <h1>Importa un Reel scritto fuori</h1>
   <p>
-    Incolla il file <code>kora-reel/1</code> preparato con ChatGPT (oppure scegli il file). Se indichi la cartella
-    dei materiali, KORA importa foto e clip nel Media Vault e le abbina alle scene per nome file. Il file viene
-    controllato per intero: se qualcosa non va, non viene creato nessun progetto.
+    Incolla il file <code>kora-reel/2</code> preparato con ChatGPT (oppure scegli il file). KORA cerca da solo
+    i materiali citati — nel percorso dichiarato nel file, nella cartella <code>materiali</code> accanto al JSON,
+    nella cartella del file, in quella di lavoro e nel Media Vault — e li abbina alle scene solo quando il nome
+    è univoco. <b>Verifica materiali</b> dice cosa manca prima di toccare qualsiasi cosa.
   </p>
 </header>
 <main>
   <section>
     <h2>1. File del Reel</h2>
-    <label for="file">Scegli il file JSON</label>
-    <input type="file" id="file" accept=".json,application/json">
-    <label for="json">…oppure incollalo qui</label>
-    <textarea id="json" spellcheck="false" placeholder='{ "formato": "kora-reel/1", "progetto": { … }, "scene": [ … ] }'></textarea>
-
-    <label for="cartella">Cartella dei materiali (percorso assoluto, facoltativa)</label>
-    <input type="text" id="cartella" placeholder="~/Desktop/vela">
-
     <div class="barra">
-      <button class="primario" id="importa">Importa nella app</button>
+      <button class="primario" id="scegli">Seleziona JSON</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
       <button id="regole">Mostra le regole (limiti)</button>
       <span class="esito" id="esito"></span>
+    </div>
+    <label for="json">…oppure incolla qui il file</label>
+    <textarea id="json" spellcheck="false" placeholder='{ "formato": "kora-reel/2", "materiali": { "cartella": "~/Desktop/…/materiali" }, "scene": [ … ] }'></textarea>
+
+    <label for="percorso_json">Percorso del file JSON sul computer (facoltativo, serve alla ricerca automatica)</label>
+    <input type="text" id="percorso_json" placeholder="~/Desktop/KORA_CAMPAGNA_VELA_2026/01_TEASER_IL_VENTO/KORA_Teaser_01_Il_Vento_v2_FOTO.json">
+
+    <label for="cartella">Percorso materiali</label>
+    <input type="text" id="cartella" placeholder="~/Desktop/KORA_CAMPAGNA_VELA_2026/01_TEASER_IL_VENTO/materiali">
+    <div class="barra">
+      <button id="sfoglia">Sfoglia cartella</button>
+      <button id="rileva">Rileva automaticamente</button>
+      <button id="verifica">Verifica materiali</button>
+      <button class="primario" id="importa">Importa progetto</button>
     </div>
   </section>
 
   <section>
-    <h2>2. Esito</h2>
+    <h2>2. Materiali individuati</h2>
+    <div id="conteggi" class="riquadro"></div>
+    <div id="anteprima"><p class="esito">Ancora nessuna verifica.</p></div>
+  </section>
+
+  <section>
+    <h2>3. Ricollega materiali mancanti</h2>
+    <p class="esito" style="margin:0 0 6px">
+      Per un progetto già importato: cerca di nuovo i materiali che erano mancanti, senza ricrearlo.
+    </p>
+    <label for="progetto">Progetto</label>
+    <input type="text" id="progetto" placeholder="prj_…">
+    <div class="barra">
+      <button id="ricollega">Ricollega materiali mancanti</button>
+      <span class="esito" id="esito_ricollega"></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. Impostazioni</h2>
+    <label for="lavoro">Cartella principale di lavoro</label>
+    <input type="text" id="lavoro" placeholder="~/Desktop/KORA_CAMPAGNA_VELA_2026">
+    <div class="barra">
+      <button id="salva_lavoro">Salva cartella di lavoro</button>
+      <span class="esito" id="esito_lavoro"></span>
+    </div>
+    <p class="esito" style="color:#8C8273">
+      Viene usata come ripiego quando il file non dichiara un percorso e il JSON non ha una cartella
+      <code>materiali</code> accanto.
+    </p>
+  </section>
+
+  <section>
+    <h2>5. Esito</h2>
     <div id="risultato"><p class="esito">Ancora niente da importare.</p></div>
   </section>
 </main>
+
+<dialog id="dialogo">
+  <header>
+    <h2 style="margin:0 0 4px">Scegli la cartella dei materiali</h2>
+    <p class="esito mono" id="dove" style="color:#8C8273;margin:0"></p>
+  </header>
+  <main>
+    <div class="barra" style="margin-top:10px">
+      <button class="minuto" id="su">↑ Cartella superiore</button>
+      <button class="minuto" id="casa">Home</button>
+      <button class="minuto" id="usa">Usa questa cartella</button>
+      <button class="minuto" id="chiudi">Chiudi</button>
+    </div>
+    <div id="elenco"></div>
+  </main>
+</dialog>
+
 <script>
 const $ = (id) => document.getElementById(id);
+let ultimoReport = null;
+
+function scriviEsito(el, testo, classe) {
+  el.className = "esito " + (classe || "");
+  el.textContent = testo;
+}
+
+function lista(items, testo) {
+  const ul = document.createElement("ul");
+  (items || []).forEach((voce) => {
+    const li = document.createElement("li");
+    li.textContent = testo ? testo(voce) : voce;
+    ul.appendChild(li);
+  });
+  return ul;
+}
+
+function corpoRichiesta() {
+  const testo = $("json").value.trim();
+  if (!testo) throw new Error("Incolla o scegli prima il file del Reel.");
+  let reel;
+  try {
+    reel = JSON.parse(testo);
+  } catch (e) {
+    throw new Error("Il testo non è JSON valido: " + e.message);
+  }
+  const corpo = { reel };
+  const percorso = $("percorso_json").value.trim();
+  if (percorso) corpo.percorso_json = percorso;
+  const cartella = $("cartella").value.trim();
+  if (cartella) corpo.cartella_materiali = cartella;
+  return corpo;
+}
+
+function pill(stato) {
+  const span = document.createElement("span");
+  span.className = "pill " + (stato === "trovato" ? "ok" : stato === "ambiguo" ? "amb" : "ko");
+  span.textContent = stato;
+  return span;
+}
+
+function mostraConteggi(r) {
+  const box = $("conteggi");
+  box.innerHTML = "";
+  const dati = [
+    ["richiesti", r.richiesti],
+    ["individuati", r.individuati],
+    ["mancanti", r.mancanti.length],
+    ["scene associabili", r.scene_associabili + " / " + r.scene_totali],
+    ["durata", (r.durata_secondi || 0) + " s"],
+  ];
+  dati.forEach(([etichetta, valore]) => {
+    const d = document.createElement("div");
+    d.className = "dato";
+    const b = document.createElement("b");
+    b.textContent = valore;
+    const s = document.createElement("span");
+    s.textContent = etichetta;
+    d.append(b, s);
+    box.appendChild(d);
+  });
+}
+
+function mostraAnteprima(r) {
+  const box = $("anteprima");
+  box.innerHTML = "";
+  mostraConteggi(r);
+
+  const tabella = document.createElement("table");
+  const testa = document.createElement("tr");
+  ["Stato", "Materiale", "Tipo", "Percorso", "Scene"].forEach((t) => {
+    const th = document.createElement("th");
+    th.textContent = t;
+    testa.appendChild(th);
+  });
+  tabella.appendChild(testa);
+  (r.materiali || []).forEach((m) => {
+    const tr = document.createElement("tr");
+    const stato = document.createElement("td");
+    stato.appendChild(pill(m.stato));
+    const nome = document.createElement("td");
+    nome.className = "mono";
+    nome.textContent = m.nome;
+    const tipo = document.createElement("td");
+    tipo.textContent = m.tipo;
+    const percorso = document.createElement("td");
+    percorso.className = "mono";
+    percorso.textContent = m.percorso || (m.candidati.length ? m.candidati.join("  ·  ") : "—");
+    const scene = document.createElement("td");
+    scene.textContent = (m.scene || []).join(", ");
+    tr.append(stato, nome, tipo, percorso, scene);
+    tabella.appendChild(tr);
+  });
+  box.appendChild(tabella);
+
+  const dettagli = document.createElement("p");
+  dettagli.className = "esito";
+  dettagli.style.color = "#8C8273";
+  dettagli.textContent =
+    "Cartella usata: " + (r.cartella_usata || "nessuna") +
+    " · consultate: " + (r.cartelle_consultate || []).join(" → ");
+  box.appendChild(dettagli);
+
+  if (r.duplicati && r.duplicati.length) {
+    box.appendChild(lista(r.duplicati, (d) => d.nome + " — " + d.percorsi.length + " copie"));
+  }
+  if (r.avvisi && r.avvisi.length) {
+    box.appendChild(lista(r.avvisi));
+  }
+  ultimoReport = r;
+}
+
+async function verifica(silenzioso) {
+  let corpo;
+  try {
+    corpo = corpoRichiesta();
+  } catch (e) {
+    scriviEsito($("esito"), e.message, "ko");
+    return null;
+  }
+  scriviEsito($("esito"), "Cerco i materiali…");
+  $("verifica").disabled = true;
+  try {
+    const r = await fetch("/api/reel/materiali/verifica", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(corpo),
+    });
+    const d = await r.json();
+    if (!r.ok) {
+      const dettaglio = d.detail;
+      scriviEsito($("esito"), (dettaglio && dettaglio.messaggio) || "File non importabile.", "ko");
+      $("anteprima").innerHTML = "";
+      if (dettaglio && dettaglio.problemi) $("anteprima").appendChild(lista(dettaglio.problemi));
+      return null;
+    }
+    mostraAnteprima(d.report);
+    if (!silenzioso) {
+      scriviEsito(
+        $("esito"),
+        d.report.mancanti.length === 0
+          ? "Tutto trovato: " + d.report.individuati + " materiali per " + d.report.scene_associabili + " scene."
+          : "Mancano " + d.report.mancanti.length + " materiali.",
+        d.report.mancanti.length === 0 ? "ok" : "avviso"
+      );
+    }
+    return d.report;
+  } catch (e) {
+    scriviEsito($("esito"), "Ricerca non riuscita: " + e.message, "ko");
+    return null;
+  } finally {
+    $("verifica").disabled = false;
+  }
+}
+
+$("scegli").addEventListener("click", () => $("file").click());
 
 $("file").addEventListener("change", async (e) => {
   const f = e.target.files && e.target.files[0];
   if (!f) return;
   $("json").value = await f.text();
-  $("esito").className = "esito ok";
-  $("esito").textContent = "File letto: " + f.name;
+  scriviEsito($("esito"), "File letto: " + f.name, "ok");
+  await verifica(true);
 });
 
 $("regole").addEventListener("click", async () => {
@@ -80,69 +315,193 @@ $("regole").addEventListener("click", async () => {
   $("risultato").appendChild(pre);
 });
 
+$("rileva").addEventListener("click", () => verifica(false));
+$("verifica").addEventListener("click", () => verifica(false));
+
 $("importa").addEventListener("click", async () => {
-  const esito = $("esito");
-  const testo = $("json").value.trim();
-  if (!testo) {
-    esito.className = "esito ko";
-    esito.textContent = "Incolla il file del Reel.";
-    return;
-  }
   let corpo;
   try {
-    corpo = JSON.parse(testo);
+    corpo = corpoRichiesta();
   } catch (e) {
-    esito.className = "esito ko";
-    esito.textContent = "Il testo non è JSON valido: " + e.message;
+    scriviEsito($("esito"), e.message, "ko");
     return;
   }
-  const cartella = $("cartella").value.trim();
-  if (cartella) corpo = { reel: corpo, cartella_materiali: cartella };
-
-  esito.className = "esito";
-  esito.textContent = "Controllo e importazione…";
+  scriviEsito($("esito"), "Controllo e importazione…");
   $("importa").disabled = true;
   try {
     const r = await fetch("/api/reel/importa", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(corpo)
+      body: JSON.stringify(corpo),
     });
     const d = await r.json();
     const box = $("risultato");
     box.innerHTML = "";
     if (!r.ok) {
-      esito.className = "esito ko";
-      const dettaglio = d.detail;
-      esito.textContent = (dettaglio && dettaglio.messaggio) || "Importazione rifiutata.";
-      const problemi = (dettaglio && dettaglio.problemi) || [String(dettaglio || "Errore non dichiarato.")];
-      const ul = document.createElement("ul");
-      problemi.forEach(p => { const li = document.createElement("li"); li.textContent = p; ul.appendChild(li); });
-      box.appendChild(ul);
-    } else {
-      esito.className = "esito ok";
-      esito.textContent = "Importato: " + d.titolo + " (" + d.scene + " scene, " + d.durata_secondi + " s).";
-      const ul = document.createElement("ul");
-      ul.appendChild(Object.assign(document.createElement("li"), {
-        textContent: "Progetto: " + d.progetto + " · materiali importati: " + d.media_importati
-      }));
-      (d.media_mancanti || []).forEach(m => ul.appendChild(Object.assign(document.createElement("li"), {
-        textContent: "Materiale non trovato: " + m
-      })));
-      (d.avvisi || []).forEach(a => ul.appendChild(Object.assign(document.createElement("li"), { textContent: a })));
-      box.appendChild(ul);
-      const link = document.createElement("p");
-      link.className = "esito";
-      link.textContent = "Apri la Home di KORA: il progetto è in cima all'elenco.";
-      box.appendChild(link);
+      scriviEsito($("esito"), (d.detail && d.detail.messaggio) || "Importazione rifiutata.", "ko");
+      const problemi = (d.detail && d.detail.problemi) || [String(d.detail || "Errore non dichiarato.")];
+      box.appendChild(lista(problemi));
+      return;
     }
+    scriviEsito($("esito"), "Importato: " + d.titolo + " (" + d.scene + " scene, " + d.durata_secondi + " s).", "ok");
+    $("progetto").value = d.progetto;
+    if (d.report) mostraAnteprima(d.report);
+    const ul = document.createElement("ul");
+    [
+      "Progetto: " + d.progetto,
+      "Materiali importati: " + d.media_importati,
+      "Scene associate: " + (d.report ? d.report.scene_associabili : "—"),
+      "Percorso usato: " + (d.percorso_utilizzato || "nessuno"),
+      "Durata: " + d.durata_secondi + " s · " + d.scene + " scene",
+    ].forEach((t) => ul.appendChild(Object.assign(document.createElement("li"), { textContent: t })));
+    (d.avvisi || []).forEach((a) => ul.appendChild(Object.assign(document.createElement("li"), { textContent: a })));
+    box.appendChild(ul);
+    const link = document.createElement("p");
+    link.className = "esito";
+    link.textContent = "Apri la Home di KORA: il progetto è in cima all'elenco.";
+    box.appendChild(link);
   } catch (e) {
-    esito.className = "esito ko";
-    esito.textContent = "Richiesta non riuscita: " + e.message;
+    scriviEsito($("esito"), "Richiesta non riuscita: " + e.message, "ko");
   } finally {
     $("importa").disabled = false;
   }
 });
+
+$("ricollega").addEventListener("click", async () => {
+  const progetto = $("progetto").value.trim();
+  if (!progetto) {
+    scriviEsito($("esito_ricollega"), "Indica il progetto da ricollegare.", "ko");
+    return;
+  }
+  const corpo = {};
+  if ($("cartella").value.trim()) corpo.cartella_materiali = $("cartella").value.trim();
+  if ($("percorso_json").value.trim()) corpo.percorso_json = $("percorso_json").value.trim();
+  scriviEsito($("esito_ricollega"), "Cerco i materiali mancanti…");
+  $("ricollega").disabled = true;
+  try {
+    const r = await fetch("/api/projects/" + encodeURIComponent(progetto) + "/materiali/ricollega", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(corpo),
+    });
+    const d = await r.json();
+    if (!r.ok) {
+      scriviEsito($("esito_ricollega"), String(d.detail || "Ricollegamento rifiutato."), "ko");
+      return;
+    }
+    scriviEsito(
+      $("esito_ricollega"),
+      "Scene ricollegate: " + d.scene_collegate + " · materiali individuati: " + d.report.individuati +
+        (d.report.mancanti.length ? " · ancora mancanti: " + d.report.mancanti.join(", ") : ""),
+      d.report.mancanti.length ? "avviso" : "ok"
+    );
+    mostraAnteprima(d.report);
+  } catch (e) {
+    scriviEsito($("esito_ricollega"), "Richiesta non riuscita: " + e.message, "ko");
+  } finally {
+    $("ricollega").disabled = false;
+  }
+});
+
+$("salva_lavoro").addEventListener("click", async () => {
+  const valore = $("lavoro").value.trim();
+  scriviEsito($("esito_lavoro"), "Salvo…");
+  try {
+    const r = await fetch("/api/impostazioni/importazione", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cartella_lavoro: valore }),
+    });
+    const d = await r.json();
+    if (!r.ok) {
+      scriviEsito($("esito_lavoro"), String(d.detail || "Salvataggio rifiutato."), "ko");
+      return;
+    }
+    $("lavoro").value = d.cartella_lavoro || "";
+    scriviEsito($("esito_lavoro"), d.cartella_lavoro ? "Salvata: " + d.cartella_lavoro : "Cartella di lavoro svuotata.", "ok");
+  } catch (e) {
+    scriviEsito($("esito_lavoro"), "Salvataggio non riuscito: " + e.message, "ko");
+  }
+});
+
+// ---------------------------------------------------------------- sfoglia
+let cartellaCorrente = "";
+
+async function apriCartella(percorso) {
+  const url = "/api/fs/cartelle" + (percorso ? "?percorso=" + encodeURIComponent(percorso) : "");
+  const r = await fetch(url);
+  const d = await r.json();
+  if (!r.ok) {
+    $("dove").textContent = String(d.detail || "Cartella non accessibile.");
+    return;
+  }
+  cartellaCorrente = d.percorso;
+  $("dove").textContent = d.percorso;
+  const elenco = $("elenco");
+  elenco.innerHTML = "";
+  d.cartelle.forEach((c) => {
+    const riga = document.createElement("div");
+    riga.className = "riga";
+    const nome = document.createElement("span");
+    nome.textContent = "📁 " + c.nome;
+    const apri = document.createElement("button");
+    apri.className = "minuto";
+    apri.textContent = "Apri";
+    apri.addEventListener("click", () => apriCartella(c.percorso));
+    riga.append(nome, apri);
+    elenco.appendChild(riga);
+  });
+  d.json.forEach((j) => {
+    const riga = document.createElement("div");
+    riga.className = "riga";
+    const nome = document.createElement("span");
+    nome.textContent = "📄 " + j.split("/").pop();
+    const usa = document.createElement("button");
+    usa.className = "minuto";
+    usa.textContent = "Usa il file";
+    usa.addEventListener("click", () => {
+      $("percorso_json").value = j;
+      $("dialogo").close();
+      scriviEsito($("esito"), "File JSON indicato: " + j, "ok");
+    });
+    riga.append(nome, usa);
+    elenco.appendChild(riga);
+  });
+}
+
+$("sfoglia").addEventListener("click", async () => {
+  const partenza = $("cartella").value.trim() || $("lavoro").value.trim();
+  $("dialogo").showModal();
+  await apriCartella(partenza);
+});
+$("su").addEventListener("click", async () => {
+  const r = await fetch("/api/fs/cartelle" + (cartellaCorrente ? "?percorso=" + encodeURIComponent(cartellaCorrente) : ""));
+  const d = await r.json();
+  if (r.ok && d.genitore) await apriCartella(d.genitore);
+});
+$("casa").addEventListener("click", () => apriCartella("~"));
+$("usa").addEventListener("click", () => {
+  if (cartellaCorrente) {
+    $("cartella").value = cartellaCorrente;
+    scriviEsito($("esito"), "Cartella materiali: " + cartellaCorrente, "ok");
+  }
+  $("dialogo").close();
+});
+$("chiudi").addEventListener("click", () => $("dialogo").close());
+
+(async () => {
+  try {
+    const r = await fetch("/api/impostazioni/importazione");
+    const d = await r.json();
+    if (d.cartella_lavoro) {
+      $("lavoro").value = d.cartella_lavoro;
+      if (!$("cartella").value) $("cartella").value = d.cartella_lavoro;
+    }
+    if (d.ultima_cartella && !$("cartella").value) $("cartella").value = d.ultima_cartella;
+  } catch (e) {
+    /* nessuna impostazione salvata: si parte dai campi vuoti */
+  }
+})();
 </script>
 </body>
 </html>

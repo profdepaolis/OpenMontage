@@ -1,0 +1,195 @@
+{
+  "formato": "kora-reel/2",
+  "progetto": {
+    "titolo": "KORA — Teaser 01 — Il vento",
+    "tema": "Il vento che cambia direzione prima della stagione",
+    "modalita_creativa": "CINEMATIC",
+    "preset": "KORA Cinematic Identity",
+    "voce": "brando",
+    "voiceover_abilitato": false,
+    "fps": 25,
+    "formato_video": "9:16",
+    "produzione": "GUIDATA",
+    "intro": { "tipo": "nessuna" },
+    "outro": { "tipo": "nessuna" },
+    "obiettivo": "Annunciare in 23 secondi che la stagione KORA sta per cominciare",
+    "pubblico": "chi ha già navigato con KORA e chi sta per prenotare",
+    "call_to_action": "29 e 30 dicembre 2026 — The Art of Being."
+  },
+  "materiali": {
+    "cartella": "~/Desktop/KORA_CAMPAGNA_VELA_2026/01_TEASER_IL_VENTO/materiali",
+    "ricerca_automatica": true,
+    "ricerca_ricorsiva": true,
+    "associazione_automatica": true
+  },
+  "audio": {
+    "musica": {
+      "brano": "Minimal Cinematic Ambient",
+      "volume": 0.22,
+      "entrata": "dopo 1 s",
+      "uscita": "dissolvenza finale 2 s",
+      "ducking": false,
+      "note": "strumentale, nessuna voce cantata"
+    },
+    "ambienti": { "vento": 0.5, "mare": 0.35 }
+  },
+  "scene": [
+    {
+      "numero": 1,
+      "durata_secondi": 3,
+      "materiale": "master_01_vela.mp4",
+      "trim_in": 0,
+      "trim_out": 3,
+      "inquadratura": "campo_ampio",
+      "movimento": "none",
+      "transizione": "none",
+      "audio_originale": true,
+      "volume_originale": 0.5,
+      "testi_schermo": [],
+      "sottotitolo": "",
+      "obiettivo": "Mostrare il vento prima delle parole",
+      "perche": "la vela che si tende dice già tutto"
+    },
+    {
+      "numero": 2,
+      "durata_secondi": 4,
+      "materiale": "master_01_vela.mp4",
+      "trim_in": 3,
+      "trim_out": 7,
+      "inquadratura": "piano_medio",
+      "movimento": "none",
+      "transizione": "cut_on_motion",
+      "audio_originale": true,
+      "volume_originale": 0.5,
+      "testi_schermo": [
+        {
+          "testo": "Qualcosa sta cambiando.",
+          "inizio": 0.5,
+          "fine": 3.8,
+          "posizione": "center",
+          "font": "brand_default",
+          "dimensione": 64,
+          "colore": "#FAF7F2",
+          "allineamento": "center",
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "fade_out"
+        }
+      ],
+      "sottotitolo": "",
+      "obiettivo": "Dare la prima frase senza voce",
+      "perche": "il testo arriva sul movimento della vela"
+    },
+    {
+      "numero": 3,
+      "durata_secondi": 3,
+      "materiale": "master_02_mare.mp4",
+      "trim_in": 0,
+      "trim_out": 3,
+      "inquadratura": "dettaglio_ravvicinato",
+      "movimento": "none",
+      "transizione": "cross_dissolve",
+      "audio_originale": true,
+      "volume_originale": 0.45,
+      "testi_schermo": [],
+      "sottotitolo": "",
+      "obiettivo": "Passare dall'aria all'acqua",
+      "perche": "il mare dà il respiro tra le due frasi"
+    },
+    {
+      "numero": 4,
+      "durata_secondi": 4,
+      "materiale": "VELA 6.jpeg",
+      "inquadratura": "piano_medio",
+      "movimento": "slow_push_in",
+      "transizione": "none",
+      "audio_originale": false,
+      "testi_schermo": [
+        {
+          "testo": "Il vento ha una nuova direzione.",
+          "inizio": 0.4,
+          "fine": 3.6,
+          "posizione": "bottom",
+          "font": "brand_default",
+          "dimensione": 58,
+          "colore": "#FAF7F2",
+          "allineamento": "center",
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "fade_out"
+        }
+      ],
+      "sottotitolo": "",
+      "obiettivo": "Fermare l'immagine e dire la frase centrale",
+      "perche": "la fotografia regge una frase lunga senza muoversi troppo"
+    },
+    {
+      "numero": 5,
+      "durata_secondi": 3,
+      "materiale": "VELA 10.jpeg",
+      "inquadratura": "dettaglio_ravvicinato",
+      "movimento": "none",
+      "transizione": "none",
+      "audio_originale": false,
+      "testi_schermo": [],
+      "sottotitolo": "",
+      "obiettivo": "Dettaglio di mani e cime",
+      "perche": "il lavoro si vede nelle mani"
+    },
+    {
+      "numero": 6,
+      "durata_secondi": 3,
+      "materiale": "master_02_mare.mp4",
+      "trim_in": 3,
+      "trim_out": 6,
+      "inquadratura": "campo_ampio",
+      "movimento": "none",
+      "transizione": "warm_fade",
+      "audio_originale": true,
+      "volume_originale": 0.35,
+      "testi_schermo": [
+        {
+          "testo": "29 · 30 DICEMBRE 2026",
+          "inizio": 0.3,
+          "fine": 3,
+          "posizione": "center",
+          "font": "brand_default",
+          "dimensione": 52,
+          "colore": "#FAF7F2",
+          "allineamento": "center",
+          "spaziatura": 2,
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "nessuna"
+        }
+      ],
+      "sottotitolo": "",
+      "obiettivo": "Dare la data con calma",
+      "perche": "il mare resta l'ultima cosa viva prima del logo"
+    },
+    {
+      "numero": 7,
+      "durata_secondi": 3,
+      "materiale": "logo_kora.png",
+      "inquadratura": "outro_logo",
+      "movimento": "static_breathe",
+      "transizione": "fade_black",
+      "audio_originale": false,
+      "testi_schermo": [
+        {
+          "testo": "The Art of Being.",
+          "inizio": 0.4,
+          "fine": 3,
+          "posizione": "center",
+          "font": "brand_default",
+          "dimensione": 46,
+          "colore": "#FAF7F2",
+          "allineamento": "center",
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "fade_out"
+        }
+      ],
+      "sottotitolo": "",
+      "outro": true,
+      "obiettivo": "Chiudere con la firma",
+      "perche": "il logo originale chiude, non viene rigenerato"
+    }
+  ]
+}
