@@ -552,6 +552,18 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
         else:
             movimento = _enum(movimento_grezzo, MOVIMENTI, SINONIMI_MOVIMENTO, f"{percorso}.movimento", problemi)
 
+        inquadratura = _enum(
+            grezza.get("inquadratura", "piano_medio"),
+            INQUADRATURE,
+            SINONIMI_INQUADRATURA,
+            f"{percorso}.inquadratura",
+            problemi,
+        )
+        # La chiusura può essere dichiarata in due modi: `"outro": true` oppure
+        # l'inquadratura `outro_logo`. Prima contava solo il primo, e un file che
+        # chiudeva con il logo veniva trattato come una scena qualsiasi.
+        chiusura = bool(grezza.get("outro", False)) or inquadratura == "outro_logo"
+
         scene.append(
             {
                 "numero": numero,
@@ -574,13 +586,7 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
                 )
                 if grezza.get("audio_originale")
                 else 0.0,
-                "shot_framing": _enum(
-                    grezza.get("inquadratura", "piano_medio"),
-                    INQUADRATURE,
-                    SINONIMI_INQUADRATURA,
-                    f"{percorso}.inquadratura",
-                    problemi,
-                ),
+                "shot_framing": inquadratura,
                 "camera_motion": movimento,
                 "transition": _enum(
                     grezza.get("transizione", "cross_dissolve"),
@@ -591,7 +597,7 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
                 ),
                 "perche": _norm(grezza.get("perche") or grezza.get("visual_rationale") or ""),
                 "sfx": _norm(grezza.get("sfx") or ""),
-                "outro": bool(grezza.get("outro", False)),
+                "outro": chiusura,
             }
         )
 

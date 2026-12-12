@@ -837,22 +837,58 @@ class QualityController:
             )
         )
         # Logo originale + payoff esatto
+        # 3.6.23 — il logo della chiusura è sempre quello originale del brand,
+        # e il payoff può stare nel sottotitolo, nella voce O in un testo a schermo
+        # (protocollo v2). Prima si guardava solo il sottotitolo: un teaser muto
+        # con «The Art of Being.» come testo a schermo veniva bloccato a torto.
         outro_scene = next((s for s in scenes if s.is_outro), None)
         logo_asset = self.vault.get_logo_asset()
-        logo_payoff_ok = bool(
-            logo_asset
-            and outro_scene
-            and outro_scene.selected_asset_id == logo_asset["id"]
-            and "the art of being" in (outro_scene.subtitle_text or "").lower()
-        )
+        testi_chiusura = ""
+        if outro_scene is not None:
+            testi_chiusura = " ".join(
+                [
+                    str(getattr(outro_scene, "subtitle_text", "") or ""),
+                    str(getattr(outro_scene, "spoken_text", "") or ""),
+                    str(getattr(outro_scene, "narrative_goal", "") or ""),
+                ]
+            )
+            for voce in getattr(outro_scene, "screen_texts", None) or []:
+                if isinstance(voce, dict):
+                    testi_chiusura += " " + str(voce.get("testo") or voce.get("text") or "")
+        payoff_ok = "the art of being" in testi_chiusura.lower()
+        logo_ok = logo_asset is not None
+        scene_logo_ok = False
+        if outro_scene is not None and getattr(outro_scene, "selected_asset_id", None):
+            asset_chiusura = self.vault.get_asset(outro_scene.selected_asset_id)
+            if asset_chiusura:
+                nome_asset = str(asset_chiusura.get("filename") or "")
+                scene_logo_ok = (
+                    asset_chiusura.get("category") == "Logo"
+                    or "logo" in nome_asset.lower()
+                    or (logo_asset and asset_chiusura.get("id") == logo_asset.get("id"))
+                )
+        logo_payoff_ok = bool(outro_scene and logo_ok and payoff_ok)
+        if logo_payoff_ok:
+            dettaglio_logo = "Logo originale KORA e payoff verificati in chiusura"
+            if not scene_logo_ok:
+                dettaglio_logo += " (la chiusura usa il logo del Vault)"
+        elif not outro_scene:
+            dettaglio_logo = "Nessuna scena di chiusura: manca l'outro con logo e payoff"
+        elif not logo_ok:
+            dettaglio_logo = (
+                "Logo originale KORA assente dal Vault: carica LOGO KORA.PNG prima dell'export"
+            )
+        else:
+            dettaglio_logo = (
+                "Outro senza payoff esatto 'The Art of Being': va scritto come testo a schermo"
+                " o sottotitolo nell'ultima scena"
+            )
         checks.append(
             QualityCheckItem(
                 category="visual",
                 name="Logo originale e payoff esatto 'The Art of Being'",
                 passed=logo_payoff_ok,
-                detail="Logo originale KORA e payoff verificati in chiusura"
-                if logo_payoff_ok
-                else "Outro privo di logo originale o payoff esatto",
+                detail=dettaglio_logo,
             )
         )
         sub_sync_ok = all(

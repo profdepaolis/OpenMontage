@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# KORA STUDIO LIGHT 3.6.22 — verifica dell'installazione.
+# KORA STUDIO LIGHT 3.6.23 — verifica dell'installazione.
 # Ogni controllo è reale: esegue il comando e legge l'esito, non la presenza del file.
 set -uo pipefail
 
@@ -24,7 +24,7 @@ PY=".venv/bin/python"
 [ -x "$PY" ] || PY="python3"
 
 echo "======================================================"
-echo "  KORA STUDIO LIGHT 3.6.22 · Verifica installazione"
+echo "  KORA STUDIO LIGHT 3.6.23 · Verifica installazione"
 echo "======================================================"
 
 # 1-8 · ambiente Python -------------------------------------------------------
@@ -57,7 +57,7 @@ check "Pacchetto kora_studio importabile" "$PY" -c 'import kora_studio'
 check "Agenti v3.5 importabili" "$PY" -c 'from kora_studio.agents import caption_designer, script_director, art_director, scene_generator'
 check "API KORA costruibile" "$PY" -c 'from kora_studio.api.app import create_app; create_app(auto_seed=False)'
 check "CLI KORA risponde" "$PY" -m kora_studio --help
-# 3.6.22 · protocollo kora-reel/2 --------------------------------------------
+# 3.6.21 · protocollo kora-reel/2 --------------------------------------------
 if "$PY" - <<'PYV2' >/dev/null 2>&1
 import json
 from pathlib import Path
@@ -102,6 +102,35 @@ with tempfile.TemporaryDirectory() as tmp:
 PYMAT
 then pass "Riconoscimento materiali: nomi, accenti, sottocartelle, ~"; else fail "Riconoscimento materiali NON funzionante"; fi
 check "Blocco «materiali» nel contratto v2" "$PY" -c 'from kora_studio.reel_spec import limiti; b = limiti()["materiali_blocco"]; assert b["facoltativo"] is True and len(b["ordine_di_ricerca"]) == 6'
+if "$PY" - <<'PYLOGO' >/dev/null 2>&1
+import json
+from pathlib import Path
+from kora_studio import reel_spec
+from kora_studio.agents.brand_guardian import BrandGuardian
+from kora_studio.agents.quality_controller import QualityController
+from kora_studio.brand.brand_brain import BrandBrain
+from kora_studio.db.database import Database
+from kora_studio.vault.media_vault import MediaVault
+
+db = Database(Path("kora_studio.db.verifica"))
+vault = MediaVault(db)
+vault.seed_kora_authentic_assets()
+logo = vault.get_logo_asset()
+assert logo and logo["origin"] == "kora_brand_originale", logo
+
+reel = json.loads(Path("docs/KORA_Teaser_01_Il_Vento_v2_FOTO.json").read_text())
+scene = reel_spec.costruisci_scene(reel_spec.normalizza(reel))
+qc = QualityController(vault, BrandGuardian(BrandBrain(db)))
+Path("verifica_finta.mp4").write_bytes(b"\x00" * 20000)
+report = qc.inspect_reel(
+    Path("verifica_finta.mp4"), scene, expected_duration_sec=23.0,
+    voiceover_present=False, caption_source="editorial",
+)
+controllo = next(c for c in report.checks if "payoff" in c.name.lower())
+assert controllo.passed, controllo.detail
+PYLOGO
+then rm -f kora_studio.db.verifica verifica_finta.mp4; pass "Controllo Qualità: logo originale e payoff nel testo a schermo"
+else rm -f kora_studio.db.verifica verifica_finta.mp4; fail "Controllo Qualità: chiusura con logo/payoff NON riconosciuta"; fi
 check "Movimento «none» non anima la clip" "$PY" -c 'from kora_studio.agents.ai_media_lab import motion_expressions; assert motion_expressions("none", 25)[0] == "1.0"'
 check "Limiti v2: 1-30 scene, 0,5-60 s" "$PY" -c 'from kora_studio.reel_spec import LIMITI; assert (LIMITI["scene_min"], LIMITI["scene_max"], LIMITI["durata_scena_max_sec"], LIMITI["durata_reel_max_sec"]) == (1, 30, 60.0, 180.0)'
 check "Motore di movimento disponibile" "$PY" -c 'from kora_studio.agents.ai_media_lab import motion_expressions; assert motion_expressions("slow_push_in", 25)'

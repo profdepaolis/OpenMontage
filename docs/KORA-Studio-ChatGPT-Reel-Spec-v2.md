@@ -279,6 +279,13 @@ Cinque materiali, sette scene, 23 secondi: è il file `docs/KORA_Teaser_01_Il_Ve
 
 Se abilitate, la loro durata **si aggiunge** alla durata delle scene; non vengono mai aggiunte scene non richieste. Per un teaser che finisce con il logo, la strada più sicura è una scena finale con `"outro": true` e `materiale: "logo_kora.png"`: entra nella timeline come tutte le altre.
 
+La chiusura si può dichiarare in due modi, entrambi equivalenti:
+
+- `"outro": true` nella scena finale;
+- `"inquadratura": "outro_logo"` (senza il campo `outro`).
+
+In chiusura il montaggio usa **sempre il logo originale KORA del Media Vault** (`LOGO KORA.PNG`), anche se la scena indica una copia: il logo è uno solo e non si rigenera. Il Controllo Qualità cerca il payoff `The Art of Being` in **uno qualsiasi** dei testi dell'ultima scena — sottotitolo, voce o `testi_schermo` — quindi un teaser muto con il payoff solo a schermo è corretto. Se manca, l'errore dice cosa aggiungere; se manca il logo nel Vault, dice quale file caricare.
+
 ---
 
 ## 9. Esempi
@@ -368,8 +375,9 @@ Il caso di collaudo reale: `docs/KORA_Teaser_01_Il_Vento_v2.json` — 5 scene, 2
 10. Nessuna scena con `movimento` o `transizione` inventati; per le clip già animate usa `none`.
 11. Se il Reel finisce con la firma: ultima scena `outro: true`, `inquadratura: outro_logo`, `materiale` = logo originale.
 12. In fondo alla risposta elenca i nomi esatti dei file da mettere nella cartella materiali.
-13. Se conosci il percorso sul computer, dichiaralo in `materiali.cartella` (assoluto o con `~`).
-14. Se un nome esiste in due copie, scrivilo una volta sola: le copie le segnala KORA, non le sceglie.
+13. L'ultima scena deve dichiarare la chiusura (`outro: true` o `inquadratura: outro_logo`) e contenere il payoff «The Art of Being.» almeno una volta, in un testo qualsiasi.
+14. Se conosci il percorso sul computer, dichiaralo in `materiali.cartella` (assoluto o con `~`).
+15. Se un nome esiste in due copie, scrivilo una volta sola: le copie le segnala KORA, non le sceglie.
 
 ---
 

@@ -740,9 +740,18 @@ class MediaVault:
         return True
 
     def get_logo_asset(self) -> Optional[dict[str, Any]]:
+        """3.6.23 — il logo è sempre quello originale KORA.
+
+        Prima vinceva l'ultimo arrivato: bastava importare un `logo_kora.png`
+        dentro un Reel perché il Vault cominciasse a chiamare «logo» quella copia,
+        e il Controllo Qualità non riconosceva più la chiusura. Ora l'ordine è:
+        prima il logo originale del brand (`assets/kora/logo/LOGO KORA.PNG`, origine
+        `kora_brand_originale`), poi il più vecchio logo disponibile.
+        """
         with self.db.session() as conn:
             row = conn.execute(
-                "SELECT * FROM media_assets WHERE category = 'Logo' ORDER BY created_at DESC LIMIT 1"
+                "SELECT * FROM media_assets WHERE category = 'Logo' "
+                "ORDER BY (origin = 'kora_brand_originale') DESC, created_at ASC LIMIT 1"
             ).fetchone()
             return self._row_to_dict(row) if row else None
 
