@@ -147,6 +147,10 @@ class CinematicEditor:
                     json.dumps(scene.shot_plan or {}, sort_keys=True, default=str).encode("utf-8")
                 ).hexdigest()[:12],
                 "is_outro": scene.is_outro,
+                # 3.6.21 — due scene sulla stessa clip ma con intervalli diversi
+                # non possono condividere il file già montato
+                "trim_in": scene.trim_in_sec,
+                "trim_out": scene.trim_out_sec,
                 "warmth": round(warmth, 1),
             },
             sort_keys=True,
@@ -381,15 +385,23 @@ class CinematicEditor:
                 f"crop={width}:{height},"
                 f"{grade['filter']},setsar=1,format=yuv420p"
             )
+            # 3.6.21 — trim non distruttivo: se la scena dichiara un intervallo
+            # abbastanza lungo, il file si legge da lì e non viene copiato né
+            # modificato. Se l'intervallo è più corto della scena, il vecchio
+            # comportamento (ripetizione del materiale) resta l'unico sicuro.
+            args_input: list[str] = []
+            trim_in = scene.trim_in_sec
+            trim_out = scene.trim_out_sec
+            if trim_in is not None and trim_out is not None and (trim_out - trim_in) >= dur_sec - 0.05:
+                args_input = ["-ss", f"{float(trim_in):.3f}", "-i", str(src_path)]
+            else:
+                args_input = ["-stream_loop", "-1", "-i", str(src_path)]
             run_ffmpeg(
                 [
                     "-y",
                     "-loglevel",
                     "error",
-                    "-stream_loop",
-                    "-1",
-                    "-i",
-                    str(src_path),
+                    *args_input,
                     "-an",
                     "-vf",
                     vf,

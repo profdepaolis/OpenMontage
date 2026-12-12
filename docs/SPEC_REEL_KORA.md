@@ -1,5 +1,8 @@
 # KORA STUDIO — come si progetta un Reel (istruzioni per ChatGPT)
 
+> **Documento storico del protocollo `kora-reel/1`.**
+> La versione in vigore è **[KORA-Studio-ChatGPT-Reel-Spec-v2.md](KORA-Studio-ChatGPT-Reel-Spec-v2.md)**: stesse regole di scrittura, ma limiti più larghi (1–30 scene, 0,5–60 s per scena, 3–180 s di Reel), cinque modalità creative, voiceover facoltativo, clip riusate con `trim_in`/`trim_out`, testi a schermo temporizzati e intro/outro configurabili. I file v1 restano importabili: questo documento serve solo a capire i progetti già fatti.
+
 Questo documento serve a una cosa sola: **far scrivere a ChatGPT un Reel che KORA possa importare senza correzioni a mano**. Contiene il formato esatto accettato dall'app, i limiti reali e le regole di scrittura.
 
 Consegna questo file a ChatGPT (o incollane il contenuto all'inizio della conversazione) insieme alle indicazioni sulla filosofia KORA, e chiudi con:

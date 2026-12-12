@@ -108,6 +108,14 @@ class StoryboardScene(BaseModel):
     # Provenance of the plan: smart_shot | story_director_fallback | manual
     shot_source: str = "smart_shot"
     preview_status: str = "pending"  # pending | previewed | approved
+    # v3.7 — protocollo kora-reel/2: niente voce obbligatoria, clip usate per
+    # intervallo senza copiare il file, testi editoriali temporizzati.
+    voiceover_enabled: bool = True
+    screen_texts: list[dict[str, Any]] = Field(default_factory=list)
+    trim_in_sec: Optional[float] = None
+    trim_out_sec: Optional[float] = None
+    original_audio: bool = False
+    original_audio_volume: float = 0.0
 
 
 

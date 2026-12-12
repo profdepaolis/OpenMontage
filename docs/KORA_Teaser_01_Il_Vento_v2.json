@@ -1,0 +1,150 @@
+{
+  "formato": "kora-reel/2",
+  "progetto": {
+    "titolo": "KORA — Teaser 01 — Il vento (v2)",
+    "tema": "Il vento anticipa una nuova esperienza KORA senza svelare la scuola di vela.",
+    "modalita_creativa": "TEASER",
+    "preset": "KORA Cinematic Identity",
+    "voce": "brando",
+    "voiceover_abilitato": false,
+    "fps": 25,
+    "formato_video": "9:16",
+    "produzione": "GUIDATA",
+    "intro": { "tipo": "nessuna" },
+    "outro": { "tipo": "nessuna" },
+    "senza_audio": false,
+    "obiettivo": "Generare curiosità e attesa per la presentazione del 29 e 30 dicembre 2026.",
+    "pubblico": "Clienti KORA, famiglie, giovani, appassionati del mare e pubblico del territorio.",
+    "call_to_action": "29 e 30 dicembre 2026. Segna le date."
+  },
+  "audio": {
+    "musica": {
+      "brano": "Minimal Cinematic Ambient",
+      "volume": 0.22,
+      "entrata": "dopo 1 s",
+      "uscita": "dissolvenza finale 2 s",
+      "ducking": false,
+      "note": "Musica strumentale minimalista, nessuna voce cantata. Valorizzare vento e mare."
+    },
+    "ambienti": { "vento": 0.5, "mare": 0.35 }
+  },
+  "scene": [
+    {
+      "numero": 1,
+      "durata_secondi": 3,
+      "obiettivo": "Gancio visivo e sonoro immediato.",
+      "materiale": "master_01_vela.mp4",
+      "trim_in": 0,
+      "trim_out": 3,
+      "audio_originale": true,
+      "volume_originale": 0.65,
+      "inquadratura": "primissimo_piano",
+      "movimento": "none",
+      "transizione": "none",
+      "perche": "Il tessuto della vela mosso dal vento cattura subito lo sguardo.",
+      "sfx": "vento"
+    },
+    {
+      "numero": 2,
+      "durata_secondi": 7,
+      "obiettivo": "Accendere la curiosità.",
+      "materiale": "master_01_vela.mp4",
+      "trim_in": 3,
+      "trim_out": 10,
+      "audio_originale": true,
+      "volume_originale": 0.65,
+      "inquadratura": "dettaglio_ravvicinato",
+      "movimento": "none",
+      "transizione": "cross_dissolve",
+      "perche": "Stessa clip, secondo intervallo: la luce attraversa la vela.",
+      "sfx": "vento",
+      "testi_schermo": [
+        {
+          "testo": "Qualcosa sta cambiando.",
+          "inizio": 1,
+          "fine": 7,
+          "posizione": "center",
+          "font": "brand_default",
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "fade_out",
+          "dimensione": 64,
+          "colore": "#FAF7F2",
+          "allineamento": "center",
+          "opacita": 1.0
+        }
+      ]
+    },
+    {
+      "numero": 3,
+      "durata_secondi": 6,
+      "obiettivo": "Evocare libertà e cambiamento.",
+      "materiale": "master_02_mare.mp4",
+      "trim_in": 0,
+      "trim_out": 6,
+      "audio_originale": true,
+      "volume_originale": 0.5,
+      "inquadratura": "campo_ampio",
+      "movimento": "none",
+      "transizione": "cross_dissolve",
+      "perche": "Una deriva bianca nel blu comunica libertà e scoperta.",
+      "sfx": "mare",
+      "testi_schermo": [
+        {
+          "testo": "Il vento ha una nuova direzione.",
+          "inizio": 0.5,
+          "fine": 6,
+          "posizione": "center",
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "fade_out"
+        }
+      ]
+    },
+    {
+      "numero": 4,
+      "durata_secondi": 4,
+      "obiettivo": "Fissare le date della presentazione.",
+      "materiale": "master_02_mare.mp4",
+      "trim_in": 6,
+      "trim_out": 10,
+      "audio_originale": true,
+      "volume_originale": 0.4,
+      "inquadratura": "campo_ampio",
+      "movimento": "none",
+      "transizione": "fade_black",
+      "perche": "Stessa clip, terzo intervallo: spazio negativo per le date.",
+      "sfx": "mare",
+      "testi_schermo": [
+        {
+          "testo": "29 · 30 DICEMBRE 2026",
+          "inizio": 0,
+          "fine": 4,
+          "posizione": "center",
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "fade_out",
+          "dimensione": 72
+        }
+      ]
+    },
+    {
+      "numero": 5,
+      "durata_secondi": 3,
+      "obiettivo": "Firma istituzionale KORA.",
+      "materiale": "logo_kora.png",
+      "inquadratura": "outro_logo",
+      "movimento": "static_breathe",
+      "transizione": "fade_black",
+      "perche": "Il logo originale conclude il teaser.",
+      "outro": true,
+      "testi_schermo": [
+        {
+          "testo": "The Art of Being.",
+          "inizio": 0.4,
+          "fine": 3,
+          "posizione": "center",
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "fade_out"
+        }
+      ]
+    }
+  ]
+}

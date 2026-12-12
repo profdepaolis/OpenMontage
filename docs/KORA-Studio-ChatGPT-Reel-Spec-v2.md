@@ -1,0 +1,275 @@
+# KORA STUDIO — Come si progetta un Reel — Protocollo v2
+
+Documento di riferimento per ChatGPT e per gli altri agenti che progettano i Reel KORA. Descrive il formato `kora-reel/2` accettato dall'app: campi, valori ammessi, limiti tecnici, modalità creative, gestione delle clip, testi temporizzati, audio, retrocompatibilità e checklist di validazione.
+
+Regola di fondo: **l'app non impone scelte creative**. Blocca solo ciò che è tecnicamente impossibile (un file illeggibile, una durata fuori dai limiti fisici del montaggio, un testo che sborda dalla sua scena). Tutto il resto — quante scene, quanta voce, quali parole — è dell'Art Director, e al massimo produce un avviso.
+
+---
+
+## 1. Modalità creative
+
+| Modalità | Cosa significa | Voiceover |
+|---|---|---|
+| `NARRATIVE` | Reel con voce fuori campo, sottotitoli editoriali, musica, eventuali effetti | acceso di default |
+| `CINEMATIC` | Immagini e clip, musica, ambienti, testi a schermo | spento di default |
+| `TEASER` | Breve, evocativo, poche parole, forte impatto visivo; può essere una sola clip | spento di default |
+| `VISUAL_ONLY` | Solo immagini o video, eventuale musica | spento di default |
+| `CUSTOM` | Ogni componente deciso dall'utente | acceso di default, modificabile |
+
+La modalità è un'impostazione di progetto: `progetto.modalita_creativa`. Cambia solo i *default*; ogni singola scena può sovrascrivere `voiceover_abilitato`.
+
+---
+
+## 2. Struttura del file
+
+```json
+{
+  "formato": "kora-reel/2",
+  "progetto": { … },
+  "audio": { "musica": { … }, "ambienti": { … } },
+  "scene": [ { … } ]
+}
+```
+
+### 2.1 Blocco `progetto`
+
+| Campo | Obbligatorio | Tipo / valori | Default |
+|---|---|---|---|
+| `titolo` | **sì** | testo | — |
+| `tema` | no | testo | = titolo |
+| `modalita_creativa` | no | `NARRATIVE` `CINEMATIC` `TEASER` `VISUAL_ONLY` `CUSTOM` | `NARRATIVE` |
+| `preset` | no | `KORA Cinematic Identity` `KORA Experience` `KORA Seasonal` `KORA Editorial` `KORA Custom` | `KORA Cinematic Identity` |
+| `voce` | no | `brando` (maschile) `tiziana` (femminile) `felice` | `brando` |
+| `voiceover_abilitato` | no | `true` / `false` | dalla modalità |
+| `fps` | no | `24` `25` `30` `60` | `25` |
+| `formato_video` | no | `9:16` `4:5` `1:1` `16:9` | `9:16` |
+| `produzione` | no | `AUTO` / `GUIDATA` | `GUIDATA` |
+| `intro` | no | `{ "tipo": "nessuna"\|"logo"\|"immagine"\|"video", "durata_secondi": n, "materiale": "file" }` | nessuna |
+| `outro` | no | `{ "tipo": "nessuna"\|"logo"\|"slogan"\|"logo_cta"\|"personalizzata", "durata_secondi": n, "materiale": "file", "testo": "…" }` | nessuna |
+| `senza_audio` | no | `true` per un Reel completamente muto | `false` |
+| `obiettivo` | consigliato | testo | — |
+| `pubblico` | consigliato | testo | — |
+| `call_to_action` | consigliato | testo | — |
+
+### 2.2 Blocco `audio`
+
+```json
+"audio": {
+  "musica": {
+    "brano": "Minimal Cinematic Ambient",
+    "volume": 0.22,
+    "entrata": "dopo 1 s",
+    "uscita": "dissolvenza finale 2 s",
+    "ducking": false,
+    "note": "strumentale, nessuna voce cantata"
+  },
+  "ambienti": { "vento": 0.5, "mare": 0.35 }
+}
+```
+
+`volume` è 0–1. `ducking` abbassa la musica quando parla la voce. I nomi dei brani sono indicazioni: l'app li registra nel progetto e, se la traccia esiste nella libreria suoni, la abbina.
+
+### 2.3 Blocco `scene[]`
+
+| Campo | Obbligatorio | Tipo / valori | Note |
+|---|---|---|---|
+| `numero` | **sì** | intero 1…n, senza buchi | |
+| `durata_secondi` | **sì** | 0,5 – 60 | controlla il taglio della scena |
+| `materiale` | consigliato | nome file con estensione | deve esistere nella cartella materiali |
+| `trim_in` / `trim_out` | no | secondi | intervallo usato del file, **senza copiarlo** |
+| `audio_originale` | no | `true` / `false` | |
+| `volume_originale` | no | 0–1 | default `0.65` se `audio_originale` |
+| `voiceover_abilitato` | no | `true` / `false` | sovrascrive il valore di progetto |
+| `voce` | se il voiceover è attivo | testo | può essere `""` o `null` se il voiceover è spento |
+| `sottotitolo` | no | testo ≤ ~84 caratteri | sintesi, non trascrizione |
+| `testi_schermo` | no | lista, max 6 | vedi §5 |
+| `inquadratura` | no | `campo_ampio` `piano_medio` `dettaglio_ravvicinato` `primissimo_piano` `outro_logo` | |
+| `movimento` | no | `none` `slow_push_in` `slow_pull_out` `pan_left` `pan_right` `tilt_up` `tilt_down` `micro_parallax` `static_breathe` | `none` = clip già animata, non toccarla |
+| `transizione` | no | `none` `cross_dissolve` `warm_fade` `cut_on_motion` `fade_black` | `none` = stacco netto |
+| `sfx` | no | es. `vento`, `mare`, `corda` | |
+| `obiettivo` | consigliato | testo | il compito narrativo della scena |
+| `perche` | consigliato | testo | perché quel materiale funziona lì |
+| `outro` | no | `true` nell'ultima scena se è la firma | |
+
+Si accettano sinonimi italiani per inquadratura, movimento e transizione (`"campo ampio"`, `"zoom in"`, `"carrello indietro"`, `"dissolvenza"`, `"stacco"`, `"nessuno"`, `"fermo"`…).
+
+---
+
+## 3. Limiti tecnici effettivi (bloccano)
+
+| Parametro | Valore |
+|---|---|
+| Scene per Reel | **1 – 30** |
+| Durata di una scena | **0,5 – 60 s** |
+| Durata totale | **3 – 180 s** |
+| Frame rate | **24 / 25 / 30 / 60** (default 25) |
+| Formati | **9:16** (default), 4:5, 1:1, 16:9 |
+| Testi a schermo per scena | max **6** |
+| Materiali | `.jpg .jpeg .png .heic .mp4 .mov .m4v` |
+
+Sono errori bloccanti solo: campi obbligatori mancanti, valori fuori vocabolario, durate fuori dagli intervalli qui sopra, numeri di scena ripetuti, testi che escono dalla loro scena, `trim_out` prima di `trim_in`, scene mute in un Reel con voiceover attivo (lì serve un testo a schermo o il voiceover spento).
+
+## 4. Consigli editoriali (non bloccano)
+
+| Consiglio | Valore |
+|---|---|
+| Scene per un Reel social | 4–9 |
+| Durata del Reel | 15–45 s |
+| Velocità di lettura | ≤ 2,6 parole al secondo |
+| Lunghezza del sottotitolo | ≤ 84 caratteri |
+| Materiali non trovati | la scena resta da abbinare a mano |
+
+Sono avvisi: il file entra lo stesso e il progetto si crea.
+
+---
+
+## 5. Testi a schermo temporizzati
+
+I tempi sono **relativi all'inizio della scena**, non al Reel.
+
+```json
+"testi_schermo": [
+  {
+    "testo": "Qualcosa sta cambiando.",
+    "inizio": 1.0,
+    "fine": 7.0,
+    "posizione": "center",
+    "font": "brand_default",
+    "dimensione": 64,
+    "colore": "#FAF7F2",
+    "allineamento": "center",
+    "spaziatura": 0,
+    "opacita": 1.0,
+    "animazione_ingresso": "fade_in",
+    "animazione_uscita": "fade_out"
+  }
+]
+```
+
+Posizioni: `center top bottom top_left top_right bottom_left bottom_right`.
+Animazioni: `nessuna fade_in fade_out fade_in_out slide_up slide_down scale_in`.
+`fine` non può superare la durata della scena.
+
+Il vecchio campo `titolo_schermo` (protocollo v1) resta valido: diventa il primo testo della scena, da 0 alla fine.
+
+---
+
+## 6. Clip video: uso non distruttivo
+
+Una clip da 10 s può essere usata intera, oppure per intervalli diversi in scene diverse, **senza duplicare il file**:
+
+```json
+{ "numero": 1, "durata_secondi": 3,  "materiale": "master_01_vela.mp4", "trim_in": 0, "trim_out": 3 }
+{ "numero": 2, "durata_secondi": 7,  "materiale": "master_01_vela.mp4", "trim_in": 3, "trim_out": 10 }
+```
+
+Regole:
+- senza `trim_in`/`trim_out` il materiale si usa dall'inizio per la durata richiesta;
+- se l'intervallo è più **lungo** della scena, si usa la parte iniziale dell'intervallo;
+- se è più **corto**, il materiale viene ripetuto per coprire i secondi (avviso, non errore);
+- la velocità della clip **non** viene mai cambiata per adattarla alla durata;
+- il file originale nel Vault non viene mai modificato.
+
+---
+
+## 7. Intro e outro
+
+Se abilitate, la loro durata **si aggiunge** alla durata delle scene; non vengono mai aggiunte scene non richieste. Per un teaser che finisce con il logo, la strada più sicura è una scena finale con `"outro": true` e `materiale: "logo_kora.png"`: entra nella timeline come tutte le altre.
+
+---
+
+## 8. Esempi
+
+### 8.1 Reel narrativo (NARRATIVE)
+
+```json
+{
+  "formato": "kora-reel/2",
+  "progetto": {
+    "titolo": "Scuola di vela — prima campagna",
+    "modalita_creativa": "NARRATIVE",
+    "voce": "tiziana",
+    "voiceover_abilitato": true,
+    "fps": 25,
+    "formato_video": "9:16"
+  },
+  "scene": [
+    { "numero": 1, "durata_secondi": 4, "materiale": "vela_01.mp4",
+      "voce": "C'era un vento che nessuno aspettava.",
+      "sottotitolo": "Un vento che nessuno aspettava",
+      "inquadratura": "campo_ampio", "movimento": "none", "transizione": "warm_fade" },
+    { "numero": 2, "durata_secondi": 5, "materiale": "vela_02.mp4",
+      "voce": "Tre giorni, una barca, un equipaggio che impara insieme.",
+      "sottotitolo": "Tre giorni, una barca, un equipaggio",
+      "inquadratura": "piano_medio", "movimento": "slow_push_in" },
+    { "numero": 3, "durata_secondi": 4, "materiale": "logo_kora.png",
+      "voce": "The Art of Being.",
+      "sottotitolo": "Scrivici per la lezione di prova",
+      "inquadratura": "outro_logo", "movimento": "static_breathe",
+      "transizione": "fade_black", "outro": true }
+  ]
+}
+```
+
+### 8.2 Reel cinematografico (CINEMATIC)
+
+```json
+{
+  "formato": "kora-reel/2",
+  "progetto": { "titolo": "Luce di novembre", "modalita_creativa": "CINEMATIC",
+                "voiceover_abilitato": false, "formato_video": "4:5" },
+  "audio": { "musica": { "brano": "Warm Ambient", "volume": 0.3 }, "ambienti": { "vento": 0.4 } },
+  "scene": [
+    { "numero": 1, "durata_secondi": 6, "materiale": "master_luce.mp4", "trim_in": 0, "trim_out": 6,
+      "movimento": "none",
+      "testi_schermo": [{ "testo": "Novembre, a Policoro.", "inizio": 0.5, "fine": 5.5 }] },
+    { "numero": 2, "durata_secondi": 5, "materiale": "master_luce.mp4", "trim_in": 6, "trim_out": 10,
+      "movimento": "none", "transizione": "none" }
+  ]
+}
+```
+
+### 8.3 Teaser (TEASER)
+
+Il caso di collaudo reale: `docs/KORA_Teaser_01_Il_Vento_v2.json` — 5 scene, 23 s, due clip da 10 s usate a intervalli diversi + logo, nessun voiceover, tre testi a schermo.
+
+| Intervallo | Visual | Testo |
+|---|---|---|
+| 0–3 s | `master_01_vela.mp4` (0–3) | — |
+| 3–10 s | `master_01_vela.mp4` (3–10) | Qualcosa sta cambiando. |
+| 10–16 s | `master_02_mare.mp4` (0–6) | Il vento ha una nuova direzione. |
+| 16–20 s | `master_02_mare.mp4` (6–10) | 29 · 30 DICEMBRE 2026 |
+| 20–23 s | `logo_kora.png` | The Art of Being. |
+
+---
+
+## 9. Retrocompatibilità
+
+- I file `kora-reel/1` restano **validi**: vengono letti con le regole v2 (limiti nuovi, voce facoltativa, `titolo_schermo` convertito in testo temporizzato). L'esito lo dichiara.
+- I progetti già importati non cambiano: le nuove informazioni (trim, testi, voiceover, formato) sono campi facoltativi con valori predefiniti innocui.
+- Il vecchio `modalita: "AUTO"|"GUIDATA"` continua a essere la modalità di produzione; la modalità creativa si chiama `modalita_creativa`.
+
+---
+
+## 10. Checklist di validazione (da fare prima di consegnare un file)
+
+1. `formato` = `kora-reel/2`.
+2. `progetto.titolo` presente; `modalita_creativa` tra i cinque valori.
+3. Scene da 1 a 30, numerate 1…n senza buchi.
+4. Ogni `durata_secondi` tra 0,5 e 60; somma tra 3 e 180 s.
+5. `fps` in {24, 25, 30, 60}; `formato_video` in {9:16, 4:5, 1:1, 16:9}.
+6. Se `voiceover_abilitato` è `true`, ogni scena ha `voce` **oppure** almeno un testo a schermo.
+7. Se `voiceover_abilitato` è `false`, `voce` può essere assente, `""` o `null`.
+8. Ogni `testi_schermo[]` ha `testo`, `inizio` < `fine`, e `fine` ≤ durata della scena.
+9. `trim_out` sempre maggiore di `trim_in`; i nomi dei materiali esistono nella cartella.
+10. Nessuna scena con `movimento` o `transizione` inventati; per le clip già animate usa `none`.
+11. Se il Reel finisce con la firma: ultima scena `outro: true`, `inquadratura: outro_logo`, `materiale` = logo originale.
+12. In fondo alla risposta elenca i nomi esatti dei file da mettere nella cartella materiali.
+
+---
+
+## 11. Cosa l'app fa e cosa non fa ancora (dichiarato, non nascosto)
+
+**Fa:** valida il file per intero, importa i materiali nel Media Vault senza copiarli, crea il progetto con le scene, i tempi in frame, i trim, i testi e le impostazioni di audio/voiceover; dichiara i sottotitoli editoriali; rifiuta senza creare nulla se qualcosa non torna.
+
+**Non fa ancora** (e lo scrive nell'esito, senza fingere): il render lavora a **25 fps e 9:16**; i **testi a schermo** sono conservati nel progetto ma la loro impaginazione grafica non è ancora guidata dai tempi dichiarati; l'**audio originale delle clip** non entra nel mix; **intro/outro** dichiarate non vengono montate automaticamente; il **voiceover** non viene generato se disattivato, ma è comunque un passaggio da avviare a mano quando è attivo.

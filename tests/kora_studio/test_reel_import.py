@@ -48,7 +48,8 @@ def test_esempio_valido_senza_avvisi(reel):
     assert normalizzato["progetto"]["titolo"] == "La scuola di vela KORA"
     assert normalizzato["progetto"]["durata_secondi"] == 30.0
     assert len(normalizzato["scene"]) == 7
-    assert normalizzato["avvisi"] == []
+    # unico avviso: è un file v1, letto con le regole v2
+    assert normalizzato["avvisi"] == ["File kora-reel/1: letto e interpretato con le regole del protocollo v2."]
 
 
 def test_frame_contigui_e_numerazione(reel):
@@ -60,15 +61,20 @@ def test_frame_contigui_e_numerazione(reel):
     assert scene[-1].shot_framing == "outro_logo"
 
 
-def test_troppe_poche_scene_rifiutate(reel):
-    reel["scene"] = reel["scene"][:3]
+def test_troppe_scene_rifiutate(reel):
+    # 3.6.21 — il minimo è 1 scena; a essere rifiutato è il superamento di 30
+    reel["scene"] = [
+        {"numero": i + 1, "durata_secondi": 3, "materiale": "clip.mp4", "voce": "Una frase."}
+        for i in range(31)
+    ]
     with pytest.raises(reel_spec.ReelSpecError) as errore:
         reel_spec.normalizza(reel)
     assert any("scene:" in p for p in errore.value.problemi)
 
 
 def test_durata_fuori_intervallo_rifiutata(reel):
-    reel["scene"][0]["durata_secondi"] = 12
+    # 3.6.21 — fino a 60 s per scena: fuori intervallo significa oltre
+    reel["scene"][0]["durata_secondi"] = 61
     with pytest.raises(reel_spec.ReelSpecError) as errore:
         reel_spec.normalizza(reel)
     assert any("durata_secondi" in p for p in errore.value.problemi)
@@ -131,7 +137,10 @@ def test_import_dichiara_sottotitoli_editoriali(client, reel):
 
 
 def test_import_rifiutato_non_crea_progetti(client, reel):
-    reel["scene"] = reel["scene"][:2]
+    reel["scene"] = [
+        {"numero": i + 1, "durata_secondi": 3, "materiale": "clip.mp4", "voce": "Una frase."}
+        for i in range(31)
+    ]
     res = client.post("/api/reel/importa", json={"reel": reel})
     assert res.status_code == 400
     assert res.json()["detail"]["problemi"]
@@ -154,8 +163,8 @@ def test_cartella_non_valida_400(client, reel):
 
 def test_spec_endpoint_descrive_i_limiti(client):
     dati = client.get("/api/reel/spec").json()
-    assert dati["formato"] == "kora-reel/1"
-    assert dati["scene_min"] == 4 and dati["scene_max"] == 9
+    assert dati["formato"] == "kora-reel/2"
+    assert dati["scene_min"] == 1 and dati["scene_max"] == 30
     assert "tiziana" in dati["voci_ammesse"]
     assert "outro_logo" in dati["inquadrature_ammesse"]
 
@@ -234,10 +243,10 @@ TEASER = {
 
 def test_teaser_senza_voce_accettato():
     normalizzato = reel_spec.normalizza(TEASER)
-    assert normalizzato["progetto"]["senza_voce"] is True
+    assert normalizzato["progetto"]["voiceover_abilitato"] is False
     assert len(normalizzato["scene"]) == 5
     assert normalizzato["progetto"]["durata_secondi"] == 20.0
-    assert any("muto" in a for a in normalizzato["avvisi"])
+    assert any("voiceover è disattivato" in a for a in normalizzato["avvisi"])
 
 
 def test_teaser_importato_come_progetto(client):
@@ -263,8 +272,10 @@ def test_scena_muta_dentro_un_reel_narrato_rifiutata():
     assert any("senza voce" in p for p in errore.value.problemi)
 
 
-def test_dichiarazione_senza_voce_esplicita_accettata():
+def test_voiceover_dichiarato_acceso_accettato_se_i_testi_ci_sono():
     reel = dict(TEASER)
-    reel["progetto"] = {**TEASER["progetto"], "senza_voce": True}
+    reel["progetto"] = {**TEASER["progetto"], "voiceover_abilitato": True}
+    reel["scene"] = [dict(s) for s in TEASER["scene"]]
+    reel["scene"][0] = {**reel["scene"][0], "voce": "Il vento arriva prima di tutto."}
     normalizzato = reel_spec.normalizza(reel)
-    assert normalizzato["progetto"]["senza_voce"] is True
+    assert normalizzato["progetto"]["voiceover_abilitato"] is True

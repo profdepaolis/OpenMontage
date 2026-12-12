@@ -1,20 +1,25 @@
-"""Importazione di un Reel «scritto fuori» (ChatGPT) dentro KORA.
+"""Importazione di un Reel «scritto fuori» (ChatGPT): protocollo `kora-reel/2`.
 
-Perché esiste: l'utente progetta la campagna dove vuole (per esempio in un
+Perché esiste: l'Art Director progetta la campagna dove vuole (per esempio in un
 progetto ChatGPT con la filosofia KORA), ma il Reel deve nascere con le regole
-dell'app: stesse inquadrature, stessi movimenti, stesse durate, stesse voci.
-Qui un file JSON dichiarato (`kora-reel/1`) diventa scene vere, senza che
-nessuno debba ricopiare a mano.
+dell'app. Qui il file diventa scene vere, senza ricopiare niente a mano.
+
+Protocollo v2 (3.6.21):
+- limiti tecnici larghi (1–30 scene, 0,5–60 s per scena, 3–180 s in totale);
+- i consigli editoriali (parole al secondo, lunghezza sottotitoli) sono **avvisi**,
+  mai blocchi: l'Art Director decide;
+- voiceover facoltativo a livello di progetto e di singola scena;
+- clip video usate integralmente o per un intervallo (`trim_in`/`trim_out`), anche
+  più volte e in più scene, senza copiare il file;
+- testi a schermo multipli e temporizzati, relativi all'inizio della scena;
+- modalità creative (NARRATIVE, CINEMATIC, TEASER, VISUAL_ONLY, CUSTOM);
+- formati 9:16, 4:5, 1:1, 16:9 e fps 24/25/30/60;
+- i file `kora-reel/1` restano validi: vengono letti e interpretati come v2.
 
 Regole di questa unità:
-- tutto è verificato **prima** di creare il progetto: o si importa intero, o non
-  si importa nulla (niente progetti a metà);
-- i limiti sono espliciti e restituiti da `limiti()`: sono gli stessi che
-  finiscono nel documento da dare a ChatGPT;
-- il testo della voce non viene mai riscritto: se è troppo lungo si **avvisa**,
-  non si taglia;
-- nessun valore inventato: se un campo manca e non ha un default sensato, è un
-  errore con il percorso esatto (`scene[2].movimento`).
+- o si importa intero, o non si importa nulla;
+- blocca solo ciò che è tecnicamente impossibile o indispensabile e mancante;
+- non inventa: ciò che non sa lo dichiara (`avvisi`, `limiti_render`).
 """
 
 from __future__ import annotations
@@ -23,8 +28,15 @@ import math
 import uuid
 from typing import Any, Optional
 
-FPS = 25
-FORMATO = "kora-reel/1"
+FORMATO_V2 = "kora-reel/2"
+FORMATO_V1 = "kora-reel/1"
+FORMATI_ACCETTATI = (FORMATO_V2, FORMATO_V1)
+
+FPS_AMMESSI = (24, 25, 30, 60)
+FPS_DEFAULT = 25
+
+FORMATI_VIDEO = ("9:16", "4:5", "1:1", "16:9")
+FORMATO_VIDEO_DEFAULT = "9:16"
 
 PRESET = (
     "KORA Cinematic Identity",
@@ -33,6 +45,8 @@ PRESET = (
     "KORA Editorial",
     "KORA Custom",
 )
+
+MODALITA_CREATIVE = ("NARRATIVE", "CINEMATIC", "TEASER", "VISUAL_ONLY", "CUSTOM")
 
 VOCI = ("brando", "tiziana", "felice")
 
@@ -44,7 +58,9 @@ INQUADRATURE = (
     "outro_logo",
 )
 
+#: `none` = nessun movimento: le clip già animate non vanno toccate.
 MOVIMENTI = (
+    "none",
     "slow_push_in",
     "slow_pull_out",
     "pan_left",
@@ -55,11 +71,18 @@ MOVIMENTI = (
     "static_breathe",
 )
 
-TRANSIZIONI = ("cross_dissolve", "warm_fade", "cut_on_motion", "fade_black")
+#: `none` = stacco netto, senza effetti.
+TRANSIZIONI = ("none", "cross_dissolve", "warm_fade", "cut_on_motion", "fade_black")
 
-MODALITA = ("AUTO", "GUIDATA")
+MODALITA_PRODUZIONE = ("AUTO", "GUIDATA")
 
-#: etichette italiane: nel file si può scrivere «campo ampio» o «campo_ampio»
+POSIZIONI_TESTO = ("center", "top", "bottom", "top_left", "top_right", "bottom_left", "bottom_right")
+
+ANIMAZIONI = ("nessuna", "fade_in", "fade_out", "fade_in_out", "slide_up", "slide_down", "scale_in")
+
+TIPI_INTRO = ("nessuna", "logo", "immagine", "video")
+TIPI_OUTRO = ("nessuna", "logo", "slogan", "logo_cta", "personalizzata")
+
 SINONIMI_INQUADRATURA = {
     "campo ampio": "campo_ampio",
     "campo lungo": "campo_ampio",
@@ -76,6 +99,9 @@ SINONIMI_INQUADRATURA = {
 }
 
 SINONIMI_MOVIMENTO = {
+    "nessuno": "none",
+    "ferma": "none",
+    "nulla": "none",
     "carrello avanti": "slow_push_in",
     "zoom in": "slow_push_in",
     "push in": "slow_push_in",
@@ -94,6 +120,8 @@ SINONIMI_MOVIMENTO = {
 }
 
 SINONIMI_TRANSIZIONE = {
+    "nessuna": "none",
+    "secca": "none",
     "dissolvenza": "cross_dissolve",
     "dissolvenza incrociata": "cross_dissolve",
     "fade caldo": "warm_fade",
@@ -103,17 +131,24 @@ SINONIMI_TRANSIZIONE = {
     "fade a nero": "fade_black",
 }
 
-#: limiti dichiarati a chi scrive il Reel (e verificati qui)
+#: limiti **tecnici** effettivi (bloccano solo questi)
 LIMITI = {
-    "scene_min": 4,
-    "scene_max": 9,
-    "durata_scena_min_sec": 2.0,
-    "durata_scena_max_sec": 8.0,
-    "durata_reel_min_sec": 15.0,
-    "durata_reel_max_sec": 45.0,
+    "scene_min": 1,
+    "scene_max": 30,
+    "durata_scena_min_sec": 0.5,
+    "durata_scena_max_sec": 60.0,
+    "durata_reel_min_sec": 3.0,
+    "durata_reel_max_sec": 180.0,
+    "testi_per_scena_max": 6,
+    "formati_materiale": [".jpg", ".jpeg", ".png", ".heic", ".mp4", ".mov", ".m4v"],
+}
+
+#: consigli editoriali: **non bloccano**, producono solo avvisi
+CONSIGLI = {
     "parole_al_secondo_max": 2.6,
     "sottotitolo_caratteri_max": 84,
-    "formati_materiale": [".jpg", ".jpeg", ".png", ".heic", ".mp4", ".mov", ".m4v"],
+    "scene_consigliate": "4–9 per un Reel social",
+    "durata_reel_consigliata_sec": "15–45",
 }
 
 
@@ -129,9 +164,19 @@ def _norm(valore: Any) -> str:
     return str(valore or "").strip()
 
 
-def _enum(valore: Any, ammessi: tuple[str, ...], sinonimi: dict[str, str], campo: str, problemi: list[str]) -> str:
+def _enum(
+    valore: Any,
+    ammessi: tuple[str, ...],
+    sinonimi: dict[str, str],
+    campo: str,
+    problemi: list[str],
+    *,
+    default: str = "",
+) -> str:
     grezzo = _norm(valore).lower().replace("-", "_")
     if not grezzo:
+        if default:
+            return default
         problemi.append(f"{campo}: manca (valori ammessi: {', '.join(ammessi)})")
         return ""
     candidato = sinonimi.get(grezzo.replace("_", " "), grezzo)
@@ -143,32 +188,134 @@ def _enum(valore: Any, ammessi: tuple[str, ...], sinonimi: dict[str, str], campo
     return candidato
 
 
-def _numero(valore: Any, campo: str, problemi: list[str]) -> float:
+def _numero(
+    valore: Any, campo: str, problemi: list[str], *, minimo: Optional[float] = None, default: Optional[float] = None
+) -> float:
+    if valore is None or valore == "":
+        if default is not None:
+            return float(default)
+        problemi.append(f"{campo}: serve un numero")
+        return 0.0
     try:
         numero = float(valore)
     except (TypeError, ValueError):
         problemi.append(f"{campo}: serve un numero (trovato: {valore!r})")
         return 0.0
-    if math.isnan(numero) or numero <= 0:
-        problemi.append(f"{campo}: deve essere maggiore di zero")
+    if math.isnan(numero) or math.isinf(numero):
+        problemi.append(f"{campo}: numero non valido")
+        return 0.0
+    if minimo is not None and numero < minimo:
+        problemi.append(f"{campo}: deve essere almeno {minimo:g}")
         return 0.0
     return numero
 
 
-def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
-    """Trasforma il file in una descrizione pronta per il regista.
+def _testi_schermo(grezzi: Any, percorso: str, durata: float, problemi: list[str], avvisi: list[str]) -> list[dict[str, Any]]:
+    """Testi editoriali con tempi **relativi all'inizio della scena**."""
+    if grezzi in (None, ""):
+        return []
+    if not isinstance(grezzi, list):
+        problemi.append(f"{percorso}.testi_schermo: deve essere una lista")
+        return []
+    if len(grezzi) > LIMITI["testi_per_scena_max"]:
+        problemi.append(
+            f"{percorso}.testi_schermo: {len(grezzi)} testi, il massimo tecnico è "
+            f"{LIMITI['testi_per_scena_max']} per scena"
+        )
+    testi: list[dict[str, Any]] = []
+    for indice, testo in enumerate(grezzi):
+        dove = f"{percorso}.testi_schermo[{indice}]"
+        if isinstance(testo, str):
+            testo = {"testo": testo}
+        if not isinstance(testo, dict):
+            problemi.append(f"{dove}: deve essere un oggetto o una stringa")
+            continue
+        contenuto = _norm(testo.get("testo") or testo.get("text"))
+        if not contenuto:
+            problemi.append(f"{dove}.testo: vuoto")
+            continue
+        inizio = _numero(testo.get("inizio"), f"{dove}.inizio", problemi, minimo=0, default=0.0)
+        fine = _numero(testo.get("fine"), f"{dove}.fine", problemi, minimo=0, default=durata)
+        if durata and fine > durata + 0.001:
+            problemi.append(f"{dove}.fine: {fine:g} s supera la durata della scena ({durata:g} s)")
+        if fine <= inizio:
+            problemi.append(f"{dove}: «fine» ({fine:g} s) deve venire dopo «inizio» ({inizio:g} s)")
+        posizione = _enum(
+            testo.get("posizione", "center"), POSIZIONI_TESTO, {}, f"{dove}.posizione", problemi, default="center"
+        )
+        ingresso = _norm(testo.get("animazione_ingresso") or "fade_in").lower()
+        uscita = _norm(testo.get("animazione_uscita") or "fade_out").lower()
+        if ingresso not in ANIMAZIONI:
+            avvisi.append(f"{dove}.animazione_ingresso: «{ingresso}» non riconosciuta, uso fade_in.")
+            ingresso = "fade_in"
+        if uscita not in ANIMAZIONI:
+            avvisi.append(f"{dove}.animazione_uscita: «{uscita}» non riconosciuta, uso fade_out.")
+            uscita = "fade_out"
+        voce: dict[str, Any] = {
+            "testo": contenuto,
+            "inizio": round(inizio, 3),
+            "fine": round(fine, 3),
+            "posizione": posizione,
+            "font": _norm(testo.get("font") or "brand_default"),
+            "animazione_ingresso": ingresso,
+            "animazione_uscita": uscita,
+        }
+        # campi facoltativi di stile: passano solo se dichiarati
+        for campo in ("dimensione", "colore", "allineamento", "spaziatura", "opacita"):
+            if testo.get(campo) not in (None, ""):
+                voce[campo] = testo[campo]
+        if len(contenuto) > CONSIGLI["sottotitolo_caratteri_max"]:
+            avvisi.append(
+                f"{dove}: {len(contenuto)} caratteri, oltre i "
+                f"{CONSIGLI['sottotitolo_caratteri_max']} consigliati per una lettura rapida."
+            )
+        testi.append(voce)
+    return testi
 
-    Restituisce `{"progetto": {...}, "scene": [...], "avvisi": [...]}`.
-    Solleva `ReelSpecError` se qualcosa impedisce un import onesto.
-    """
+
+def _intro_outro(grezzo: Any, tipo_ammessi: tuple[str, ...], campo: str, problemi: list[str], avvisi: list[str]) -> dict[str, Any]:
+    if grezzo in (None, ""):
+        return {"tipo": "nessuna", "durata_secondi": 0.0, "materiale": "", "testo": ""}
+    if isinstance(grezzo, str):
+        grezzo = {"tipo": grezzo}
+    if not isinstance(grezzo, dict):
+        problemi.append(f"{campo}: deve essere un oggetto con «tipo»")
+        return {"tipo": "nessuna", "durata_secondi": 0.0, "materiale": "", "testo": ""}
+    tipo = _norm(grezzo.get("tipo") or "nessuna").lower()
+    if tipo not in tipo_ammessi:
+        problemi.append(f"{campo}.tipo: «{tipo}» non ammesso (usa: {', '.join(tipo_ammessi)})")
+        tipo = "nessuna"
+    durata = 0.0
+    if tipo != "nessuna":
+        durata = _numero(grezzo.get("durata_secondi"), f"{campo}.durata_secondi", problemi, minimo=0.5, default=None)
+        materiale = _norm(grezzo.get("materiale") or "")
+        if tipo in ("logo", "immagine", "video", "personalizzata") and not materiale:
+            avvisi.append(f"{campo}: nessun «materiale» indicato, si userà il logo KORA del Vault.")
+    return {
+        "tipo": tipo,
+        "durata_secondi": round(durata, 3),
+        "materiale": _norm(grezzo.get("materiale") or ""),
+        "testo": _norm(grezzo.get("testo") or ""),
+    }
+
+
+def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
+    """Trasforma il file v1/v2 in una descrizione pronta per il regista."""
     problemi: list[str] = []
     avvisi: list[str] = []
+    limiti_render: list[str] = []
 
     if not isinstance(dati, dict):
         raise ReelSpecError(["Il file deve essere un oggetto JSON."])
-    formato = _norm(dati.get("formato") or FORMATO)
-    if formato != FORMATO:
-        problemi.append(f"formato: atteso «{FORMATO}» (trovato «{formato}»)")
+
+    formato = _norm(dati.get("formato") or FORMATO_V1)
+    if formato not in FORMATI_ACCETTATI:
+        problemi.append(
+            f"formato: atteso «{FORMATO_V2}» (o «{FORMATO_V1}» per i file vecchi), trovato «{formato}»"
+        )
+    v1 = formato == FORMATO_V1
+    if v1:
+        avvisi.append("File kora-reel/1: letto e interpretato con le regole del protocollo v2.")
 
     grezzo_prog = dati.get("progetto") if isinstance(dati.get("progetto"), dict) else dati
     titolo = _norm(grezzo_prog.get("titolo") or grezzo_prog.get("title"))
@@ -177,123 +324,229 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
     tema = _norm(grezzo_prog.get("tema") or grezzo_prog.get("theme")) or titolo
     preset = _norm(grezzo_prog.get("preset")) or "KORA Cinematic Identity"
     if preset not in PRESET:
-        problemi.append(f"progetto.preset: «{preset}» non è ammesso (usa: {', '.join(PRESET)})")
+        problemi.append(f"progetto.preset: «{preset}» non ammesso (usa: {', '.join(PRESET)})")
     voce = _norm(grezzo_prog.get("voce") or grezzo_prog.get("voice") or "brando").lower()
     if voce not in VOCI:
-        problemi.append(f"progetto.voce: «{voce}» non è ammesso (usa: {', '.join(VOCI)})")
-    senza_voce = bool(grezzo_prog.get("senza_voce", False))
-    modalita = _norm(grezzo_prog.get("modalita") or "GUIDATA").upper()
-    if modalita not in MODALITA:
-        problemi.append(f"progetto.modalita: usa AUTO o GUIDATA (trovato «{modalita}»)")
-    fps = int(_numero(grezzo_prog.get("fps") or FPS, "progetto.fps", problemi) or FPS)
-    if fps != FPS:
-        avvisi.append(f"progetto.fps: KORA lavora a {FPS} fps, il file chiedeva {fps}. Uso {FPS}.")
-        fps = FPS
+        problemi.append(f"progetto.voce: «{voce}» non ammesso (usa: {', '.join(VOCI)})")
+
+    # «modalita» nei file v1 era la modalità di produzione (AUTO/GUIDATA):
+    # non va confusa con la modalità creativa.
+    grezzo_creativa = grezzo_prog.get("modalita_creativa")
+    grezzo_modalita = _norm(grezzo_prog.get("modalita") or "").upper()
+    if not grezzo_creativa and grezzo_modalita in MODALITA_CREATIVE:
+        grezzo_creativa = grezzo_modalita
+    modalita_creativa = _norm(grezzo_creativa or "").upper()
+    if modalita_creativa and modalita_creativa not in MODALITA_CREATIVE:
+        problemi.append(
+            f"progetto.modalita_creativa: «{modalita_creativa}» non ammessa "
+            f"(usa: {', '.join(MODALITA_CREATIVE)})"
+        )
+        modalita_creativa = ""
+    if not modalita_creativa:
+        modalita_creativa = "CUSTOM" if v1 else "NARRATIVE"
+
+    produzione = _norm(
+        grezzo_prog.get("produzione")
+        or (grezzo_modalita if grezzo_modalita in MODALITA_PRODUZIONE else "GUIDATA")
+    ).upper()
+    if produzione not in MODALITA_PRODUZIONE:
+        problemi.append(f"progetto.produzione: usa AUTO o GUIDATA (trovato «{produzione}»)")
+        produzione = "GUIDATA"
+
+    fps = int(_numero(grezzo_prog.get("fps"), "progetto.fps", problemi, default=FPS_DEFAULT) or FPS_DEFAULT)
+    if fps not in FPS_AMMESSI:
+        problemi.append(f"progetto.fps: {fps} non ammesso (usa: {', '.join(str(f) for f in FPS_AMMESSI)})")
+        fps = FPS_DEFAULT
+    formato_video = _norm(grezzo_prog.get("formato_video") or FORMATO_VIDEO_DEFAULT)
+    if formato_video not in FORMATI_VIDEO:
+        problemi.append(f"progetto.formato_video: «{formato_video}» non ammesso (usa: {', '.join(FORMATI_VIDEO)})")
+        formato_video = FORMATO_VIDEO_DEFAULT
+
+    # voiceover: se non dichiarato, deciso dalla modalità creativa
+    if "voiceover_abilitato" in grezzo_prog:
+        voiceover_abilitato = bool(grezzo_prog.get("voiceover_abilitato"))
+    else:
+        voiceover_abilitato = modalita_creativa in ("NARRATIVE", "CUSTOM")
+
+    intro = _intro_outro(grezzo_prog.get("intro"), TIPI_INTRO, "progetto.intro", problemi, avvisi)
+    outro = _intro_outro(grezzo_prog.get("outro"), TIPI_OUTRO, "progetto.outro", problemi, avvisi)
+
+    audio_grezzo = dati.get("audio") if isinstance(dati.get("audio"), dict) else {}
+    musica_grezza = dati.get("musica") if isinstance(dati.get("musica"), dict) else audio_grezzo.get("musica") or {}
+    musica = {
+        "brano": _norm(musica_grezza.get("brano") or ""),
+        "volume": musica_grezza.get("volume"),
+        "entrata": _norm(musica_grezza.get("entrata") or ""),
+        "uscita": _norm(musica_grezza.get("uscita") or ""),
+        "ducking": bool(musica_grezza.get("ducking", False)),
+        "note": _norm(musica_grezza.get("note") or ""),
+    }
+    ambienti = audio_grezzo.get("ambienti") if isinstance(audio_grezzo.get("ambienti"), dict) else {}
+    senza_audio = bool(grezzo_prog.get("senza_audio", audio_grezzo.get("senza_audio", False)))
+
+    if fps != FPS_DEFAULT:
+        limiti_render.append(
+            f"Il progetto chiede {fps} fps: il render attuale lavora a {FPS_DEFAULT} fps. "
+            "La richiesta resta registrata nel progetto."
+        )
+    if formato_video != FORMATO_VIDEO_DEFAULT:
+        limiti_render.append(
+            f"Il progetto chiede il formato {formato_video}: il render attuale produce 9:16 "
+            f"(1080×1920). La richiesta resta registrata nel progetto."
+        )
+    if intro["tipo"] != "nessuna" or outro["tipo"] != "nessuna":
+        limiti_render.append(
+            "Intro/outro dichiarate: il render attuale monta solo le scene descritte. "
+            "Aggiungi una scena dedicata se vuoi vederle nel video."
+        )
+    if any(s.get("audio_originale") for s in (dati.get("scene") or []) if isinstance(s, dict)):
+        limiti_render.append(
+            "Audio originale delle clip: il render attuale monta il video senza audio di scena; "
+            "la richiesta resta registrata nel progetto."
+        )
+    if any((s.get("testi_schermo") or s.get("titolo_schermo")) for s in (dati.get("scene") or []) if isinstance(s, dict)):
+        limiti_render.append(
+            "Testi a schermo temporizzati: vengono importati e conservati nel progetto; "
+            "l'impaginazione grafica nel render non è ancora guidata da questi tempi."
+        )
 
     scene_grezze = dati.get("scene")
     if not isinstance(scene_grezze, list) or not scene_grezze:
         raise ReelSpecError(problemi + ["scene: serve una lista con almeno una scena"])
 
     scene: list[dict[str, Any]] = []
-    mute_senza_titolo: list[str] = []
+    mute_senza_testo: list[str] = []
     for indice, grezza in enumerate(scene_grezze):
         percorso = f"scene[{indice}]"
         if not isinstance(grezza, dict):
             problemi.append(f"{percorso}: deve essere un oggetto")
             continue
-        numero = grezza.get("numero", indice + 1)
         try:
-            numero = int(numero)
+            numero = int(grezza.get("numero", indice + 1))
         except (TypeError, ValueError):
             problemi.append(f"{percorso}.numero: serve un intero")
             continue
+
         durata = _numero(grezza.get("durata_secondi", grezza.get("durata")), f"{percorso}.durata_secondi", problemi)
-        if durata:
-            if durata < LIMITI["durata_scena_min_sec"] or durata > LIMITI["durata_scena_max_sec"]:
-                problemi.append(
-                    f"{percorso}.durata_secondi: {durata:g} s fuori intervallo "
-                    f"({LIMITI['durata_scena_min_sec']:g}–{LIMITI['durata_scena_max_sec']:g} s)"
-                )
+        if durata and not (LIMITI["durata_scena_min_sec"] <= durata <= LIMITI["durata_scena_max_sec"]):
+            problemi.append(
+                f"{percorso}.durata_secondi: {durata:g} s fuori intervallo "
+                f"({LIMITI['durata_scena_min_sec']:g}–{LIMITI['durata_scena_max_sec']:g} s)"
+            )
+
         testo_voce = _norm(grezza.get("voce") or grezza.get("spoken_text") or grezza.get("testo_voce"))
         sottotitolo = _norm(grezza.get("sottotitolo") or grezza.get("subtitle_text") or "")
         titolo_schermo = _norm(grezza.get("titolo_schermo") or "")
-        # 3.6.20 — un teaser può non avere voce: la scena muta si accetta, ma se
-        # il Reel altrove parla, quella scena deve almeno dire qualcosa a schermo.
-        # La decisione si prende dopo aver visto tutte le scene (sotto).
-        if not testo_voce and not titolo_schermo:
-            mute_senza_titolo.append(percorso)
+        testi = _testi_schermo(grezza.get("testi_schermo"), percorso, durata, problemi, avvisi)
+        if not testi and titolo_schermo:
+            # il vecchio campo singolo diventa il primo testo temporizzato
+            testi = [
+                {
+                    "testo": titolo_schermo,
+                    "inizio": 0.0,
+                    "fine": round(durata, 3),
+                    "posizione": "center",
+                    "font": "brand_default",
+                    "animazione_ingresso": "fade_in",
+                    "animazione_uscita": "fade_out",
+                }
+            ]
+
+        voiceover_scena = (
+            bool(grezza.get("voiceover_abilitato")) if "voiceover_abilitato" in grezza else voiceover_abilitato
+        )
+        if not testo_voce and not testi:
+            mute_senza_testo.append(percorso)
+
+        # trim non distruttivo: si conserva il file, si dichiara l'intervallo
+        trim_in = grezza.get("trim_in")
+        trim_out = grezza.get("trim_out")
+        trim_in_val = _numero(trim_in, f"{percorso}.trim_in", problemi, minimo=0, default=0.0) if trim_in not in (None, "") else None
+        trim_out_val = _numero(trim_out, f"{percorso}.trim_out", problemi, minimo=0.01, default=None) if trim_out not in (None, "") else None
+        if trim_in_val is not None and trim_out_val is not None:
+            if trim_out_val <= trim_in_val:
+                problemi.append(f"{percorso}: «trim_out» ({trim_out_val:g}) deve venire dopo «trim_in» ({trim_in_val:g})")
+            elif durata and trim_out_val - trim_in_val < durata - 0.05:
+                avvisi.append(
+                    f"{percorso}: l'intervallo scelto dura {trim_out_val - trim_in_val:g} s ma la scena "
+                    f"ne chiede {durata:g}: il materiale verrà ripetuto per coprire la durata."
+                )
         if durata and testo_voce:
             parole = len([p for p in testo_voce.split() if p])
-            ammesse = LIMITI["parole_al_secondo_max"] * durata
+            ammesse = CONSIGLI["parole_al_secondo_max"] * durata
             if parole > ammesse:
                 avvisi.append(
-                    f"{percorso}: {parole} parole in {durata:g} s ({parole / durata:.1f}/s): "
-                    f"la voce rischia di correre. Massimo consigliato {int(ammesse)} parole."
+                    f"{percorso}: {parole} parole in {durata:g} s ({parole / durata:.1f}/s), sopra il "
+                    f"consiglio di {CONSIGLI['parole_al_secondo_max']}/s. Avviso, non blocco."
                 )
-        if len(sottotitolo) > LIMITI["sottotitolo_caratteri_max"]:
+        if len(sottotitolo) > CONSIGLI["sottotitolo_caratteri_max"]:
             avvisi.append(
                 f"{percorso}.sottotitolo: {len(sottotitolo)} caratteri, oltre i "
-                f"{LIMITI['sottotitolo_caratteri_max']} leggibili in {durata:g} s."
+                f"{CONSIGLI['sottotitolo_caratteri_max']} consigliati."
             )
-        if not sottotitolo and testo_voce:
-            avvisi.append(f"{percorso}.sottotitolo: vuoto, userò il testo della voce.")
-        if not testo_voce and not sottotitolo and not titolo_schermo:
-            avvisi.append(f"{percorso}: scena affidata solo al materiale e al suono.")
 
-        scena = {
-            "numero": numero,
-            "durata_secondi": durata,
-            "narrative_goal": _norm(grezza.get("obiettivo") or grezza.get("narrative_goal")) or "scena",
-            "spoken_text": testo_voce,
-            "subtitle_text": sottotitolo or testo_voce,
-            "shot_framing": _enum(
-                grezza.get("inquadratura", "piano_medio"),
-                INQUADRATURE,
-                SINONIMI_INQUADRATURA,
-                f"{percorso}.inquadratura",
-                problemi,
-            ),
-            "camera_motion": _enum(
-                grezza.get("movimento", "static_breathe"),
-                MOVIMENTI,
-                SINONIMI_MOVIMENTO,
-                f"{percorso}.movimento",
-                problemi,
-            ),
-            "transition": _enum(
-                grezza.get("transizione", "cross_dissolve"),
-                TRANSIZIONI,
-                SINONIMI_TRANSIZIONE,
-                f"{percorso}.transizione",
-                problemi,
-            ),
-            "materiale": _norm(grezza.get("materiale") or grezza.get("asset") or ""),
-            "perche": _norm(grezza.get("perche") or grezza.get("visual_rationale") or ""),
-            "sfx": _norm(grezza.get("sfx") or ""),
-            "titolo_schermo": titolo_schermo,
-            "outro": bool(grezza.get("outro", False)),
-        }
-        scene.append(scena)
+        movimento_grezzo = grezza.get("movimento", "static_breathe")
+        if _norm(movimento_grezzo).lower() in ("", "nessuno", "none"):
+            movimento = "none"
+        else:
+            movimento = _enum(movimento_grezzo, MOVIMENTI, SINONIMI_MOVIMENTO, f"{percorso}.movimento", problemi)
+
+        scene.append(
+            {
+                "numero": numero,
+                "durata_secondi": durata,
+                "narrative_goal": _norm(grezza.get("obiettivo") or grezza.get("narrative_goal")) or "scena",
+                "spoken_text": testo_voce,
+                "subtitle_text": sottotitolo,
+                "voiceover_abilitato": bool(voiceover_scena),
+                "testi_schermo": testi,
+                "materiale": _norm(grezza.get("materiale") or grezza.get("asset") or ""),
+                "trim_in": trim_in_val,
+                "trim_out": trim_out_val,
+                "audio_originale": bool(grezza.get("audio_originale", False)),
+                "volume_originale": _numero(
+                    grezza.get("volume_originale"),
+                    f"{percorso}.volume_originale",
+                    problemi,
+                    minimo=0,
+                    default=0.65,
+                )
+                if grezza.get("audio_originale")
+                else 0.0,
+                "shot_framing": _enum(
+                    grezza.get("inquadratura", "piano_medio"),
+                    INQUADRATURE,
+                    SINONIMI_INQUADRATURA,
+                    f"{percorso}.inquadratura",
+                    problemi,
+                ),
+                "camera_motion": movimento,
+                "transition": _enum(
+                    grezza.get("transizione", "cross_dissolve"),
+                    TRANSIZIONI,
+                    SINONIMI_TRANSIZIONE,
+                    f"{percorso}.transizione",
+                    problemi,
+                ),
+                "perche": _norm(grezza.get("perche") or grezza.get("visual_rationale") or ""),
+                "sfx": _norm(grezza.get("sfx") or ""),
+                "outro": bool(grezza.get("outro", False)),
+            }
+        )
 
     parlato = [s for s in scene if s["spoken_text"].strip()]
-    if scene and not parlato:
-        # nessuna scena parla: è un Reel muto, e lo dichiariamo noi per scritto
-        senza_voce = True
+    if scene and not parlato and voiceover_abilitato:
+        voiceover_abilitato = False
         avvisi.append(
-            "Nessuna scena ha testo di voce: questo è un Reel muto (musica, suoni, testi a schermo). "
-            "Se doveva avere la voce fuori campo, aggiungi i testi e reimporta."
+            "Nessuna scena ha testo di voce: il voiceover è disattivato (non genero una voce non richiesta)."
         )
-    elif not senza_voce and mute_senza_titolo:
+    elif voiceover_abilitato and mute_senza_testo:
+        senza_titolo = [p for p in mute_senza_testo]
         problemi.append(
-            "scene senza voce e senza titolo a schermo in un Reel narrato: "
-            + ", ".join(mute_senza_titolo)
-            + ". Scrivi il testo della voce, oppure un titolo a schermo, "
-            "oppure dichiara «senza_voce: true» nel progetto se è un teaser muto."
-        )
-    elif senza_voce and len(parlato) < len(scene):
-        avvisi.append(
-            f"{len(scene) - len(parlato)} scena/e senza voce dentro un Reel con voce: "
-            "è una scelta, ma controlla che i titoli a schermo bastino."
+            "scene senza voce e senza testi a schermo in un Reel con voiceover: "
+            + ", ".join(senza_titolo)
+            + ". Scrivi la voce, aggiungi un testo a schermo, oppure disattiva il voiceover "
+            "(progetto.voiceover_abilitato: false)."
         )
 
     numeri = [s["numero"] for s in scene]
@@ -310,57 +563,68 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
             f"scene: {len(scene)} scene, KORA ne gestisce da {LIMITI['scene_min']} a {LIMITI['scene_max']}"
         )
     durata_totale = round(sum(s["durata_secondi"] for s in scene), 3)
-    if scene and (
-        durata_totale < LIMITI["durata_reel_min_sec"] or durata_totale > LIMITI["durata_reel_max_sec"]
-    ):
-        problemi.append(
-            f"durata totale: {durata_totale:g} s, fuori intervallo "
-            f"({LIMITI['durata_reel_min_sec']:g}–{LIMITI['durata_reel_max_sec']:g} s)"
+    if durata_totale + intro["durata_secondi"] + outro["durata_secondi"] > 0 and scene:
+        if not (
+            LIMITI["durata_reel_min_sec"]
+            <= durata_totale
+            <= LIMITI["durata_reel_max_sec"]
+        ):
+            problemi.append(
+                f"durata totale: {durata_totale:g} s, fuori intervallo "
+                f"({LIMITI['durata_reel_min_sec']:g}–{LIMITI['durata_reel_max_sec']:g} s)"
+            )
+    if not (4 <= len(scene) <= 9):
+        avvisi.append(
+            f"{len(scene)} scene: fuori dai {CONSIGLI['scene_consigliate']}. "
+            "Scelta dell'Art Director, non un errore."
         )
 
-    if scene and not scene[-1]["outro"]:
-        avvisi.append("scene: nessuna scena finale dichiarata con «outro»: la chiusura non è garantita.")
-
-    musica = dati.get("musica") if isinstance(dati.get("musica"), dict) else {}
     if problemi:
         raise ReelSpecError(problemi)
 
     return {
         "progetto": {
+            "formato": FORMATO_V2,
+            "formato_origine": formato,
             "titolo": titolo,
             "tema": tema,
             "preset": preset,
             "voce": voce,
-            "modalita": modalita,
+            "modalita_creativa": modalita_creativa,
+            "produzione": produzione,
             "fps": fps,
+            "formato_video": formato_video,
             "durata_secondi": durata_totale,
+            "voiceover_abilitato": bool(voiceover_abilitato),
+            "testi_a_schermo": any(s["testi_schermo"] for s in scene),
+            "intro": intro,
+            "outro": outro,
+            "senza_audio": senza_audio,
             "obiettivo": _norm(grezzo_prog.get("obiettivo") or ""),
             "pubblico": _norm(grezzo_prog.get("pubblico") or ""),
             "call_to_action": _norm(grezzo_prog.get("call_to_action") or ""),
             "caption_source": "editorial",
-            "senza_voce": senza_voce,
         },
         "scene": scene,
-        "musica": {
-            "brano": _norm(musica.get("brano") or ""),
-            "volume": musica.get("volume"),
-            "entrata": _norm(musica.get("entrata") or ""),
-            "note": _norm(musica.get("note") or ""),
-        },
+        "musica": musica,
+        "ambienti": {k: v for k, v in ambienti.items() if v not in (None, "")},
         "avvisi": avvisi,
+        "limiti_render": limiti_render,
     }
 
 
-def costruisci_scene(normalizzato: dict[str, Any], fps: int = FPS) -> list[Any]:
+def costruisci_scene(normalizzato: dict[str, Any], fps: Optional[int] = None) -> list[Any]:
     """Crea le `StoryboardScene` vere con i tempi in frame, contigui."""
     from kora_studio.db.models import StoryboardScene
 
+    fps = int(fps or normalizzato["progetto"].get("fps") or FPS_DEFAULT)
     scene = []
     cursore = 0
     for scena in normalizzato["scene"]:
         frame = max(1, int(round(scena["durata_secondi"] * fps)))
         inizio = cursore
         fine = cursore + frame
+        testi = scena.get("testi_schermo") or []
         scene.append(
             StoryboardScene(
                 scene_number=scena["numero"],
@@ -376,14 +640,20 @@ def costruisci_scene(normalizzato: dict[str, Any], fps: int = FPS) -> list[Any]:
                 subtitle_text=scena["subtitle_text"],
                 visual_rationale=scena["perche"],
                 shot_framing=scena["shot_framing"],
-                camera_motion=scena["camera_motion"],
-                transition=scena["transition"],
+                camera_motion="none" if scena["camera_motion"] == "none" else scena["camera_motion"],
+                transition="none" if scena["transition"] == "none" else scena["transition"],
                 sfx_category=scena["sfx"] or None,
                 music_cue="musica_cinematic" if normalizzato["musica"]["brano"] else None,
-                title_text=scena["titolo_schermo"] or None,
+                title_text=testi[0]["testo"] if testi else None,
                 is_outro=scena["outro"],
                 scene_uid=uuid.uuid4().hex,
                 asset_mode="outro" if scena["outro"] else "original",
+                voiceover_enabled=bool(scena["voiceover_abilitato"]),
+                screen_texts=testi,
+                trim_in_sec=scena["trim_in"],
+                trim_out_sec=scena["trim_out"],
+                original_audio=bool(scena["audio_originale"]),
+                original_audio_volume=float(scena["volume_originale"] or 0.0),
             )
         )
         cursore = fine
@@ -391,17 +661,26 @@ def costruisci_scene(normalizzato: dict[str, Any], fps: int = FPS) -> list[Any]:
 
 
 def limiti() -> dict[str, Any]:
-    """I limiti in forma leggibile: sono la parte «contratto» del file da dare a ChatGPT."""
+    """Limiti tecnici, consigli editoriali, modalità e vocabolari del protocollo."""
     return {
-        "formato": FORMATO,
-        "fps": FPS,
+        "formato": FORMATO_V2,
+        "formati_accettati": list(FORMATI_ACCETTATI),
+        "fps": FPS_DEFAULT,
+        "fps_ammessi": list(FPS_AMMESSI),
+        "formato_video_default": FORMATO_VIDEO_DEFAULT,
+        "formati_video": list(FORMATI_VIDEO),
         **LIMITI,
+        "consigli_non_bloccanti": CONSIGLI,
+        "modalita_creative": list(MODALITA_CREATIVE),
         "preset_ammessi": list(PRESET),
         "voci_ammesse": list(VOCI),
         "inquadrature_ammesse": list(INQUADRATURE),
         "movimenti_ammessi": list(MOVIMENTI),
         "transizioni_ammesse": list(TRANSIZIONI),
-        "modalita_ammesse": list(MODALITA),
+        "posizioni_testo": list(POSIZIONI_TESTO),
+        "animazioni": list(ANIMAZIONI),
+        "tipi_intro": list(TIPI_INTRO),
+        "tipi_outro": list(TIPI_OUTRO),
         "sinonimi_accettati": {
             "inquadratura": SINONIMI_INQUADRATURA,
             "movimento": SINONIMI_MOVIMENTO,

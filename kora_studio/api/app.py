@@ -463,7 +463,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except Exception as exc:  # pragma: no cover
             _log_error(exc, "refresh_palette_from_vault")
 
-    app = FastAPI(title="KORA STUDIO", version="3.6.20")
+    app = FastAPI(title="KORA STUDIO", version="3.6.21")
 
     def _v35(fn: Any) -> Any:
         """Errori v3.5 tradotti in risposte parlanti: 404 scena, 400 richiesta, 409 blocco."""
@@ -603,7 +603,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
     # ------------------------------------------------- 3.6.2 inventario motori
     @app.get("/api/versione")
     def versione_app() -> dict[str, Any]:
-        """Versione leggibile anche dall'interfaccia: «Arena 3.6.20»."""
+        """Versione leggibile anche dall'interfaccia: «Arena 3.6.21»."""
         return {
             "ok": True,
             "versione": app.version,
@@ -795,14 +795,22 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         progetto = normalizzato["progetto"]
         prefs_extra: dict[str, Any] = {
             "origine": "chatgpt_reel_spec",
-            # 3.6.20 — un teaser muto va dichiarato anche nel progetto: chi
-            # renderizza deve sapere che la voce non è «mancata», è voluta.
-            "senza_voce": bool(progetto.get("senza_voce")),
+            # 3.6.21 / kora-reel/2 — la voce è facoltativa e dichiarata, non presunta.
+            "senza_voce": not bool(progetto.get("voiceover_abilitato")),
+            "voiceover_abilitato": bool(progetto.get("voiceover_abilitato")),
+            "modalita_creativa": progetto.get("modalita_creativa"),
+            "formato_video": progetto.get("formato_video"),
+            "protocollo": progetto.get("formato_origine"),
+            "intro": progetto.get("intro"),
+            "outro": progetto.get("outro"),
+            "senza_audio": bool(progetto.get("senza_audio")),
+            "limiti_render": normalizzato.get("limiti_render") or [],
             "reel_spec": {
                 "obiettivo": progetto["obiettivo"],
                 "pubblico": progetto["pubblico"],
                 "call_to_action": progetto["call_to_action"],
                 "musica": normalizzato["musica"],
+                "ambienti": normalizzato.get("ambienti") or {},
             },
         }
         creato = director.create_project(
@@ -810,7 +818,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             theme=progetto["tema"],
             mode="theme",
             preset=progetto["preset"],
-            production_mode=progetto["modalita"],
+            production_mode=progetto["produzione"],
             voice_id=progetto["voce"],
             target_duration_sec=progetto["durata_secondi"],
             concept=None,
@@ -826,8 +834,14 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             "durata_secondi": progetto["durata_secondi"],
             "media_importati": len(asset_per_nome),
             "media_mancanti": mancanti,
-            "senza_voce": bool(progetto.get("senza_voce")),
-            "avvisi": avvisi,
+            "senza_voce": not bool(progetto.get("voiceover_abilitato")),
+            "voiceover_abilitato": bool(progetto.get("voiceover_abilitato")),
+            "modalita_creativa": progetto.get("modalita_creativa"),
+            "protocollo": progetto.get("formato_origine"),
+            "fps": progetto.get("fps"),
+            "formato_video": progetto.get("formato_video"),
+            "avvisi": avvisi + list(normalizzato.get("limiti_render") or []),
+            "limiti_render": list(normalizzato.get("limiti_render") or []),
         }
 
     @app.get("/importa", include_in_schema=False)

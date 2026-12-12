@@ -58,6 +58,9 @@ def motion_expressions(
     x_center = f"min(iw-iw/zoom,max(0,iw*{ax:.3f}-iw/zoom/2))"
     y_center = f"min(ih-ih/zoom,max(0,ih*{ay:.3f}-ih/zoom/2))"
 
+    # 3.6.21 — «none»: la clip è già animata, il fotogramma resta fermo.
+    if motion in ("none", "nessuno", ""):
+        return ("1.0", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)")
     if motion == CameraMotion.SLOW_PULL_OUT.value:
         return (f"max(1.0,1.0+{amp:.3f}*(1-{t}))", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)")
     if motion == CameraMotion.PAN_RIGHT.value:
