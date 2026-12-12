@@ -14,13 +14,18 @@ controlli richiesti e un riepilogo PASS/FAIL finale.
 ## 1. Il comando unico
 
 ```bash
-cd "$HOME" && curl -fsSL "https://drive.google.com/uc?export=download&id=<ID_AGGIORNATORE>" -o /tmp/aggiorna_kora_3.7.1.sh \
-  && (echo "<SHA256>  /tmp/aggiorna_kora_3.7.1.sh" | shasum -a 256 -c -) \
+curl -fsSL "https://raw.githubusercontent.com/profdepaolis/OpenMontage/cb42408/aggiorna_kora_3.7.1.sh" \
+  -o /tmp/aggiorna_kora_3.7.1.sh \
+  && echo "376882c5658b560d45042267b5ee572b3cdc4d79b8ff63fb3cdf569f7c2c8b4f  /tmp/aggiorna_kora_3.7.1.sh" \
+     | shasum -a 256 -c - \
   && bash /tmp/aggiorna_kora_3.7.1.sh
 ```
 
-L'ID e lo SHA-256 esatto sono nella consegna: il comando si ferma se lo script non è
-quello dichiarato.
+Lo script è nel repository pubblico (commit `cb42408`, file `aggiorna_kora_3.7.1.sh`,
+45 362 byte, SHA-256 `376882c5…c8b4f`): se il controllo di integrità non torna, il comando
+si ferma prima di eseguire qualsiasi cosa. La stessa copia è nella cartella Drive della
+distribuzione 3.7.1 e, dopo il primo aggiornamento, dentro l'installazione
+(`aggiorna_kora_3.7.1.sh` e `aggiorna_kora.sh`).
 
 Se il download da Drive richiede l'accesso, lo script **non aggira nulla**: si scarica il
 pacchetto dal browser e si rilancia con
