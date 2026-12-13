@@ -312,6 +312,19 @@ def _testi_schermo(grezzi: Any, percorso: str, durata: float, problemi: list[str
             "animazione_ingresso": ingresso,
             "animazione_uscita": uscita,
         }
+        # 3.7.2 — il ruolo tipografico si dichiara nel file (titolo, sottotitolo,
+        # cta, editoriale): è lo stesso vocabolario del Typography Studio e del
+        # render, così un testo non cambia aspetto passando dal JSON al pannello.
+        ruolo = _norm(testo.get("ruolo")).lower()
+        if ruolo:
+            from kora_studio.agents import typography as _tipografia
+
+            if ruolo in _tipografia.RUOLI:
+                voce["ruolo"] = ruolo
+            else:
+                avvisi.append(
+                    f"{dove}.ruolo: «{ruolo}» non riconosciuto, uso il ruolo dedotto dalla posizione."
+                )
         # campi facoltativi di stile: passano solo se dichiarati
         for campo in ("dimensione", "colore", "allineamento", "spaziatura", "opacita"):
             if testo.get(campo) not in (None, ""):

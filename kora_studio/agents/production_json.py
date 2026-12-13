@@ -229,8 +229,12 @@ def preflight(
     vault: Any,
     project_dir: Path,
     voiceover_path: Optional[Path] = None,
+    clip_durations: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
-    """Tutto ciò che deve essere vero PRIMA del render."""
+    """Tutto ciò che deve essere vero PRIMA del render.
+
+    `clip_durations` è una cache per non riaprire le clip a ogni chiamata.
+    """
     prefs = project.get("preferences") or {}
     reel_spec = prefs.get("reel_spec") or {}
     senza_audio = bool(prefs.get("senza_audio"))
@@ -307,6 +311,52 @@ def preflight(
         )
     else:
         controlli.append(_esito("Testi a schermo", PASS, "nessun testo richiesto"))
+
+    # --- trim dentro la clip -------------------------------------------------- #
+    # 3.7.2 — un trim oltre la fine della clip (4–8 s su 5,26 s) non è un
+    # dettaglio: il montaggio ripete o congela l'ultimo fotogramma e la misura
+    # del contrasto campiona istanti che nel reel non esistono. Meglio dirlo.
+    fuori_clip: list[str] = []
+    for scena in scenes:
+        asset_id = getattr(scena, "selected_asset_id", None)
+        if not asset_id:
+            continue
+        try:
+            asset = vault.get_asset(asset_id) or {}
+        except Exception:
+            continue
+        percorso = Path(str(asset.get("original_path") or asset.get("working_path") or ""))
+        if not percorso.is_file() or percorso.suffix.lower() not in (".mp4", ".mov", ".m4v", ".webm", ".mkv", ".avi"):
+            continue
+        durata_clip = clip_durations.get(str(percorso)) if clip_durations is not None else None
+        if durata_clip is None:
+            try:
+                from kora_studio.media_tools import probe_media
+
+                dati_clip = probe_media(percorso) or {}
+                valore = dati_clip.get("duration_sec") or dati_clip.get("duration")
+                durata_clip = float(valore) if valore else None
+            except Exception:
+                durata_clip = None
+            if clip_durations is not None:
+                clip_durations[str(percorso)] = durata_clip
+        if not durata_clip:
+            continue
+        trim_out = float(getattr(scena, "trim_in_sec", 0) or 0.0) + float(scena.duration_sec or 0)
+        if trim_out > durata_clip + 0.05:
+            fuori_clip.append(
+                f"scena {scena.scene_number}: servono {round(trim_out, 2)} s ma la clip ne ha {round(durata_clip, 2)}"
+            )
+    if fuori_clip:
+        controlli.append(
+            _esito(
+                "Trim dentro la clip",
+                WARNING,
+                "; ".join(fuori_clip)[:300] + " — il montaggio ripete o congela l'ultimo fotogramma",
+            )
+        )
+    else:
+        controlli.append(_esito("Trim dentro la clip", PASS, "ogni scena sta nella durata del suo materiale"))
 
     # --- audio -------------------------------------------------------------- #
     ha_voce = bool(voiceover_path and Path(voiceover_path).is_file())
@@ -585,6 +635,8 @@ def produci_da_json(
     # --- 5. montaggio ------------------------------------------------------- #
     output_mp4 = project_dir / f"{project_id}_reel.mp4"
     sorgenti = _sorgenti_testo(scenes, director.vault)
+    from kora_studio.agents import typography as _typography
+
     edit = director.editor.render_reel(
         project_id=project_id,
         title=proj.get("title") or "",
@@ -601,6 +653,8 @@ def produci_da_json(
         rapporto_contrasto_minimo=float(
             (reel_spec.get("testi_contrasto") or {}).get("rapporto_minimo", 4.5)
         ),
+        # lo stile deciso nello Studio, non un secondo insieme di costanti
+        tipografia=_typography.leggi_impianto(proj.get("preferences") or {}),
     )
 
     # --- 6. logo: la chiusura monta SEMPRE il logo originale del Vault ------- #
@@ -655,6 +709,22 @@ def produci_da_json(
         firma=firma,
     )
 
+    # --- 7b. QA sul file finale --------------------------------------------- #
+    from kora_studio.agents import qa_finale as _qa
+
+    qa = _qa.verifica_output(
+        output_mp4,
+        testi=(edit.get("screen_texts") or []),
+        durata_dichiarata=durata_totale,
+        scene_attese=len(scenes),
+        fps_atteso=fps,
+        logo_path=Path(logo_originale) if logo_originale else None,
+        logo_sha256=(director.vault.get_logo_asset() or {}).get("sha256") if logo_originale else None,
+        firma=firma,
+        mix_path=mix_wav,
+        rapporto_minimo=float((reel_spec.get("testi_contrasto") or {}).get("rapporto_minimo", 4.5)),
+    )
+
     # --- 8. esportazione ---------------------------------------------------- #
     export_dir = EXPORTS_DIR / project_id
     export_dir.mkdir(parents=True, exist_ok=True)
@@ -664,7 +734,7 @@ def produci_da_json(
         "project_id": project_id,
         "titolo": proj.get("title"),
         "modalita": "produzione_da_json",
-        "versione_motore": "3.7.1",
+        "versione_motore": "3.7.2",
         "fps": fps,
         "durata_sec": round(durata_totale, 3),
         "timeline": timeline,
@@ -684,14 +754,17 @@ def produci_da_json(
         "clip_senza_audio": clip_senza_traccia,
         "logo": {"originale_usato": logo_originale, "sostituzione": logo_applicato},
         "qc": qc,
+        "qa_finale": qa,
     }
     (export_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 
     risultato.update(
         {
-            "ok": bool(qc["pronto_per_pubblicazione"]),
+            # pronto solo se il QC di piano **e** il QA sul file sono puliti
+            "ok": bool(qc["pronto_per_pubblicazione"]) and bool(qa.get("pronto")),
             "mp4": str(esportato),
             "qc": qc,
+            "qa_finale": qa,
             "audio": piano.get("mix_verifica"),
             "timeline": timeline,
             "voiceover": vo_info,

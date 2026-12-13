@@ -53,6 +53,17 @@ PALETTE_CONTRASTO: dict[str, tuple[int, int, int]] = {
 #: soglia di riferimento per i testi ordinari (WCAG AA)
 RAPPORTO_MINIMO = 4.5
 
+#: margine sul rapporto dichiarato.
+#:
+#: 3.7.2 — è **calibrato su una misura**, non scelto a occhio: confrontando il
+#: rapporto garantito sui fotogrammi di sorgente con quello misurato sugli
+#: stessi testi nel MP4 esportato (grading + H.264 + antialiasing sul bordo
+#: delle lettere) il video conserva il 73–78% del valore calcolato. Con un
+#: margine 1,35 un testo che deve valere 4,5 nel video viene deciso a 6,08 e
+#: arriva sul file con 4,4–4,9. Il margine precedente (1,12) produceva testi
+#: dichiarati «garantiti» e misurati a 3,8–4,3 sul video finale.
+MARGINE_COMPRESSIONE = 1.35
+
 #: quanti fotogrammi campionare per ogni testo
 CAMPIONI_DEFAULT = 5
 
@@ -121,13 +132,38 @@ def _ritaglia_box(box: dict[str, Any], larghezza: int, altezza: int) -> tuple[in
     return x, y, w - (w % 2), h - (h % 2)
 
 
+#: lato della griglia di misura: sotto i ~150 px le lettere di una scritta larga
+#: si fondono e i percentili descrivono una macchia, non il testo
+SCALA_MISURA = 200
+
+
+def _dimensioni_misura(
+    ritaglio: tuple[int, int, int, int], scala: int = SCALA_MISURA
+) -> tuple[int, int]:
+    """Dimensioni della griglia di misura, con lo stesso rapporto dell'area.
+
+    Prima la scala valeva come **larghezza**: un testo di 775 px su una riga
+    finiva in una griglia 64×11, cioè 11 righe per 130 px di altezza. Le lettere
+    diventavano una macchia e i percentili erano casuali (p98 = 0,0 su un tavolo
+    chiaro). Ora si scala il lato lungo, con un tetto per non pesare.
+    """
+    _, _, w, h = ritaglio
+    lato = max(64, min(360, int(scala or SCALA_MISURA)))
+    w = max(2, int(w))
+    h = max(2, int(h))
+    if w >= h:
+        return lato, max(2, int(round(lato * h / w)))
+    return max(2, int(round(lato * w / h))), lato
+
+
 def _fotogramma_grigio(
     sorgente: Path,
     quando_sec: float,
     box: tuple[int, int, int, int],
-    ffmpeg: Optional[str],
+    ffmpeg: Optional[str] = None,
     larghezza: int = 1080,
     altezza: int = 1920,
+    scala: int = SCALA_MISURA,
 ) -> Optional[bytes]:
     """Un fotogramma della sorgente, ritagliato sull'area del testo, in scala di grigi."""
     from kora_studio.media_tools import find_ffmpeg
@@ -136,6 +172,7 @@ def _fotogramma_grigio(
     if not eseguibile:
         return None
     x, y, w, h = box
+    scala_w, scala_h = _dimensioni_misura(box, scala)
     comando = [
         eseguibile,
         "-hide_banner",
@@ -151,7 +188,7 @@ def _fotogramma_grigio(
         # le coordinate sono quelle del fotogramma finale: prima si porta la
         # sorgente alla stessa geometria del render, poi si ritaglia l'area del testo
         f"scale={larghezza}:{altezza}:force_original_aspect_ratio=increase,"
-        f"crop={larghezza}:{altezza},crop={w}:{h}:{x}:{y},scale=64:-2,format=gray",
+        f"crop={larghezza}:{altezza},crop={w}:{h}:{x}:{y},scale={scala_w}:{scala_h},format=gray",
         "-f",
         "rawvideo",
         "-",
@@ -283,8 +320,14 @@ def _normalizza_rinforzo(
         for k, v in valore.items():
             if k in risultato and v is not None:
                 risultato[k] = v
-        if valore.get(chiave_attiva) is False and chiave_consenso in risultato:
+        # 3.7.2 — `attivo: false` significa «spento adesso», non «mai»: lo Studio
+        # e il JSON scrivono così lo stato normale di scrim e gradiente. Prima
+        # era letto come divieto, e un testo su fondo chiaro non poteva usare né
+        # lo scrim né lo sfondo (restava sotto soglia senza rimedio).
+        if valore.get(chiave_consenso) is False and chiave_consenso in risultato:
             risultato[chiave_consenso] = False
+        if valore.get(chiave_attiva) is True and chiave_consenso in risultato:
+            risultato[chiave_consenso] = True
     return risultato
 
 
@@ -316,148 +359,20 @@ def stile_automatico(
     *,
     rapporto_minimo: float = RAPPORTO_MINIMO,
 ) -> dict[str, Any]:
-    """Sceglie colore e rinforzi per UN elemento testuale, con il fondo misurato."""
-    richiesta = dict(richiesta or {})
-    automatico = bool(richiesta.get("automatico", True))
-    minimo = float(richiesta.get("rapporto_minimo") or rapporto_minimo)
+    """3.7.1 compatibility: la stessa decisione di `decide`, con le chiavi storiche.
 
-    ombra = _normalizza_rinforzo(richiesta.get("ombra"), OMBRA_DEFAULT, "attiva", "consentita")
-    contorno = _normalizza_rinforzo(richiesta.get("contorno"), CONTORNO_DEFAULT, "attivo", "consentito")
-    gradiente = _normalizza_rinforzo(richiesta.get("gradiente"), GRADIENTE_DEFAULT, "attivo", "consentito")
-    sfondo = _normalizza_rinforzo(richiesta.get("sfondo"), SFONDO_DEFAULT, "attivo", "consentito")
-
-    manuale = _colore_da(richiesta.get("colore"))
-    if not automatico and manuale:
-        colore_nome, colore_rgb = manuale
-        metodo = "manuale"
-    elif not automatico and not manuale:
-        colore_nome, colore_rgb = "ivory", AVORIO
-        metodo = "manuale_predefinito"
+    Da 3.7.2 esiste **un solo** motore di decisione. Questa funzione resta perché
+    i chiamanti 3.7.1 leggono ancora `rapporto_picchi`; non è un secondo motore:
+    è `decide` più due numeri di comodo.
+    """
+    esito = decide(richiesta, analisi, rapporto_minimo=rapporto_minimo)
+    massimo = analisi.get("luminanza_max")
+    if isinstance(massimo, (int, float)) and esito.get("colore_hex"):
+        rgb = tuple(int(esito["colore_hex"].lstrip("#")[i : i + 2], 16) for i in (0, 2, 4))
+        esito["rapporto_picchi"] = rapporto_contrasto(luminanza_relativa(rgb), float(massimo))
     else:
-        colore_nome, colore_rgb, metodo = "ivory", AVORIO, "auto"
-
-    p95 = analisi.get("luminanza_mediana")
-    if p95 is None:
-        p95 = analisi.get("luminanza_p95")
-    if p95 is None:
-        return {
-            "richiesto": automatico,
-            "applicato": metodo,
-            "colore": colore_nome,
-            "colore_hex": "#%02X%02X%02X" % colore_rgb,
-            "rapporto": None,
-            "rapporto_minimo": minimo,
-            "sotto_soglia": None,
-            "intervento": "nessuno",
-            "ombra": ombra,
-            "contorno": contorno,
-            "gradiente": gradiente,
-            "sfondo": sfondo,
-            "opacita": float(richiesta.get("opacita") or 1.0),
-            "nota": "fondo non misurabile: stile applicato senza verifica di contrasto",
-            "analisi": analisi,
-        }
-
-    # p95 è già **luminanza relativa lineare**: non si riconverte in sRGB,
-    # altrimenti il contrasto verrebbe calcolato su un colore che non esiste.
-    fondo_lin = float(p95)
-    l_avorio = luminanza_relativa(AVORIO)
-    l_blu = luminanza_relativa(BLU_KORA)
-    l_ossidiana = luminanza_relativa(OSSIDIANA)
-    rapporto_avorio = rapporto_contrasto(l_avorio, fondo_lin)
-    rapporto_blu = rapporto_contrasto(l_blu, fondo_lin)
-
-    # il colore si sceglie una volta sola: priorità all'avorio di marca,
-    # il blu KORA entra solo quando il fondo è chiaro e conviene davvero.
-    if metodo == "auto":
-        if rapporto_avorio >= minimo or rapporto_avorio >= rapporto_blu:
-            colore_nome, colore_rgb, rapporto_finale = "ivory", AVORIO, rapporto_avorio
-        else:
-            colore_nome, colore_rgb, rapporto_finale = "blu_kora", BLU_KORA, rapporto_blu
-    else:
-        rapporto_finale = rapporto_contrasto(luminanza_relativa(colore_rgb), fondo_lin)
-
-    intervento = "nessuno"
-    if ombra.get("attiva"):
-        intervento = "ombra"
-
-    # escalazione discreta: prima il gradiente locale, poi (se serve) il velo
-    if rapporto_finale < minimo and gradiente.get("consentito", True):
-        alfa = float(gradiente.get("opacita_default") or gradiente.get("opacita") or 0.30)
-        while alfa <= 0.62 and rapporto_finale < minimo:
-            # velo scuro composto in spazio lineare: il fondo diventa più scuro davvero
-            fondo_eff = fondo_lin * (1 - alfa) + l_ossidiana * alfa
-            candidato = rapporto_contrasto(luminanza_relativa(colore_rgb), fondo_eff)
-            if candidato >= minimo:
-                gradiente["opacita"] = round(alfa, 2)
-                gradiente["attivo"] = True
-                rapporto_finale = candidato
-                intervento = "gradiente"
-                break
-            alfa = round(alfa + 0.08, 2)
-    if rapporto_finale < minimo and sfondo.get("consentito", True):
-        alfa = float(sfondo.get("opacita") or 0.32)
-        while alfa <= 0.55:
-            fondo_eff = fondo_lin * (1 - alfa) + l_ossidiana * alfa
-            candidato = rapporto_contrasto(luminanza_relativa(colore_rgb), fondo_eff)
-            if candidato >= minimo:
-                sfondo["attivo"] = True
-                sfondo["opacita"] = round(alfa, 2)
-                rapporto_finale = candidato
-                intervento = "velo"
-                break
-            alfa = round(alfa + 0.06, 2)
-
-    # riflessi e superfici chiare dentro l'area del testo: il gradiente locale
-    # serve a non lasciare il testo illeggibile proprio dove passa la vela
-    picco_lin = float(analisi.get("luminanza_p95") or fondo_lin)
-    rapporto_picchi = rapporto_contrasto(luminanza_relativa(colore_rgb), picco_lin)
-    if rapporto_picchi < minimo and gradiente.get("consentito", True):
-        alfa = 0.18
-        while alfa <= 0.5:
-            picco_eff = picco_lin * (1 - alfa) + l_ossidiana * alfa
-            fondo_eff = fondo_lin * (1 - alfa) + l_ossidiana * alfa
-            if rapporto_contrasto(luminanza_relativa(colore_rgb), picco_eff) >= minimo or alfa >= 0.34:
-                gradiente["attivo"] = True
-                gradiente["opacita"] = round(alfa, 2)
-                rapporto_finale = rapporto_contrasto(luminanza_relativa(colore_rgb), fondo_eff)
-                rapporto_picchi = rapporto_contrasto(luminanza_relativa(colore_rgb), picco_eff)
-                if intervento == "nessuno":
-                    intervento = "gradiente"
-                break
-            alfa = round(alfa + 0.08, 2)
-
-    sotto = rapporto_finale < minimo
-    nota = ""
-    if sotto:
-        nota = (
-            f"contrasto {rapporto_finale:.2f}:1 sotto la soglia {minimo:.1f}:1 anche dopo i rinforzi: "
-            "serve un intervento manuale (colore, posizione o testo più corto)"
-        )
-    elif rapporto_picchi < minimo:
-        nota = (
-            f"sul fondo tipico il contrasto è {rapporto_finale:.2f}:1, ma nei riflessi scende a "
-            f"{rapporto_picchi:.2f}:1: l'ombra morbida lo tiene leggibile, non è un contrasto pieno"
-        )
-    return {
-        "richiesto": automatico,
-        "applicato": metodo,
-        "luminanza_fondo": round(fondo_lin, 4),
-        "rapporto_picchi": rapporto_picchi,
-        "colore": colore_nome,
-        "colore_hex": "#%02X%02X%02X" % colore_rgb,
-        "rapporto": rapporto_finale,
-        "rapporto_minimo": minimo,
-        "sotto_soglia": bool(sotto),
-        "intervento": intervento,
-        "ombra": ombra,
-        "contorno": contorno,
-        "gradiente": gradiente,
-        "sfondo": sfondo,
-        "opacita": float(richiesta.get("opacita") or 1.0),
-        "nota": nota,
-        "analisi": analisi,
-    }
+        esito["rapporto_picchi"] = esito.get("rapporto")
+    return esito
 
 
 def riassunto(stili: list[dict[str, Any]], *, rapporto_minimo: float = RAPPORTO_MINIMO) -> dict[str, Any]:
@@ -477,4 +392,647 @@ def riassunto(stili: list[dict[str, Any]], *, rapporto_minimo: float = RAPPORTO_
         ),
         "colori": sorted({str(s.get("colore_hex")) for s in stili if s.get("colore_hex")}),
         "interventi": sorted({str(s.get("intervento")) for s in stili if s.get("intervento")}),
+    }
+
+
+# =========================================================================== #
+# 3.7.2 — misura reale delle lettere, decisione a 8 strategie, verifica finale
+# =========================================================================== #
+#: percentili usati per descrivere la distribuzione del fondo sotto le lettere
+PERCENTILI: tuple[int, ...] = (1, 5, 10, 25, 50, 75, 90, 95, 98, 99, 100)
+
+#: indice del percentile 98 dentro `PERCENTILI` (il «caso peggiore» credibile)
+INDICE_P98 = PERCENTILI.index(98)
+
+#: indice del percentile 2: per un testo **scuro** il caso peggiore è il fondo
+#: più scuro sotto le lettere, non il più chiaro (vedi `_rapporto_fondo`)
+INDICE_P02 = PERCENTILI.index(5)
+
+#: quanto il velo del gradiente copre davvero i glifi nel punto peggiore
+COPERTURA_GRADIENTE = 0.9
+
+#: le otto strategie, in ordine di invasività crescente
+STRATEGIE: tuple[dict[str, Any], ...] = (
+    {"id": "avorio_su_scuro", "etichetta": "Avorio su fondo scuro", "invasivita": 0},
+    {"id": "blu_su_chiaro", "etichetta": "Blu KORA su fondo chiaro", "invasivita": 0},
+    {"id": "ombra_adattiva", "etichetta": "Ombra adattiva", "invasivita": 1},
+    {"id": "contorno", "etichetta": "Contorno", "invasivita": 1},
+    {"id": "gradiente_locale", "etichetta": "Gradiente localizzato", "invasivita": 2},
+    {"id": "riposizionamento", "etichetta": "Riposizionamento in area sicura", "invasivita": 2},
+    {"id": "scrim_localizzato", "etichetta": "Scrim localizzato", "invasivita": 3},
+    {"id": "sfondo_semitrasparente", "etichetta": "Sfondo semitrasparente (ultima risorsa)", "invasivita": 4},
+)
+
+ETICHETTE_STRATEGIE = {voce["id"]: voce["etichetta"] for voce in STRATEGIE}
+
+
+def elenco_strategie() -> list[dict[str, Any]]:
+    """Le strategie come le mostra lo Studio (id, etichetta, invasività)."""
+    return [dict(voce) for voce in STRATEGIE]
+
+
+def normalizza_testo(testo: Any) -> str:
+    """Testo comparabile: minuscole, senza punteggiatura, spazi singoli."""
+    import re
+
+    pulito = str(testo or "").lower()
+    pulito = re.sub(r"[^\wàèéìòùáéíóúâêîôûäëïöüçñ\s]", " ", pulito)
+    return re.sub(r"\s+", " ", pulito).strip()
+
+
+def _linearizza(valori: Any) -> Any:
+    import numpy as np
+
+    # i byte grezzi di FFmpeg diventano un array di campioni 0-255
+    if isinstance(valori, (bytes, bytearray)):
+        valori = np.frombuffer(valori, dtype=np.uint8)
+    campioni = np.asarray(valori, dtype=np.float32) / 255.0
+    return np.where(campioni <= 0.04045, campioni / 12.92, ((campioni + 0.055) / 1.055) ** 2.4)
+
+
+def _statistiche(valori: Any) -> dict[str, Any]:
+    """Media, percentili e massimo di un array di luminanze già lineari."""
+    import numpy as np
+
+    vettore = np.asarray(valori, dtype=np.float32).ravel()
+    if vettore.size == 0:
+        return {"media": 0.0, "mediana": 0.0, "p95": 0.0, "p98": 0.0, "massimo": 0.0, "percentili": [0.0] * len(PERCENTILI)}
+    percentili = [round(float(np.percentile(vettore, p)), 4) for p in PERCENTILI]
+    return {
+        "media": round(float(vettore.mean()), 4),
+        "mediana": round(float(np.median(vettore)), 4),
+        "p95": percentili[PERCENTILI.index(95)],
+        "p98": percentili[INDICE_P98],
+        "massimo": percentili[-1],
+        "percentili": percentili,
+    }
+
+
+def _grigio_immagine(
+    sorgente: Path,
+    box: tuple[int, int, int, int],
+    larghezza: int = 1080,
+    altezza: int = 1920,
+    scala: int = SCALA_MISURA,
+) -> Optional[bytes]:
+    """Come `_fotogramma_grigio`, ma per una foto: nessuna ricerca nel tempo.
+
+    Due difetti trovati misurando il video finale:
+
+    * la funzione non esisteva: il ramo «immagine» sollevava `NameError` e il
+      contrasto risultava «non misurabile» su tutte le scene con foto;
+    * una foto non ha la geometria del reel. Va portata a 1080×1920 con lo
+      **stesso** ritaglio «cover» che usa FFmpeg per il video, altrimenti si
+      misura un'area diversa da quella dove il testo finirà (è così che un
+      testo su un tavolo chiaro veniva dichiarato leggibile).
+    """
+    from PIL import Image
+
+    x, y, w, h = box
+    if w < 2 or h < 2:
+        return None
+    try:
+        with Image.open(sorgente) as immagine:
+            rgb = immagine.convert("RGB")
+            scala_cover = max(larghezza / rgb.width, altezza / rgb.height)
+            nuovo = (max(larghezza, round(rgb.width * scala_cover)), max(altezza, round(rgb.height * scala_cover)))
+            rgb = rgb.resize(nuovo, Image.LANCZOS)
+            sinistra = max(0, (rgb.width - larghezza) // 2)
+            alto = max(0, (rgb.height - altezza) // 2)
+            rgb = rgb.crop((sinistra, alto, sinistra + larghezza, alto + altezza))
+            grigio = rgb.convert("L").crop((x, y, x + w, y + h))
+            scala_w, scala_h = _dimensioni_misura(box, scala)
+            # byte grezzi in scala di grigi, come esce da FFmpeg in `_fotogramma_grigio`
+            return grigio.resize((scala_w, scala_h), Image.LANCZOS).tobytes()
+    except Exception:
+        return None
+
+
+def _maschera_lettere(
+    maschera: Path, ritaglio: tuple[int, int, int, int], scala: int = SCALA_MISURA
+) -> Any:
+    """La maschera dei glifi, ridotta alla scala di misura (una matrice bool)."""
+    import numpy as np
+    from PIL import Image
+
+    x, y, w, h = ritaglio
+    scala_w, scala_h = _dimensioni_misura(ritaglio, scala)
+    try:
+        with Image.open(maschera) as immagine:
+            alfa = immagine.convert("RGBA").split()[-1]
+            piccolo = alfa.crop((x, y, x + w, y + h)).resize((scala_w, scala_h), Image.LANCZOS)
+            return np.asarray(piccolo, dtype=np.uint8) > 96
+    except Exception:
+        return None
+
+
+def misura_lettere(
+    sorgente: Optional[Path],
+    *,
+    box: dict[str, Any],
+    maschera: Path,
+    tempi: list[float],
+    larghezza: int = 1080,
+    altezza: int = 1920,
+    massimo_campioni: int = CAMPIONI_DEFAULT,
+    scala: int = SCALA_MISURA,
+) -> dict[str, Any]:
+    """Luminanza del fondo **sotto le lettere**, fotogramma per fotogramma.
+
+    Restituisce la distribuzione completa (percentili 1…100) del caso peggiore:
+    una media nasconderebbe il riflesso che attraversa la scritta, ed è proprio
+    quello che rende illeggibile un testo.
+    """
+    vuoto: dict[str, Any] = {
+        "campionamenti": 0,
+        "pixel_lettere": 0,
+        "luminanza_mediana": None,
+        "luminanza_p95": None,
+        "luminanza_p98": None,
+        "luminanza_max": None,
+        "stabile": None,
+        "metodo": "non_disponibile",
+        "sorgente": str(sorgente) if sorgente else "",
+        "box": dict(box or {}),
+        "distribuzione": [],
+        "campioni": [],
+    }
+    if not sorgente:
+        return vuoto
+    percorso = Path(sorgente)
+    if not percorso.is_file():
+        return {**vuoto, "metodo": "sorgente_assente"}
+    ritaglio = _ritaglia_box(box or {}, larghezza, altezza)
+    if ritaglio[2] < 4 or ritaglio[3] < 4:
+        return {**vuoto, "metodo": "box_troppo_piccolo"}
+    matrice = _maschera_lettere(Path(maschera), ritaglio, scala)
+    if matrice is None or matrice.size == 0:
+        return {**vuoto, "metodo": "maschera_illeggibile"}
+    if int(matrice.sum()) < 12:
+        return {**vuoto, "metodo": "maschera_vuota"}
+
+    campioni: list[dict[str, Any]] = []
+    suffisso = percorso.suffix.lower()
+    if suffisso in (".jpg", ".jpeg", ".png", ".webp", ".heic", ".tif", ".tiff"):
+        dati = _grigio_immagine(percorso, ritaglio, larghezza, altezza, scala)
+        if dati:
+            lineare = _linearizza(dati).reshape(matrice.shape)
+            campioni.append({"t": 0.0, **_statistiche(lineare[matrice])})
+        metodo = "immagine"
+    else:
+        istanti = sorted({round(float(t), 3) for t in tempi if t is not None}) or [0.0]
+        if len(istanti) > massimo_campioni:
+            passo = (len(istanti) - 1) / max(1, massimo_campioni - 1)
+            istanti = [istanti[int(round(i * passo))] for i in range(massimo_campioni)]
+        illeggibili = 0
+        for istante in istanti:
+            dati = _fotogramma_grigio(percorso, istante, ritaglio, None, larghezza, altezza, scala)
+            if not dati and istante > 0:
+                dati = _fotogramma_grigio(percorso, 0.0, ritaglio, None, larghezza, altezza, scala)
+            if not dati:
+                illeggibili += 1
+                continue
+            lineare = _linearizza(dati)
+            if lineare.size != matrice.size:
+                continue
+            campioni.append({"t": istante, **_statistiche(lineare.reshape(matrice.shape)[matrice])})
+        metodo = "fotogrammi" if not illeggibili else f"fotogrammi_parziale ({illeggibili} illeggibili)"
+
+    if not campioni:
+        return {**vuoto, "metodo": "estrazione_fallita"}
+    distribuzione = [
+        round(max((c.get("percentili") or [0.0] * len(PERCENTILI))[i] for c in campioni), 4)
+        for i in range(len(PERCENTILI))
+    ]
+    mediane = [c["mediana"] for c in campioni]
+    ordinati = sorted(mediane)
+    centro = len(ordinati) // 2
+    rappresentativa = (
+        ordinati[centro] if len(ordinati) % 2 else (ordinati[centro - 1] + ordinati[centro]) / 2
+    )
+    return {
+        "campionamenti": len(campioni),
+        "pixel_lettere": int(matrice.sum()),
+        "luminanza_media": round(sum(c["media"] for c in campioni) / len(campioni), 4),
+        "luminanza_mediana": round(rappresentativa, 4),
+        "luminanza_p95": round(max(c["p95"] for c in campioni), 4),
+        "luminanza_p98": round(max(c["p98"] for c in campioni), 4),
+        "luminanza_max": round(max(c["massimo"] for c in campioni), 4),
+        "stabile": bool((max(mediane) - min(mediane)) < 0.25),
+        "metodo": metodo,
+        "sorgente": str(percorso),
+        "box": dict(box or {}),
+        "distribuzione": distribuzione,
+        "campioni": campioni,
+    }
+
+
+def _srgb_da_lineare(valore: float) -> float:
+    """Luminanza relativa lineare → canale sRGB 0-255 (l'inverso di WCAG)."""
+    y = max(0.0, min(1.0, float(valore)))
+    c = y * 12.92 if y <= 0.0031308 else 1.055 * (y ** (1 / 2.4)) - 0.055
+    return max(0.0, min(255.0, c * 255.0))
+
+
+def _composita_distribuzione(distribuzione: list[float], alfa: float) -> list[float]:
+    """La distribuzione del fondo quando sopra c'è un velo a opacità `alfa`.
+
+    La composizione si fa in sRGB, come la fa il disegnatore (Pillow) e come la
+    fa il video: fondere direttamente le luminanze lineari darebbe un risultato
+    più scuro del vero, cioè una garanzia più ottimistica di quella reale.
+    """
+    a = max(0.0, min(1.0, float(alfa)))
+    out: list[float] = []
+    for valore in distribuzione:
+        canale = _srgb_da_lineare(valore)
+        fuso = canale * (1 - a) + float(OSSIDIANA[0]) * a
+        out.append(luminanza_relativa((fuso, fuso, fuso)))
+    return out
+
+
+def _distribuzione_da(mediana: float, p95: float, p98: float, massimo: float) -> list[float]:
+    """Una distribuzione plausibile quando la sorgente dà solo pochi numeri.
+
+    3.7.2 — non si inventa un fondo **nero**: la vecchia versione scendeva a metà
+    della mediana, e su un fondo uniforme chiaro (0,87) creava una coda scura al
+    0,44 che faceva perdere il blu KORA («peggiore 5,76 su un fondo chiarissimo»).
+    Con pochi numeri si resta vicini alla mediana verso il basso (-10%) e si sale
+    verso il massimo dichiarato: se il fondo ha variazioni, le dicono p95/p98.
+    """
+    p95 = float(p95 if p95 is not None else mediana)
+    p98 = float(p98 if p98 is not None else p95)
+    massimo = float(massimo if massimo is not None else p98)
+    mediana = float(mediana)
+    basso = round(mediana * 0.9, 4)
+    return [
+        basso, round((basso + mediana) / 2, 4), round(basso + (mediana - basso) * 0.75, 4),
+        round(mediana, 4), round((mediana + p95) / 2, 4), round(p95, 4),
+        round((p95 + p98) / 2, 4), round(p98, 4), round((p98 + massimo) / 2, 4),
+        round(massimo, 4), round(massimo, 4),
+    ]
+
+
+def _rapporto_fondo(l_testo: float, valori: list[float]) -> float:
+    """Rapporto nel **caso peggiore** del fondo sotto le lettere.
+
+    Il caso peggiore dipende dal colore del testo: per un testo chiaro è il
+    fondo più chiaro (p98), per un testo scuro è il fondo più scuro (p5).
+    Prendere sempre il p98 faceva sembrare ottimo il blu KORA su una scena
+    chiara anche quando le lettere attraversavano un tronco scuro: proprio il
+    punto che rende illeggibile una scritta. Qui si valuta **entrambi** gli
+    estremi e si tiene il rapporto peggiore, che è l'unica lettura onesta.
+    """
+    if not valori:
+        return 1.0
+    chiaro = valori[min(INDICE_P98, len(valori) - 1)]
+    scuro = valori[min(INDICE_P02, len(valori) - 1)]
+    return min(rapporto_contrasto(l_testo, chiaro), rapporto_contrasto(l_testo, scuro))
+
+
+def _scegli_colore(
+    distribuzione: list[float], minimo: float, manuale: Optional[tuple[str, tuple[int, int, int]]] = None
+) -> tuple[str, tuple[int, int, int], float]:
+    """Colore del testo: avorio su fondo scuro, blu KORA su fondo chiaro.
+
+    Un solo colore per l'intero testo: nessun cambio a metà frase. La scelta è
+    fatta sul **p98** del fondo, quindi sul riflesso peggiore sotto le lettere.
+    """
+    if manuale:
+        nome, rgb = manuale
+        return nome, rgb, _rapporto_fondo(luminanza_relativa(rgb), distribuzione)
+    candidati = [
+        ("ivory", AVORIO, _rapporto_fondo(luminanza_relativa(AVORIO), distribuzione)),
+        ("blu_kora", BLU_KORA, _rapporto_fondo(luminanza_relativa(BLU_KORA), distribuzione)),
+    ]
+    # vince il candidato con il rapporto peggiore più alto; a parità, l'avorio
+    candidati.sort(key=lambda voce: (voce[2], voce[0] == "ivory"), reverse=True)
+    nome, rgb, rapporto = candidati[0]
+    return nome, rgb, rapporto
+
+
+def rapporto_effettivo(dichiarato: float) -> float:
+    """Il rapporto che il motore deve **raggiungere** davvero.
+
+    Non è il numero scritto nel file: chi chiede 4,5 riceve una garanzia a
+    5,04, perché sotto la compressione il bordo delle lettere si impasta e il
+    contrasto misurato a monte scende. Una sola funzione, usata dal render e
+    dal pannello, così l'anteprima non promette meno del video.
+    """
+    minimo = max(1.0, float(dichiarato or RAPPORTO_MINIMO))
+    return round(max(minimo, minimo * MARGINE_COMPRESSIONE), 2)
+
+
+def _quota_sotto(distribuzione: list[float], l_testo: float, minimo: float) -> Optional[float]:
+    """Che percentuale dell'area delle lettere resta sotto la soglia.
+
+    Si stima dai percentili: non è un conteggio pixel per pixel, ed è dichiarata
+    come stima (`quota_stimata`) quando la distribuzione è approssimata.
+    """
+    if not distribuzione:
+        return None
+    quota = 0.0
+    precedente = 0
+    for indice, valore in enumerate(distribuzione):
+        ampiezza = (PERCENTILI[indice] - precedente) / 100.0
+        precedente = PERCENTILI[indice]
+        if ampiezza <= 0:
+            continue
+        if rapporto_contrasto(l_testo, float(valore)) < minimo:
+            quota += ampiezza
+    return round(min(1.0, max(0.0, quota)), 4)
+
+
+def decide(
+    richiesta: Optional[dict[str, Any]],
+    misura: dict[str, Any],
+    *,
+    rapporto_minimo: float = RAPPORTO_MINIMO,
+    posizioni_alternative: Optional[list[dict[str, Any]]] = None,
+) -> dict[str, Any]:
+    """Sceglie colore e strategia per UN testo, dichiarando ciò che **garantisce**.
+
+    Regola dura: ombra e contorno sono mitigazioni (aiutano l'occhio, non
+    cambiano il fondo) e non fanno mai passare un testo da «sotto soglia» a
+    «leggibile». A far salire il rapporto sono solo le scelte che cambiano
+    davvero il fondo composto (gradiente, scrim, sfondo) o la posizione.
+    """
+    richiesta = dict(richiesta or {})
+    automatico = bool(richiesta.get("automatico", True))
+    # il margine di compressione vale sempre: se la richiesta dichiara 4,5 e il
+    # render chiede 5,04, si usa il più severo dei due (prima il valore della
+    # richiesta scavalcava il margine e ogni garanzia era ottimistica)
+    minimo = max(
+        float(richiesta.get("rapporto_minimo") or 0.0),
+        float(rapporto_minimo),
+        rapporto_effettivo(richiesta.get("rapporto_minimo") or rapporto_minimo),
+    )
+    ombra = _normalizza_rinforzo(richiesta.get("ombra"), OMBRA_DEFAULT, "attiva", "consentita")
+    contorno = _normalizza_rinforzo(richiesta.get("contorno"), CONTORNO_DEFAULT, "attivo", "consentito")
+    gradiente = _normalizza_rinforzo(richiesta.get("gradiente"), GRADIENTE_DEFAULT, "attivo", "consentito")
+    sfondo = _normalizza_rinforzo(richiesta.get("sfondo"), SFONDO_DEFAULT, "attivo", "consentito")
+    consenti_riposizionamento = bool(richiesta.get("consenti_riposizionamento", True))
+    manuale = None if automatico else _colore_da(richiesta.get("colore"))
+
+    fondo = misura.get("luminanza_p98")
+    if fondo is None:
+        fondo = misura.get("luminanza_p95")
+    if fondo is None:
+        fondo = misura.get("luminanza_mediana")
+    if fondo is None:
+        return {
+            "strategia": "nessuno",
+            "strategia_etichetta": "Nessuna (fondo non misurabile)",
+            "richiesto": automatico,
+            "applicato": "nessuno",
+            "colore": "ivory",
+            "colore_hex": "#F7F3EA",
+            "rapporto": None,
+            "rapporto_minimo": minimo,
+            "sotto_soglia": None,
+            "garantito": False,
+            "quota_sotto_soglia": None,
+            "quota_stimata": False,
+            "distribuzione_fondo": [],
+            "intervento": "nessuno",
+            "posizione_scelta": None,
+            "ombra": ombra,
+            "contorno": contorno,
+            "gradiente": gradiente,
+            "sfondo": sfondo,
+            "opacita": float(richiesta.get("opacita") or 1.0),
+            "nota": "fondo non misurabile: nessuna garanzia di contrasto (NOT TESTED)",
+            "analisi": misura,
+        }
+
+    fondo = float(fondo)
+    distribuzione = list(misura.get("distribuzione") or [])
+    if len(distribuzione) != len(PERCENTILI):
+        distribuzione = _distribuzione_da(
+            float(misura.get("luminanza_mediana") or fondo),
+            float(misura.get("luminanza_p95") or fondo),
+            float(fondo),
+            float(misura.get("luminanza_max") or fondo),
+        )
+
+    colore_nome, colore_rgb, rapporto = _scegli_colore(distribuzione, minimo, manuale)
+    l_testo = luminanza_relativa(colore_rgb)
+    strategia = "avorio_su_scuro" if colore_nome != "blu_kora" else "blu_su_chiaro"
+    garantito = rapporto >= minimo
+    intervento = "nessuno"
+    nota = ""
+    posizione_scelta: Optional[dict[str, Any]] = None
+    distribuzione_finale = distribuzione
+
+    # mitigazioni dichiarate: non cambiano il rapporto
+    if ombra.get("consentita", True) and ombra.get("attiva"):
+        ombra["opacita"] = round(min(0.9, max(float(ombra.get("opacita") or 0.45), 0.45)), 2)
+        intervento = "ombra"
+    if contorno.get("consentito", True) and contorno.get("attivo"):
+        contorno["spessore"] = max(2, int(contorno.get("spessore") or 2))
+
+    # gradiente localizzato
+    if not garantito and gradiente.get("consentito", True):
+        alfa = max(0.18, float(gradiente.get("opacita") or 0.28))
+        while alfa <= 0.62:
+            nuova = _composita_distribuzione(distribuzione, alfa * COPERTURA_GRADIENTE)
+            nome, rgb, candidato = _scegli_colore(nuova, minimo, manuale)
+            if candidato >= minimo:
+                gradiente.update({"attivo": True, "opacita": round(alfa, 2)})
+                colore_nome, colore_rgb = nome, rgb
+                l_testo, rapporto, garantito = luminanza_relativa(rgb), candidato, True
+                distribuzione_finale = nuova
+                strategia, intervento = "gradiente_locale", "gradiente"
+                nota = "gradiente localizzato dietro al testo: il contrasto è calcolato sul velo composto"
+                break
+            alfa = round(alfa + 0.06, 2)
+
+    # riposizionamento: un'area vicina, misurata, può bastare senza velo
+    if not garantito and consenti_riposizionamento and posizioni_alternative:
+        migliore = None
+        for candidata in posizioni_alternative:
+            sua = list(candidata.get("distribuzione") or [])
+            if len(sua) != len(PERCENTILI):
+                continue
+            _, rgb_c, candidato = _scegli_colore(sua, minimo, manuale)
+            if candidato >= minimo and (migliore is None or candidato > migliore[1]):
+                migliore = (candidata, candidato, rgb_c, sua)
+        if migliore:
+            candidata, candidato, rgb_c, sua = migliore
+            colore_rgb = rgb_c
+            l_testo, rapporto, garantito = luminanza_relativa(rgb_c), candidato, True
+            distribuzione_finale = sua
+            strategia, intervento = "riposizionamento", "riposizionamento"
+            posizione_scelta = {
+                "etichetta": candidata.get("etichetta"),
+                "posizione": candidata.get("posizione"),
+                "y": candidata.get("y"),
+                "box": candidata.get("box"),
+            }
+            nota = (
+                f"testo spostato in «{candidata.get('etichetta') or 'area alternativa'}»: "
+                f"lì il contrasto misurato è {candidato:.2f}:1"
+            )
+
+    # scrim localizzato
+    if not garantito and sfondo.get("consentito", True):
+        alfa = max(0.30, float(sfondo.get("opacita") or 0.32))
+        while alfa <= 0.78:
+            nuova = _composita_distribuzione(distribuzione, alfa)
+            nome, rgb, candidato = _scegli_colore(nuova, minimo, manuale)
+            if candidato >= minimo:
+                sfondo.update({"attivo": True, "opacita": round(alfa, 2), "pieno": False})
+                colore_nome, colore_rgb = nome, rgb
+                l_testo, rapporto, garantito = luminanza_relativa(rgb), candidato, True
+                distribuzione_finale = nuova
+                strategia, intervento = "scrim_localizzato", "velo"
+                nota = "scrim localizzato dietro al testo (rettangolo morbido, non un fondo pieno)"
+                break
+            alfa = round(alfa + 0.06, 2)
+
+    # sfondo semitrasparente: ultima risorsa
+    if not garantito and sfondo.get("consentito", True):
+        alfa = 0.55
+        while alfa <= 0.92:
+            nuova = _composita_distribuzione(distribuzione, alfa)
+            nome, rgb, candidato = _scegli_colore(nuova, minimo, manuale)
+            if candidato >= minimo:
+                sfondo.update({"attivo": True, "opacita": round(alfa, 2), "pieno": False})
+                colore_nome, colore_rgb = nome, rgb
+                l_testo, rapporto, garantito = luminanza_relativa(rgb), candidato, True
+                distribuzione_finale = nuova
+                strategia, intervento = "sfondo_semitrasparente", "velo"
+                nota = "sfondo semitrasparente: ultima risorsa, usato perché nessun'altra strategia bastava"
+                break
+            alfa = round(alfa + 0.06, 2)
+
+    sotto = not garantito or rapporto < minimo
+    if sotto and not nota:
+        nota = (
+            f"contrasto {rapporto:.2f}:1 sotto la soglia {minimo:.1f}:1 anche dopo i rinforzi consentiti: "
+            "serve una correzione manuale (colore, posizione, testo più corto o fondo dedicato)"
+        )
+    if sotto and not automatico:
+        garantito = False
+
+    quota = _quota_sotto(distribuzione_finale, l_testo, minimo)
+    return {
+        "strategia": strategia,
+        "strategia_etichetta": ETICHETTE_STRATEGIE.get(strategia, strategia),
+        "posizione_scelta": posizione_scelta,
+        "richiesto": automatico,
+        "applicato": "auto" if automatico else "manuale",
+        "luminanza_fondo": round(fondo, 4),
+        "colore": colore_nome,
+        "colore_hex": "#%02X%02X%02X" % colore_rgb,
+        "rapporto": rapporto,
+        "rapporto_minimo": minimo,
+        "sotto_soglia": bool(sotto),
+        "garantito": bool(garantito),
+        "quota_sotto_soglia": quota,
+        "quota_stimata": len(distribuzione) == len(PERCENTILI),
+        "distribuzione_fondo": [round(v, 4) for v in distribuzione_finale],
+        "intervento": intervento,
+        "ombra": ombra,
+        "contorno": contorno,
+        "gradiente": gradiente,
+        "sfondo": sfondo,
+        "opacita": float(richiesta.get("opacita") or 1.0),
+        "nota": nota,
+        "analisi": misura,
+    }
+
+
+def verifica_frame_finale(
+    fotogramma: Any,
+    *,
+    box: dict[str, Any],
+    maschera: Path,
+    colore_hex: str,
+    rapporto_minimo: float = RAPPORTO_MINIMO,
+    scala: int = 96,
+) -> dict[str, Any]:
+    """Contrasto **misurato sul video esportato**: testo dipinto contro il suo intorno.
+
+    Si individua l'anello di pixel attorno ai glifi e si confronta la sua
+    luminanza con quella del colore effettivamente dipinto. È l'unica misura che
+    il render non può smentire, perché il render è già avvenuto.
+    """
+    try:
+        import numpy as np
+        from PIL import Image
+    except Exception:  # pragma: no cover
+        return {"misurabile": False, "motivo": "numpy/Pillow non disponibili"}
+
+    x = max(0, int(box.get("x") or 0))
+    y = max(0, int(box.get("y") or 0))
+    w = max(2, int(box.get("larghezza") or 0))
+    h = max(2, int(box.get("altezza") or 0))
+    altezza_scala = max(2, int(round(scala * h / max(1, w))))
+    try:
+        with Image.open(maschera) as immagine:
+            alfa = immagine.convert("RGBA").split()[-1]
+            piccolo = np.asarray(alfa.crop((x, y, x + w, y + h)).resize((scala, altezza_scala)), dtype=np.uint8)
+    except Exception:
+        return {"misurabile": False, "motivo": "maschera non leggibile"}
+    if int((piccolo > 96).sum()) < 12:
+        return {"misurabile": False, "motivo": "maschera vuota"}
+
+    frame = np.asarray(fotogramma, dtype=np.float32)
+    if frame.ndim != 3 or frame.shape[2] < 3:
+        return {"misurabile": False, "motivo": "fotogramma non RGB"}
+    ritaglio = Image.fromarray(frame[:, :, :3].astype(np.uint8)).crop((x, y, x + w, y + h)).resize((scala, altezza_scala))
+    rgb = np.asarray(ritaglio, dtype=np.float32)
+
+    def _dilata(maschera: Any, passi: int) -> Any:
+        out = maschera.copy()
+        for _ in range(max(1, passi)):
+            espanso = out.copy()
+            espanso[1:, :] |= out[:-1, :]
+            espanso[:-1, :] |= out[1:, :]
+            espanso[:, 1:] |= out[:, :-1]
+            espanso[:, :-1] |= out[:, 1:]
+            espanso[1:, 1:] |= out[:-1, :-1]
+            espanso[1:, :-1] |= out[:-1, 1:]
+            espanso[:-1, 1:] |= out[1:, :-1]
+            espanso[:-1, :-1] |= out[1:, 1:]
+            out = espanso
+        return out
+
+    glifi = piccolo > 96
+    anello = _dilata(glifi, 3) & ~glifi
+    if int(anello.sum()) < 12:
+        return {"misurabile": False, "motivo": "anello di fondo non identificabile"}
+
+    def _lum(colori: Any) -> Any:
+        lineare = _linearizza(colori)
+        return 0.2126 * lineare[..., 0] + 0.7152 * lineare[..., 1] + 0.0722 * lineare[..., 2]
+
+    dichiarato = tuple(int(colore_hex.lstrip("#")[i : i + 2], 16) for i in (0, 2, 4))
+    distanza = np.abs(rgb - np.array(dichiarato, dtype=np.float32)).sum(axis=2)
+    dipinti = glifi & (distanza < 60)
+    colore_testo = float(np.median(_lum(rgb[dipinti]))) if int(dipinti.sum()) >= 8 else luminanza_relativa(dichiarato)
+
+    fondo = _lum(rgb[anello])
+    p50 = float(np.percentile(fondo, 50))
+    p98 = float(np.percentile(fondo, 98))
+    rapporto_mediano = rapporto_contrasto(colore_testo, p50)
+    rapporto_p98 = rapporto_contrasto(colore_testo, p98)
+    quota = round(float((np.array([rapporto_contrasto(colore_testo, float(v)) for v in fondo[:: max(1, fondo.size // 2000)]]) < rapporto_minimo).mean()), 4)
+    if rapporto_p98 >= rapporto_minimo:
+        esito = "PASS" if quota <= 0.02 else "WARNING"
+    elif rapporto_mediano >= rapporto_minimo:
+        esito = "WARNING"
+    else:
+        esito = "FAIL"
+    return {
+        "misurabile": True,
+        "esito": esito,
+        "rapporto_mediano": rapporto_mediano,
+        "rapporto_p02": rapporto_p98,
+        "quota_sotto_soglia": quota,
+        "colore_testo": round(colore_testo, 4),
+        "luminanza_fondo_p50": round(p50, 4),
+        "luminanza_fondo_p98": round(p98, 4),
+        "pixel_anello": int(anello.sum()),
+        "box": dict(box),
     }

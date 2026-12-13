@@ -104,6 +104,7 @@ def _scene_summary(scene: StoryboardScene) -> dict[str, Any]:
         "camera_motion": scene.camera_motion,
         "transition": scene.transition,
         "is_outro": scene.is_outro,
+        "screen_texts": [dict(t) for t in (scene.screen_texts or []) if isinstance(t, dict)],
         "preview_status": scene.preview_status,
         "approval_status": scene.approval_status,
         "generative_prompt": scene.generative_prompt,
@@ -280,6 +281,24 @@ class SceneEditor:
             if comp not in COMPOSITIONS:
                 raise ValueError("Composizione non riconosciuta: " + ", ".join(COMPOSITIONS))
             scene.composition = comp
+        if "screen_texts" in patch and patch["screen_texts"] is not None:
+            # v3.7.2 — stessa normalizzazione del motore tipografico: il pannello
+            # scene non deve poter scrivere uno stile che il render rifiuterebbe
+            from kora_studio.agents import typography as _typography
+
+            nuovi = []
+            for testo in patch["screen_texts"]:
+                if not isinstance(testo, dict):
+                    continue
+                voce = dict(testo)
+                voce["stile"] = _typography.normalizza_stile(voce.get("stile") or {})
+                voce.setdefault("ruolo", _typography.ruolo_predefinito(voce))
+                voce["inizio"] = round(max(0.0, float(voce.get("inizio") or 0.0)), 3)
+                voce["fine"] = round(min(scene.duration_sec, float(voce.get("fine") or scene.duration_sec)), 3)
+                if voce["fine"] <= voce["inizio"]:
+                    raise ValueError("un testo non può finire prima di iniziare")
+                nuovi.append(voce)
+            scene.screen_texts = nuovi
         if "caption_style" in patch:
             scene.caption_style = patch["caption_style"] or None
         if "caption_overrides" in patch and patch["caption_overrides"] is not None:

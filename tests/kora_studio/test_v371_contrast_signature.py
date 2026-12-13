@@ -156,9 +156,26 @@ def test_sotto_soglia_viene_dichiarato_non_nascosto():
 
 
 def test_gradiente_vietato_dall_utente_resta_vietato():
+    # 3.7.2 — il divieto è `consentito: false`. `attivo: false` è soltanto lo
+    # stato normale di un rinforzo spento (lo scrivono così il JSON e lo Studio)
+    # e non deve impedire al motore di usarlo quando serve al contrasto.
     analisi = {"luminanza_mediana": 0.3, "luminanza_p95": 0.3, "campionamenti": 3, "metodo": "prova"}
-    stile = text_contrast.stile_automatico({"gradiente": {"attivo": False}}, analisi)
+    stile = text_contrast.stile_automatico({"gradiente": {"attivo": False, "consentito": False}}, analisi)
     assert stile["gradiente"]["attivo"] is False
+
+
+def test_rinforzo_spento_ma_consentito_puo_attivarsi():
+    analisi = {"luminanza_mediana": 0.3, "luminanza_p95": 0.55, "campionamenti": 3, "metodo": "prova"}
+    stile = text_contrast.stile_automatico({"gradiente": {"attivo": False}}, analisi)
+    assert stile["sotto_soglia"] is False, "il motore deve garantire il contrasto"
+    assert stile["rapporto"] >= analisi["luminanza_p95"] * 0 + 4.5
+    # su un fondo chiaro la scelta che garantisce è il blu KORA (uso dello scrim
+    # solo se nessun colore basta): la strategia resta dichiarata
+    assert stile["colore"] in ("blu_kora", "ivory")
+    assert stile["strategia"] in (
+        "blu_su_chiaro", "avorio_su_scuro", "gradiente_locale",
+        "scrim_localizzato", "sfondo_semitrasparente", "riposizionamento",
+    )
 
 
 def test_rapporto_contrasto_wcag():
@@ -561,3 +578,80 @@ def test_api_anteprima_testo_restituisce_un_png(tmp_path: Path, monkeypatch):
     assert risposta.status_code == 200
     assert risposta.headers["content-type"] == "image/png"
     assert risposta.content[:4] == b"\x89PNG"
+
+
+# --------------------------------------------------------------------------- #
+# 3.7.2 — i tre difetti trovati misurando il video, non leggendo il codice
+# --------------------------------------------------------------------------- #
+@serve_pil
+def test_il_colore_deciso_finisce_davvero_nel_png(tmp_path: Path):
+    """Lo stile può portare `colore_hex`: non deve scavalcare la decisione.
+
+    Prima `disegna_png` leggeva `stile["colore_hex"]` prima di `stile["colore"]`:
+    il blu scelto da `decide` veniva ignorato e il testo restava avorio anche su
+    fondo chiaro. Si vedeva solo guardando l'anteprima.
+    """
+    from PIL import Image
+
+    from kora_studio.agents import text_overlay
+
+    png = text_overlay.disegna_png(
+        {"testo": "KORA", "posizione": "center"},
+        tmp_path / "blu.png",
+        stile={"colore": "#224C66", "colore_hex": "#F7F3EA", "dimensione": 80},
+    )
+    immagine = Image.open(png)
+    pixel = [p[:3] for p in immagine.getdata() if p[3] > 240]
+    assert pixel, "il testo deve avere pixel pieni"
+    blu = sum(1 for r, g, b in pixel if b > r + 20 and b > 60)
+    assert blu > len(pixel) * 0.5, f"il testo è ancora avorio: {pixel[:3]}"
+
+
+def test_il_margine_di_compressione_non_viene_scavalcato():
+    """La richiesta dichiara 4,5: il motore deve puntare a 6,08, non fermarsi a 4,5."""
+    from kora_studio.agents import text_contrast as tc
+
+    assert tc.rapporto_effettivo(4.5) == 6.08
+    misura = {
+        "luminanza_p98": 0.58,
+        "luminanza_mediana": 0.3,
+        "luminanza_max": 0.9,
+        "luminanza_p95": 0.5,
+        "distribuzione": [0.06, 0.09, 0.11, 0.2, 0.3, 0.4, 0.5, 0.55, 0.58, 0.7, 0.9],
+    }
+    esito = tc.decide({"automatico": True, "rapporto_minimo": 4.5}, misura)
+    assert esito["rapporto_minimo"] == 6.08
+    assert esito["rapporto"] >= 6.08
+    assert esito["garantito"] is True
+
+
+def test_il_fondo_scuro_conta_per_un_testo_scuro():
+    """Il caso peggiore per il blu KORA è il fondo **più scuro**, non il più chiaro."""
+    from kora_studio.agents import text_contrast as tc
+
+    # fondo per metà cielo chiaro e per metà trave scura
+    distribuzione = [0.02, 0.03, 0.04, 0.05, 0.35, 0.6, 0.75, 0.8, 0.82, 0.85, 0.88]
+    avorio = tc._rapporto_fondo(tc.luminanza_relativa((247, 243, 234)), distribuzione)
+    blu = tc._rapporto_fondo(tc.luminanza_relativa((34, 76, 102)), distribuzione)
+    # entrambi devono scontare l'estremo peggiore: nessuno dei due è "gratis"
+    assert avorio < 2.0, "l'avorio non può sembrare ottimo su un fondo chiaro"
+    assert blu < 3.0, "il blu non può sembrare ottimo attraversando una trave scura"
+
+
+def test_misura_del_contrasto_su_una_foto(tmp_path: Path):
+    """Le scene con foto esistono: il ramo «immagine» non deve sollevare errori."""
+    from PIL import Image
+
+    from kora_studio.agents import text_contrast as tc
+    from kora_studio.agents import text_overlay
+
+    foto = tmp_path / "chiara.png"
+    Image.new("RGB", (1080, 1920), (238, 234, 226)).save(foto)
+    maschera = text_overlay.disegna_png({"testo": "KORA", "posizione": "center"}, tmp_path / "m.png", maschera=True)
+    box = text_overlay.riquadro_png(maschera)
+    misura = tc.misura_lettere(foto, box=box, maschera=maschera, tempi=[0.0])
+    assert misura["metodo"] == "immagine"
+    assert misura["pixel_lettere"] > 0
+    esito = tc.decide({"automatico": True, "rapporto_minimo": 4.5}, misura)
+    assert esito["strategia"] in ("blu_su_chiaro", "gradiente_locale", "scrim_localizzato", "sfondo_semitrasparente")
+    assert esito["garantito"] is True, esito["nota"]

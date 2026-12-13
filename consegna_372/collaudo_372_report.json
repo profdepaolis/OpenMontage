@@ -1,0 +1,187 @@
+{
+  "versione": "3.7.2",
+  "data": "2026-12-13 20:16:12",
+  "durata_esecuzione_sec": 146.8,
+  "senza_render": false,
+  "riepilogo": {
+    "PASS": 30,
+    "FAIL": 0,
+    "WARNING": 0,
+    "NOT_TESTED": 0
+  },
+  "verifiche": [
+    {
+      "verifica": "Versione applicazione",
+      "esito": "PASS",
+      "dettaglio": "KORA Studio 3.7.2"
+    },
+    {
+      "verifica": "Motori video",
+      "esito": "PASS",
+      "dettaglio": "FFmpeg /usr/local/bin/ffmpeg · FFprobe presente"
+    },
+    {
+      "verifica": "Importazione file Reel",
+      "esito": "PASS",
+      "dettaglio": "7 scene · 25.0 s · protocollo kora-reel/2 · 7 materiali importati, 0 mancanti",
+      "dettaglio_breve": {
+        "avvisi": [
+          "cartella «materiali» accanto al file: cartella non accessibile (/tmp/coll372full5/media/materiali)."
+        ]
+      }
+    },
+    {
+      "verifica": "Durata dichiarata = durata importata",
+      "esito": "PASS",
+      "dettaglio": "il file dichiara 25.0 s, l'import ne legge 25.0 s"
+    },
+    {
+      "verifica": "Materiali importati",
+      "esito": "PASS",
+      "dettaglio": "7 file nel Vault e abbinati alle scene"
+    },
+    {
+      "verifica": "Preflight del progetto",
+      "esito": "PASS",
+      "dettaglio": "9 controlli, 0 bloccanti"
+    },
+    {
+      "verifica": "Tipografia · stato",
+      "esito": "PASS",
+      "dettaglio": "5 ruoli, 4 preset, 7 scene, safe area {'sinistra': 96, 'destra': 96, 'alto': 220, 'basso': 320}"
+    },
+    {
+      "verifica": "Tipografia · limiti",
+      "esito": "PASS",
+      "dettaglio": "dimensione 9999 → 170 (limite 170), spaziatura −500 → -4.0, opacità 3 → 1.0"
+    },
+    {
+      "verifica": "Tipografia · livelli e eredità",
+      "esito": "PASS",
+      "dettaglio": "scena 3: 96.0 px, colore #F7F3EA dal progetto; scena 4 eredita 62.0 px"
+    },
+    {
+      "verifica": "Tipografia · anteprima",
+      "esito": "PASS",
+      "dettaglio": "immagine 203019 byte · strategia «sfondo_semitrasparente» · rapporto 9.43:8.21 · garantito True · safe area ok",
+      "dettaglio_breve": {
+        "base": "fotogramma del materiale alla geometria del reel (senza color grading della clip)",
+        "box": {
+          "x": 280,
+          "y": 329,
+          "larghezza": 520,
+          "altezza": 44
+        }
+      }
+    },
+    {
+      "verifica": "Tipografia · applica a tutte",
+      "esito": "PASS",
+      "dettaglio": "7 scene a 58 px; override rimossi: ['3']"
+    },
+    {
+      "verifica": "Tipografia · annulla",
+      "esito": "PASS",
+      "dettaglio": "lo stile di progetto torna a 62.0 px (era 58 prima dell'annullamento)"
+    },
+    {
+      "verifica": "Tipografia · testi",
+      "esito": "PASS",
+      "dettaglio": "aggiunto e rimosso un testo (2 → 1); i testi ufficiali restano intatti"
+    },
+    {
+      "verifica": "Tipografia · preset ed esportazione",
+      "esito": "PASS",
+      "dettaglio": "preset personale creato e rimosso; impianto esportato (1 override di scena) e reimportato"
+    },
+    {
+      "verifica": "Produzione Reel",
+      "esito": "PASS",
+      "dettaglio": "prj_a9b30ccbb4_reel.mp4 · 119.7 s di render · 7 testi disegnati · QC pronto True"
+    },
+    {
+      "verifica": "Manifest · testi con sagoma e ingombro",
+      "esito": "PASS",
+      "dettaglio": "7/7 testi con maschera, 7 con ingombro · strategie usate: scrim_localizzato, sfondo_semitrasparente"
+    },
+    {
+      "verifica": "QA · Integrità video",
+      "esito": "PASS",
+      "dettaglio": "codec h264, 11.58 MB"
+    },
+    {
+      "verifica": "QA · Risoluzione",
+      "esito": "PASS",
+      "dettaglio": "1080×1920 (atteso 1080×1920)"
+    },
+    {
+      "verifica": "QA · Frame rate",
+      "esito": "PASS",
+      "dettaglio": "25.0 fps (atteso 25)"
+    },
+    {
+      "verifica": "QA · Durata",
+      "esito": "PASS",
+      "dettaglio": "25.0 s (dichiarati 25.0 s, scarto +0.00 s)"
+    },
+    {
+      "verifica": "QA · Traccia audio",
+      "esito": "PASS",
+      "dettaglio": "codec aac"
+    },
+    {
+      "verifica": "QA · Leggibilità testi",
+      "esito": "PASS",
+      "dettaglio": "7 testi misurati sui fotogrammi del video; peggiore 4.64:1 (soglia 4.5:1) su «Solo il vento, il mare, il tempo giusto.»"
+    },
+    {
+      "verifica": "QA · Safe area testi",
+      "esito": "PASS",
+      "dettaglio": "tutti i testi dentro i margini 9:16"
+    },
+    {
+      "verifica": "QA · Testi duplicati",
+      "esito": "PASS",
+      "dettaglio": "7 testi distinti, nessuna ripetizione"
+    },
+    {
+      "verifica": "QA · Payoff una sola volta",
+      "esito": "PASS",
+      "dettaglio": "il payoff compare 1 volte"
+    },
+    {
+      "verifica": "QA · Logo originale",
+      "esito": "PASS",
+      "dettaglio": "sagoma oro nel fotogramma finale, forma 0.92"
+    },
+    {
+      "verifica": "QA · Firma sonora",
+      "esito": "PASS",
+      "dettaglio": "non richiesta da questo progetto"
+    },
+    {
+      "verifica": "QA · Livelli audio",
+      "esito": "PASS",
+      "dettaglio": "-14.48 LUFS (obiettivo -14.0 ± 1), true peak -1.3 dBTP (limite -1.0)"
+    },
+    {
+      "verifica": "QA sul MP4 esportato",
+      "esito": "PASS",
+      "dettaglio": "12 PASS, 0 WARNING, 0 FAIL, 0 non collaudati · pronto: True"
+    },
+    {
+      "verifica": "Fotogrammi del video finale",
+      "esito": "PASS",
+      "dettaglio": "7 fotogrammi in consegna_372/evidenze · peggiore 4.64:1 a 12.95 s («Solo il vento, il mare, il tempo giusto.»)"
+    }
+  ],
+  "progetto": "prj_a9b30ccbb4",
+  "mp4": "/tmp/coll372full5/kora_data/exports/prj_a9b30ccbb4/prj_a9b30ccbb4_reel.mp4",
+  "ambiente_isolato": "/tmp/coll372full5",
+  "non_collaudato_in_questo_ambiente": [
+    "macOS reale (finestra, font di sistema, «Apri nel Finder»)",
+    "sintesi vocale Cartesia (nessuna chiave in sandbox)",
+    "pannello TypographyStudio cliccato in un browser (verificato con tsc e next build)",
+    "varianti con sottotitoli e senza musica (render separato)"
+  ]
+}

@@ -255,6 +255,109 @@ export interface ModelManagerConfig {
   };
 }
 
+
+/** 3.7.2 — stile tipografico di un testo a schermo (nomi allineati al motore Python). */
+export type StileTesto = {
+  famiglia?: string;
+  dimensione?: number;
+  peso?: number;
+  colore?: string;
+  opacita?: number;
+  interlinea?: number;
+  spaziatura?: number;
+  allineamento?: string;
+  posizione?: string;
+  larghezza_massima?: number;
+  gestione_righe?: string;
+  animazione_ingresso?: string;
+  animazione_uscita?: string;
+  durata_animazione?: number;
+  y_scostamento?: number;
+  rotazione?: number;
+  [chiave: string]: unknown;
+};
+
+export type TipografiaTesto = {
+  indice: number;
+  testo: string | null;
+  inizio: number;
+  fine: number;
+  ruolo: string;
+  disegnabile: boolean;
+  stile: StileTesto & Record<string, unknown>;
+  provenienza: Record<string, string>;
+};
+
+export type TipografiaScena = {
+  scene_number: number;
+  start_sec: number;
+  duration_sec: number;
+  is_outro: boolean;
+  asset_id: string | null;
+  override_scena: StileTesto | null;
+  testi: TipografiaTesto[];
+};
+
+export type TipografiaStato = {
+  ok?: boolean;
+  project_id: string;
+  titolo?: string;
+  globale: StileTesto;
+  scene: TipografiaScena[];
+  ruoli: string[];
+  ruoli_disegnabili: string[];
+  famiglie: Record<string, string>;
+  posizioni: string[];
+  allineamenti: string[];
+  animazioni: string[];
+  gestione_righe: string[];
+  limiti: Record<string, [number, number]>;
+  stili_ruolo: Record<string, StileTesto>;
+  safe_area: { sinistra: number; destra: number; alto: number; basso: number };
+  preset: Array<{ nome: string; stile: StileTesto; personale?: boolean }>;
+  strategie: Array<{ id: string; etichetta: string; invasivita: number }>;
+  preset_attivo?: string | null;
+  annullabile?: boolean;
+  toccate?: string[];
+  scene_ripulite?: string[];
+};
+
+export type TipografiaDecisione = {
+  strategia: string;
+  strategia_etichetta?: string;
+  garantito: boolean;
+  colore_hex: string;
+  rapporto?: number | null;
+  rapporto_minimo?: number;
+  rapporto_minimo_dichiarato?: number;
+  rapporto_picchi?: number | null;
+  sotto_soglia?: boolean | null;
+  applicato?: string;
+  analisi?: { pixel_lettere?: number; metodo?: string };
+  quota_sotto_soglia?: number;
+  nota?: string;
+  ombra?: Record<string, unknown>;
+  contorno?: Record<string, unknown>;
+  gradiente?: Record<string, unknown>;
+  sfondo?: Record<string, unknown>;
+  riposizionamento?: Record<string, unknown> | null;
+};
+
+export type TipografiaAnteprima = {
+  ok: boolean;
+  motivo?: string;
+  immagine?: string;
+  contrasto?: TipografiaDecisione;
+  stile?: StileTesto;
+  provenienza?: Record<string, string>;
+  box?: { x: number; y: number; larghezza: number; altezza: number };
+  box_disegnato?: { x: number; y: number; larghezza: number; altezza: number };
+  safe_area?: { ok: boolean; violazioni: string[] };
+  materiale?: string | null;
+  base?: string;
+  secondo?: number;
+};
+
 export const koraApi = {
   health: () => apiFetch<Record<string, unknown>>("/api/health"),
 
@@ -1316,6 +1419,95 @@ export const koraApi = {
       message: string;
       install_hint: string;
     }>("/api/asr/status"),
+
+  // ---- KORA Typography Studio (3.7.2) ----------------------------------
+  getTipografia: (projectId: string) => apiFetch<TipografiaStato>(`/api/tipografia/${projectId}`),
+  salvaTipografia: (
+    projectId: string,
+    payload: {
+      globale?: StileTesto;
+      scene?: Record<string, { stile?: StileTesto; testi?: Record<string, StileTesto> }>;
+      preset_attivo?: string;
+      motivo?: string;
+    }
+  ) =>
+    apiFetch<TipografiaStato>(`/api/tipografia/${projectId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  anteprimaTipografia: (
+    projectId: string,
+    payload: {
+      scena?: number;
+      indice?: number;
+      testo?: Record<string, unknown>;
+      override_scena?: StileTesto;
+      override_testo?: StileTesto;
+      secondo?: number;
+    }
+  ) =>
+    apiFetch<TipografiaAnteprima>(`/api/tipografia/${projectId}/anteprima`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  aggiornaTestiSchermo: (
+    projectId: string,
+    payload: {
+      scena: number;
+      azione?: "aggiungi" | "modifica" | "elimina";
+      indice?: number;
+      testo?: string;
+      inizio?: number;
+      fine?: number;
+      ruolo?: string;
+    }
+  ) =>
+    apiFetch<TipografiaStato & { testi: TipografiaTesto[] }>(`/api/tipografia/${projectId}/testi`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  applicaTipografia: (
+    projectId: string,
+    payload: { modo?: "scena" | "elemento" | "progetto"; ruolo?: string; stile?: StileTesto }
+  ) =>
+    apiFetch<TipografiaStato>(`/api/tipografia/${projectId}/applica`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  ripristinaTipografia: (projectId: string, scena: number, indice?: number) =>
+    apiFetch<TipografiaStato>(`/api/tipografia/${projectId}/ripristina`, {
+      method: "POST",
+      body: JSON.stringify(indice === undefined ? { scena } : { scena, indice }),
+    }),
+  annullaTipografia: (projectId: string) =>
+    apiFetch<TipografiaStato & { annullata?: string }>(`/api/tipografia/${projectId}/annulla`, {
+      method: "POST",
+    }),
+  esportaTipografia: (projectId: string) =>
+    apiFetch<{ ok: boolean; impianto: Record<string, unknown>; preset: unknown[] }>(
+      `/api/tipografia/${projectId}/esporta`
+    ),
+  importaTipografia: (projectId: string, impianto: Record<string, unknown>) =>
+    apiFetch<TipografiaStato>(`/api/tipografia/${projectId}/importa`, {
+      method: "POST",
+      body: JSON.stringify({ impianto }),
+    }),
+  listaPresetTipografia: () =>
+    apiFetch<{
+      ok: boolean;
+      preset: Array<{ nome: string; stile: StileTesto; personale?: boolean }>;
+      stili_ruolo: Record<string, StileTesto>;
+    }>("/api/tipografia/preset"),
+  salvaPresetTipografia: (nome: string, stile: StileTesto) =>
+    apiFetch<{ ok: boolean; preset: Array<{ nome: string; stile: StileTesto }> }>(
+      "/api/tipografia/preset",
+      { method: "POST", body: JSON.stringify({ nome, stile }) }
+    ),
+  eliminaPresetTipografia: (nome: string) =>
+    apiFetch<{ ok: boolean; preset: Array<{ nome: string; stile: StileTesto }> }>(
+      `/api/tipografia/preset/${encodeURIComponent(nome)}`,
+      { method: "DELETE" }
+    ),
 
   // Backup
   checkIntegrity: () => apiFetch<Record<string, unknown>>("/api/backup/integrity"),

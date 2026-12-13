@@ -501,6 +501,7 @@ class CinematicEditor:
         sorgenti_testo: Optional[dict[int, Any]] = None,
         contrasto_auto: bool = True,
         rapporto_contrasto_minimo: float = 4.5,
+        tipografia: Optional[dict[str, Any]] = None,
     ) -> dict[str, Any]:
         """Assemble full 1080x1920 25fps H.264/AAC Rec.709 MP4 with transitions, captions and editorial texts."""
         if not scenes:
@@ -639,6 +640,7 @@ class CinematicEditor:
                 sorgenti=sorgenti_testo,
                 contrasto_auto=contrasto_auto,
                 rapporto_minimo=rapporto_contrasto_minimo,
+                tipografia=tipografia,
             )
             for indice_testo, segmento in enumerate(testi_segmenti):
                 inputs.extend(
@@ -761,6 +763,15 @@ class CinematicEditor:
                     "start_sec": seg["start_sec"],
                     "end_sec": seg["end_sec"],
                     "png": str(seg["png"]),
+                    # la maschera delle lettere serve al QA sul video finale:
+                    # senza di essa si misurerebbe anche il velo, non il testo
+                    "maschera": str(seg.get("maschera") or seg["png"]),
+                    "box": seg.get("box"),
+                    "safe_area": seg.get("safe_area"),
+                    "ruolo": seg.get("ruolo"),
+                    "provenienza": seg.get("provenienza"),
+                    "spostato_per_logo": seg.get("spostato_per_logo"),
+                    "stile": seg.get("stile"),
                     "contrasto": {
                         k: (seg.get("contrasto") or {}).get(k)
                         for k in (
@@ -768,8 +779,16 @@ class CinematicEditor:
                             "colore",
                             "colore_hex",
                             "rapporto",
+                            "rapporto_minimo",
+                            "rapporto_minimo_dichiarato",
+                            "garantito",
                             "sotto_soglia",
+                            "quota_sotto_soglia",
+                            "strategia",
+                            "strategia_etichetta",
                             "intervento",
+                            "nota",
+                            "distribuzione_fondo",
                         )
                     },
                 }

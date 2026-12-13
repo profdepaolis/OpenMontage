@@ -22,6 +22,7 @@ from kora_studio.ai_engine.agents import AGENTS
 from kora_studio.ai_engine.manager import PROVIDER_ORDER as PROVIDER_IDS
 from kora_studio import prefs as motori_prefs
 from kora_studio.agents.director import KoraDirector
+from kora_studio.agents import typography, typography_studio
 from kora_studio.agents.hyperframes_captions import (
     CAPTION_STYLES,
     HYPERFRAMES_OPTIONS_CATALOG,
@@ -206,6 +207,8 @@ class SceneUpdateRequest(BaseModel):
     crop_focus: Optional[dict[str, float]] = None
     caption_style: Optional[str] = None
     caption_overrides: Optional[dict[str, Any]] = None
+    # v3.7.2 — testi a schermo con il loro stile (stesso motore del render)
+    screen_texts: Optional[list[dict[str, Any]]] = None
 
 
 class PreferenzeMotoriRequest(BaseModel):
@@ -242,6 +245,48 @@ class CaptionApplyRequest(BaseModel):
 
 class CaptionTitleRequest(BaseModel):
     text: str = ""
+
+
+class TipografiaSalvaRequest(BaseModel):
+    globale: Optional[dict[str, Any]] = None
+    scene: Optional[dict[str, Any]] = None
+    preset_attivo: Optional[str] = None
+    motivo: Optional[str] = None
+
+
+class TipografiaApplicaRequest(BaseModel):
+    modo: str = "scena"
+    ruolo: Optional[str] = None
+    stile: dict[str, Any] = {}
+    scena: Optional[int] = None
+
+
+class TipografiaAnteprimaRequest(BaseModel):
+    scena: Optional[int] = None
+    indice: Optional[int] = None
+    testo: Optional[dict[str, Any]] = None
+    override_scena: Optional[dict[str, Any]] = None
+    override_testo: Optional[dict[str, Any]] = None
+    secondo: Optional[float] = None
+
+
+class TipografiaTestiRequest(BaseModel):
+    scena: int
+    azione: str = "modifica"
+    indice: int = 0
+    testo: Optional[str] = None
+    inizio: Optional[float] = None
+    fine: Optional[float] = None
+    ruolo: Optional[str] = None
+
+
+class TipografiaPresetRequest(BaseModel):
+    nome: str
+    stile: dict[str, Any] = {}
+
+
+class TipografiaImportaRequest(BaseModel):
+    impianto: dict[str, Any]
 
 
 class ScriptProposeRequest(BaseModel):
@@ -595,7 +640,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except Exception as exc:  # pragma: no cover
             _log_error(exc, "refresh_palette_from_vault")
 
-    app = FastAPI(title="KORA STUDIO", version="3.7.1")
+    app = FastAPI(title="KORA STUDIO", version="3.7.2")
 
     def _v35(fn: Any) -> Any:
         """Errori v3.5 tradotti in risposte parlanti: 404 scena, 400 richiesta, 409 blocco."""
@@ -2323,6 +2368,96 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         if not path.is_file():
             raise HTTPException(status_code=404, detail="Miniatura non disponibile")
         return FileResponse(_safe_workspace_file(path), media_type="image/png")
+
+    # ---- KORA Typography Studio (v3.7.2) --------------------------------
+    # Il pannello e il render condividono lo stesso motore: questi endpoint non
+    # ricostruiscono lo stile, lo leggono e lo scrivono in `preferences_json`.
+    @app.get("/api/tipografia/preset")
+    def tipografia_preset_elenco() -> dict[str, Any]:
+        return {"ok": True, "preset": typography.elenco_preset(), "stili_ruolo": typography.STILI_RUOLO}
+
+    @app.post("/api/tipografia/preset", dependencies=[Depends(_require_local_trust)])
+    def tipografia_preset_salva(req: TipografiaPresetRequest) -> dict[str, Any]:
+        try:
+            return {"ok": True, **typography_studio.salva_preset(req.model_dump())}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.delete("/api/tipografia/preset/{nome}", dependencies=[Depends(_require_local_trust)])
+    def tipografia_preset_elimina(nome: str) -> dict[str, Any]:
+        return typography_studio.elimina_preset(nome)
+
+    @app.get("/api/tipografia/{project_id}", dependencies=[Depends(_require_local_trust)])
+    def tipografia_stato(project_id: str) -> dict[str, Any]:
+        try:
+            return {"ok": True, **typography_studio.stato(director, project_id)}
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc).strip("'")) from exc
+
+    @app.put("/api/tipografia/{project_id}", dependencies=[Depends(_require_local_trust)])
+    def tipografia_salva(project_id: str, req: TipografiaSalvaRequest) -> dict[str, Any]:
+        payload = req.model_dump(exclude_none=True)
+        try:
+            return {"ok": True, **typography_studio.salva(director, project_id, payload)}
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc).strip("'")) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/tipografia/{project_id}/anteprima", dependencies=[Depends(_require_local_trust)])
+    def tipografia_anteprima(project_id: str, req: TipografiaAnteprimaRequest) -> dict[str, Any]:
+        try:
+            return typography_studio.anteprima(director, project_id, req.model_dump(exclude_none=True))
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc).strip("'")) from exc
+
+    @app.post("/api/tipografia/{project_id}/testi", dependencies=[Depends(_require_local_trust)])
+    def tipografia_testi(project_id: str, req: TipografiaTestiRequest) -> dict[str, Any]:
+        try:
+            return typography_studio.aggiorna_testi(director, project_id, req.model_dump(exclude_none=True))
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc).strip("'")) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/tipografia/{project_id}/applica", dependencies=[Depends(_require_local_trust)])
+    def tipografia_applica(project_id: str, req: TipografiaApplicaRequest) -> dict[str, Any]:
+        try:
+            return typography_studio.applica(director, project_id, req.model_dump(exclude_none=True))
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc).strip("'")) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/tipografia/{project_id}/ripristina", dependencies=[Depends(_require_local_trust)])
+    def tipografia_ripristina(project_id: str, req: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return typography_studio.ripristina(director, project_id, req or {})
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc).strip("'")) from exc
+
+    @app.post("/api/tipografia/{project_id}/annulla", dependencies=[Depends(_require_local_trust)])
+    def tipografia_annulla(project_id: str) -> dict[str, Any]:
+        try:
+            return typography_studio.annulla(director, project_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc).strip("'")) from exc
+
+    @app.get("/api/tipografia/{project_id}/esporta", dependencies=[Depends(_require_local_trust)])
+    def tipografia_esporta(project_id: str) -> dict[str, Any]:
+        try:
+            return {"ok": True, **typography_studio.esporta(director, project_id)}
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc).strip("'")) from exc
+
+    @app.post("/api/tipografia/{project_id}/importa", dependencies=[Depends(_require_local_trust)])
+    def tipografia_importa(project_id: str, req: TipografiaImportaRequest) -> dict[str, Any]:
+        try:
+            return typography_studio.importa(director, project_id, req.model_dump())
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc).strip("'")) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     # ---- Editor delle scene (v3.2): aggiungi/togli/modifica, testo AI, avanzamento
     @app.get("/api/projects/{project_id}/scenes", dependencies=[Depends(_require_local_trust)])

@@ -1829,6 +1829,20 @@ class KoraDirector:
             self._persist_scenes(project_id, scenes, "Identità stabili delle scene")
         return proj, scenes
 
+    def salva_preferenze(self, project_id: str, preferenze: dict[str, Any], reason: str = "") -> None:
+        """3.7.2 — scrive `preferences_json` e lascia una versione ripristinabile.
+
+        Serve al Typography Studio (e a ogni altro pannello che salva impostazioni
+        di progetto): una scrittura che non crea uno snapshot non è annullabile,
+        e un pannello senza ritorno indietro non è uno strumento.
+        """
+        with self.db.session() as conn:
+            conn.execute(
+                "UPDATE projects SET preferences_json = ?, updated_at = ? WHERE id = ?",
+                (json.dumps(preferenze, ensure_ascii=False), utcnow_iso(), project_id),
+            )
+        self.save_project_snapshot(project_id, reason or "Preferenze aggiornate", "Preferenze")
+
     def _persist_scenes(self, project_id: str, scenes: list[StoryboardScene], reason: str) -> None:
         with self.db.session() as conn:
             conn.execute(

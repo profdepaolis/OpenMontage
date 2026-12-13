@@ -1,0 +1,58 @@
+[
+  {
+    "file": "scena1_2_1s.jpg",
+    "secondo": 2.1,
+    "testo": "Qualcosa sta cambiando.",
+    "esito": "PASS",
+    "rapporto_p02": 5.22,
+    "quota_sotto_soglia": 0.0
+  },
+  {
+    "file": "scena2_5_5s.jpg",
+    "secondo": 5.5,
+    "testo": "La luce cambia il tempo.",
+    "esito": "PASS",
+    "rapporto_p02": 5.15,
+    "quota_sotto_soglia": 0.0058
+  },
+  {
+    "file": "scena3_9_0s.jpg",
+    "secondo": 9.0,
+    "testo": "KORA BEACH CLUB",
+    "esito": "PASS",
+    "rapporto_p02": 5.51,
+    "quota_sotto_soglia": 0.0
+  },
+  {
+    "file": "scena4_12_95s.jpg",
+    "secondo": 12.95,
+    "testo": "Solo il vento, il mare, il tempo giusto.",
+    "esito": "PASS",
+    "rapporto_p02": 4.64,
+    "quota_sotto_soglia": 0.0127
+  },
+  {
+    "file": "scena5_17_05s.jpg",
+    "secondo": 17.05,
+    "testo": "29 · 30 DICEMBRE 2026",
+    "esito": "PASS",
+    "rapporto_p02": 5.51,
+    "quota_sotto_soglia": 0.0083
+  },
+  {
+    "file": "scena6_20_55s.jpg",
+    "secondo": 20.55,
+    "testo": "The Art of Being",
+    "esito": "PASS",
+    "rapporto_p02": 4.82,
+    "quota_sotto_soglia": 0.0095
+  },
+  {
+    "file": "scena7_23_55s.jpg",
+    "secondo": 23.55,
+    "testo": "POLICORO · MAR IONIO",
+    "esito": "PASS",
+    "rapporto_p02": 6.13,
+    "quota_sotto_soglia": 0.0
+  }
+]

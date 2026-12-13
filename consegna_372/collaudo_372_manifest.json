@@ -1,0 +1,1336 @@
+{
+  "project_id": "prj_a9b30ccbb4",
+  "titolo": "KORA — Teaser 01 — Il vento (collaudo 3.7.2, tipografia e contrasto)",
+  "modalita": "produzione_da_json",
+  "versione_motore": "3.7.2",
+  "fps": 25,
+  "durata_sec": 25.0,
+  "timeline": {
+    "intro_montata": false,
+    "outro_montata": false,
+    "scene_totali": 7,
+    "durata_sec": 25.0
+  },
+  "file": "/tmp/coll372full5/kora_data/exports/prj_a9b30ccbb4/prj_a9b30ccbb4_reel.mp4",
+  "audio_plan": {
+    "music": {
+      "id": "mus_next_to_you_cc0",
+      "name": "Next to You — Joth (CC0)",
+      "category": "musica_cinematic",
+      "file_path": "/tmp/coll372full5/kora_data/sound_library/next_to_you_joth_cc0.mp3",
+      "duration_sec": 83.54,
+      "license": "CC0 1.0 Public Domain",
+      "source": "opengameart.org/content/next-to-you",
+      "tags": [
+        "cinematic",
+        "pianoforte",
+        "delicato",
+        "mediterraneo",
+        "emozionante"
+      ],
+      "bpm": null,
+      "mood": "caldo e contemplativo",
+      "created_at": "2026-12-13T20:13:35.496232+00:00"
+    },
+    "include_music": true,
+    "sfx_cues": [],
+    "clip_audio": [],
+    "firma": null,
+    "silenzio_esplicito": false
+  },
+  "mix_verifica": {
+    "percorso": "/tmp/coll372full5/kora_data/projects/prj_a9b30ccbb4/audio_mix.wav",
+    "esiste": true,
+    "stream": [
+      {
+        "codec": "pcm_s16le",
+        "canali": 2,
+        "freq": "48000"
+      }
+    ],
+    "ha_stream_audio": true,
+    "durata_sec": 25.0,
+    "lufs": -35.6,
+    "picco_db": -20.0,
+    "rms_db": null,
+    "metodo": "ebur128",
+    "silenzio": false,
+    "clipping": false,
+    "atteso_audio": true,
+    "stato": "ok",
+    "messaggio": "Audio udibile: -35.6 dB, picco -20.0 dB."
+  },
+  "voiceover": {
+    "richiesto": false,
+    "generato": false,
+    "chiamate_api": 0,
+    "motivo": "voiceover narrativo disattivato: nessuna chiamata di narrazione",
+    "file": ""
+  },
+  "firma": {
+    "richiesta": false,
+    "montata": null,
+    "testo": null,
+    "durata_sec": null,
+    "start_sec": null,
+    "fine_sec": null,
+    "posizione": null,
+    "riuso": null,
+    "chiamate_api": null,
+    "volume": null,
+    "ducking_musica": null,
+    "motivo": null,
+    "profilo": null
+  },
+  "screen_texts": [
+    {
+      "scene_number": 1,
+      "testo": "Qualcosa sta cambiando.",
+      "start_sec": 0.6,
+      "end_sec": 3.6,
+      "png": "/tmp/coll372full5/kora_data/projects/prj_a9b30ccbb4/subtitles/screen_texts/text_s1_0.png",
+      "maschera": "/tmp/coll372full5/kora_data/projects/prj_a9b30ccbb4/subtitles/screen_texts/mask_s1_0.png",
+      "box": {
+        "x": 220,
+        "y": 1543,
+        "larghezza": 640,
+        "altezza": 57
+      },
+      "safe_area": {
+        "ok": true,
+        "violazioni": [],
+        "margini": {
+          "sinistra": 96,
+          "destra": 96,
+          "alto": 220,
+          "basso": 320
+        },
+        "box": {
+          "x": 220,
+          "y": 1543,
+          "larghezza": 640,
+          "altezza": 57
+        }
+      },
+      "ruolo": "editoriale",
+      "provenienza": {
+        "famiglia": "progetto",
+        "dimensione": "progetto",
+        "peso": "ruolo",
+        "colore": "progetto",
+        "opacita": "progetto",
+        "interlinea": "ruolo",
+        "spaziatura": "progetto",
+        "allineamento": "ruolo",
+        "posizione": "testo",
+        "larghezza_massima": "ruolo",
+        "gestione_righe": "ruolo",
+        "animazione_ingresso": "testo",
+        "animazione_uscita": "testo",
+        "durata_animazione": "ruolo",
+        "ruolo": "testo",
+        "contrasto": "testo"
+      },
+      "spostato_per_logo": false,
+      "stile": {
+        "famiglia": "brand_default",
+        "dimensione": 62.0,
+        "peso": 400,
+        "colore": "#F7F3EA",
+        "opacita": 1.0,
+        "interlinea": 1.28,
+        "spaziatura": -4.0,
+        "allineamento": "center",
+        "posizione": "bottom",
+        "larghezza_massima": 0.84,
+        "gestione_righe": "automatica",
+        "animazione_ingresso": "fade_in",
+        "animazione_uscita": "fade_in",
+        "durata_animazione": 0.45,
+        "ruolo": "editoriale",
+        "contrasto": {
+          "automatico": true,
+          "rapporto_minimo": 4.5,
+          "ombra": {
+            "attiva": true,
+            "opacita": 0.45,
+            "raggio": 7,
+            "offset": 3
+          },
+          "gradiente": {
+            "opacita": 0.28
+          },
+          "sfondo": {
+            "attivo": false
+          }
+        },
+        "colore_hex": "#F7F3EA",
+        "ombra": {
+          "attiva": true,
+          "consentita": true,
+          "opacita": 0.45,
+          "raggio": 7,
+          "offset": 3
+        },
+        "contorno": {
+          "attivo": false,
+          "spessore": 2,
+          "opacita": 0.35
+        },
+        "gradiente": {
+          "attivo": false,
+          "consentito": true,
+          "opacita": 0.28,
+          "feather": 70
+        },
+        "sfondo": {
+          "attivo": true,
+          "consentito": true,
+          "opacita": 0.74,
+          "raggio": 26,
+          "margine": 26,
+          "pieno": false
+        }
+      },
+      "contrasto": {
+        "applicato": "auto",
+        "colore": "ivory",
+        "colore_hex": "#F7F3EA",
+        "rapporto": 9.47,
+        "rapporto_minimo": 8.21,
+        "rapporto_minimo_dichiarato": 4.5,
+        "garantito": true,
+        "sotto_soglia": false,
+        "quota_sotto_soglia": 0.0,
+        "strategia": "scrim_localizzato",
+        "strategia_etichetta": "Scrim localizzato",
+        "intervento": "velo",
+        "nota": "scrim localizzato dietro al testo (rettangolo morbido, non un fondo pieno)",
+        "distribuzione_fondo": [
+          0.0283,
+          0.0311,
+          0.0322,
+          0.0334,
+          0.0344,
+          0.0357,
+          0.0417,
+          0.0464,
+          0.0501,
+          0.0538,
+          0.0603
+        ]
+      }
+    },
+    {
+      "scene_number": 2,
+      "testo": "La luce cambia il tempo.",
+      "start_sec": 4.4,
+      "end_sec": 6.6,
+      "png": "/tmp/coll372full5/kora_data/projects/prj_a9b30ccbb4/subtitles/screen_texts/text_s2_0.png",
+      "maschera": "/tmp/coll372full5/kora_data/projects/prj_a9b30ccbb4/subtitles/screen_texts/mask_s2_0.png",
+      "box": {
+        "x": 225,
+        "y": 940,
+        "larghezza": 628,
+        "altezza": 57
+      },
+      "safe_area": {
+        "ok": true,
+        "violazioni": [],
+        "margini": {
+          "sinistra": 96,
+          "destra": 96,
+          "alto": 220,
+          "basso": 320
+        },
+        "box": {
+          "x": 225,
+          "y": 940,
+          "larghezza": 628,
+          "altezza": 57
+        }
+      },
+      "ruolo": "editoriale",
+      "provenienza": {
+        "famiglia": "progetto",
+        "dimensione": "progetto",
+        "peso": "ruolo",
+        "colore": "progetto",
+        "opacita": "progetto",
+        "interlinea": "ruolo",
+        "spaziatura": "progetto",
+        "allineamento": "ruolo",
+        "posizione": "testo",
+        "larghezza_massima": "ruolo",
+        "gestione_righe": "ruolo",
+        "animazione_ingresso": "testo",
+        "animazione_uscita": "testo",
+        "durata_animazione": "ruolo",
+        "ruolo": "testo",
+        "contrasto": "testo"
+      },
+      "spostato_per_logo": false,
+      "stile": {
+        "famiglia": "brand_default",
+        "dimensione": 62.0,
+        "peso": 400,
+        "colore": "#F7F3EA",
+        "opacita": 1.0,
+        "interlinea": 1.28,
+        "spaziatura": -4.0,
+        "allineamento": "center",
+        "posizione": "center",
+        "larghezza_massima": 0.84,
+        "gestione_righe": "automatica",
+        "animazione_ingresso": "fade_in",
+        "animazione_uscita": "fade_in",
+        "durata_animazione": 0.45,
+        "ruolo": "editoriale",
+        "contrasto": {
+          "automatico": true,
+          "rapporto_minimo": 4.5,
+          "ombra": {
+            "attiva": true,
+            "opacita": 0.45,
+            "raggio": 7,
+            "offset": 3
+          },
+          "gradiente": {
+            "opacita": 0.28
+          },
+          "sfondo": {
+            "attivo": false
+          }
+        },
+        "colore_hex": "#F7F3EA",
+        "ombra": {
+          "attiva": true,
+          "consentita": true,
+          "opacita": 0.45,
+          "raggio": 7,
+          "offset": 3
+        },
+        "contorno": {
+          "attivo": false,
+          "spessore": 2,
+          "opacita": 0.35
+        },
+        "gradiente": {
+          "attivo": false,
+          "consentito": true,
+          "opacita": 0.28,
+          "feather": 70
+        },
+        "sfondo": {
+          "attivo": true,
+          "consentito": true,
+          "opacita": 0.79,
+          "raggio": 26,
+          "margine": 26,
+          "pieno": false
+        }
+      },
+      "contrasto": {
+        "applicato": "auto",
+        "colore": "ivory",
+        "colore_hex": "#F7F3EA",
+        "rapporto": 9.09,
+        "rapporto_minimo": 8.21,
+        "rapporto_minimo_dichiarato": 4.5,
+        "garantito": true,
+        "sotto_soglia": false,
+        "quota_sotto_soglia": 0.0,
+        "strategia": "sfondo_semitrasparente",
+        "strategia_etichetta": "Sfondo semitrasparente (ultima risorsa)",
+        "intervento": "velo",
+        "nota": "sfondo semitrasparente: ultima risorsa, usato perché nessun'altra strategia bastava",
+        "distribuzione_fondo": [
+          0.0159,
+          0.0221,
+          0.0229,
+          0.0248,
+          0.0277,
+          0.0333,
+          0.0455,
+          0.0503,
+          0.0543,
+          0.0553,
+          0.0574
+        ]
+      }
+    },
+    {
+      "scene_number": 3,
+      "testo": "KORA BEACH CLUB",
+      "start_sec": 7.5,
+      "end_sec": 10.5,
+      "png": "/tmp/coll372full5/kora_data/projects/prj_a9b30ccbb4/subtitles/screen_texts/text_s3_0.png",
+      "maschera": "/tmp/coll372full5/kora_data/projects/prj_a9b30ccbb4/subtitles/screen_texts/mask_s3_0.png",
+      "box": {
+        "x": 280,
+        "y": 329,
+        "larghezza": 520,
+        "altezza": 44
+      },
+      "safe_area": {
+        "ok": true,
+        "violazioni": [],
+        "margini": {
+          "sinistra": 96,
+          "destra": 96,
+          "alto": 220,
+          "basso": 320
+        },
+        "box": {
+          "x": 280,
+          "y": 329,
+          "larghezza": 520,
+          "altezza": 44
+        }
+      },
+      "ruolo": "titolo",
+      "provenienza": {
+        "famiglia": "progetto",
+        "dimensione": "scena",
+        "peso": "ruolo",
+        "colore": "progetto",
+        "opacita": "progetto",
+        "interlinea": "ruolo",
+        "spaziatura": "progetto",
+        "allineamento": "testo",
+        "posizione": "scena",
+        "larghezza_massima": "ruolo",
+        "gestione_righe": "ruolo",
+        "animazione_ingresso": "testo",
+        "animazione_uscita": "testo",
+        "durata_animazione": "ruolo",
+        "ruolo": "testo",
+        "contrasto": "testo"
+      },
+      "spostato_per_logo": false,
+      "stile": {
+        "famiglia": "brand_default",
+        "dimensione": 96.0,
+        "peso": 500,
+        "colore": "#F7F3EA",
+        "opacita": 1.0,
+        "interlinea": 1.12,
+        "spaziatura": -4.0,
+        "allineamento": "center",
+        "posizione": "top",
+        "larghezza_massima": 0.86,
+        "gestione_righe": "automatica",
+        "animazione_ingresso": "slide_up",
+        "animazione_uscita": "fade_in",
+        "durata_animazione": 0.45,
+        "ruolo": "titolo",
+        "contrasto": {
+          "automatico": true,
+          "rapporto_minimo": 4.5,
+          "ombra": {
+            "attiva": true,
+            "opacita": 0.45,
+            "raggio": 7,
+            "offset": 3
+          },
+          "gradiente": {
+            "opacita": 0.28
+          },
+          "sfondo": {
+            "attivo": false
+          }
+        },
+        "colore_hex": "#F7F3EA",
+        "ombra": {
+          "attiva": true,
+          "consentita": true,
+          "opacita": 0.45,
+          "raggio": 7,
+          "offset": 3
+        },
+        "contorno": {
+          "attivo": false,
+          "spessore": 2,
+          "opacita": 0.35
+        },
+        "gradiente": {
+          "attivo": false,
+          "consentito": true,
+          "opacita": 0.28,
+          "feather": 70
+        },
+        "sfondo": {
+          "attivo": true,
+          "consentito": true,
+          "opacita": 0.79,
+          "raggio": 26,
+          "margine": 26,
+          "pieno": false
+        }
+      },
+      "contrasto": {
+        "applicato": "auto",
+        "colore": "ivory",
+        "colore_hex": "#F7F3EA",
+        "rapporto": 9.43,
+        "rapporto_minimo": 8.21,
+        "rapporto_minimo_dichiarato": 4.5,
+        "garantito": true,
+        "sotto_soglia": false,
+        "quota_sotto_soglia": 0.0,
+        "strategia": "sfondo_semitrasparente",
+        "strategia_etichetta": "Sfondo semitrasparente (ultima risorsa)",
+        "intervento": "velo",
+        "nota": "sfondo semitrasparente: ultima risorsa, usato perché nessun'altra strategia bastava",
+        "distribuzione_fondo": [
+          0.0099,
+          0.0118,
+          0.0128,
+          0.0143,
+          0.0193,
+          0.0359,
+          0.0464,
+          0.0486,
+          0.0506,
+          0.0519,
+          0.0553
+        ]
+      }
+    },
+    {
+      "scene_number": 4,
+      "testo": "Solo il vento, il mare, il tempo giusto.",
+      "start_sec": 11.5,
+      "end_sec": 14.4,
+      "png": "/tmp/coll372full5/kora_data/projects/prj_a9b30ccbb4/subtitles/screen_texts/text_s4_0.png",
+      "maschera": "/tmp/coll372full5/kora_data/projects/prj_a9b30ccbb4/subtitles/screen_texts/mask_s4_0.png",
+      "box": {
+        "x": 153,
+        "y": 1469,
+        "larghezza": 775,
+        "altezza": 131
+      },
+      "safe_area": {
+        "ok": true,
+        "violazioni": [],
+        "margini": {
+          "sinistra": 96,
+          "destra": 96,
+          "alto": 220,
+          "basso": 320
+        },
+        "box": {
+          "x": 153,
+          "y": 1469,
+          "larghezza": 775,
+          "altezza": 131
+        }
+      },
+      "ruolo": "sottotitolo",
+      "provenienza": {
+        "famiglia": "progetto",
+        "dimensione": "progetto",
+        "peso": "ruolo",
+        "colore": "progetto",
+        "opacita": "progetto",
+        "interlinea": "ruolo",
+        "spaziatura": "progetto",
+        "allineamento": "ruolo",
+        "posizione": "testo",
+        "larghezza_massima": "ruolo",
+        "gestione_righe": "ruolo",
+        "animazione_ingresso": "testo",
+        "animazione_uscita": "testo",
+        "durata_animazione": "ruolo",
+        "ruolo": "testo",
+        "contrasto": "testo"
+      },
+      "spostato_per_logo": false,
+      "stile": {
+        "famiglia": "brand_default",
+        "dimensione": 62.0,
+        "peso": 400,
+        "colore": "#F7F3EA",
+        "opacita": 1.0,
+        "interlinea": 1.3,
+        "spaziatura": -4.0,
+        "allineamento": "center",
+        "posizione": "bottom",
+        "larghezza_massima": 0.88,
+        "gestione_righe": "automatica",
+        "animazione_ingresso": "fade_in",
+        "animazione_uscita": "fade_in",
+        "durata_animazione": 0.35,
+        "ruolo": "sottotitolo",
+        "contrasto": {
+          "automatico": true,
+          "rapporto_minimo": 4.5,
+          "ombra": {
+            "attiva": true,
+            "opacita": 0.45,
+            "raggio": 7,
+            "offset": 3
+          },
+          "gradiente": {
+            "opacita": 0.28
+          },
+          "sfondo": {
+            "attivo": false
+          }
+        },
+        "colore_hex": "#F7F3EA",
+        "ombra": {
+          "attiva": true,
+          "consentita": true,
+          "opacita": 0.45,
+          "raggio": 7,
+          "offset": 3
+        },
+        "contorno": {
+          "attivo": false,
+          "spessore": 2,
+          "opacita": 0.35
+        },
+        "gradiente": {
+          "attivo": false,
+          "consentito": true,
+          "opacita": 0.28,
+          "feather": 70
+        },
+        "sfondo": {
+          "attivo": true,
+          "consentito": true,
+          "opacita": 0.62,
+          "raggio": 26,
+          "margine": 26,
+          "pieno": false
+        }
+      },
+      "contrasto": {
+        "applicato": "auto",
+        "colore": "ivory",
+        "colore_hex": "#F7F3EA",
+        "rapporto": 8.46,
+        "rapporto_minimo": 8.21,
+        "rapporto_minimo_dichiarato": 4.5,
+        "garantito": true,
+        "sotto_soglia": false,
+        "quota_sotto_soglia": 0.02,
+        "strategia": "scrim_localizzato",
+        "strategia_etichetta": "Scrim localizzato",
+        "intervento": "velo",
+        "nota": "scrim localizzato dietro al testo (rettangolo morbido, non un fondo pieno)",
+        "distribuzione_fondo": [
+          0.0038,
+          0.0088,
+          0.011,
+          0.0145,
+          0.0318,
+          0.0454,
+          0.0531,
+          0.0568,
+          0.062,
+          0.07,
+          0.1129
+        ]
+      }
+    },
+    {
+      "scene_number": 5,
+      "testo": "29 · 30 DICEMBRE 2026",
+      "start_sec": 15.5,
+      "end_sec": 18.6,
+      "png": "/tmp/coll372full5/kora_data/projects/prj_a9b30ccbb4/subtitles/screen_texts/text_s5_0.png",
+      "maschera": "/tmp/coll372full5/kora_data/projects/prj_a9b30ccbb4/subtitles/screen_texts/mask_s5_0.png",
+      "box": {
+        "x": 240,
+        "y": 944,
+        "larghezza": 600,
+        "altezza": 52
+      },
+      "safe_area": {
+        "ok": true,
+        "violazioni": [],
+        "margini": {
+          "sinistra": 96,
+          "destra": 96,
+          "alto": 220,
+          "basso": 320
+        },
+        "box": {
+          "x": 240,
+          "y": 944,
+          "larghezza": 600,
+          "altezza": 52
+        }
+      },
+      "ruolo": "cta",
+      "provenienza": {
+        "famiglia": "progetto",
+        "dimensione": "progetto",
+        "peso": "ruolo",
+        "colore": "progetto",
+        "opacita": "progetto",
+        "interlinea": "ruolo",
+        "spaziatura": "progetto",
+        "allineamento": "ruolo",
+        "posizione": "testo",
+        "larghezza_massima": "ruolo",
+        "gestione_righe": "ruolo",
+        "animazione_ingresso": "testo",
+        "animazione_uscita": "testo",
+        "durata_animazione": "ruolo",
+        "ruolo": "testo",
+        "contrasto": "testo"
+      },
+      "spostato_per_logo": false,
+      "stile": {
+        "famiglia": "brand_default",
+        "dimensione": 62.0,
+        "peso": 500,
+        "colore": "#F7F3EA",
+        "opacita": 1.0,
+        "interlinea": 1.2,
+        "spaziatura": -4.0,
+        "allineamento": "center",
+        "posizione": "center",
+        "larghezza_massima": 0.8,
+        "gestione_righe": "automatica",
+        "animazione_ingresso": "fade_in",
+        "animazione_uscita": "fade_in",
+        "durata_animazione": 0.45,
+        "ruolo": "cta",
+        "contrasto": {
+          "automatico": true,
+          "rapporto_minimo": 4.5,
+          "ombra": {
+            "attiva": true,
+            "opacita": 0.45,
+            "raggio": 7,
+            "offset": 3
+          },
+          "gradiente": {
+            "opacita": 0.28
+          },
+          "sfondo": {
+            "attivo": false
+          }
+        },
+        "colore_hex": "#F7F3EA",
+        "ombra": {
+          "attiva": true,
+          "consentita": true,
+          "opacita": 0.45,
+          "raggio": 7,
+          "offset": 3
+        },
+        "contorno": {
+          "attivo": false,
+          "spessore": 2,
+          "opacita": 0.35
+        },
+        "gradiente": {
+          "attivo": false,
+          "consentito": true,
+          "opacita": 0.28,
+          "feather": 70
+        },
+        "sfondo": {
+          "attivo": true,
+          "consentito": true,
+          "opacita": 0.74,
+          "raggio": 26,
+          "margine": 26,
+          "pieno": false
+        }
+      },
+      "contrasto": {
+        "applicato": "auto",
+        "colore": "ivory",
+        "colore_hex": "#F7F3EA",
+        "rapporto": 8.81,
+        "rapporto_minimo": 8.21,
+        "rapporto_minimo_dichiarato": 4.5,
+        "garantito": true,
+        "sotto_soglia": false,
+        "quota_sotto_soglia": 0.0,
+        "strategia": "scrim_localizzato",
+        "strategia_etichetta": "Scrim localizzato",
+        "intervento": "velo",
+        "nota": "scrim localizzato dietro al testo (rettangolo morbido, non un fondo pieno)",
+        "distribuzione_fondo": [
+          0.0057,
+          0.0069,
+          0.0078,
+          0.0115,
+          0.0159,
+          0.0261,
+          0.0508,
+          0.0555,
+          0.0577,
+          0.0586,
+          0.0608
+        ]
+      }
+    },
+    {
+      "scene_number": 6,
+      "testo": "The Art of Being",
+      "start_sec": 19.4,
+      "end_sec": 21.7,
+      "png": "/tmp/coll372full5/kora_data/projects/prj_a9b30ccbb4/subtitles/screen_texts/text_s6_0.png",
+      "maschera": "/tmp/coll372full5/kora_data/projects/prj_a9b30ccbb4/subtitles/screen_texts/mask_s6_0.png",
+      "box": {
+        "x": 328,
+        "y": 940,
+        "larghezza": 426,
+        "altezza": 57
+      },
+      "safe_area": {
+        "ok": true,
+        "violazioni": [],
+        "margini": {
+          "sinistra": 96,
+          "destra": 96,
+          "alto": 220,
+          "basso": 320
+        },
+        "box": {
+          "x": 328,
+          "y": 940,
+          "larghezza": 426,
+          "altezza": 57
+        }
+      },
+      "ruolo": "editoriale",
+      "provenienza": {
+        "famiglia": "progetto",
+        "dimensione": "progetto",
+        "peso": "ruolo",
+        "colore": "progetto",
+        "opacita": "progetto",
+        "interlinea": "ruolo",
+        "spaziatura": "progetto",
+        "allineamento": "ruolo",
+        "posizione": "testo",
+        "larghezza_massima": "ruolo",
+        "gestione_righe": "ruolo",
+        "animazione_ingresso": "testo",
+        "animazione_uscita": "testo",
+        "durata_animazione": "ruolo",
+        "ruolo": "testo",
+        "contrasto": "testo"
+      },
+      "spostato_per_logo": false,
+      "stile": {
+        "famiglia": "brand_default",
+        "dimensione": 62.0,
+        "peso": 400,
+        "colore": "#F7F3EA",
+        "opacita": 1.0,
+        "interlinea": 1.28,
+        "spaziatura": -4.0,
+        "allineamento": "center",
+        "posizione": "center",
+        "larghezza_massima": 0.84,
+        "gestione_righe": "automatica",
+        "animazione_ingresso": "fade_in",
+        "animazione_uscita": "fade_in",
+        "durata_animazione": 0.45,
+        "ruolo": "editoriale",
+        "contrasto": {
+          "automatico": true,
+          "rapporto_minimo": 4.5,
+          "ombra": {
+            "attiva": true,
+            "opacita": 0.45,
+            "raggio": 7,
+            "offset": 3
+          },
+          "gradiente": {
+            "opacita": 0.28
+          },
+          "sfondo": {
+            "attivo": false
+          }
+        },
+        "colore_hex": "#F7F3EA",
+        "ombra": {
+          "attiva": true,
+          "consentita": true,
+          "opacita": 0.45,
+          "raggio": 7,
+          "offset": 3
+        },
+        "contorno": {
+          "attivo": false,
+          "spessore": 2,
+          "opacita": 0.35
+        },
+        "gradiente": {
+          "attivo": false,
+          "consentito": true,
+          "opacita": 0.28,
+          "feather": 70
+        },
+        "sfondo": {
+          "attivo": true,
+          "consentito": true,
+          "opacita": 0.79,
+          "raggio": 26,
+          "margine": 26,
+          "pieno": false
+        }
+      },
+      "contrasto": {
+        "applicato": "auto",
+        "colore": "ivory",
+        "colore_hex": "#F7F3EA",
+        "rapporto": 9.57,
+        "rapporto_minimo": 8.21,
+        "rapporto_minimo_dichiarato": 4.5,
+        "garantito": true,
+        "sotto_soglia": false,
+        "quota_sotto_soglia": 0.0,
+        "strategia": "sfondo_semitrasparente",
+        "strategia_etichetta": "Sfondo semitrasparente (ultima risorsa)",
+        "intervento": "velo",
+        "nota": "sfondo semitrasparente: ultima risorsa, usato perché nessun'altra strategia bastava",
+        "distribuzione_fondo": [
+          0.0073,
+          0.0093,
+          0.0108,
+          0.013,
+          0.015,
+          0.0172,
+          0.0227,
+          0.0369,
+          0.0491,
+          0.0539,
+          0.0574
+        ]
+      }
+    },
+    {
+      "scene_number": 7,
+      "testo": "POLICORO · MAR IONIO",
+      "start_sec": 22.3,
+      "end_sec": 24.8,
+      "png": "/tmp/coll372full5/kora_data/projects/prj_a9b30ccbb4/subtitles/screen_texts/text_s7_0.png",
+      "maschera": "/tmp/coll372full5/kora_data/projects/prj_a9b30ccbb4/subtitles/screen_texts/mask_s7_0.png",
+      "box": {
+        "x": 224,
+        "y": 1547,
+        "larghezza": 632,
+        "altezza": 44
+      },
+      "safe_area": {
+        "ok": true,
+        "violazioni": [],
+        "margini": {
+          "sinistra": 96,
+          "destra": 96,
+          "alto": 220,
+          "basso": 320
+        },
+        "box": {
+          "x": 224,
+          "y": 1547,
+          "larghezza": 632,
+          "altezza": 44
+        }
+      },
+      "ruolo": "sottotitolo",
+      "provenienza": {
+        "famiglia": "progetto",
+        "dimensione": "progetto",
+        "peso": "ruolo",
+        "colore": "progetto",
+        "opacita": "progetto",
+        "interlinea": "ruolo",
+        "spaziatura": "progetto",
+        "allineamento": "ruolo",
+        "posizione": "testo",
+        "larghezza_massima": "ruolo",
+        "gestione_righe": "ruolo",
+        "animazione_ingresso": "testo",
+        "animazione_uscita": "testo",
+        "durata_animazione": "ruolo",
+        "ruolo": "testo",
+        "contrasto": "testo"
+      },
+      "spostato_per_logo": false,
+      "stile": {
+        "famiglia": "brand_default",
+        "dimensione": 62.0,
+        "peso": 400,
+        "colore": "#F7F3EA",
+        "opacita": 1.0,
+        "interlinea": 1.3,
+        "spaziatura": -4.0,
+        "allineamento": "center",
+        "posizione": "bottom",
+        "larghezza_massima": 0.88,
+        "gestione_righe": "automatica",
+        "animazione_ingresso": "fade_in",
+        "animazione_uscita": "fade_in",
+        "durata_animazione": 0.35,
+        "ruolo": "sottotitolo",
+        "contrasto": {
+          "automatico": true,
+          "rapporto_minimo": 4.5,
+          "ombra": {
+            "attiva": true,
+            "opacita": 0.45,
+            "raggio": 7,
+            "offset": 3
+          },
+          "gradiente": {
+            "opacita": 0.28
+          },
+          "sfondo": {
+            "attivo": false
+          }
+        },
+        "colore_hex": "#F7F3EA",
+        "ombra": {
+          "attiva": true,
+          "consentita": true,
+          "opacita": 0.45,
+          "raggio": 7,
+          "offset": 3
+        },
+        "contorno": {
+          "attivo": false,
+          "spessore": 2,
+          "opacita": 0.35
+        },
+        "gradiente": {
+          "attivo": false,
+          "consentito": true,
+          "opacita": 0.28,
+          "feather": 70
+        },
+        "sfondo": {
+          "attivo": true,
+          "consentito": true,
+          "opacita": 0.79,
+          "raggio": 26,
+          "margine": 26,
+          "pieno": false
+        }
+      },
+      "contrasto": {
+        "applicato": "auto",
+        "colore": "ivory",
+        "colore_hex": "#F7F3EA",
+        "rapporto": 8.83,
+        "rapporto_minimo": 8.21,
+        "rapporto_minimo_dichiarato": 4.5,
+        "garantito": true,
+        "sotto_soglia": false,
+        "quota_sotto_soglia": 0.0,
+        "strategia": "sfondo_semitrasparente",
+        "strategia_etichetta": "Sfondo semitrasparente (ultima risorsa)",
+        "intervento": "velo",
+        "nota": "sfondo semitrasparente: ultima risorsa, usato perché nessun'altra strategia bastava",
+        "distribuzione_fondo": [
+          0.0195,
+          0.0223,
+          0.0289,
+          0.0557,
+          0.0574,
+          0.0574,
+          0.0574,
+          0.0574,
+          0.0574,
+          0.0574,
+          0.0574
+        ]
+      }
+    }
+  ],
+  "testi_contrasto": {
+    "testi": 7,
+    "misurati": 7,
+    "sotto_soglia": 0,
+    "rapporto_minimo": 4.5,
+    "rapporto_peggiore": 8.46,
+    "rapporto_picchi_peggiore": null,
+    "colori": [
+      "#F7F3EA"
+    ],
+    "interventi": [
+      "velo"
+    ]
+  },
+  "clip_senza_audio": [],
+  "logo": {
+    "originale_usato": "/tmp/coll372full5/kora_data/vault/originals/ast_7b5fdedfae36_LOGO_KORA.PNG",
+    "sostituzione": null
+  },
+  "qc": {
+    "file": "/tmp/coll372full5/kora_data/projects/prj_a9b30ccbb4/prj_a9b30ccbb4_reel.mp4",
+    "durata_sec": 25.0,
+    "pronto_per_pubblicazione": true,
+    "esito": "WARNING",
+    "controlli": [
+      {
+        "controllo": "File esportato",
+        "esito": "PASS",
+        "dettaglio": "11.58 MB",
+        "critico": true
+      },
+      {
+        "controllo": "Integrità video",
+        "esito": "PASS",
+        "dettaglio": "codec h264",
+        "critico": true
+      },
+      {
+        "controllo": "Risoluzione",
+        "esito": "PASS",
+        "dettaglio": "1080×1920 (atteso 1080×1920)",
+        "critico": true
+      },
+      {
+        "controllo": "Frame rate",
+        "esito": "PASS",
+        "dettaglio": "25.00 fps (atteso 25)",
+        "critico": true
+      },
+      {
+        "controllo": "Durata",
+        "esito": "PASS",
+        "dettaglio": "25.00 s (attesi 25.00 s, scarto 0.00 s)",
+        "critico": true
+      },
+      {
+        "controllo": "Numero di scene",
+        "esito": "PASS",
+        "dettaglio": "7 scene",
+        "critico": false
+      },
+      {
+        "controllo": "Audio udibile",
+        "esito": "PASS",
+        "dettaglio": "Audio udibile: -14.4 dB, picco -1.3 dB.",
+        "critico": true
+      },
+      {
+        "controllo": "Sincronia audio/video",
+        "esito": "PASS",
+        "dettaglio": "Audio e video hanno la stessa durata.",
+        "critico": false
+      },
+      {
+        "controllo": "Testi a schermo",
+        "esito": "PASS",
+        "dettaglio": "7 disegnati su 7 richiesti",
+        "critico": true
+      },
+      {
+        "controllo": "Contrasto testi",
+        "esito": "PASS",
+        "dettaglio": "7 testi misurati, peggiore 8.46:1 (soglia 4.5:1)",
+        "critico": false
+      },
+      {
+        "controllo": "Firma sonora",
+        "esito": "PASS",
+        "dettaglio": "non richiesta dal progetto",
+        "critico": false
+      },
+      {
+        "controllo": "Logo originale",
+        "esito": "PASS",
+        "dettaglio": "la scena finale monta il logo originale del Vault: /tmp/coll372full5/kora_data/vault/originals/ast_7b5fdedfae36_LOGO_KORA.PNG",
+        "critico": true
+      },
+      {
+        "controllo": "Impaginazione logo",
+        "esito": "NOT TESTED",
+        "dettaglio": "Dimensione e posizione del logo nel fotogramma vanno guardate: nessun test automatico",
+        "critico": false
+      }
+    ],
+    "passati": [
+      "File esportato",
+      "Integrità video",
+      "Risoluzione",
+      "Frame rate",
+      "Durata",
+      "Numero di scene",
+      "Audio udibile",
+      "Sincronia audio/video",
+      "Testi a schermo",
+      "Contrasto testi",
+      "Firma sonora",
+      "Logo originale"
+    ],
+    "falliti": [],
+    "avvisi": [],
+    "non_testati": [
+      {
+        "controllo": "Impaginazione logo",
+        "dettaglio": "Dimensione e posizione del logo nel fotogramma vanno guardate: nessun test automatico"
+      }
+    ],
+    "motivo_blocco": ""
+  },
+  "qa_finale": {
+    "controlli": [
+      {
+        "verifica": "Integrità video",
+        "esito": "PASS",
+        "dettaglio": "codec h264, 11.58 MB"
+      },
+      {
+        "verifica": "Risoluzione",
+        "esito": "PASS",
+        "dettaglio": "1080×1920 (atteso 1080×1920)"
+      },
+      {
+        "verifica": "Frame rate",
+        "esito": "PASS",
+        "dettaglio": "25.0 fps (atteso 25)"
+      },
+      {
+        "verifica": "Durata",
+        "esito": "PASS",
+        "dettaglio": "25.0 s (dichiarati 25.0 s, scarto +0.00 s)"
+      },
+      {
+        "verifica": "Traccia audio",
+        "esito": "PASS",
+        "dettaglio": "codec aac"
+      },
+      {
+        "verifica": "Leggibilità testi",
+        "esito": "PASS",
+        "dettaglio": "7 testi misurati sui fotogrammi del video; peggiore 4.64:1 (soglia 4.5:1) su «Solo il vento, il mare, il tempo giusto.»",
+        "testi": [
+          {
+            "esito": "PASS",
+            "testo": "Qualcosa sta cambiando.",
+            "scene_number": 1,
+            "rapporto_p02": 5.14,
+            "quota_sotto_soglia": 0.0,
+            "campioni": 3,
+            "strategia": "scrim_localizzato"
+          },
+          {
+            "esito": "PASS",
+            "testo": "La luce cambia il tempo.",
+            "scene_number": 2,
+            "rapporto_p02": 5.03,
+            "quota_sotto_soglia": 0.0058,
+            "campioni": 3,
+            "strategia": "sfondo_semitrasparente"
+          },
+          {
+            "esito": "PASS",
+            "testo": "KORA BEACH CLUB",
+            "scene_number": 3,
+            "rapporto_p02": 5.24,
+            "quota_sotto_soglia": 0.0,
+            "campioni": 3,
+            "strategia": "sfondo_semitrasparente"
+          },
+          {
+            "esito": "PASS",
+            "testo": "Solo il vento, il mare, il tempo giusto.",
+            "scene_number": 4,
+            "rapporto_p02": 4.64,
+            "quota_sotto_soglia": 0.0127,
+            "campioni": 3,
+            "strategia": "scrim_localizzato"
+          },
+          {
+            "esito": "PASS",
+            "testo": "29 · 30 DICEMBRE 2026",
+            "scene_number": 5,
+            "rapporto_p02": 5.3,
+            "quota_sotto_soglia": 0.01,
+            "campioni": 3,
+            "strategia": "scrim_localizzato"
+          },
+          {
+            "esito": "PASS",
+            "testo": "The Art of Being",
+            "scene_number": 6,
+            "rapporto_p02": 4.82,
+            "quota_sotto_soglia": 0.0095,
+            "campioni": 3,
+            "strategia": "sfondo_semitrasparente"
+          },
+          {
+            "esito": "PASS",
+            "testo": "POLICORO · MAR IONIO",
+            "scene_number": 7,
+            "rapporto_p02": 6.13,
+            "quota_sotto_soglia": 0.0,
+            "campioni": 3,
+            "strategia": "sfondo_semitrasparente"
+          }
+        ]
+      },
+      {
+        "verifica": "Safe area testi",
+        "esito": "PASS",
+        "dettaglio": "tutti i testi dentro i margini 9:16"
+      },
+      {
+        "verifica": "Testi duplicati",
+        "esito": "PASS",
+        "dettaglio": "7 testi distinti, nessuna ripetizione"
+      },
+      {
+        "verifica": "Payoff una sola volta",
+        "esito": "PASS",
+        "dettaglio": "il payoff compare 1 volte"
+      },
+      {
+        "verifica": "Logo originale",
+        "esito": "PASS",
+        "dettaglio": "sagoma oro nel fotogramma finale, forma 0.92, impronta 50053c1d5019… come approvata",
+        "riquadro": {
+          "x": 326,
+          "y": 693,
+          "larghezza": 421,
+          "altezza": 271
+        }
+      },
+      {
+        "verifica": "Firma sonora",
+        "esito": "PASS",
+        "dettaglio": "non richiesta da questo progetto"
+      },
+      {
+        "verifica": "Livelli audio",
+        "esito": "PASS",
+        "dettaglio": "-14.48 LUFS (obiettivo -14.0 ± 1), true peak -1.3 dBTP (limite -1.0)"
+      }
+    ],
+    "riepilogo": {
+      "PASS": 12,
+      "FAIL": 0,
+      "WARNING": 0,
+      "NOT_TESTED": 0,
+      "MANUALE": 0
+    },
+    "pronto": true,
+    "probe": {
+      "durata": 25.0,
+      "larghezza": 1080,
+      "altezza": 1920,
+      "fps": 25.0,
+      "codec_video": "h264",
+      "codec_audio": "aac",
+      "ha_audio": true,
+      "bitrate": 3885592,
+      "dimensione_mb": 11.58
+    },
+    "file": "/tmp/coll372full5/kora_data/projects/prj_a9b30ccbb4/prj_a9b30ccbb4_reel.mp4"
+  }
+}

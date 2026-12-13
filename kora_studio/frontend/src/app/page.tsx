@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { TypographyStudio } from "@/components/TypographyStudio";
 import {
   AlertCircle,
   Clapperboard,
@@ -15,6 +16,7 @@ import {
   PlaySquare,
   Server,
   Sparkles,
+  Type,
 } from "lucide-react";
 import type {
   BudgetSettings,
@@ -98,6 +100,7 @@ type NavId =
   | "production"
   | "preview"
   | "storyboard"
+  | "tipografia"
   | "providers"
   | "brand"
   | "export";
@@ -123,6 +126,7 @@ const NAV_GROUPS: Array<{
       { id: "production", label: "Production", icon: Clapperboard },
       { id: "preview", label: "Preview", icon: PlaySquare },
       { id: "storyboard", label: "Storyboard", icon: LayoutGrid },
+      { id: "tipografia", label: "Tipografia", icon: Type },
       { id: "export", label: "Export", icon: Download },
     ],
   },
@@ -584,6 +588,18 @@ export default function KoraStudioPage() {
             ) : (
               <p className="rounded-2xl border border-[#EDE6D9] bg-white p-6 text-sm text-[#6C6459]">
                 Apri un progetto dalla Home o da Progetti per lavorare sulle scene.
+              </p>
+            )}
+          </div>
+        )}
+
+        {nav === "tipografia" && (
+          <div className="space-y-4">
+            {activeProject ? (
+              <TypographyStudio projectId={activeProject.id} projectTitle={activeProject.title} />
+            ) : (
+              <p className="rounded-2xl border border-[#EDE6D9] bg-white p-6 text-sm text-[#6C6459]">
+                Apri un progetto dalla Home o da Progetti per impostarne la tipografia.
               </p>
             )}
           </div>
