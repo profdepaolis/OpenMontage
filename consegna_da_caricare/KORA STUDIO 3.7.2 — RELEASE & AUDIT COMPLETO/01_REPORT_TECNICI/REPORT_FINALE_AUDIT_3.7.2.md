@@ -1,9 +1,9 @@
 # REPORT FINALE — KORA Studio 3.7.2
 
 **Revisione del 19/11/2026, dopo l'audit indipendente.**
-Commit di release: **`__COMMIT_RELEASE__`** · branch `arena/36db4987-openmontage`
+Commit di release: **`d49ab68cbc7f64398c405551fd80d9254d7609b1`** · branch `arena/36db4987-openmontage`
 · pacchetto sorgente `KORA_Studio_Light_3.7.2_installer.zip` con SHA-256
-`__SHA256_PACCHETTO__`.
+`1b4ca8d103150966cfe4fce5231e0e2613eaf4f6e1ec25de56dd8b4f0ad267e9`.
 
 > Questo report **non** dichiara la release installabile sul Mac dell'utente:
 > due requisiti del mandato restano aperti e dipendono da materiali che solo
@@ -49,12 +49,12 @@ Commit di release: **`__COMMIT_RELEASE__`** · branch `arena/36db4987-openmontag
 | QA sul video dimostrativo | **12 controlli, 12 PASS**, `pronto: true` | `04_TEASER_01_VALIDAZIONE/qa_finale_file.json` |
 | Contrasto misurato sul video | 5,22 · 5,15 · 5,51 · **4,64** · 5,51 · 4,82 · 6,13 (soglia 4,5) | idem |
 | Test del ciclo | 14 + 31 + 13 + **10** = **68** | `03_TEST_E_QA/TEST_DI_REGESSIONE.md` |
-| Suite completa (run 4, ffprobe reale) | esito nel log allegato | `03_TEST_E_QA/suite_pytest_run4_ffprobe_reale.txt` |
+| Suite completa (ffprobe reale) | **606 passed · 3 skipped · 0 failed** in 20 min 21 s | `03_TEST_E_QA/suite_pytest_finale_ffprobe_reale.txt` |
 | Pannello compilato | `tsc` exit 0 · `next build` OK | `build_pannello_3.7.2.log` |
-| Installer: collaudo positivo | **20 PASS · 0 FAIL · 2 WARN**, backend staccato e HTTP 200 | `08_.../evidenze_collaudo/` |
-| Installer: collaudo negativo SHA | **exit 1**, installazione intatta (hash identico) | idem |
-| Installer: collaudo negativo backup | **exit 1**, nessun file toccato | idem |
-| Installer: rollback | codice ripristinato, `.env` e `kora_data` intatti | idem |
+| Installer: collaudo positivo | **21 PASS · 0 FAIL · 1 WARN**, SHA e commit verificati, backend staccato e HTTP 200 | `08_.../evidenze_collaudo/collaudo_positivo_finale.log` |
+| Installer: collaudo negativo SHA (archivio valido, contenuto diverso) | **exit 1** al passo 7, installazione intatta (hash identico prima e dopo) | `…/collaudo_negativo_sha256_finale.log` |
+| Installer: collaudo negativo backup (HOME in sola lettura) | **exit 1**, nessun file toccato | `…/collaudo_negativo_backup_finale.log` |
+| Installer: rollback | 3.7.2 → 3.7.1, `.env`, `kora_data` e firma intatti | `…/collaudo_rollback_finale.log` |
 
 ## 4. La matrice, in una riga
 
@@ -71,7 +71,7 @@ mandato → `MATRICE_CONFORMITA_14_CAPITOLI_ORIGINALI.md`.
 | Screenshot del pannello | nessun display/browser nella sandbox | capitolo 3 **PARTIAL** |
 | Installazione sul Mac | vietata dal protocollo prima della chiusura dell'audit | capitolo 14 **PARTIAL** |
 | Trascrizione ASR | pesi non scaricabili qui, nessun voiceover nel teaser | capitolo 7 **NOT TESTED** |
-| Guida utente del pannello | non scritta | capitolo 3 **FAIL** su quella voce |
+| Guida utente del pannello | **scritta** in questa revisione | `06_INTERFACCIA/GUIDA_RAPIDA_PANNELLO.md` (resta `NOT TESTED` il clic reale) |
 | Due controlli QA `NOT_TESTED` con materiali sostitutivi | da discriminare **con i materiali veri** | `03_TEST_E_QA/ANOMALIE_APERTE.md` § A2 |
 
 ## 6. Lo script macOS: cosa garantisce, come è stato provato
@@ -82,8 +82,8 @@ Non usa Git, non fa `git pull`, non fa `exec bash start.sh`.
 |---|---|
 | Rilevamento automatico dell'installazione | cerca in `~/Documents`, `~/Documenti`, Desktop, `/Applications`, poi una ricerca limitata; `--cartella` per imporla |
 | Backup completo verificato | `tar` app + `kora_data` + `.env`/chiavi; **rilettura degli archivi** e controllo che contengano `kora_studio/api/app.py` |
-| Interruzione se il backup fallisce | `exit 1` immediato, prima di toccare qualsiasi file (provato: `collaudo_negativo_backup.log`) |
-| Pacchetto ufficiale con SHA-256 | confronto con `SHA256_ATTESO` incorporato; **provato** con un pacchetto alterato (`collaudo_negativo_sha256.log`) |
+| Interruzione se il backup fallisce | `exit 1` immediato, prima di toccare qualsiasi file (provato: `collaudo_negativo_backup_finale.log`) |
+| Pacchetto ufficiale con SHA-256 | confronto con `SHA256_ATTESO` incorporato; **provato** con un archivio valido ma diverso (`collaudo_negativo_sha256_finale.log`) e con un archivio corrotto (`collaudo_negativo_zip_finale.log`) |
 | Commit esatto e immutabile | `RELEASE.json` nel pacchetto deve dichiarare lo stesso commit dello script; nessun `pull`, nessun ramo |
 | Conservazione integrale dei dati | `kora_data` non viene mai sostituita; controllo di conteggi prima/dopo |
 | Preservazione delle credenziali | `.env`, `.env.local`, `.kora_master.key` mai copiati sopra; impronta `.env` confrontata prima/dopo |
@@ -93,7 +93,7 @@ Non usa Git, non fa `git pull`, non fa `exec bash start.sh`.
 | Restituzione del prompt | nessun `exec`, il processo resta staccato |
 | Verifiche HTTP con timeout | `curl --max-time` su `/api/health`, `/`, `/api/tipografia/preset` |
 | Riepilogo PASS / FAIL / WARN | conteggi finali e codice di uscita 0/1/2 |
-| Collaudo positivo, negativo, rollback | eseguiti su **installazione simulata** (Linux): 20 PASS / 0 FAIL / 2 WARN; exit 1 nei due negativi; rollback con hash identico |
+| Collaudo positivo, negativo, rollback | eseguiti su **installazione simulata** (Linux): 21 PASS / 0 FAIL / 1 WARN; exit 1 nei tre negativi; rollback con hash identico |
 
 Limite dichiarato: **macOS non è stato usato**. Le parti specifiche di macOS
 (`lsof`, `shasum`, `afplay`, Gatekeeper, `setsid`) sono scritte e, dove possibile,
@@ -114,5 +114,5 @@ provate su Linux; `bash -n` non è l'unica verifica, ma non sostituisce un test 
    capitoli 5, 6, 10 e il definitivo del teaser.
 2. **Materiali del Teaser originale**: metterli in una cartella ed eseguire
    `python3 tools/collaudo_teaser_originale.py --materiali …` → sblocca 13 e chiude 11.
-3. **Un clic nel pannello** (e la guida rapida) → chiude il capitolo 3.
+3. **Un clic nel pannello** (la guida rapida ora c'è) → chiude il capitolo 3.
 4. **Installazione su Mac** solo dopo i punti 1-2, con lo script consegnato.

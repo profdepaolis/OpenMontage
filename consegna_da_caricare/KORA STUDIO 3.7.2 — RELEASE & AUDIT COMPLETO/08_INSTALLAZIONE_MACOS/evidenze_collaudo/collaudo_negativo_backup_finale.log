@@ -1,0 +1,21 @@
+
+1/12 Installazione
+   PASS Installazione trovata · /tmp/sim_kora
+
+2/12 Versione installata
+   PASS Versione del codice · 3.7.1
+
+3/12 Chiusura controllata dei processi
+   PASS Nessun processo KORA attivo
+
+4/12 Dati dell'utente
+   ·  vault 2 file · progetti 1 · firma sonora 1 file · db presente
+   ·  .env presente (contenuto mai stampato)
+   PASS Dati censiti prima dell'aggiornamento
+
+5/12 Backup completo (bloccante)
+mkdir: cannot create directory '/tmp/home_ro/KORA_backup_3.7.2_20261214-145121': Permission denied
+   FAIL Backup: cartella non creabile · /tmp/home_ro/KORA_backup_3.7.2_20261214-145121
+
+  Aggiornamento INTERROTTO: senza un backup verificato non tocco nulla.
+  L'installazione è esattamente come prima. Libera spazio e rilancia.

@@ -82,6 +82,47 @@ prodotto: è registrata qui come lavoro da fare, non come fatto.
 
 ---
 
+## A4 — Il controllo SHA dello script si auto-annullava (trovato e corretto il 19/11)
+
+**Come si è visto.** Montando lo SHA reale del pacchetto nello script, il collaudo
+positivo ha stampato:
+
+```
+WARN SHA-256 non configurato in questo script
+     integrità ZIP verificata, impronta non confrontata
+```
+
+Non era un caso: la condizione di «non configurato» era scritta come
+`[ "$SHA256_ATTESO" = "<hash del pacchetto>" ]`. Iniettando il valore vero, il
+confronto diventava sempre vero e il controllo dell'impronta si trasformava in un
+avviso, cioè **il controllo più importante spariva proprio quando serviva**.
+
+**Correzione.** La condizione ora confronta con il segnaposto letterale
+`__SHA256_PACCHETTO__`, che non può coincidere con un'impronta. Riverificato:
+`PASS SHA-256 conforme al pacchetto ufficiale · 1b4ca8d103150966…` e, con un archivio
+valido ma diverso, `FAIL SHA-256 diverso dal pacchetto ufficiale` (exit 1, codice
+dell'installazione identico prima e dopo).
+
+**Perché il collaudo positivo non bastava.** Un controllo che si auto-annulla è verde
+in ogni prova positiva: l'unico modo per accorgersene è eseguire il caso negativo, che
+infatti ora esiste (`collaudo_negativo_sha256_finale.log`). Il controllo del commit, per
+completezza, non ha lo stesso difetto: confronta due variabili (`COMMIT_RELEASE` con il
+`RELEASE.json` del pacchetto), non una costante con se stessa.
+
+## A5 — Il log del run 4 è stato troncato da un'operazione git (dichiarato)
+
+Il run 4 della suite stava scrivendo il proprio log dentro la cartella di consegna
+quando, per allineare il repository al remoto, è stato necessario un
+`git checkout` che ha **sostituito il file** con la versione committata. Il processo
+pytest ha continuato a scrivere sull'inode vecchio: il log sul disco si è fermato al
+15 % e il resto è andato perso.
+
+Non l'ho ricostruito. Ho fermato quel run e ne ho avviato uno nuovo scrivendo prima in
+`/tmp` e copiando il file nella consegna **a run concluso**: è il log
+`suite_pytest_finale_ffprobe_reale.txt`. Il run 4 non esiste più come evidenza.
+
+---
+
 ## Cosa invece è chiuso
 
 | Anomalia | Stato |
@@ -91,3 +132,4 @@ prodotto: è registrata qui come lavoro da fare, non come fatto.
 | colore scelto fra due soli valori di marca | **chiuso**: modalità manuale HEX con persistenza e 10 test |
 | script macOS con git/`exec bash` | **chiuso**: riscritto, collaudato positivo/negativo/rollback |
 | riferimenti a un commit inesistente | **chiuso**: un solo commit di release, SHA completo in `RELEASE.json` |
+| controllo SHA che si auto-annullava | **chiuso** (A4), con prova negativa |

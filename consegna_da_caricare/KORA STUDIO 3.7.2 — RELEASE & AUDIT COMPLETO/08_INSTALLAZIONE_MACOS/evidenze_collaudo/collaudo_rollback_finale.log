@@ -1,0 +1,16 @@
+
+1/12 Installazione
+
+2/12 Versione installata
+   PASS Versione del codice · 3.7.2
+
+4/12 Dati dell'utente
+   ·  vault 2 file · progetti 1 · firma sonora 1 file · db presente
+   ·  .env presente (contenuto mai stampato)
+   PASS Dati censiti prima dell'aggiornamento
+
+ROLLBACK Ripristino dell'installazione precedente
+   ·  uso: /home/user/KORA_backup_3.7.2_20261214-145102
+   PASS Codice ripristinato dal backup · KORA_backup_3.7.2_20261214-145102
+
+  Ripristino completato. Avvia: cd "/tmp/sim_kora" && ./start.sh

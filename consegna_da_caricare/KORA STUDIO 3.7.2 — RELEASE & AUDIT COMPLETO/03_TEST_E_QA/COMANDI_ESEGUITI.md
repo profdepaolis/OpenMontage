@@ -51,7 +51,7 @@ print(json.dumps(qa_finale.verifica_output(Path('consegna_372/prj_a9b30ccbb4_ree
 ```bash
 python3 -m py_compile kora_studio/agents/typography.py kora_studio/agents/typography_studio.py \
   kora_studio/agents/text_contrast.py kora_studio/agents/qa_finale.py tools/collaudo_372.py
-bash -n 08_INSTALLAZIONE_MACOS/installa_kora_3.7.2_macos.sh
+bash -n 08_INSTALLAZIONE_MACOS/aggiorna_kora_3.7.2.sh
 ```
 
 ## 6. Integrità
@@ -65,7 +65,7 @@ grep -rIE "sk-[A-Za-z0-9]{20,}|API_KEY=.+|BEGIN (RSA|OPENSSH) PRIVATE KEY" . || 
 
 | Comando | Perché no |
 |---|---|
-| `bash installa_kora_3.7.2_macos.sh` | non c'è macOS; vietato installare sul Mac dell'utente durante l'audit |
+| `bash aggiorna_kora_3.7.2.sh` sul Mac | non c'è macOS; vietato installare sul Mac dell'utente durante l'audit (eseguito su installazione simulata) |
 | `npm run build` / `tsc --noEmit` | nessun `node_modules` installato in questa sessione |
 | sintesi della firma sonora | credenziali assenti e spesa non autorizzata |
 | screenshot del pannello | nessun browser pilotabile |

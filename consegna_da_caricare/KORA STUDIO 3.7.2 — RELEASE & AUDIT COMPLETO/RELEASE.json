@@ -1,0 +1,25 @@
+{
+  "prodotto": "KORA Studio Light",
+  "versione": "3.7.2",
+  "revisione": "post-audit",
+  "commit": "d49ab68cbc7f64398c405551fd80d9254d7609b1",
+  "branch": "arena/36db4987-openmontage",
+  "remoto": "https://github.com/profdepaolis/OpenMontage.git",
+  "pacchetto_applicativo": {
+    "nome": "KORA_Studio_Light_3.7.2_installer.zip",
+    "sha256": "1b4ca8d103150966cfe4fce5231e0e2613eaf4f6e1ec25de56dd8b4f0ad267e9",
+    "byte": 12367592,
+    "drive_id": "1UUwMeOHxukaP6RY2C8W7KmAFtspuDI_u"
+  },
+  "documentazione": {
+    "nome": "KORA_3.7.2_pacchetto_completo.zip",
+    "documenti": 68,
+    "impronta_in": "MANIFEST_DELIVERABLE.json (per file) · SHA-256 dell'archivio nel messaggio di consegna"
+  },
+  "esito": {
+    "matrice": "5 PASS · 6 PARTIAL · 1 FAIL · 1 NOT TESTED · 1 BLOCKED",
+    "suite": "vedi 03_TEST_E_QA/suite_pytest_finale_ffprobe_reale.txt",
+    "installer_simulato": "21 PASS · 0 FAIL · 1 WARN"
+  },
+  "installazione_eseguita_sul_mac": false
+}

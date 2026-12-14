@@ -1,67 +1,112 @@
-# INSTALLAZIONE SU macOS — KORA Studio 3.7.2
+# INSTALLAZIONE E AGGIORNAMENTO SU macOS — KORA Studio 3.7.2
 
-> **Nessuna di queste istruzioni è stata eseguita su un Mac.** Sono state scritte leggendo il codice e
-> verificate solo per sintassi (`bash -n`). L'audit è stato svolto su Linux: **l'installazione su Mac è
-> PARTIAL al capitolo 14**, e non è stata fatta sul computer dell'utente perché il protocollo lo vieta
-> prima della chiusura dell'audit.
+> **Nessuna di queste istruzioni è stata eseguita su un Mac**, e non va eseguita prima
+> della chiusura dell'audit: l'aggiornamento **non** è stato applicato al computer
+> dell'utente. Le prove sono su **Linux**, con un'installazione simulata nella stessa
+> forma di quella reale (`08_INSTALLAZIONE_MACOS/evidenze_collaudo/`).
+
+C'è **un solo** script, e questo è: `aggiorna_kora_3.7.2.sh`.
+Il vecchio `installa_kora_3.7.2_macos.sh` è stato **rimosso**: chiedeva un repository
+Git, citava un commit inesistente, lanciava `exec bash start.sh` e non si fermava se il
+backup falliva.
+
+## Dove si installa
+
+```
+/Users/rapace/Documents/Kora Studio Light     ← cartella dell'installazione
+```
+
+Lo script la cerca da solo (`~/Documents`, `~/Documenti`, Desktop, `~/Applications`,
+poi una ricerca limitata). Se la trova in un altro punto, si indica con `--cartella`.
+
+**Non serve Git.** L'installazione è una cartella di file: lo script non fa `pull`,
+non cambia ramo, non tocca `.git` (se esiste, la ignora).
 
 ## Requisiti
 
 | | |
 |---|---|
 | macOS | 13 Ventura o successivo (Apple Silicon o Intel) |
-| Spazio | ~4 GB (codice + `node_modules` + asset + video) |
 | Python | 3.11 o 3.12 |
-| Node | 20 LTS o successivo |
-| FFmpeg | installato via Homebrew (obbligatorio: serve `ffprobe` vero) |
-| Rete | solo per l'installazione delle dipendenze; il render funziona offline |
+| Node | 20 LTS o successivo (solo per ricostruire il pannello) |
+| FFmpeg | `brew install ffmpeg` — serve `ffprobe` vero |
+| Spazio | ~4 GB per l'installazione e i render |
 | Porta | **8020** (API + pannello) |
 
-## Ordine dei passi
+## Passi, nell'ordine
 
-1. **Aprire il Terminale** in questa cartella (`cd` sulla cartella che contiene `installa_kora_3.7.2_macos.sh`).
-2. **Rendere eseguibile lo script:** `chmod +x installa_kora_3.7.2_macos.sh`
-3. **Eseguirlo:** `./installa_kora_3.7.2_macos.sh`
-4. **Leggere l'output** fino alla riga `VERIFICA FINALE: OK`.
-5. **Avviare:** `./start.sh` (oppure doppio clic su `Installa KORA.command` la prima volta).
-6. **Aprire il browser** su `http://localhost:8020`.
+```bash
+# 0. scarica il pacchetto (dal link Drive ricevuto) e verifica l'impronta
+shasum -a 256 ~/Downloads/KORA_Studio_Light_3.7.2_installer.zip
+#    atteso: 1b4ca8d103150966cfe4fce5231e0e2613eaf4f6e1ec25de56dd8b4f0ad267e9
 
-Lo script **non** tocca `~/.kora` se contiene già dati: fa un backup datato prima di qualunque modifica.
+# 1. mettiti nella cartella di questo documento
+cd ~/Downloads/KORA_3.7.2   # dove hai scompattato il pacchetto documentale
 
-## Cosa fa lo script (in ordine)
+# 2. sola verifica, nessuna modifica
+bash aggiorna_kora_3.7.2.sh --solo-verifica
 
-1. Controlla macOS, `python3`, `node`, `brew`, `ffmpeg`; si ferma con un messaggio chiaro se manca
-   qualcosa, **senza installare nulla al posto dell'utente**.
-2. Crea il venv `.venv` e installa `kora_studio/requirements.txt` + `requirements_kora.txt`.
-3. `npm ci` (o `npm install` se non c'è il lockfile) nel frontend e `npm run build`.
-4. Copia gli asset in `assets/` se assenti e **non li sovrascrive** se presenti.
-5. Backup di `~/.kora/preferences.json` in `~/.kora/backup_AAAAMMGG-HHMM/` e **nessuna migrazione**:
-   la 3.7.2 legge lo stesso `preferences_json` della 3.7.1.
-6. Esegue la verifica (`verifica.sh`): import dei moduli, `ffprobe` funzionante, porta libera.
-7. Stampa il riepilogo e l'istruzione di avvio.
+# 3. aggiornamento vero
+bash aggiorna_kora_3.7.2.sh
+
+# 4. se preferisci indicare il pacchetto a mano (senza download automatico)
+bash aggiorna_kora_3.7.2.sh --da-zip ~/Downloads/KORA_Studio_Light_3.7.2_installer.zip
+```
+
+Alla fine lo script stampa il riepilogo con `PASS / FAIL / WARN`, il percorso del
+backup e il comando di rollback. Il Terminale **torna disponibile**: il backend viene
+avviato staccato (`nohup setsid`), non con `exec`.
+
+## Cosa fa, passo per passo (i 12 passi dell'output)
+
+| Passo | Cosa succede | Se fallisce |
+|---|---|---|
+| 1 | trova l'installazione | chiede `--cartella`, non indovina |
+| 2 | legge la versione installata | avvisa, non blocca |
+| 3 | chiude i processi KORA, in modo controllato | 1 |
+| 4 | censisce `.env`, Vault, progetti, `kora_data`, firma | 1 |
+| 5 | **backup completo e verificato** | **1 — non tocca nulla** |
+| 6 | ottiene il pacchetto (download o `--da-zip`) | 1 |
+| 7 | verifica `unzip -t`, **SHA-256** e **commit** | 1 |
+| 8 | sostituisce l'applicazione, lascia `kora_data` ed `.env` | rollback automatico |
+| 9 | dipendenze nel venv + import essenziali | rollback automatico |
+| 10 | ricontrolla i dati (conteggi e impronta `.env`) | rollback automatico |
+| 11 | avvia il backend **staccato** e attende `/api/health` | rollback automatico |
+| 12 | HTTP 200 su `/`, `/api/tipografia/preset`, `ffprobe` presente | riporta e chiede il rollback |
+
+## Codici di uscita
+
+| Codice | Significato |
+|---|---|
+| `0` | tutto PASS |
+| `1` | errore bloccante, installazione **non** modificata o ripristinata |
+| `2` | PASS con avvisi (oggi: `/api/health` non espone la versione) |
 
 ## Se qualcosa va storto
 
 | Sintomo | Cosa fare |
 |---|---|
 | `ffmpeg non trovato` | `brew install ffmpeg`, poi rilanciare |
-| `porta 8020 occupata` | chiudere l'altra istanza o `KORA_PORTA=8021 ./start.sh` |
-| `python3 troppo vecchio` | `brew install python@3.12` |
-| `npm run build` fallisce | cancellare `kora_studio/frontend/node_modules` e rilanciare |
-| il pannello non carica i font | verificare `assets/fonts/` (PlayfairDisplay, SpaceGrotesk) |
+| `porta 8020 occupata` | chiudere l'altra istanza (`lsof -i :8020`) o `KORA_PORT=8021 ./start.sh` |
+| `Backup: cartella non creabile` | liberare spazio o cambiare `HOME`; **nulla** è stato modificato |
+| `SHA-256 diverso dal pacchetto ufficiale` | il download è incompleto o alterato: riscaricare |
+| `Commit del pacchetto diverso dalla release` | pacchetto sbagliato: usare quello con SHA `1b4ca8d1…` |
+| il pannello non carica | guardare `kora_data/logs/aggiornamento_*.log` e `./verifica.sh` |
 
 ## Rollback
 
-1. Fermare il processo (Ctrl+C nella finestra di `start.sh`).
-2. `cp ~/.kora/backup_<data>/preferences.json ~/.kora/preferences.json`
-3. Usare la cartella della 3.7.1: **non** c'è migrazione distruttiva, quindi tornare indietro non perde
-   nulla; l'unica differenza è che i nuovi campi `tipografia` vengono ignorati dalla 3.7.1.
+```bash
+bash aggiorna_kora_3.7.2.sh --rollback "/Users/rapace/KORA_backup_3.7.2_AAAAmmgg-HHMMSS" \
+     --cartella "/Users/rapace/Documents/Kora Studio Light"
+```
 
-## Cosa non è stato verificato
+Dettagli e cosa viene (e non viene) ripristinato: `ROLLBACK.md`.
 
-- l'esecuzione reale dello script (mai su macOS);
-- `npm run build` (nessun `node_modules` in questa sandbox);
-- il comportamento di Gatekeeper sullo script (nessuna firma notarile).
+## Cosa non è stato verificato, dichiarato
 
-Se lo script fallisce sul Mac dell'utente, il messaggio d'errore è progettato per dire **quale** passo è
-fallito e **cosa** manca: incollarlo nel canale di lavoro è sufficiente per correggere.
+1. L'esecuzione **su macOS**: mai avvenuta.
+2. Il download da Google Drive **dal Mac**: nella sandbox la rete è limitata; il
+   percorso `--da-zip` è quello provato.
+3. Gatekeeper sullo script: nessuna firma notarile; si esegue con `bash`, quindi non
+   serve autorizzazione speciale.
+4. `lsof` e `setsid`: usati dallo script, provati solo su Linux.

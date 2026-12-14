@@ -1,0 +1,36 @@
+/usr/local/lib/python3.11/dist-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+....................................ss.................................. [ 11%]
+........................................................................ [ 23%]
+........................................................................ [ 35%]
+.....................s.................................................. [ 47%]
+........................................................................ [ 59%]
+........................................................................ [ 70%]
+........................................................................ [ 82%]
+........................................................................ [ 94%]
+.................................                                        [100%]
+=============================== warnings summary ===============================
+../../../usr/local/lib/python3.11/dist-packages/fastapi/testclient.py:1
+  /usr/local/lib/python3.11/dist-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/kora_studio/test_v370_screen_texts.py::test_colore_e_opacita_arrivano_al_pixel
+  /home/user/OpenMontage/tests/kora_studio/test_v370_screen_texts.py:70: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    colori = [px for px in immagine.getdata() if px[3] > 0]
+
+tests/kora_studio/test_v370_screen_texts.py::test_il_testo_finisce_nel_video_renderizzato
+  /home/user/OpenMontage/tests/kora_studio/test_v370_screen_texts.py:204: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    assert max(immagine.getdata()) > 150
+
+tests/kora_studio/test_v371_contrast_signature.py::test_un_solo_colore_per_tutto_il_testo
+  /home/user/OpenMontage/tests/kora_studio/test_v371_contrast_signature.py:139: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    pixel = [p[:3] for p in immagine.getdata() if p[3] > 240]
+
+tests/kora_studio/test_v371_contrast_signature.py::test_il_colore_deciso_finisce_davvero_nel_png
+  /home/user/OpenMontage/tests/kora_studio/test_v371_contrast_signature.py:604: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    pixel = [p[:3] for p in immagine.getdata() if p[3] > 240]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+606 passed, 3 skipped, 5 warnings in 1221.51s (0:20:21)

@@ -39,5 +39,6 @@ Tutto il lavoro tecnico: il motore tipografico unico, l'engine di contrasto, il 
 sul file esportato, il collaudo a 30 voci, il teaser dimostrativo, i 9 difetti con
 causa accertata. Cambia **la griglia di giudizio**, non il codice.
 
-Il file vecchio resta nella cartella come `MATRICE_CONFORMITA_14_PUNTI.md`
-(archivio) ed è **sostituito** da `MATRICE_CONFORMITA_14_CAPITOLI_ORIGINALI.md`.
+Il file vecchio **non è più incluso** in questa consegna: era conservato in archivio
+ed è **sostituito** da `MATRICE_CONFORMITA_14_CAPITOLI_ORIGINALI.md`. Qui sotto la
+mappatura, per chi lo ha già letto sulla versione precedente.

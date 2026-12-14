@@ -7,7 +7,7 @@ accesso a un Mac. Per questo il capitolo 14 della matrice è **PARTIAL** e quest
 
 | Cosa | Perché | Cosa vuol dire |
 |---|---|---|
-| `./installa_kora_3.7.2_macos.sh` su un Mac | non c'è un Mac raggiungibile | lo script è controllato solo con `bash -n` |
+| `aggiorna_kora_3.7.2.sh` su un Mac | non c'è un Mac raggiungibile | collaudato su installazione simulata Linux (positivo, tre negativi, rollback); su macOS non eseguito |
 | `npm ci` + `npm run build` | nessun `node_modules` in questa sessione | non sappiamo se il pannello compila sull'ambiente dell'utente |
 | `brew install` dei prerequisiti | nessun Homebrew qui | le istruzioni non sono state provate |
 | Gatekeeper sul file `.command` | nessun macOS | è possibile il blocco «sviluppatore non identificato» |

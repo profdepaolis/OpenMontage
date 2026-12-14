@@ -44,8 +44,8 @@ dichiarate non collaudate.
 | `test_v372_contrasto_manuale.py` (**nuovo: HEX**) | 10 |
 | **Totale del ciclo** | **68** |
 
-Suite completa: log integrale `03_TEST_E_QA/suite_pytest_run4_ffprobe_reale.txt`,
-eseguita con **ffprobe 4.0.2 reale** e ffmpeg 9.0.2.
+Suite completa: **606 passed · 3 skipped · 0 failed · 5 warnings in 1221,51 s**, log integrale in
+`03_TEST_E_QA/suite_pytest_finale_ffprobe_reale.txt`, eseguita con **ffprobe 4.0.2 reale** e ffmpeg 9.0.2.
 
 Il test `test_api_bootstrap_and_project_reel`, che falliva a intermittenza, ha una
 causa accertata (corsa con il thread `kora-engine-snapshot`) ed è ora deterministico:
@@ -64,15 +64,15 @@ causa accertata (corsa con il thread `kora-engine-snapshot`) ed è ora determini
 
 | Collaudo | Esito | Evidenza |
 |---|---|---|
-| Positivo: 3.7.1 → 3.7.2, backend staccato, health 200 | **20 PASS · 0 FAIL · 2 WARN**, prompt restituito | `08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_positivo.log` |
-| Negativo: pacchetto con SHA diverso | **exit 1**, nessun file toccato (hash del codice identico) | `…/collaudo_negativo_sha256.log` |
-| Negativo: backup impossibile | **exit 1** e messaggio «senza un backup verificato non tocco nulla» | `…/collaudo_negativo_backup.log` |
-| Negativo: archivio danneggiato | **exit 1** («unzip -t fallito») | `…/collaudo_negativo_zip.log` |
-| Rollback | codice ripristinato, hash identico all'originale; `.env`, `kora_data`, firma intatti | `…/collaudo_rollback.log` |
+| Positivo: 3.7.1 → 3.7.2, SHA-256 e commit verificati, backend staccato, health 200 | **21 PASS · 0 FAIL · 1 WARN**, prompt restituito | `08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_positivo_finale.log` |
+| Negativo: archivio valido ma SHA diverso | **exit 1** al passo 7, hash del codice identico prima e dopo | `…/collaudo_negativo_sha256_finale.log` |
+| Negativo: backup impossibile (HOME in sola lettura) | **exit 1** e messaggio «senza un backup verificato non tocco nulla» | `…/collaudo_negativo_backup_finale.log` |
+| Negativo: archivio danneggiato (byte alterato) | **exit 1** («unzip -t fallito») | `…/collaudo_negativo_zip_finale.log` |
+| Rollback | codice ripristinato (3.7.2 → 3.7.1); `.env`, `kora_data`, firma intatti | `…/collaudo_rollback_finale.log` |
 
-I due WARN del positivo sono: SHA non ancora configurato (in quella prima prova) e
-`/api/health` senza campo `version`. Il primo è stato chiuso configurando lo SHA
-reale; il secondo è un limite dell'endpoint, dichiarato nel riepilogo dello script.
+Il WARN che resta è uno solo: `/api/health` non espone un campo `version`, quindi lo
+script non può leggere la versione **dal server** e la legge dal codice. È un limite
+dell'endpoint, dichiarato nel riepilogo, non un difetto dell'aggiornamento.
 
 ## 7. Cosa questi numeri non dicono
 

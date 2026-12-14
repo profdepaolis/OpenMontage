@@ -1,54 +1,54 @@
 {
-  "deliverable": "KORA Studio 3.7.2 — release & audit completo",
+  "prodotto": "KORA Studio Light",
   "versione": "3.7.2",
-  "data": "2026-11-19",
-  "commit": "9473bd3",
-  "branch": "arena/36db4987-openmontage",
-  "commit_base": "2e003e65fa99a0f329478a2c1cdcf26bc481933a",
-  "nota_commit": "9473bd3 = codice + pacchetto. CHECKSUMS_SHA256.txt e questo manifest sono aggiornati in un commit immediatamente successivo (solo metadati).",
-  "zip": {
-    "file": "KORA_3.7.2_pacchetto_completo.zip",
-    "sha256": "59b6b5ef0678aa919db80c81930892febaf149767d4b9b01e66b42bc09c52553",
-    "byte": 13280580,
-    "voci": 49
+  "revisione": "post-audit",
+  "commit": "d49ab68cbc7f64398c405551fd80d9254d7609b1",
+  "generato": "2026-12-14T14:51:45Z",
+  "pacchetto_applicativo": {
+    "nome": "KORA_Studio_Light_3.7.2_installer.zip",
+    "byte": 12367592,
+    "sha256": "1b4ca8d103150966cfe4fce5231e0e2613eaf4f6e1ec25de56dd8b4f0ad267e9",
+    "file_interni": 521
   },
-  "conteggio": {
-    "file_nel_pacchetto": 49,
-    "metadati_fuori_dal_zip": [
-      "CHECKSUMS_SHA256.txt",
-      "MANIFEST_DELIVERABLE.json"
-    ]
+  "pacchetto_documentale": {
+    "nome": "KORA_3.7.2_pacchetto_completo.zip",
+    "nota": "l'impronta è pubblicata fuori dall'archivio (messaggio di consegna e consegna_da_caricare/SHA256_PACCHETTO_DOCUMENTALE.txt): un archivio non può contenere la propria impronta"
   },
-  "file": [
+  "documenti": [
     {
       "percorso": "00_README/LEGGIMI_PRIMA.md",
-      "byte": 3295,
-      "sha256": "ef2ef93e23965393194990f64f91783e272598096bd187c23e9031b7f52db085"
+      "byte": 3029,
+      "sha256": "0a810728017cf4931154eabc8d859170756d050d7f6bc343b8d1f4267e286eea"
     },
     {
       "percorso": "00_README/RIEPILOGO_ESECUTIVO.md",
-      "byte": 3130,
-      "sha256": "a585d1e95c04f39a2054fa656387b19f05e5a57e14721a72cb5206cefd2ae2a6"
+      "byte": 2572,
+      "sha256": "2325d990d75a78357bf9157f7a6ce152a9b1c7867d4c6f67b433f55968ec09be"
     },
     {
-      "percorso": "01_REPORT_TECNICI/MATRICE_CONFORMITA_14_PUNTI.md",
-      "byte": 11220,
-      "sha256": "08d145eb46989ca8d20c12ebf8831a81badcdb6c11d89fc8fd2e11cb9a298762"
+      "percorso": "01_REPORT_TECNICI/MATRICE_CONFORMITA_14_CAPITOLI_ORIGINALI.md",
+      "byte": 13872,
+      "sha256": "25a4215fbb3669dd93d7a2c0134f2fded3841d9866549016389a9ae91506b3e0"
+    },
+    {
+      "percorso": "01_REPORT_TECNICI/MATRICE_PRECEDENTE_SUPERATA.md",
+      "byte": 2420,
+      "sha256": "f7d6f88d69aa28077e6dd6be16845ccd0d17e490bd5deb2b2a79dfa591a1b3d8"
     },
     {
       "percorso": "01_REPORT_TECNICI/MISURE_E_PROVE.md",
-      "byte": 2358,
-      "sha256": "d69b294d223e66143ed841e2d61a5e347cf401793e184f05d9c334e09e9b7f57"
+      "byte": 3802,
+      "sha256": "18ccf446f6f3d8bf685e7c2c7453762f3fb171e573d95eada5989fbdbf6353ca"
     },
     {
       "percorso": "01_REPORT_TECNICI/REPORT_FINALE_AUDIT_3.7.2.md",
-      "byte": 8981,
-      "sha256": "3037b46c923742464eb613f0431bfa726b3967f9d08642a3b63b3b69addad134"
+      "byte": 9015,
+      "sha256": "8279873cf5685f8e07697999675d45209b2daceca89dc8cf710b204567a5b45a"
     },
     {
       "percorso": "02_CODICE_SORGENTE/CALCOLA_CHECKSUM_GRANDI.txt",
-      "byte": 477,
-      "sha256": "9c211244871ee40e599172a94ab17e047a6c5b707510dbcf2dfe43760b5ce2ce"
+      "byte": 139,
+      "sha256": "ac46cd3d85e350166ac70dd5a976e63d14571c43573c61e3b66ad3eb024e9686"
     },
     {
       "percorso": "02_CODICE_SORGENTE/DIFF_ARTEFATTI_3.7.1_3.7.2.patch",
@@ -57,23 +57,28 @@
     },
     {
       "percorso": "02_CODICE_SORGENTE/FILE_MODIFICATI.md",
-      "byte": 4384,
-      "sha256": "bedb2e2677f31c2b63831497fedd1706f91f3eaf4989c0d84fc188859b8cf1d8"
+      "byte": 2414,
+      "sha256": "4eacc379d3dcd6012a1a6a40355d4f8827719ec3e22c7e00812d2b0e835e6383"
     },
     {
       "percorso": "02_CODICE_SORGENTE/INVENTARIO_FILE_CON_CHECKSUM.txt",
-      "byte": 132467,
-      "sha256": "1d0266a6aa548663e21bcc60ec40e2c1cbc028a0225b018cc2e5c115d5e78582"
+      "byte": 83356,
+      "sha256": "08181235cd37ef1d2158d2c248bbfaa788c0e34dffb82beff0f109631f4485a1"
+    },
+    {
+      "percorso": "03_TEST_E_QA/ANOMALIE_APERTE.md",
+      "byte": 6625,
+      "sha256": "0391f8d9ffa4ac1cda44cf3ee581b7dbe3194321afdf91f7ae113654d0cd3ced"
     },
     {
       "percorso": "03_TEST_E_QA/COMANDI_ESEGUITI.md",
-      "byte": 2407,
-      "sha256": "d16b0e84939bca46ab641f90b4ec3d3fa180351b72e77545ef3ae421fe363064"
+      "byte": 2440,
+      "sha256": "9622a4d3075717722243bb46c0e594ad11c1aabd2eb91f03fea8cf17f4177806"
     },
     {
       "percorso": "03_TEST_E_QA/ESITO_SUITE_E_NOTA_SHIM.md",
-      "byte": 2438,
-      "sha256": "177f633401fa8d8251ec829ed25913aaf8451daa357fd613cac3b15fa4695dfc"
+      "byte": 3605,
+      "sha256": "2a353af763a5df8e4157d3207cfe3bb368718cfe7bafe95cdfdf4b649c759c4b"
     },
     {
       "percorso": "03_TEST_E_QA/RIEPILOGO_3.7.2.md",
@@ -86,6 +91,11 @@
       "sha256": "2fec677e1b0eef5926bcea2d467b16b5e12a79b20ca89f577dc5e608b4b97532"
     },
     {
+      "percorso": "03_TEST_E_QA/build_pannello_3.7.2.log",
+      "byte": 535,
+      "sha256": "f794623214e619acdf452f02935960e03a525b1870382d0e3a1c5f20fada6d3f"
+    },
+    {
       "percorso": "03_TEST_E_QA/collaudo_372_manifest.json",
       "byte": 35878,
       "sha256": "e46f00ececc1717758d076cf288a4759bdf6cdedb0e10440c76dfb25c2d87fb6"
@@ -96,9 +106,29 @@
       "sha256": "32fac95ef153f29a8c4358a3b7fab3cdd0e0b86299570b0f62b73fe6982e860c"
     },
     {
+      "percorso": "03_TEST_E_QA/collaudo_teaser_originale.py",
+      "byte": 13030,
+      "sha256": "5f41281667d01dfb28a64f0690d8f9f9df8837472b5a6dc3731920fe082fd9a1"
+    },
+    {
       "percorso": "03_TEST_E_QA/evidenze_test_3.7.2.md",
       "byte": 2778,
       "sha256": "d607605e48b485d67f8fb6a758cc32cb25f8d899bed27dbfcb5fcc23ddd24c9a"
+    },
+    {
+      "percorso": "03_TEST_E_QA/suite_pytest_finale_ffprobe_reale.txt",
+      "byte": 3357,
+      "sha256": "fb049b78bc0d6687a923edbafbeb77ad9649dfb17a030d953d16ad9b5039ecb9"
+    },
+    {
+      "percorso": "04_TEASER_01_VALIDAZIONE/ACCETTAZIONE_ORIGINALE.md",
+      "byte": 3446,
+      "sha256": "f5caa00740c9f4e029b83f9073cef107f6508ea211b957ed6f4ed6f8bae357c0"
+    },
+    {
+      "percorso": "04_TEASER_01_VALIDAZIONE/KORA_Teaser_01_Il_Vento_v2_FINAL_25s_ACCETTAZIONE.json",
+      "byte": 5347,
+      "sha256": "98e583ba6ccd6cc540b4d105029774554676257ffc9b4dad37df30b5c7a3e01a"
     },
     {
       "percorso": "04_TEASER_01_VALIDAZIONE/KORA_Teaser_372_Il_Vento.json",
@@ -176,6 +206,16 @@
       "sha256": "e5f16ed93574daab73a374aa4cdbe958fbccf51c7c5c533613c8027c9fa9ef0e"
     },
     {
+      "percorso": "05_IDENTITA_SONORA/PROCEDURA_DIAGNOSI_PRONUNCIA.md",
+      "byte": 3916,
+      "sha256": "8f9327a9a33cb085f5ba69d08e626d6b994e833d08ae533f8fc6b3e0ca68c58a"
+    },
+    {
+      "percorso": "06_INTERFACCIA/GUIDA_RAPIDA_PANNELLO.md",
+      "byte": 4445,
+      "sha256": "1f386695f5efafcb35c8f9f34d408fd7bf9a9946308422598ccb950210aaf679"
+    },
+    {
       "percorso": "06_INTERFACCIA/PANNELLO_TIPOGRAFIA_descrizione.md",
       "byte": 2297,
       "sha256": "15490a621a77ff065dbcbd267903dc69910f395e09f16775d902367dee3445d1"
@@ -237,13 +277,13 @@
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/INSTALLAZIONE_MACOS.md",
-      "byte": 3351,
-      "sha256": "8334cc3d0454e42749ca929e5e33e91287df66e9b634c0ff21dd0014352088dc"
+      "byte": 4753,
+      "sha256": "245fc1f97fc3acdf626c2a6d145c25765460be0236e05b690f6b1332876baf67"
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/LIMITI_DICHIARATI.md",
-      "byte": 2061,
-      "sha256": "1140c722e15e5c9419a3a56335a762b23189a6314396d65c560dcb44f630879e"
+      "byte": 2110,
+      "sha256": "2fbc5881c8fa25d0d8ba1e31165028244336139ecc30316338601cb8223b2676"
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/REQUISITI_E_VERIFICA.md",
@@ -256,33 +296,71 @@
       "sha256": "c63d33706fee918fc2ff2f41eb0d8ecfc26d988cbe38f494434c60779ce6140c"
     },
     {
-      "percorso": "08_INSTALLAZIONE_MACOS/installa_kora_3.7.2_macos.sh",
-      "byte": 5679,
-      "sha256": "9ae6090c4d3d6fd4ea488d8bd31ea67494b3c451e817976394340ec116e06e63"
+      "percorso": "08_INSTALLAZIONE_MACOS/aggiorna_kora_3.7.2.sh",
+      "byte": 25081,
+      "sha256": "f1c51fecabd9cd76e15bc1aa8e8c8caa95f0cfe6b3bb490009336bc1a8be18cb"
+    },
+    {
+      "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/LEGGIMI.md",
+      "byte": 1907,
+      "sha256": "16489b39e5fcd6d610f7076e2e55353e102c35f649e5a21156822e194f7ac3a8"
+    },
+    {
+      "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_negativo_backup.log",
+      "byte": 766,
+      "sha256": "6dedbda246f9553b3afe3747d286e1349e1f72852d59870dc03d01d3597a3151"
+    },
+    {
+      "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_negativo_backup_finale.log",
+      "byte": 758,
+      "sha256": "565dc284a48fafe63a6f5984c316f68ba780628814f0731e538435ade00c7a32"
+    },
+    {
+      "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_negativo_sha256.log",
+      "byte": 641,
+      "sha256": "d0203951b18b31937c0cef6825e13a2a314cdcf18a7e2fdf68285376489824e8"
+    },
+    {
+      "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_negativo_sha256_finale.log",
+      "byte": 644,
+      "sha256": "9816d582ef45a7c5e687afed93bb730650ebe4cdc40e5bc880083a994048bcb0"
+    },
+    {
+      "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_negativo_zip_finale.log",
+      "byte": 615,
+      "sha256": "2139cf4c0ac201002606a348f02881375af11687b8511b2fcb864c9d8ab64967"
+    },
+    {
+      "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_positivo_finale.log",
+      "byte": 2175,
+      "sha256": "9ff70e5de1c524fbe1b59284c3c6c4cfe6393734bb1eee1d18304fbc12ee85ad"
+    },
+    {
+      "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_rollback_finale.log",
+      "byte": 520,
+      "sha256": "e9da91bc982e650baabc5e0cea4d876079e7d2d6a48a98b537c08ade23d0819f"
+    },
+    {
+      "percorso": "ALLINEAMENTO_RELEASE.md",
+      "byte": 3944,
+      "sha256": "b20dd771f75fea49460ce0facd9c438f6d3d4b5a9ee32745f322c63717894ab1"
     },
     {
       "percorso": "ELENCO_CARICAMENTI_DRIVE.md",
-      "byte": 4269,
-      "sha256": "c6b1025bcb928423c51463d9a154cf63fc1b029f68a6b626f8d9d99e26bc39a5"
+      "byte": 4183,
+      "sha256": "37b9d1409b57c266e0d53f376bb615603eb504ded17bf6175896d0f948b8cc20"
+    },
+    {
+      "percorso": "RELEASE.json",
+      "byte": 966,
+      "sha256": "c20acc1bdf27cea0f9654cd0f940e6f1308f820daaff8de8aa8495f5197a3ed4"
     }
   ],
-  "file_grandi_oltre_3mb": [
-    "04_TEASER_01_VALIDAZIONE/prj_a9b30ccbb4_reel.mp4"
-  ],
-  "esiti": {
-    "collaudo": "30 PASS / 0 FAIL / 0 WARNING",
-    "qa_video": "12 PASS su 12, pronto=true",
-    "contrasto_peggiore": 4.64,
-    "suite_run3": "595 passed, 3 skipped, 1 failed",
-    "matrice": "7 PASS / 5 PARTIAL / 1 FAIL / 1 BLOCKED"
-  },
-  "assenze_dichiarate": [
-    "firma sonora approvata",
-    "screenshot del pannello",
-    "log della suite (azzerato dalla sandbox)",
-    "2 esempi JSON su 5",
-    "JSON Schema formale",
-    "collaudo su macOS",
-    "patch git 3.7.1->3.7.2"
+  "documenti_totali": 68,
+  "assenti_dichiarati": [
+    "asset della firma sonora (nessun asset approvato)",
+    "materiali del Teaser 01 originale (non presenti nella sandbox di audit)",
+    "video del Teaser 01 originale (conseguenza del punto precedente)",
+    "screenshot del pannello (nessun display nella sandbox)"
   ]
 }

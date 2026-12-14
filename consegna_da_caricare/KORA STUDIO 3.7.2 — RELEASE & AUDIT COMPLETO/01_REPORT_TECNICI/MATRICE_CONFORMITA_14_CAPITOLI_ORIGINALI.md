@@ -73,9 +73,11 @@ Evidenza: `02_CODICE_SORGENTE/DIFF_ARTEFATTI_3.7.1_3.7.2.patch`, 9 test dedicati
 | **Colore HEX personalizzato** (nuovo, chiesto dall'audit) | `normalizza_contrasto`, `PALETTE_MANUALE`, campo `contrasto` in `stato`/`GET`/`PUT`, riquadro nel pannello | `test_v372_contrasto_manuale.py` — **10 test** | PASS |
 | Pannello compilato | `npx tsc --noEmit` **exit 0** · `npm run build` **compilato** (Next 16.4.6, TypeScript OK) | log in `03_TEST_E_QA/build_pannello_3.7.2.log` | PASS |
 | Pannello cliccato in un browser | non eseguito: nessun display nella sandbox | — | **NOT TESTED** |
-| Guida utente del pannello | assente | — | **FAIL** |
+| Guida utente del pannello | `GUIDA_RAPIDA_PANNELLO.md`: uso del pannello, colore manuale, cosa fare se il contrasto non basta | `06_INTERFACCIA/GUIDA_RAPIDA_PANNELLO.md` | PASS |
 
-**Capitolo PARTIAL** per gli ultimi due punti (nessuna guida, nessun clic reale).
+**Capitolo PARTIAL** per un solo punto: il pannello non è stato cliccato in un browser
+(non esiste un display nella sandbox). La guida ora c'è; cosa dice è verificato sui test
+e sul codice, non su uno schermo.
 
 ## 4 — Adaptive Contrast Engine 2.0 · **PASS**
 
@@ -208,7 +210,7 @@ dimostrativo resta **collaudo del motore tipografico**, non accettazione.
 | Pacchetto sorgente con SHA-256 e inventario | PASS |
 | Script macOS riscritto e collaudato (positivo, negativo, rollback) | PASS |
 | Caricamento su Drive completo | **in corso**: 00_README e 03_TEST_E_QA erano vuote, ora caricate |
-| Log della suite nella cartella persistente | PASS (`03_TEST_E_QA/suite_pytest_run4_ffprobe_reale.txt`) |
+| Log della suite nella cartella persistente | PASS (`03_TEST_E_QA/suite_pytest_finale_ffprobe_reale.txt`, 606 passed / 3 skipped / 0 failed) |
 | Firma sonora e screenshot del pannello | assenti e dichiarati |
 | Installazione sul Mac dell'utente | **non eseguita** (vietata dal protocollo) |
 
@@ -221,7 +223,7 @@ che dipendono dall'utente (firma approvata, esecuzione reale su macOS).
 
 | Capitolo | Azione richiesta | Chi |
 |---|---|---|
-| 3 | guida rapida del pannello; un clic reale in un browser | noi / utente |
+| 3 | solo il clic reale in un browser (la guida rapida è stata scritta) | utente |
 | 5 | fornire o approvare la firma sonora; autorizzare (o no) la sintesi | utente |
 | 6, 10, 11 | rieseguire con il Teaser originale e la firma montata | dopo 5 e 13 |
 | 7 | installare ASR sul Mac e trascrivere un reel con voce | utente + noi |
