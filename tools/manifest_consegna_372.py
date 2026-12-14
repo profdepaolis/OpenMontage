@@ -109,7 +109,7 @@ def main() -> int:
             "nome": installer.name,
             "sha256": manifest["pacchetto_applicativo"]["sha256"],
             "byte": manifest["pacchetto_applicativo"]["byte"],
-            "drive_id": "1UUwMeOHxukaP6RY2C8W7KmAFtspuDI_u",
+            "drive_id": "1_ol9_XRUCMI1Ucej-D6gWPBBl6i6-gmn",
         },
         "documentazione": {
             "nome": "KORA_3.7.2_pacchetto_completo.zip",

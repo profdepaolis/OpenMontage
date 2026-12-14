@@ -55,7 +55,7 @@ file      KORA_Studio_Light_3.7.2_installer.zip
 file      526
 dimensione 12.367.592 byte (12,37 MB)
 sha256    969af76ae36a5b51610d15c0b39e92e6c46e1e9db6f2bdec6b9c11026de4628b
-Drive     https://drive.google.com/file/d/1UUwMeOHxukaP6RY2C8W7KmAFtspuDI_u/view
+Drive     https://drive.google.com/file/d/1_ol9_XRUCMI1Ucej-D6gWPBBl6i6-gmn/view
 costruito con tools/build_installer_372.py --commit 11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3
 ```
 
@@ -85,7 +85,7 @@ bash aggiorna_kora_3.7.2.sh
 ```
 
 Lo script cerca il pacchetto in `~/Downloads` e `~/Desktop`; se non lo trova lo scarica
-con l'ID Drive `1UUwMeOHxukaP6RY2C8W7KmAFtspuDI_u`, che è lo stesso file (verifica
+con l'ID Drive `1_ol9_XRUCMI1Ucej-D6gWPBBl6i6-gmn`, che è lo stesso file (verifica
 comunque l'impronta: è l'unico controllo che non dipende da me).
 
 ## Rollback

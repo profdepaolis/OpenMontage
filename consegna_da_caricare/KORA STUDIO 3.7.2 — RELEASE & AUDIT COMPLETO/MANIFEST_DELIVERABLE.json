@@ -3,7 +3,7 @@
   "versione": "3.7.2",
   "revisione": "post-audit",
   "commit": "11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3",
-  "generato": "2026-12-14T14:53:29Z",
+  "generato": "2026-12-14T14:53:59Z",
   "pacchetto_applicativo": {
     "nome": "KORA_Studio_Light_3.7.2_installer.zip",
     "byte": 12367632,
@@ -298,7 +298,7 @@
     {
       "percorso": "08_INSTALLAZIONE_MACOS/aggiorna_kora_3.7.2.sh",
       "byte": 25081,
-      "sha256": "c8183cc5dba8eb4bc9d4d5b30f8590ca4fa18b380db965ecb8ce76dd30b8a7a7"
+      "sha256": "4db28652396a61092c7f439942abbc815b7cfa86c2bc56f6e86178fd2b0ea2c7"
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/LEGGIMI.md",
@@ -343,7 +343,7 @@
     {
       "percorso": "ALLINEAMENTO_RELEASE.md",
       "byte": 4650,
-      "sha256": "35b861aa7822810c0e575ca25bf072d5d3915d908fef58dd15471ada965610e7"
+      "sha256": "a68ad5c8ea491eca2f4ffb3248de553243377de51734763774e1e2a21a0b209c"
     },
     {
       "percorso": "ELENCO_CARICAMENTI_DRIVE.md",
@@ -353,7 +353,7 @@
     {
       "percorso": "RELEASE.json",
       "byte": 966,
-      "sha256": "4317302fc85bb8a7d0d4d06a85ce167495b5184aa77454ab06831aba7a25664f"
+      "sha256": "176a42e6d226471fd8b338511a3903401847e2c9a4b793f6b2d9dce4ecce8b19"
     }
   ],
   "documenti_totali": 68,
