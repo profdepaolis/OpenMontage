@@ -3,7 +3,7 @@
   "versione": "3.7.2",
   "revisione": "post-audit",
   "commit": "11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3",
-  "generato": "2026-12-14T20:27:30Z",
+  "generato": "2026-12-14T21:18:19Z",
   "pacchetto_applicativo": {
     "nome": "KORA_Studio_Light_3.7.2_installer.zip",
     "byte": 12367632,
@@ -387,8 +387,8 @@
     },
     {
       "percorso": "09_STRUMENTI/collaudo_teaser_originale.py",
-      "byte": 17254,
-      "sha256": "c883d3b4f0a4f68f10ac3d7488e973ddb0f649d008fb4449e18b6dbeeddbe3ec"
+      "byte": 17634,
+      "sha256": "064c98885120c3a8ac86ba3ca0ff27675b321da5943a82f75dc06373b504c7c7"
     },
     {
       "percorso": "09_STRUMENTI/diagnosi_firma_sonora.py",

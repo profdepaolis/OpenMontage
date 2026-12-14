@@ -204,7 +204,9 @@ def main() -> int:
             voci.append(_esito("Firma sonora", "BLOCKED", f"file non trovato: {percorso_firma}"))
             _scrivi_report(uscita, voci, provvisorio=True, bloccato=True)
             return 3
-        base = data_dir / "brand"
+        # la libreria della firma è brand/sonic_signature: con base="brand" il file
+        # finiva un livello sopra e il motore non lo trovava (firma non montata)
+        base = data_dir / "brand" / "sonic_signature"
         caricata = sonic_signature.carica_esterno(percorso_firma, base=base)
         sonic_signature.approva(base=base, approvato=True)
         firma_pronta = True
@@ -216,7 +218,9 @@ def main() -> int:
         # viene spostato né modificato: se ne carica una copia per il collaudo.
         firma_installata = _firma_dall_installazione(installazione)
         if firma_installata is not None:
-            base = data_dir / "brand"
+            # la libreria della firma è brand/sonic_signature: con base="brand" il file
+            # finiva un livello sopra e il motore non lo trovava (firma non montata)
+            base = data_dir / "brand" / "sonic_signature"
             caricata = sonic_signature.carica_esterno(firma_installata, base=base)
             sonic_signature.approva(base=base, approvato=True)
             firma_pronta = True
