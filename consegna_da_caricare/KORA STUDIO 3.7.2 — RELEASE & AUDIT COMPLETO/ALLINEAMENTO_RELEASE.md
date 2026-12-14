@@ -42,7 +42,7 @@ il codice. È successo davvero: vedi `08_INSTALLAZIONE_MACOS/evidenze_collaudo/`
 file      KORA_Studio_Light_3.7.2_installer.zip
 file      526
 dimensione 12.367.592 byte (12,37 MB)
-sha256    1b4ca8d103150966cfe4fce5231e0e2613eaf4f6e1ec25de56dd8b4f0ad267e9
+sha256    9b36ed4e57e96464daede31f375b1b0a71548f71aaeb0153109e8035d7351b8c
 Drive     https://drive.google.com/file/d/1UUwMeOHxukaP6RY2C8W7KmAFtspuDI_u/view
 costruito con tools/build_installer_372.py --commit d49ab68cbc7f64398c405551fd80d9254d7609b1
 ```
@@ -63,7 +63,7 @@ cambierebbe il contenuto): te l'ho scritto nel messaggio di consegna e lo trovi 
 ```bash
 # 1. scarica il pacchetto e verifica l'impronta
 shasum -a 256 ~/Downloads/KORA_Studio_Light_3.7.2_installer.zip
-#    deve stampare: 1b4ca8d103150966cfe4fce5231e0e2613eaf4f6e1ec25de56dd8b4f0ad267e9
+#    deve stampare: 9b36ed4e57e96464daede31f375b1b0a71548f71aaeb0153109e8035d7351b8c
 
 # 2. sola verifica, nessuna modifica
 bash aggiorna_kora_3.7.2.sh --solo-verifica

@@ -14,9 +14,9 @@
    PASS Dati censiti prima dell'aggiornamento
 
 5/12 Backup completo (bloccante)
-   PASS Backup verificato · KORA_backup_3.7.2_20261214-145114 · app 12023608 byte
+   PASS Backup verificato · KORA_backup_3.7.2_20261214-145232 · app 12023553 byte
 
 6/12 Pacchetto ufficiale
 
 7/12 Integrità e struttura
-   FAIL SHA-256 diverso dal pacchetto ufficiale · atteso 1b4ca8d103150966…
+   FAIL SHA-256 diverso dal pacchetto ufficiale · atteso 9b36ed4e57e96464…

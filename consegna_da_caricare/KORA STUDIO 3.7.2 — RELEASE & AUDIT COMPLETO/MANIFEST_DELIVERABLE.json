@@ -3,11 +3,11 @@
   "versione": "3.7.2",
   "revisione": "post-audit",
   "commit": "d49ab68cbc7f64398c405551fd80d9254d7609b1",
-  "generato": "2026-12-14T14:51:45Z",
+  "generato": "2026-12-14T14:52:43Z",
   "pacchetto_applicativo": {
     "nome": "KORA_Studio_Light_3.7.2_installer.zip",
-    "byte": 12367592,
-    "sha256": "1b4ca8d103150966cfe4fce5231e0e2613eaf4f6e1ec25de56dd8b4f0ad267e9",
+    "byte": 12367633,
+    "sha256": "9b36ed4e57e96464daede31f375b1b0a71548f71aaeb0153109e8035d7351b8c",
     "file_interni": 521
   },
   "pacchetto_documentale": {
@@ -18,7 +18,7 @@
     {
       "percorso": "00_README/LEGGIMI_PRIMA.md",
       "byte": 3029,
-      "sha256": "0a810728017cf4931154eabc8d859170756d050d7f6bc343b8d1f4267e286eea"
+      "sha256": "5ca06334d2752d20a3189fc8fafe8e815b0c7f3d7df2a04df893bf48d04726e4"
     },
     {
       "percorso": "00_README/RIEPILOGO_ESECUTIVO.md",
@@ -43,7 +43,7 @@
     {
       "percorso": "01_REPORT_TECNICI/REPORT_FINALE_AUDIT_3.7.2.md",
       "byte": 9015,
-      "sha256": "8279873cf5685f8e07697999675d45209b2daceca89dc8cf710b204567a5b45a"
+      "sha256": "fb05b083eeacaaaff6316516f98fcaeab644d68e041c602923853a80c0e0585c"
     },
     {
       "percorso": "02_CODICE_SORGENTE/CALCOLA_CHECKSUM_GRANDI.txt",
@@ -68,7 +68,7 @@
     {
       "percorso": "03_TEST_E_QA/ANOMALIE_APERTE.md",
       "byte": 6625,
-      "sha256": "0391f8d9ffa4ac1cda44cf3ee581b7dbe3194321afdf91f7ae113654d0cd3ced"
+      "sha256": "224da6c45590928ffd65a3a5e4ac23521400a6d7a1604028af59fdf095aefc20"
     },
     {
       "percorso": "03_TEST_E_QA/COMANDI_ESEGUITI.md",
@@ -278,7 +278,7 @@
     {
       "percorso": "08_INSTALLAZIONE_MACOS/INSTALLAZIONE_MACOS.md",
       "byte": 4753,
-      "sha256": "245fc1f97fc3acdf626c2a6d145c25765460be0236e05b690f6b1332876baf67"
+      "sha256": "03291417777aa8a23b2aeae8a68534395151798be4c61c4c6c71c409683bc712"
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/LIMITI_DICHIARATI.md",
@@ -298,12 +298,12 @@
     {
       "percorso": "08_INSTALLAZIONE_MACOS/aggiorna_kora_3.7.2.sh",
       "byte": 25081,
-      "sha256": "f1c51fecabd9cd76e15bc1aa8e8c8caa95f0cfe6b3bb490009336bc1a8be18cb"
+      "sha256": "1b5c25d7a9ca2bebfb2adae38c74990f98141b78a418dedb5b6b24b130bbd9dc"
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/LEGGIMI.md",
       "byte": 1907,
-      "sha256": "16489b39e5fcd6d610f7076e2e55353e102c35f649e5a21156822e194f7ac3a8"
+      "sha256": "803f6528a67e2a3e27eba6de91ff976e6f7b61c67bf8e20f6d2b8084d6ee4d20"
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_negativo_backup.log",
@@ -313,7 +313,7 @@
     {
       "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_negativo_backup_finale.log",
       "byte": 758,
-      "sha256": "565dc284a48fafe63a6f5984c316f68ba780628814f0731e538435ade00c7a32"
+      "sha256": "f7c51b73512aacfd3c869db5521fca14981eaadbd2f945df59de8b97f2a1e3f4"
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_negativo_sha256.log",
@@ -323,27 +323,27 @@
     {
       "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_negativo_sha256_finale.log",
       "byte": 644,
-      "sha256": "9816d582ef45a7c5e687afed93bb730650ebe4cdc40e5bc880083a994048bcb0"
+      "sha256": "287655ff3b0a2961a692ce183b0a7c45f447882860ae2b1a860253ad0812a26b"
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_negativo_zip_finale.log",
       "byte": 615,
-      "sha256": "2139cf4c0ac201002606a348f02881375af11687b8511b2fcb864c9d8ab64967"
+      "sha256": "97a4d2079eee389fecb13515806cc53b287ea4ad6d7ea80001e76d3a770717f0"
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_positivo_finale.log",
       "byte": 2175,
-      "sha256": "9ff70e5de1c524fbe1b59284c3c6c4cfe6393734bb1eee1d18304fbc12ee85ad"
+      "sha256": "6d53c880d63d0946cd1b6bcd8e0448698ab3a388b06a480f21222a2bab560535"
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_rollback_finale.log",
       "byte": 520,
-      "sha256": "e9da91bc982e650baabc5e0cea4d876079e7d2d6a48a98b537c08ade23d0819f"
+      "sha256": "ce227ce39a08429c37938f8035ca43c3485528597715009da59e1bfb0062df5a"
     },
     {
       "percorso": "ALLINEAMENTO_RELEASE.md",
       "byte": 3944,
-      "sha256": "b20dd771f75fea49460ce0facd9c438f6d3d4b5a9ee32745f322c63717894ab1"
+      "sha256": "7ef07a2c33d2917b56a5b0c5ea06e87e85b3a5b5739157bb2a70061059bcc235"
     },
     {
       "percorso": "ELENCO_CARICAMENTI_DRIVE.md",
@@ -353,7 +353,7 @@
     {
       "percorso": "RELEASE.json",
       "byte": 966,
-      "sha256": "c20acc1bdf27cea0f9654cd0f940e6f1308f820daaff8de8aa8495f5197a3ed4"
+      "sha256": "16b0c8c193942c231ebe471e5a11d15cbd03a302f55c60cd355645788c24ad6e"
     }
   ],
   "documenti_totali": 68,

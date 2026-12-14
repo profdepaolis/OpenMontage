@@ -1,7 +1,7 @@
 # Evidenze del collaudo dello script
 
 I log con suffisso **`_finale`** sono quelli validi: sono stati prodotti con lo script
-nella versione consegnata e con il pacchetto `1b4ca8d1…` (commit `d49ab68c…`).
+nella versione consegnata e con il pacchetto `9b36ed4e…` (commit `d49ab68c…`).
 
 **Come è stata costruita l'installazione simulata** (dichiarato, perché nessuno lo
 indovinerebbe): il pacchetto 3.7.2 è stato estratto in `/tmp/sim_kora`, la sola riga

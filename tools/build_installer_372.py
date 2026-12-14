@@ -64,7 +64,8 @@ def costruisci(commit: str, uscita: Path) -> tuple[str, int]:
     release = {
         "commit": commit,
         "versione": "3.7.2",
-        "pacchetto": uscita.name,
+        # nome canonico: il percorso di uscita non deve cambiare il contenuto
+        "pacchetto": "KORA_Studio_Light_3.7.2_installer.zip",
     }
     voci = _file_da_includere()
     uscita.parent.mkdir(parents=True, exist_ok=True)

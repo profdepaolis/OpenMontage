@@ -99,7 +99,7 @@ avviso, cioè **il controllo più importante spariva proprio quando serviva**.
 
 **Correzione.** La condizione ora confronta con il segnaposto letterale
 `__SHA256_PACCHETTO__`, che non può coincidere con un'impronta. Riverificato:
-`PASS SHA-256 conforme al pacchetto ufficiale · 1b4ca8d103150966…` e, con un archivio
+`PASS SHA-256 conforme al pacchetto ufficiale · 9b36ed4e57e96464…` e, con un archivio
 valido ma diverso, `FAIL SHA-256 diverso dal pacchetto ufficiale` (exit 1, codice
 dell'installazione identico prima e dopo).
 

@@ -14,12 +14,12 @@
    PASS Dati censiti prima dell'aggiornamento
 
 5/12 Backup completo (bloccante)
-   PASS Backup verificato · KORA_backup_3.7.2_20261214-145102 · app 12023559 byte
+   PASS Backup verificato · KORA_backup_3.7.2_20261214-145219 · app 12023608 byte
 
 6/12 Pacchetto ufficiale
 
 7/12 Integrità e struttura
-   PASS SHA-256 conforme al pacchetto ufficiale · 1b4ca8d103150966…
+   PASS SHA-256 conforme al pacchetto ufficiale · 9b36ed4e57e96464…
    PASS Pacchetto estratto e verificato · KORA_Studio_Light_3.7.2_installer.zip
    PASS Commit di release coerente · d49ab68cbc7f…
    PASS Versione del pacchetto · 3.7.2
@@ -38,7 +38,7 @@
    PASS Firma sonora conservata · 1 file
 
 11/12 Avvio del backend (staccato dal Terminale)
-   ·  processo staccato (pid 2084) · log /tmp/sim_kora/kora_data/logs/aggiornamento_20261214-145102.log
+   ·  processo staccato (pid 2655) · log /tmp/sim_kora/kora_data/logs/aggiornamento_20261214-145219.log
    PASS Backend risponde su /api/health · 1s
 
 12/12 Verifiche finali
@@ -50,7 +50,7 @@
 
 RIEPILOGO  KORA Studio Light 3.7.2 · commit d49ab68cbc7f64398c405551fd80d9254d7609b1
    PASS 21 · FAIL 0 · WARN 1
-   Backup:   /home/user/KORA_backup_3.7.2_20261214-145102/MANIFEST.txt
-   Rollback: bash "consegna_da_caricare/KORA STUDIO 3.7.2 — RELEASE & AUDIT COMPLETO/08_INSTALLAZIONE_MACOS/aggiorna_kora_3.7.2.sh" --rollback "/home/user/KORA_backup_3.7.2_20261214-145102" --cartella "/tmp/sim_kora"
+   Backup:   /home/user/KORA_backup_3.7.2_20261214-145219/MANIFEST.txt
+   Rollback: bash "consegna_da_caricare/KORA STUDIO 3.7.2 — RELEASE & AUDIT COMPLETO/08_INSTALLAZIONE_MACOS/aggiorna_kora_3.7.2.sh" --rollback "/home/user/KORA_backup_3.7.2_20261214-145219" --cartella "/tmp/sim_kora"
    Dati:     kora_data non è mai stata sostituita
    Esito: PASS con 1 avvisi.

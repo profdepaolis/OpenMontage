@@ -10,7 +10,7 @@
    PASS Dati censiti prima dell'aggiornamento
 
 ROLLBACK Ripristino dell'installazione precedente
-   ·  uso: /home/user/KORA_backup_3.7.2_20261214-145102
-   PASS Codice ripristinato dal backup · KORA_backup_3.7.2_20261214-145102
+   ·  uso: /home/user/KORA_backup_3.7.2_20261214-145219
+   PASS Codice ripristinato dal backup · KORA_backup_3.7.2_20261214-145219
 
   Ripristino completato. Avvia: cd "/tmp/sim_kora" && ./start.sh
