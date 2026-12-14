@@ -1,0 +1,208 @@
+{
+  "formato": "kora-reel/2",
+  "progetto": {
+    "titolo": "KORA — Teaser 01 — Il vento (collaudo 3.7.2, tipografia e contrasto)",
+    "tema": "Il vento che cambia la luce, e una data da segnare.",
+    "modalita_creativa": "TEASER",
+    "preset": "KORA Cinematic Identity",
+    "voiceover_abilitato": false,
+    "fps": 25,
+    "formato_video": "9:16",
+    "produzione": "GUIDATA",
+    "intro": {
+      "tipo": "nessuna"
+    },
+    "outro": {
+      "tipo": "nessuna",
+      "nota": "la chiusura è la scena 7 (logo KORA), dichiarata lì: non si aggiunge una seconda chiusura"
+    },
+    "obiettivo": "Collaudare testi leggibili su materiale reale, misurati sul video esportato.",
+    "pubblico": "Clienti KORA e pubblico del territorio.",
+    "call_to_action": "29 · 30 DICEMBRE 2026",
+    "durata_secondi": 25
+  },
+  "audio": {
+    "musica": {
+      "brano": "Minimal Cinematic Ambient",
+      "volume": 0.22,
+      "entrata": "dopo 1 s",
+      "uscita": "dissolvenza finale 2 s",
+      "ducking": false,
+      "note": "Strumentale minimalista, senza canto."
+    },
+    "ambienti": {
+      "vento": 0.5,
+      "mare": 0.35
+    },
+    "firma_vocale": {
+      "abilitata": false,
+      "profilo": "brando",
+      "usa_asset_approvato": true,
+      "posizione": "outro"
+    }
+  },
+  "scene": [
+    {
+      "numero": 1,
+      "durata_secondi": 4,
+      "materiale": "mare policoro.mp4",
+      "voiceover_abilitato": false,
+      "movimento": "slow_push_in",
+      "transizione": "none",
+      "inquadratura": "campo_ampio",
+      "trim_in": 0,
+      "trim_out": 4.0,
+      "audio_originale": false,
+      "testi_schermo": [
+        {
+          "testo": "Qualcosa sta cambiando.",
+          "ruolo": "editoriale",
+          "inizio": 0.6,
+          "fine": 3.6,
+          "posizione": "bottom",
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "fade_out"
+        }
+      ]
+    },
+    {
+      "numero": 2,
+      "durata_secondi": 3,
+      "materiale": "ombre morbide.png",
+      "voiceover_abilitato": false,
+      "movimento": "slow_push_in",
+      "transizione": "dissolvenza",
+      "inquadratura": "dettaglio",
+      "testi_schermo": [
+        {
+          "testo": "La luce cambia il tempo.",
+          "ruolo": "editoriale",
+          "inizio": 0.4,
+          "fine": 2.6,
+          "posizione": "center",
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "fade_out"
+        }
+      ]
+    },
+    {
+      "numero": 3,
+      "durata_secondi": 4,
+      "materiale": "tavolo con persone aperitivo.png",
+      "voiceover_abilitato": false,
+      "movimento": "slow_push_in",
+      "transizione": "none",
+      "inquadratura": "piano_medio",
+      "testi_schermo": [
+        {
+          "testo": "KORA BEACH CLUB",
+          "ruolo": "titolo",
+          "inizio": 0.5,
+          "fine": 3.5,
+          "posizione": "top",
+          "allineamento": "center",
+          "animazione_ingresso": "slide_up",
+          "animazione_uscita": "fade_out"
+        }
+      ]
+    },
+    {
+      "numero": 4,
+      "durata_secondi": 4,
+      "materiale": "Aperitivo al tramonto sotto il parasole.png",
+      "voiceover_abilitato": false,
+      "movimento": "pan_right",
+      "transizione": "dissolvenza",
+      "inquadratura": "piano_medio",
+      "testi_schermo": [
+        {
+          "testo": "Solo il vento, il mare, il tempo giusto.",
+          "ruolo": "sottotitolo",
+          "inizio": 0.5,
+          "fine": 3.4,
+          "posizione": "bottom",
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "fade_out"
+        }
+      ]
+    },
+    {
+      "numero": 5,
+      "durata_secondi": 4,
+      "materiale": "tavolo seduta.png",
+      "voiceover_abilitato": false,
+      "movimento": "slow_push_in",
+      "transizione": "none",
+      "inquadratura": "campo_ampio",
+      "testi_schermo": [
+        {
+          "testo": "29 · 30 DICEMBRE 2026",
+          "ruolo": "cta",
+          "inizio": 0.5,
+          "fine": 3.6,
+          "posizione": "center",
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "fade_out"
+        }
+      ]
+    },
+    {
+      "numero": 6,
+      "durata_secondi": 3,
+      "materiale": "Al mattino.png",
+      "voiceover_abilitato": false,
+      "movimento": "slow_push_in",
+      "transizione": "dissolvenza",
+      "inquadratura": "piano_medio",
+      "testi_schermo": [
+        {
+          "testo": "The Art of Being",
+          "ruolo": "editoriale",
+          "inizio": 0.4,
+          "fine": 2.7,
+          "posizione": "center",
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "fade_out"
+        }
+      ]
+    },
+    {
+      "numero": 7,
+      "durata_secondi": 3,
+      "materiale": "LOGO KORA.PNG",
+      "outro": true,
+      "voiceover_abilitato": false,
+      "inquadratura": "outro_logo",
+      "transizione": "dissolvenza",
+      "testi_schermo": [
+        {
+          "testo": "POLICORO · MAR IONIO",
+          "ruolo": "sottotitolo",
+          "inizio": 0.3,
+          "fine": 2.8,
+          "posizione": "bottom",
+          "animazione_ingresso": "fade_in",
+          "animazione_uscita": "fade_out"
+        }
+      ]
+    }
+  ],
+  "testi": {
+    "contrasto": {
+      "automatico": true,
+      "rapporto_minimo": 4.5,
+      "ombra": {
+        "attiva": true,
+        "opacita": 0.45,
+        "raggio": 7,
+        "offset": 3
+      },
+      "gradiente": {
+        "opacita": 0.28
+      },
+      "sfondo": {
+        "attivo": false
+      }
+    }
+  }
+}

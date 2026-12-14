@@ -1,0 +1,196 @@
+{
+  "formato": "kora-reel/2",
+  "formati_accettati": [
+    "kora-reel/2",
+    "kora-reel/1"
+  ],
+  "fps": 25,
+  "fps_ammessi": [
+    24,
+    25,
+    30,
+    60
+  ],
+  "formato_video_default": "9:16",
+  "formati_video": [
+    "9:16",
+    "4:5",
+    "1:1",
+    "16:9"
+  ],
+  "scene_min": 1,
+  "scene_max": 30,
+  "durata_scena_min_sec": 0.5,
+  "durata_scena_max_sec": 60.0,
+  "durata_reel_min_sec": 3.0,
+  "durata_reel_max_sec": 180.0,
+  "testi_per_scena_max": 6,
+  "formati_materiale": [
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".heic",
+    ".mp4",
+    ".mov",
+    ".m4v"
+  ],
+  "consigli_non_bloccanti": {
+    "parole_al_secondo_max": 2.6,
+    "sottotitolo_caratteri_max": 84,
+    "scene_consigliate": "4–9 per un Reel social",
+    "durata_reel_consigliata_sec": "15–45"
+  },
+  "modalita_creative": [
+    "NARRATIVE",
+    "CINEMATIC",
+    "TEASER",
+    "VISUAL_ONLY",
+    "CUSTOM"
+  ],
+  "preset_ammessi": [
+    "KORA Cinematic Identity",
+    "KORA Experience",
+    "KORA Seasonal",
+    "KORA Editorial",
+    "KORA Custom"
+  ],
+  "voci_ammesse": [
+    "brando",
+    "tiziana",
+    "felice"
+  ],
+  "inquadrature_ammesse": [
+    "campo_ampio",
+    "piano_medio",
+    "dettaglio_ravvicinato",
+    "primissimo_piano",
+    "outro_logo"
+  ],
+  "movimenti_ammessi": [
+    "none",
+    "slow_push_in",
+    "slow_pull_out",
+    "pan_left",
+    "pan_right",
+    "tilt_up",
+    "tilt_down",
+    "micro_parallax",
+    "static_breathe"
+  ],
+  "transizioni_ammesse": [
+    "none",
+    "cross_dissolve",
+    "warm_fade",
+    "cut_on_motion",
+    "fade_black"
+  ],
+  "posizioni_testo": [
+    "center",
+    "top",
+    "bottom",
+    "top_left",
+    "top_right",
+    "bottom_left",
+    "bottom_right"
+  ],
+  "animazioni": [
+    "nessuna",
+    "fade_in",
+    "fade_out",
+    "fade_in_out",
+    "slide_up",
+    "slide_down",
+    "scale_in"
+  ],
+  "materiali_blocco": {
+    "campo": "materiali",
+    "facoltativo": true,
+    "chiavi": [
+      "cartella",
+      "ricerca_automatica",
+      "ricerca_ricorsiva",
+      "associazione_automatica"
+    ],
+    "default": {
+      "cartella": "",
+      "ricerca_automatica": true,
+      "ricerca_ricorsiva": true,
+      "associazione_automatica": true
+    },
+    "percorsi": "assoluti (~/Desktop/…) o relativi alla cartella del file JSON",
+    "ordine_di_ricerca": [
+      "materiali.cartella dichiarata nel file",
+      "sottocartella «materiali» accanto al file JSON",
+      "cartella che contiene il file JSON",
+      "cartella principale di lavoro (Impostazioni)",
+      "Media Vault, se il nome è univoco",
+      "cartella scelta a mano nell'interfaccia"
+    ],
+    "corrispondenza": [
+      "esatto",
+      "senza_maiuscole",
+      "normalizzato (accenti, spazi, underscore, trattini)",
+      "media_vault"
+    ]
+  },
+  "tipi_intro": [
+    "nessuna",
+    "logo",
+    "immagine",
+    "video"
+  ],
+  "tipi_outro": [
+    "nessuna",
+    "logo",
+    "slogan",
+    "logo_cta",
+    "personalizzata"
+  ],
+  "sinonimi_accettati": {
+    "inquadratura": {
+      "campo ampio": "campo_ampio",
+      "campo lungo": "campo_ampio",
+      "wide": "campo_ampio",
+      "piano medio": "piano_medio",
+      "medium": "piano_medio",
+      "dettaglio": "dettaglio_ravvicinato",
+      "dettaglio ravvicinato": "dettaglio_ravvicinato",
+      "close up": "dettaglio_ravvicinato",
+      "primissimo piano": "primissimo_piano",
+      "primissimo": "primissimo_piano",
+      "logo": "outro_logo",
+      "chiusura": "outro_logo"
+    },
+    "movimento": {
+      "nessuno": "none",
+      "ferma": "none",
+      "nulla": "none",
+      "carrello avanti": "slow_push_in",
+      "zoom in": "slow_push_in",
+      "push in": "slow_push_in",
+      "carrello indietro": "slow_pull_out",
+      "zoom out": "slow_pull_out",
+      "panoramica sinistra": "pan_left",
+      "pan sinistra": "pan_left",
+      "panoramica destra": "pan_right",
+      "pan destra": "pan_right",
+      "tilt su": "tilt_up",
+      "tilt giù": "tilt_down",
+      "tilt giu": "tilt_down",
+      "parallasse": "micro_parallax",
+      "fermo": "static_breathe",
+      "statico": "static_breathe"
+    },
+    "transizione": {
+      "nessuna": "none",
+      "secca": "none",
+      "dissolvenza": "cross_dissolve",
+      "dissolvenza incrociata": "cross_dissolve",
+      "fade caldo": "warm_fade",
+      "stacco": "cut_on_motion",
+      "cut": "cut_on_motion",
+      "nero": "fade_black",
+      "fade a nero": "fade_black"
+    }
+  }
+}

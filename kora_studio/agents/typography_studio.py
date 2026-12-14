@@ -102,6 +102,16 @@ def stato(director: Any, project_id: str) -> dict[str, Any]:
         "safe_area": typography.safe_area(LARGHEZZA, ALTEZZA),
         "preset": typography.elenco_preset(),
         "strategie": text_contrast.elenco_strategie(),
+        # 3.7.2 (revisione audit) — contrasto: modalità automatica (brand, misurata) o manuale (HEX)
+        "contrasto": typography.normalizza_contrasto(
+            (impianto.get("globale") or {}).get("contrasto")
+        ),
+        "contrasto_limiti": {
+            "rapporto_minimo": list(typography.RAPPORTO_MINIMO_LIMITI),
+            "modalita": list(typography.MODALITA_COLORE),
+            "hex_accettati": ["#RGB", "#RRGGBB"],
+        },
+        "palette_manuale": [dict(voce) for voce in typography.PALETTE_MANUALE],
         "preset_attivo": impianto.get("preset_attivo"),
         "annullabile": bool((prefs.get("tipografia_undo") or {}).get("impianto")),
     }
@@ -134,6 +144,16 @@ def salva(director: Any, project_id: str, payload: dict[str, Any]) -> dict[str, 
             payload["globale"], impianto.get("globale") or {}
         )
         toccate.append("progetto")
+    if isinstance(payload.get("contrasto"), dict) and payload["contrasto"]:
+        # modalità manuale: il colore HEX scelto dall'utente vive nello stile di
+        # progetto, quindi il render lo eredita come qualunque altro campo.
+        globale = dict(impianto.get("globale") or {})
+        globale["contrasto"] = typography.normalizza_contrasto(
+            payload["contrasto"], globale.get("contrasto")
+        )
+        impianto["globale"] = typography.normalizza_stile(globale)
+        if "progetto" not in toccate:
+            toccate.append("progetto")
     if isinstance(payload.get("preset_attivo"), str) and payload["preset_attivo"]:
         nome = payload["preset_attivo"]
         stile = typography.preset_per_nome(nome)
@@ -380,7 +400,10 @@ def anteprima(director: Any, project_id: str, payload: dict[str, Any]) -> dict[s
             massimo_campioni=1,
         )
         richiesta = dict(testo.get("contrasto") or {})
-        richiesta.setdefault("automatico", True)
+        # 3.7.2 (revisione audit) — l'anteprima legge il contrasto **dello stile risolto** (progetto,
+        # scena, elemento) esattamente come fa il render: senza questo, un colore
+        # manuale salvato nel progetto restava invisibile all'anteprima.
+        richiesta = typography.normalizza_contrasto(richiesta, risolto["stile"].get("contrasto"))
         dichiarato = float(
             richiesta.get("rapporto_minimo")
             or (prefs.get("reel_spec") or {}).get("testi_contrasto", {}).get("rapporto_minimo")

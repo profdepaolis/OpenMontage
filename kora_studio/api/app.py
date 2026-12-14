@@ -252,6 +252,8 @@ class TipografiaSalvaRequest(BaseModel):
     scene: Optional[dict[str, Any]] = None
     preset_attivo: Optional[str] = None
     motivo: Optional[str] = None
+    # 3.7.2 (revisione audit) — modalità del colore: automatica (brand, misurata) o manuale (HEX)
+    contrasto: Optional[dict[str, Any]] = None
 
 
 class TipografiaApplicaRequest(BaseModel):

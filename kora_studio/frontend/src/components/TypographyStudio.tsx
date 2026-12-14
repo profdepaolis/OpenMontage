@@ -11,6 +11,7 @@ import {
   Sparkles,
   Trash2,
   Undo2,
+  Palette,
   Wand2,
 } from "lucide-react";
 import {
@@ -18,6 +19,7 @@ import {
   type StileTesto,
   type TipografiaAnteprima,
   type TipografiaStato,
+  type TipografiaContrasto,
   type TipografiaTesto,
 } from "@/lib/api";
 
@@ -43,6 +45,9 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
   const [caricamento, setCaricamento] = useState(true);
   const [attesa, setAttesa] = useState("");
   const [messaggio, setMessaggio] = useState<{ tipo: "ok" | "errore" | "info"; testo: string } | null>(null);
+  // 3.7.2 (revisione audit) — colore: automatico (brand, misurato) o manuale con HEX
+  const [contrastoBozza, setContrastoBozza] = useState<TipografiaContrasto | null>(null);
+  const [hexLibero, setHexLibero] = useState<string>("");
 
   const carica = useCallback(async () => {
     setCaricamento(true);
@@ -68,6 +73,13 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
   useEffect(() => {
     void carica();
   }, [carica]);
+
+  useEffect(() => {
+    if (stato?.contrasto) {
+      setContrastoBozza({ ...stato.contrasto });
+      setHexLibero(stato.contrasto.colore || "");
+    }
+  }, [stato?.contrasto]);
 
   const scenaAttiva = useMemo(
     () => stato?.scene.find((s) => s.scene_number === scena) || null,
@@ -148,6 +160,30 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
       setMessaggio({
         tipo: "errore",
         testo: errore instanceof Error ? errore.message : "Salvataggio non riuscito.",
+      });
+    } finally {
+      setAttesa("");
+    }
+  };
+
+  const salvaContrasto = async (prossima: TipografiaContrasto) => {
+    setAttesa("contrasto");
+    try {
+      const nuovo = await koraApi.salvaTipografia(projectId, {
+        contrasto: prossima,
+        motivo: prossima.automatico ? "Contrasto · automatico" : `Contrasto · HEX ${prossima.colore}`,
+      });
+      setStato(nuovo);
+      setMessaggio({
+        tipo: "ok",
+        testo: prossima.automatico
+          ? "Colore automatico: il motore sceglie e misura su ogni scena."
+          : `Colore manuale ${prossima.colore}: salvato nel progetto e usato nel render.`,
+      });
+    } catch (errore) {
+      setMessaggio({
+        tipo: "errore",
+        testo: errore instanceof Error ? errore.message : "Colore non salvato.",
       });
     } finally {
       setAttesa("");
@@ -641,6 +677,104 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
               {contrasto.nota && (
                 <p className="mt-2 text-[10px] leading-relaxed text-[#9C9488]">{contrasto.nota}</p>
               )}
+            </div>
+          )}
+
+          {contrastoBozza && (
+            <div className="rounded-2xl border border-[#EDE6D9] bg-white p-3">
+              <div className="mb-2 flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[#9A8052]">
+                <Palette className="h-3 w-3" /> Colore del testo
+              </div>
+              <div className="mb-2 grid grid-cols-2 gap-1">
+                {(["automatico", "manuale"] as const).map((modo) => {
+                  const attivo = contrastoBozza.automatico === (modo === "automatico");
+                  return (
+                    <button
+                      key={modo}
+                      type="button"
+                      onClick={() =>
+                        void salvaContrasto({
+                          ...contrastoBozza,
+                          automatico: modo === "automatico",
+                          colore: modo === "automatico" ? null : (hexLibero || "#F7F3EA"),
+                        })
+                      }
+                      className={`rounded-xl border px-2 py-1.5 text-[11px] ${
+                        attivo
+                          ? "border-[#9A8052] bg-[#F7F3EA] text-[#1D1B18]"
+                          : "border-[#EDE6D9] text-[#6C6459]"
+                      }`}
+                    >
+                      {modo === "automatico" ? "Automatico (brand)" : "Manuale (HEX)"}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mb-2 flex items-center gap-2">
+                <input
+                  type="color"
+                  aria-label="Scegli il colore"
+                  value={hexLibero && !contrastoBozza.automatico ? hexLibero : "#F7F3EA"}
+                  onChange={(evento) => setHexLibero(evento.target.value.toUpperCase())}
+                  className="h-8 w-10 cursor-pointer rounded border border-[#EDE6D9] bg-white"
+                />
+                <input
+                  type="text"
+                  aria-label="Colore HEX"
+                  value={hexLibero}
+                  placeholder="#RRGGBB"
+                  onChange={(evento) => setHexLibero(evento.target.value.toUpperCase())}
+                  className="w-24 rounded-xl border border-[#EDE6D9] px-2 py-1 text-[11px] uppercase text-[#1D1B18]"
+                />
+                <button
+                  type="button"
+                  disabled={attesa === "contrasto" || !/^#([0-9A-F]{3}|[0-9A-F]{6})$/.test(hexLibero)}
+                  onClick={() =>
+                    void salvaContrasto({ ...contrastoBozza, automatico: false, colore: hexLibero })
+                  }
+                  className="rounded-xl bg-[#1D1B18] px-2 py-1.5 text-[11px] text-[#F7F3EA] disabled:opacity-40"
+                >
+                  Applica HEX
+                </button>
+              </div>
+              <div className="mb-2 flex flex-wrap gap-1">
+                {(stato?.palette_manuale || []).map((voce) => (
+                  <button
+                    key={voce.hex}
+                    type="button"
+                    title={`${voce.nome} ${voce.hex}`}
+                    onClick={() => {
+                      setHexLibero(voce.hex);
+                      void salvaContrasto({ ...contrastoBozza, automatico: false, colore: voce.hex });
+                    }}
+                    className="h-6 w-6 rounded-full border border-[#EDE6D9]"
+                    style={{ backgroundColor: voce.hex }}
+                  />
+                ))}
+              </div>
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[#6C6459]">
+                <label htmlFor="rapporto-minimo">Rapporto minimo</label>
+                <input
+                  id="rapporto-minimo"
+                  type="number"
+                  step={0.1}
+                  min={stato?.contrasto_limiti?.rapporto_minimo?.[0] ?? 1}
+                  max={stato?.contrasto_limiti?.rapporto_minimo?.[1] ?? 21}
+                  value={contrastoBozza.rapporto_minimo}
+                  onChange={(evento) =>
+                    setContrastoBozza({
+                      ...contrastoBozza,
+                      rapporto_minimo: Number(evento.target.value) || 4.5,
+                    })
+                  }
+                  className="w-16 rounded-xl border border-[#EDE6D9] px-2 py-1 text-right text-[11px] text-[#1D1B18]"
+                />
+              </div>
+              <p className="mt-2 text-[10px] leading-relaxed text-[#9C9488]">
+                In automatico il motore misura il fondo sotto le lettere e sceglie fra i colori
+                di marca. In manuale il colore è tuo: resta misurato, e se non raggiunge la soglia
+                il pannello lo dichiara invece di nasconderlo.
+              </p>
             </div>
           )}
 

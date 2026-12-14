@@ -1,0 +1,288 @@
+{
+  "deliverable": "KORA Studio 3.7.2 — release & audit completo",
+  "versione": "3.7.2",
+  "data": "2026-11-19",
+  "commit": "9473bd3",
+  "branch": "arena/36db4987-openmontage",
+  "commit_base": "2e003e65fa99a0f329478a2c1cdcf26bc481933a",
+  "nota_commit": "9473bd3 = codice + pacchetto. CHECKSUMS_SHA256.txt e questo manifest sono aggiornati in un commit immediatamente successivo (solo metadati).",
+  "zip": {
+    "file": "KORA_3.7.2_pacchetto_completo.zip",
+    "sha256": "59b6b5ef0678aa919db80c81930892febaf149767d4b9b01e66b42bc09c52553",
+    "byte": 13280580,
+    "voci": 49
+  },
+  "conteggio": {
+    "file_nel_pacchetto": 49,
+    "metadati_fuori_dal_zip": [
+      "CHECKSUMS_SHA256.txt",
+      "MANIFEST_DELIVERABLE.json"
+    ]
+  },
+  "file": [
+    {
+      "percorso": "00_README/LEGGIMI_PRIMA.md",
+      "byte": 3295,
+      "sha256": "ef2ef93e23965393194990f64f91783e272598096bd187c23e9031b7f52db085"
+    },
+    {
+      "percorso": "00_README/RIEPILOGO_ESECUTIVO.md",
+      "byte": 3130,
+      "sha256": "a585d1e95c04f39a2054fa656387b19f05e5a57e14721a72cb5206cefd2ae2a6"
+    },
+    {
+      "percorso": "01_REPORT_TECNICI/MATRICE_CONFORMITA_14_PUNTI.md",
+      "byte": 11220,
+      "sha256": "08d145eb46989ca8d20c12ebf8831a81badcdb6c11d89fc8fd2e11cb9a298762"
+    },
+    {
+      "percorso": "01_REPORT_TECNICI/MISURE_E_PROVE.md",
+      "byte": 2358,
+      "sha256": "d69b294d223e66143ed841e2d61a5e347cf401793e184f05d9c334e09e9b7f57"
+    },
+    {
+      "percorso": "01_REPORT_TECNICI/REPORT_FINALE_AUDIT_3.7.2.md",
+      "byte": 8981,
+      "sha256": "3037b46c923742464eb613f0431bfa726b3967f9d08642a3b63b3b69addad134"
+    },
+    {
+      "percorso": "02_CODICE_SORGENTE/CALCOLA_CHECKSUM_GRANDI.txt",
+      "byte": 477,
+      "sha256": "9c211244871ee40e599172a94ab17e047a6c5b707510dbcf2dfe43760b5ce2ce"
+    },
+    {
+      "percorso": "02_CODICE_SORGENTE/DIFF_ARTEFATTI_3.7.1_3.7.2.patch",
+      "byte": 145902,
+      "sha256": "61b6484b3301b17410838bbca992d4f9b67c1ab3678f949668adf8150506b02e"
+    },
+    {
+      "percorso": "02_CODICE_SORGENTE/FILE_MODIFICATI.md",
+      "byte": 4384,
+      "sha256": "bedb2e2677f31c2b63831497fedd1706f91f3eaf4989c0d84fc188859b8cf1d8"
+    },
+    {
+      "percorso": "02_CODICE_SORGENTE/INVENTARIO_FILE_CON_CHECKSUM.txt",
+      "byte": 132467,
+      "sha256": "1d0266a6aa548663e21bcc60ec40e2c1cbc028a0225b018cc2e5c115d5e78582"
+    },
+    {
+      "percorso": "03_TEST_E_QA/COMANDI_ESEGUITI.md",
+      "byte": 2407,
+      "sha256": "d16b0e84939bca46ab641f90b4ec3d3fa180351b72e77545ef3ae421fe363064"
+    },
+    {
+      "percorso": "03_TEST_E_QA/ESITO_SUITE_E_NOTA_SHIM.md",
+      "byte": 2438,
+      "sha256": "177f633401fa8d8251ec829ed25913aaf8451daa357fd613cac3b15fa4695dfc"
+    },
+    {
+      "percorso": "03_TEST_E_QA/RIEPILOGO_3.7.2.md",
+      "byte": 4156,
+      "sha256": "c56a2b7e992be8c81f138aadec234b53eb5cc1e08b26495621aef2f82ad50de0"
+    },
+    {
+      "percorso": "03_TEST_E_QA/TEST_DI_REGESSIONE.md",
+      "byte": 3464,
+      "sha256": "2fec677e1b0eef5926bcea2d467b16b5e12a79b20ca89f577dc5e608b4b97532"
+    },
+    {
+      "percorso": "03_TEST_E_QA/collaudo_372_manifest.json",
+      "byte": 35878,
+      "sha256": "e46f00ececc1717758d076cf288a4759bdf6cdedb0e10440c76dfb25c2d87fb6"
+    },
+    {
+      "percorso": "03_TEST_E_QA/collaudo_372_report.json",
+      "byte": 5953,
+      "sha256": "32fac95ef153f29a8c4358a3b7fab3cdd0e0b86299570b0f62b73fe6982e860c"
+    },
+    {
+      "percorso": "03_TEST_E_QA/evidenze_test_3.7.2.md",
+      "byte": 2778,
+      "sha256": "d607605e48b485d67f8fb6a758cc32cb25f8d899bed27dbfcb5fcc23ddd24c9a"
+    },
+    {
+      "percorso": "04_TEASER_01_VALIDAZIONE/KORA_Teaser_372_Il_Vento.json",
+      "byte": 5508,
+      "sha256": "5bc9d645b7d7460d45b48af6bca33714084515d137d1cc854f7bbb0862ca7bf5"
+    },
+    {
+      "percorso": "04_TEASER_01_VALIDAZIONE/NOTA_PROVVISORIETA.md",
+      "byte": 1134,
+      "sha256": "23934b02153457c743ae398da93bcb6b95610eaafb4980d9d4e9eb8f496a24e1"
+    },
+    {
+      "percorso": "04_TEASER_01_VALIDAZIONE/SCHEDA_TEASER_01.md",
+      "byte": 1471,
+      "sha256": "6f58eed811ccc193a7dd60fe3a1d4c53d49a26e40f9cf38120ab772529364824"
+    },
+    {
+      "percorso": "04_TEASER_01_VALIDAZIONE/fotogrammi/anteprima_pannello.jpg",
+      "byte": 152245,
+      "sha256": "53dad65b1d6a3d56aed602ac22294d3218dcd9dbaefc210e2eaa222b5dd8d8d8"
+    },
+    {
+      "percorso": "04_TEASER_01_VALIDAZIONE/fotogrammi/scena1_2_1s.jpg",
+      "byte": 59043,
+      "sha256": "a69e48b8a5c0fba6891d12cd1999098a2ca506b9580dd20094308a306d4e21d6"
+    },
+    {
+      "percorso": "04_TEASER_01_VALIDAZIONE/fotogrammi/scena2_5_5s.jpg",
+      "byte": 111758,
+      "sha256": "601bc8b4029c452dd4546e698f5223028c7b111a6038c4532e92925cf7903eb1"
+    },
+    {
+      "percorso": "04_TEASER_01_VALIDAZIONE/fotogrammi/scena3_9_0s.jpg",
+      "byte": 134207,
+      "sha256": "7b91412c2c79e11687014eb38158efcbb43a419070b7b8116a69b2545161f968"
+    },
+    {
+      "percorso": "04_TEASER_01_VALIDAZIONE/fotogrammi/scena4_12_95s.jpg",
+      "byte": 133915,
+      "sha256": "1bb798d935b8631cbdd84b03dda1cdb4336bf5a3873f2b58fb07d49091c48da4"
+    },
+    {
+      "percorso": "04_TEASER_01_VALIDAZIONE/fotogrammi/scena5_17_05s.jpg",
+      "byte": 113534,
+      "sha256": "efa917c84d7e2b2b66c9efb25ad7fe04370deabe1cb85af46714456cd90b0dcb"
+    },
+    {
+      "percorso": "04_TEASER_01_VALIDAZIONE/fotogrammi/scena6_20_55s.jpg",
+      "byte": 97965,
+      "sha256": "86d0f9762d0bae1e3fa10b08ddb8cace83f5bac29cc52c25209e89db8f8ea912"
+    },
+    {
+      "percorso": "04_TEASER_01_VALIDAZIONE/fotogrammi/scena7_23_55s.jpg",
+      "byte": 24950,
+      "sha256": "ee30789231c7bedfdbfd90f87c09dc8553919eb29098ef8e52bd614fe4366edf"
+    },
+    {
+      "percorso": "04_TEASER_01_VALIDAZIONE/fotogrammi_372.json",
+      "byte": 1269,
+      "sha256": "8375ce73c0eba75ad1f1481b7b29378cd1deedc3ff1ecb7ae4bf7ed3995a5e3d"
+    },
+    {
+      "percorso": "04_TEASER_01_VALIDAZIONE/prj_a9b30ccbb4_reel.mp4",
+      "byte": 12142477,
+      "sha256": "6f40565c97b08223f314e883a46a875b1b4ef302244c6993ea1dcd52ae0bf5c6"
+    },
+    {
+      "percorso": "04_TEASER_01_VALIDAZIONE/qa_finale_file.json",
+      "byte": 4059,
+      "sha256": "a84854ddefd424c4de1007f0213e7822104d238a5517dbcfc35a9c5b287e65a9"
+    },
+    {
+      "percorso": "05_IDENTITA_SONORA/IDENTITA_SONORA.md",
+      "byte": 1988,
+      "sha256": "e5f16ed93574daab73a374aa4cdbe958fbccf51c7c5c533613c8027c9fa9ef0e"
+    },
+    {
+      "percorso": "06_INTERFACCIA/PANNELLO_TIPOGRAFIA_descrizione.md",
+      "byte": 2297,
+      "sha256": "15490a621a77ff065dbcbd267903dc69910f395e09f16775d902367dee3445d1"
+    },
+    {
+      "percorso": "06_INTERFACCIA/anteprima_pannello_372.jpg",
+      "byte": 152245,
+      "sha256": "53dad65b1d6a3d56aed602ac22294d3218dcd9dbaefc210e2eaa222b5dd8d8d8"
+    },
+    {
+      "percorso": "07_DOCUMENTAZIONE/ESEMPI_JSON/KORA_Teaser_01_Il_Vento_v2_FINAL.json",
+      "byte": 5356,
+      "sha256": "21245eadfde0cb4ec50210ad89aa0962751b4a1b2ad45139f1745d8c2051fca8"
+    },
+    {
+      "percorso": "07_DOCUMENTAZIONE/ESEMPI_JSON/KORA_Teaser_01_Il_Vento_v2_FINAL_25s.json",
+      "byte": 5347,
+      "sha256": "98e583ba6ccd6cc540b4d105029774554676257ffc9b4dad37df30b5c7a3e01a"
+    },
+    {
+      "percorso": "07_DOCUMENTAZIONE/ESEMPI_JSON/KORA_Teaser_372_Il_Vento.json",
+      "byte": 5508,
+      "sha256": "5bc9d645b7d7460d45b48af6bca33714084515d137d1cc854f7bbb0862ca7bf5"
+    },
+    {
+      "percorso": "07_DOCUMENTAZIONE/KORA-Studio-ChatGPT-Reel-Spec-v2.md",
+      "byte": 27613,
+      "sha256": "12a21aa8ff336e32933326e80cc94678f4e3c8b0ac059050649c9cd8695eb23c"
+    },
+    {
+      "percorso": "07_DOCUMENTAZIONE/KORA_3.7.1_CHANGELOG.md",
+      "byte": 8462,
+      "sha256": "d223fc7d3e520235502ab5f25f218a8ada6370148b650553d10d8c5416556868"
+    },
+    {
+      "percorso": "07_DOCUMENTAZIONE/KORA_3.7.2_CAUSE_ACCERTATE.md",
+      "byte": 7317,
+      "sha256": "eacf5cab69d45d6084d642b26fba977c63cf0febed28edfcff092bbb35c53b05"
+    },
+    {
+      "percorso": "07_DOCUMENTAZIONE/KORA_3.7.2_CHANGELOG.md",
+      "byte": 9147,
+      "sha256": "24ba8dedffaa9c14f896afa59b0f12ce7368aa02c65bb06d41aa179322054df2"
+    },
+    {
+      "percorso": "07_DOCUMENTAZIONE/LEGGIMI.md",
+      "byte": 1863,
+      "sha256": "740f578d434b00b52f71e3a081897f4f5666a678f2e8012d71c1c2caea9205f8"
+    },
+    {
+      "percorso": "07_DOCUMENTAZIONE/LIMITI_PROTOCOLLO_kora-reel-2.json",
+      "byte": 4396,
+      "sha256": "becc1846b8cdfbd8542217858403a5077ca19d8a41ef8c7f680c0710875ac1e0"
+    },
+    {
+      "percorso": "07_DOCUMENTAZIONE/SPEC_REEL_KORA.md",
+      "byte": 9242,
+      "sha256": "420b8ee0c5b0c1c0a5745e49a1574d89f8a469c02a851611af7fba8a592e5d2f"
+    },
+    {
+      "percorso": "08_INSTALLAZIONE_MACOS/INSTALLAZIONE_MACOS.md",
+      "byte": 3351,
+      "sha256": "8334cc3d0454e42749ca929e5e33e91287df66e9b634c0ff21dd0014352088dc"
+    },
+    {
+      "percorso": "08_INSTALLAZIONE_MACOS/LIMITI_DICHIARATI.md",
+      "byte": 2061,
+      "sha256": "1140c722e15e5c9419a3a56335a762b23189a6314396d65c560dcb44f630879e"
+    },
+    {
+      "percorso": "08_INSTALLAZIONE_MACOS/REQUISITI_E_VERIFICA.md",
+      "byte": 2023,
+      "sha256": "5c5eada93bb1686ff4539bce67f4e284d0a310fd86f82cebd394250f0f5cb2d2"
+    },
+    {
+      "percorso": "08_INSTALLAZIONE_MACOS/ROLLBACK.md",
+      "byte": 2027,
+      "sha256": "c63d33706fee918fc2ff2f41eb0d8ecfc26d988cbe38f494434c60779ce6140c"
+    },
+    {
+      "percorso": "08_INSTALLAZIONE_MACOS/installa_kora_3.7.2_macos.sh",
+      "byte": 5679,
+      "sha256": "9ae6090c4d3d6fd4ea488d8bd31ea67494b3c451e817976394340ec116e06e63"
+    },
+    {
+      "percorso": "ELENCO_CARICAMENTI_DRIVE.md",
+      "byte": 4269,
+      "sha256": "c6b1025bcb928423c51463d9a154cf63fc1b029f68a6b626f8d9d99e26bc39a5"
+    }
+  ],
+  "file_grandi_oltre_3mb": [
+    "04_TEASER_01_VALIDAZIONE/prj_a9b30ccbb4_reel.mp4"
+  ],
+  "esiti": {
+    "collaudo": "30 PASS / 0 FAIL / 0 WARNING",
+    "qa_video": "12 PASS su 12, pronto=true",
+    "contrasto_peggiore": 4.64,
+    "suite_run3": "595 passed, 3 skipped, 1 failed",
+    "matrice": "7 PASS / 5 PARTIAL / 1 FAIL / 1 BLOCKED"
+  },
+  "assenze_dichiarate": [
+    "firma sonora approvata",
+    "screenshot del pannello",
+    "log della suite (azzerato dalla sandbox)",
+    "2 esempi JSON su 5",
+    "JSON Schema formale",
+    "collaudo su macOS",
+    "patch git 3.7.1->3.7.2"
+  ]
+}

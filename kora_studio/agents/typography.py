@@ -28,6 +28,8 @@ Scelte dichiarate:
 
 from __future__ import annotations
 
+import re
+
 import json
 import os
 from pathlib import Path
@@ -181,6 +183,92 @@ ANNIDATE: tuple[str, ...] = ("ombra", "contorno", "gradiente", "sfondo", "contra
 #: campi che non si possono ereditare come scalari
 NON_SCALARI: tuple[str, ...] = ("contrasto",)
 
+#: modalità di scelta del colore: automatica (misurata, brand) o manuale (HEX)
+MODALITA_COLORE: tuple[str, ...] = ("automatico", "manuale")
+
+#: colori di marca proposti dal pannello; l'HEX libero resta **sempre** ammesso
+PALETTE_MANUALE: tuple[dict[str, str], ...] = (
+    {"nome": "Avorio", "hex": "#F7F3EA"},
+    {"nome": "Blu Adriatico", "hex": "#224C66"},
+    {"nome": "Ossidiana", "hex": "#12110F"},
+    {"nome": "Oro KORA", "hex": "#9A8052"},
+    {"nome": "Bianco", "hex": "#FFFFFF"},
+)
+
+#: intervallo ammesso per il rapporto minimo dichiarato (WCAG va da 1:1 a 21:1)
+RAPPORTO_MINIMO_LIMITI: tuple[float, float] = (1.0, 21.0)
+
+_HEX_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+
+
+def hex_valido(valore: Any) -> bool:
+    """Vero solo per un colore `#RGB` o `#RRGGBB`."""
+    return isinstance(valore, str) and bool(_HEX_RE.match(valore.strip()))
+
+
+def normalizza_hex(valore: Any) -> Optional[str]:
+    """`#abc` → `#AABBCC`. Qualunque altra cosa → None (nessun colore inventato)."""
+    if not hex_valido(valore):
+        return None
+    testo = str(valore).strip().upper()
+    if len(testo) == 4:
+        testo = "#" + "".join(c * 2 for c in testo[1:])
+    return testo
+
+
+def contrasto_predefinito() -> dict[str, Any]:
+    """La modalità predefinita: colore scelto e misurato dal motore."""
+    return {
+        "automatico": True,
+        "colore": None,
+        "rapporto_minimo": 4.5,
+        "consenti_riposizionamento": True,
+    }
+
+
+def normalizza_contrasto(
+    richiesta: Optional[dict[str, Any]], base: Optional[dict[str, Any]] = None
+) -> dict[str, Any]:
+    """Valida la richiesta di contrasto (modalità, HEX manuale, soglia).
+
+    Regole dichiarate:
+
+    * `automatico: False` **deve** portare un `colore` valido, altrimenti si
+      torna alla modalità automatica: un colore manuale illeggibile non deve
+      diventare un colore inventato dal motore;
+    * `colore` viene normalizzato in `#RRGGBB` maiuscolo; i rinforzi
+      (`ombra`, `contorno`, `gradiente`, `sfondo`) passano al motore che li
+      normalizza a sua volta.
+    """
+    risultato = dict(contrasto_predefinito())
+    for strato in (base or {}, richiesta or {}):
+        if not isinstance(strato, dict):
+            continue
+        for chiave in ("automatico", "consenti_riposizionamento"):
+            if chiave in strato and strato[chiave] is not None:
+                risultato[chiave] = bool(strato[chiave])
+        if "colore" in strato:
+            risultato["colore"] = normalizza_hex(strato.get("colore"))
+        if "rapporto_minimo" in strato and strato["rapporto_minimo"] is not None:
+            try:
+                numero = float(strato["rapporto_minimo"])
+            except (TypeError, ValueError):
+                numero = 4.5
+            minimo, massimo = RAPPORTO_MINIMO_LIMITI
+            risultato["rapporto_minimo"] = round(min(massimo, max(minimo, numero)), 2)
+        for chiave in ("ombra", "contorno", "gradiente", "sfondo"):
+            if isinstance(strato.get(chiave), dict):
+                unito = dict(risultato.get(chiave) or {})
+                unito.update({k: v for k, v in strato[chiave].items() if v is not None})
+                risultato[chiave] = unito
+    if not risultato["automatico"] and not risultato["colore"]:
+        # manuale senza colore valido: non è manuale
+        risultato["automatico"] = True
+    if risultato["automatico"]:
+        risultato["colore"] = None
+    return risultato
+
+
 PRESET_BRAND: dict[str, dict[str, Any]] = {
     "Editoriale KORA": {
         "famiglia": "brand_default",
@@ -297,7 +385,9 @@ def normalizza_stile(stile: Optional[dict[str, Any]], base: Optional[dict[str, A
             if isinstance(valore, dict):
                 unito = dict(corrente) if isinstance(corrente, dict) else {}
                 unito.update({k: v for k, v in valore.items() if v is not None})
-                risultato[chiave] = unito
+                risultato[chiave] = (
+                    normalizza_contrasto(unito, corrente) if chiave == "contrasto" else unito
+                )
             elif valore is not None:
                 risultato[chiave] = valore
             continue

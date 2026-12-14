@@ -133,6 +133,18 @@ def env(isolated_env: dict):
     }
 
 
+
+def _attendi_snapshot_in_volo(manager: AIEngineManager, timeout: float = 120.0) -> None:
+    """Aspetta la fine del thread «kora-engine-snapshot» avviato da create_app.
+
+    Deterministico: dopo il join il thread non può più sostituire _adapters o
+    _snapshot. Se il thread non esiste o è già finito, non fa nulla.
+    """
+    thread = getattr(manager, "_snapshot_thread", None)  # noqa: SLF001 - diagnosi 3.7.2
+    if thread is not None and thread.is_alive():
+        thread.join(timeout=timeout)
+
+
 def activate(manager: AIEngineManager, adapter: FakeAdapter) -> None:
     """Attiva esplicitamente l'estensione (come farebbe l'utente dalle Impostazioni)."""
     manager._adapters[adapter.kind] = adapter
@@ -313,6 +325,20 @@ def test_api_bootstrap_and_project_reel(env):
     assert "categories" in body["vault"]
     # il bootstrap non interroga i provider
     assert manager.provider_enabled("gemini_api") is False
+
+    # 3.7.2 — CAUSA DEL FALLAKMENTO INTERMITTENTE (accertata il 19/11/2026):
+    # create_app() avvia «kora-engine-snapshot», un thread daemon che chiama
+    # refresh_snapshot() e, quando finisce, SOSTITUISCE sia manager._adapters
+    # (adapter() cachea l'adapter reale alla riga 377) sia manager._snapshot.
+    # Se il thread è ancora in volo mentre il test inietta il FakeAdapter, la
+    # scrittura del test viene sovrascritta a metà strada: il design cade nel
+    # ripiego deterministico (calls == 0) in modo non deterministico.
+    # Qui si ASPETTA la fine del thread: dopo, nessuno tocca più quello stato.
+    _attendi_snapshot_in_volo(manager)
+    # Dopo il join il thread è finito, ma durante il bootstrap può aver già
+    # sostituito il FakeAdapter con l'adapter reale (cache di adapter(), riga 377):
+    # l'iniezione va quindi rifatta ADESSO, a giochi fermati.
+    manager._adapters[adapter.kind] = adapter
 
     # lo snapshot va impostato DOPO il bootstrap: la prima scrittura delle
     # impostazioni Essential invalida volutamente lo snapshot (3.6)

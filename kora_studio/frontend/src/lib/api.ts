@@ -298,6 +298,18 @@ export type TipografiaScena = {
   testi: TipografiaTesto[];
 };
 
+/** 3.7.2 (revisione audit) — modalità del colore: automatica (brand, misurata) o manuale (HEX). */
+export type TipografiaContrasto = {
+  automatico: boolean;
+  colore: string | null;
+  rapporto_minimo: number;
+  consenti_riposizionamento?: boolean;
+  ombra?: Record<string, unknown>;
+  contorno?: Record<string, unknown>;
+  gradiente?: Record<string, unknown>;
+  sfondo?: Record<string, unknown>;
+};
+
 export type TipografiaStato = {
   ok?: boolean;
   project_id: string;
@@ -320,6 +332,13 @@ export type TipografiaStato = {
   annullabile?: boolean;
   toccate?: string[];
   scene_ripulite?: string[];
+  contrasto?: TipografiaContrasto;
+  contrasto_limiti?: {
+    rapporto_minimo: [number, number];
+    modalita: string[];
+    hex_accettati: string[];
+  };
+  palette_manuale?: Array<{ nome: string; hex: string }>;
 };
 
 export type TipografiaDecisione = {
@@ -1429,6 +1448,7 @@ export const koraApi = {
       scene?: Record<string, { stile?: StileTesto; testi?: Record<string, StileTesto> }>;
       preset_attivo?: string;
       motivo?: string;
+      contrasto?: TipografiaContrasto;
     }
   ) =>
     apiFetch<TipografiaStato>(`/api/tipografia/${projectId}`, {
