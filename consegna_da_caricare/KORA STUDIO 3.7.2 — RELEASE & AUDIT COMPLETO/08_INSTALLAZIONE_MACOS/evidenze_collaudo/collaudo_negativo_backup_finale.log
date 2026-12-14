@@ -14,8 +14,8 @@
    PASS Dati censiti prima dell'aggiornamento
 
 5/12 Backup completo (bloccante)
-mkdir: cannot create directory '/tmp/home_ro/KORA_backup_3.7.2_20261214-145235': Permission denied
-   FAIL Backup: cartella non creabile · /tmp/home_ro/KORA_backup_3.7.2_20261214-145235
+mkdir: cannot create directory '/tmp/home_ro/KORA_backup_3.7.2_20261214-145322': Permission denied
+   FAIL Backup: cartella non creabile · /tmp/home_ro/KORA_backup_3.7.2_20261214-145322
 
   Aggiornamento INTERROTTO: senza un backup verificato non tocco nulla.
   L'installazione è esattamente come prima. Libera spazio e rilancia.

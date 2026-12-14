@@ -2,13 +2,13 @@
   "prodotto": "KORA Studio Light",
   "versione": "3.7.2",
   "revisione": "post-audit",
-  "commit": "d49ab68cbc7f64398c405551fd80d9254d7609b1",
+  "commit": "11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3",
   "branch": "arena/36db4987-openmontage",
   "remoto": "https://github.com/profdepaolis/OpenMontage.git",
   "pacchetto_applicativo": {
     "nome": "KORA_Studio_Light_3.7.2_installer.zip",
-    "sha256": "9b36ed4e57e96464daede31f375b1b0a71548f71aaeb0153109e8035d7351b8c",
-    "byte": 12367633,
+    "sha256": "969af76ae36a5b51610d15c0b39e92e6c46e1e9db6f2bdec6b9c11026de4628b",
+    "byte": 12367632,
     "drive_id": "1UUwMeOHxukaP6RY2C8W7KmAFtspuDI_u"
   },
   "documentazione": {

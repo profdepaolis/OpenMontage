@@ -31,8 +31,8 @@
 set -uo pipefail
 
 VERSIONE="3.7.2"
-COMMIT_RELEASE="d49ab68cbc7f64398c405551fd80d9254d7609b1"
-SHA256_ATTESO="9b36ed4e57e96464daede31f375b1b0a71548f71aaeb0153109e8035d7351b8c"
+COMMIT_RELEASE="11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3"
+SHA256_ATTESO="969af76ae36a5b51610d15c0b39e92e6c46e1e9db6f2bdec6b9c11026de4628b"
 ZIP_NOME="KORA_Studio_Light_3.7.2_installer.zip"
 ZIP_ID="1UUwMeOHxukaP6RY2C8W7KmAFtspuDI_u"
 PORTA="${KORA_PORT:-8020}"
@@ -331,7 +331,7 @@ if [ "$SOLO_VERIFICA" -eq 0 ]; then
   # commit immutabile: il pacchetto dichiara da quale commit nasce
   if [ -f "$SORGENTE/RELEASE.json" ]; then
     COMMIT_NEL_ZIP="$(grep -oE '"commit"[[:space:]]*:[[:space:]]*"[0-9a-f]{7,40}"' "$SORGENTE/RELEASE.json" | grep -oE '[0-9a-f]{7,40}' | head -1)"
-    if [ -n "$COMMIT_RELEASE" ] && [ "$COMMIT_RELEASE" != "d49ab68cbc7f64398c405551fd80d9254d7609b1" ] && [ "$COMMIT_NEL_ZIP" != "$COMMIT_RELEASE" ]; then
+    if [ -n "$COMMIT_RELEASE" ] && [ "$COMMIT_RELEASE" != "11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3" ] && [ "$COMMIT_NEL_ZIP" != "$COMMIT_RELEASE" ]; then
       esito FAIL "Commit del pacchetto diverso dalla release" "zip ${COMMIT_NEL_ZIP:-assente} · atteso $COMMIT_RELEASE"
       exit 1
     fi

@@ -38,7 +38,7 @@ non cambia ramo, non tocca `.git` (se esiste, la ignora).
 ```bash
 # 0. scarica il pacchetto (dal link Drive ricevuto) e verifica l'impronta
 shasum -a 256 ~/Downloads/KORA_Studio_Light_3.7.2_installer.zip
-#    atteso: 9b36ed4e57e96464daede31f375b1b0a71548f71aaeb0153109e8035d7351b8c
+#    atteso: 969af76ae36a5b51610d15c0b39e92e6c46e1e9db6f2bdec6b9c11026de4628b
 
 # 1. mettiti nella cartella di questo documento
 cd ~/Downloads/KORA_3.7.2   # dove hai scompattato il pacchetto documentale

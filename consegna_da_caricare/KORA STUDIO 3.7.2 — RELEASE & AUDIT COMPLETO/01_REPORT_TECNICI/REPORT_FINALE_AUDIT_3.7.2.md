@@ -1,9 +1,9 @@
 # REPORT FINALE — KORA Studio 3.7.2
 
 **Revisione del 19/11/2026, dopo l'audit indipendente.**
-Commit di release: **`d49ab68cbc7f64398c405551fd80d9254d7609b1`** · branch `arena/36db4987-openmontage`
+Commit di release: **`11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3`** · branch `arena/36db4987-openmontage`
 · pacchetto sorgente `KORA_Studio_Light_3.7.2_installer.zip` con SHA-256
-`9b36ed4e57e96464daede31f375b1b0a71548f71aaeb0153109e8035d7351b8c`.
+`969af76ae36a5b51610d15c0b39e92e6c46e1e9db6f2bdec6b9c11026de4628b`.
 
 > Questo report **non** dichiara la release installabile sul Mac dell'utente:
 > due requisiti del mandato restano aperti e dipendono da materiali che solo

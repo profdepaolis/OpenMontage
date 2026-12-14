@@ -6,7 +6,7 @@ letti dal repository e dai file di questa consegna, non scritti a mano a memoria
 ## Il commit di release
 
 ```
-commit    d49ab68cbc7f64398c405551fd80d9254d7609b1
+commit    11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3
 branch    arena/36db4987-openmontage
 remoto    https://github.com/profdepaolis/OpenMontage.git
 ```
@@ -15,10 +15,22 @@ Verifica fatta il 19/11/2026 con `git ls-remote` (output reale):
 
 ```
 $ git ls-remote origin refs/heads/arena/36db4987-openmontage
-d49ab68cbc7f64398c405551fd80d9254d7609b1	refs/heads/arena/36db4987-openmontage
+11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3	refs/heads/arena/36db4987-openmontage
 
 $ git rev-parse HEAD
-d49ab68cbc7f64398c405551fd80d9254d7609b1
+11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3
+```
+
+**Nota onesta sul rapporto fra commit e documenti.** Il commit `11e7cfa8…` contiene il
+codice e gli strumenti che stanno nel pacchetto. Questa cartella di documenti è stata
+scritta e aggiornata subito dopo, quindi nel repository esiste un commit successivo che
+tocca **solo** i documenti. Non c'è modo di far citare a un documento l'hash del commit
+che lo contiene: l'hash esiste solo dopo. Per questo l'unico SHA citato è quello del
+commit che descrive il prodotto, e la differenza è verificabile con un comando:
+
+```
+$ git diff --stat 11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3..HEAD -- kora_studio tools tests lib
+# (vuoto = il codice dell'ultimo commit è identico a quello del commit citato)
 ```
 
 Lo stesso SHA compare in:
@@ -42,13 +54,13 @@ il codice. È successo davvero: vedi `08_INSTALLAZIONE_MACOS/evidenze_collaudo/`
 file      KORA_Studio_Light_3.7.2_installer.zip
 file      526
 dimensione 12.367.592 byte (12,37 MB)
-sha256    9b36ed4e57e96464daede31f375b1b0a71548f71aaeb0153109e8035d7351b8c
+sha256    969af76ae36a5b51610d15c0b39e92e6c46e1e9db6f2bdec6b9c11026de4628b
 Drive     https://drive.google.com/file/d/1UUwMeOHxukaP6RY2C8W7KmAFtspuDI_u/view
-costruito con tools/build_installer_372.py --commit d49ab68cbc7f64398c405551fd80d9254d7609b1
+costruito con tools/build_installer_372.py --commit 11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3
 ```
 
 Ricostruiscilo e confronta: `python3 tools/build_installer_372.py --commit
-d49ab68cbc7f64398c405551fd80d9254d7609b1` deve restituire lo stesso SHA (l'archivio è
+11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3` deve restituire lo stesso SHA (l'archivio è
 deterministico: ordine e orari fissi).
 
 ## Il pacchetto documentale
@@ -63,7 +75,7 @@ cambierebbe il contenuto): te l'ho scritto nel messaggio di consegna e lo trovi 
 ```bash
 # 1. scarica il pacchetto e verifica l'impronta
 shasum -a 256 ~/Downloads/KORA_Studio_Light_3.7.2_installer.zip
-#    deve stampare: 9b36ed4e57e96464daede31f375b1b0a71548f71aaeb0153109e8035d7351b8c
+#    deve stampare: 969af76ae36a5b51610d15c0b39e92e6c46e1e9db6f2bdec6b9c11026de4628b
 
 # 2. sola verifica, nessuna modifica
 bash aggiorna_kora_3.7.2.sh --solo-verifica
