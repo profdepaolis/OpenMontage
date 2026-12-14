@@ -3,7 +3,7 @@
   "versione": "3.7.2",
   "revisione": "post-audit",
   "commit": "11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3",
-  "generato": "2026-12-14T21:18:19Z",
+  "generato": "2026-12-14T21:26:52Z",
   "pacchetto_applicativo": {
     "nome": "KORA_Studio_Light_3.7.2_installer.zip",
     "byte": 12367632,
@@ -396,6 +396,11 @@
       "sha256": "3425ead49ddbd7494510b97c775d92af450b00a3959f3ed4407531d03a4a7856"
     },
     {
+      "percorso": "10_COLLAUDO_REALE_MACOS/ESITO_COLLAUDO_REALE.md",
+      "byte": 7678,
+      "sha256": "f5cef89ef4d0fd64ab7920072c0ae22cb82060da1341ceba317de002b245e858"
+    },
+    {
       "percorso": "ALLINEAMENTO_RELEASE.md",
       "byte": 5980,
       "sha256": "9de0823115d95883dbd42a09d9af6d797499609b22e557df2c8af407bd9689af"
@@ -411,7 +416,7 @@
       "sha256": "4ace1e13d3bd1ddedaaf91df8e6cec95ec51dc318b21502adafbea873f6f1057"
     }
   ],
-  "documenti_totali": 79,
+  "documenti_totali": 80,
   "assenti_dichiarati": [
     "asset della firma sonora (nessun asset approvato)",
     "materiali del Teaser 01 originale (non presenti nella sandbox di audit)",
