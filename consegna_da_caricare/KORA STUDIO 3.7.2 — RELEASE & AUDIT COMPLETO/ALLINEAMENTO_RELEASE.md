@@ -111,3 +111,32 @@ i progetti, `kora_data` né la firma sonora. Dettagli in `08_INSTALLAZIONE_MACOS
 
 Un commit che contenesse lo ZIP dell'installer sarebbe autoreferenziale; per questo gli
 archivi stanno **fuori** dal repository git e sono identificati dallo SHA-256.
+
+## Lo script (file scaricato dal comando di installazione)
+
+```
+file      aggiorna_kora_3.7.2.sh
+percorso  radice del repository (copia identica in 08_INSTALLAZIONE_MACOS/ e 09_STRUMENTI/)
+```
+
+L'impronta è quella dichiarata nel comando di installazione e nel messaggio di consegna:
+il comando si ferma se il file scaricato non ha quell'impronta, quindi non serve fidarsi
+di questo documento — serve confrontare.
+
+Il file è **identico** nelle tre copie (stesso SHA-256), e viene scaricato da un commit
+immutabile: `https://raw.githubusercontent.com/profdepaolis/OpenMontage/<commit>/…`.
+
+## Riproducibilità del pacchetto applicativo
+
+`KORA_Studio_Light_3.7.2_installer.zip` si ricostruisce **dal commit `11e7cfa8…`**:
+
+```
+git archive 11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3 | tar -x -C /tmp/tree
+cd /tmp/tree && python3 tools/build_installer_372.py --commit 11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3
+# → 969af76ae36a5b51610d15c0b39e92e6c46e1e9db6f2bdec6b9c11026de4628b  (verificato)
+```
+
+Dalla copia di lavoro (HEAD) il risultato **non** è identico: dopo quel commit sono stati
+toccati i documenti e lo strumento di impacchettamento (`tools/`), che entra
+nell'archivio. Il codice applicativo (`kora_studio/`, `lib/`, `pipeline_defs/`, `docs/`)
+è invece identico — è la verifica scritta nella sezione precedente.

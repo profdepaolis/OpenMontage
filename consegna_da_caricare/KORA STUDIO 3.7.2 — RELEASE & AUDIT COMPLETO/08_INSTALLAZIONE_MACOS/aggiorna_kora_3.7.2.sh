@@ -11,7 +11,7 @@
 #   • il backup è VERIFICATO (archivi rileggibili + impronta) e se fallisce
 #     l'aggiornamento si ferma SUBITO, senza toccare nulla;
 #   • rollback AUTOMATICO se l'aggiornamento non si conclude;
-#   • il backend parte STACCATO (nohup, nuovo gruppo di processi) e lo script
+#   • il backend parte STACCATO (nohup + disown; setsid se disponibile) e lo script
 #     RESTITUISCE il prompt del Terminale;
 #   • ogni verifica HTTP ha un timeout;
 #   • riepilogo finale PASS / FAIL / WARN con codice di uscita coerente.
@@ -77,6 +77,36 @@ esito()  { # tipo testo [dettaglio]
 
 sha_file() { if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | awk '{print $1}'; elif command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}'; fi; }
 dim()      { wc -c <"$1" 2>/dev/null | tr -d ' '; }
+# ~/percorso quando il percorso sta sotto $HOME (niente espansioni bash 4)
+abbrevia() { case "$1" in "$HOME"/*) printf '~/%s' "${1#"$HOME"/}" ;; *) printf '%s' "$1" ;; esac; }
+
+# Python da usare: 3.12 se c'è (macOS con Homebrew), altrimenti python3
+python_scelto() {
+  for c in python3.12 python3.11 python3; do
+    if command -v "$c" >/dev/null 2>&1; then printf '%s' "$c"; return 0; fi
+  done
+  return 1
+}
+
+# Distacco del backend. macOS non ha `setsid`: usiamo nohup + disown, che per il
+# nostro scopo (il Terminale deve tornare libero e il server restare vivo) fa la
+# stessa cosa. Nessuna dipendenza nuova: nohup ogni volta, setsid se c'è.
+avvia_staccato() { # log comando...
+  local log="$1"; shift
+  if command -v setsid >/dev/null 2>&1; then
+    nohup setsid "$@" </dev/null >"$log" 2>&1 &
+  else
+    nohup "$@" </dev/null >"$log" 2>&1 &
+  fi
+  STACCATO_PID=$!
+  disown "$STACCATO_PID" 2>/dev/null || true
+  sleep 0.3
+  if ! kill -0 "$STACCATO_PID" 2>/dev/null; then
+    esito FAIL "Il backend non è rimasto attivo" "log: $(abbrevia "$log")"
+    return 1
+  fi
+  return 0
+}
 conta()    { find "$1" -type f 2>/dev/null | wc -l | tr -d ' '; }
 http_ok()  { curl -fsS --max-time "${2:-5}" "$1" >/dev/null 2>&1; }
 
@@ -100,7 +130,7 @@ if [ "$ROLLBACK" -eq 0 ]; then
   [ -z "$CARTELLA" ] && CARTELLA="$(trova_installazione)"
   if [ -n "$CARTELLA" ] && [ -f "$CARTELLA/kora_studio/api/app.py" ]; then
     CARTELLA="$(cd "$CARTELLA" && pwd)"
-    esito PASS "Installazione trovata" "${CARTELLA/#$HOME/~}"
+    esito PASS "Installazione trovata" "$(abbrevia "$CARTELLA")"
   elif [ -n "$CARTELLA" ]; then
     esito FAIL "Installazione non valida" "$CARTELLA (manca kora_studio/api/app.py)"
     exit 1
@@ -118,6 +148,40 @@ else
 fi
 
 # ============================================================= 2. versione
+titolo "1b/12" "Ambiente"
+if [ "$(uname -s)" = "Darwin" ]; then
+  esito PASS "macOS" "$(sw_vers -productVersion 2>/dev/null || echo 'versione non leggibile') · $(uname -m)"
+  VER_BASH="$(bash --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+  if [ "${VER_BASH%%.*}" -ge 4 ] 2>/dev/null; then
+    esito PASS "Bash" "${VER_BASH:-?}"
+  else
+    esito WARN "Bash ${VER_BASH:-sconosciuto}" "3.2 di sistema: lo script è scritto per funzionare anche così"
+  fi
+  if command -v setsid >/dev/null 2>&1; then
+    esito PASS "Distacco del backend" "setsid disponibile"
+  else
+    esito PASS "Distacco del backend" "setsid assente (normale su macOS): uso nohup + disown"
+  fi
+else
+  esito WARN "Sistema non macOS" "$(uname -s) $(uname -r): collaudo su ambiente simulato"
+fi
+PYBIN="$(python_scelto)" || PYBIN=""
+if [ -n "$PYBIN" ]; then
+  esito PASS "Python" "$("$PYBIN" -c 'import sys;print(".".join(map(str,sys.version_info[:3])))' 2>/dev/null) · $PYBIN"
+else
+  esito WARN "python3 non trovato" "le dipendenze non potranno essere installate"
+fi
+if command -v ffprobe >/dev/null 2>&1; then
+  esito PASS "ffprobe" "$(ffprobe -version 2>/dev/null | head -1 | cut -d' ' -f1-3)"
+else
+  esito WARN "ffprobe assente" "installalo con: brew install ffmpeg"
+fi
+if command -v ffmpeg >/dev/null 2>&1; then
+  esito PASS "ffmpeg" "$(ffmpeg -version 2>/dev/null | head -1 | cut -d' ' -f1-3)"
+else
+  esito WARN "ffmpeg assente" "installalo con: brew install ffmpeg"
+fi
+
 titolo "2/12" "Versione installata"
 VECCHIA_VERSIONE="$(grep -oE '"[0-9]+\.[0-9]+\.[0-9]+"' "$CARTELLA/kora_studio/api/app.py" 2>/dev/null | head -1 | tr -d '"')"
 if [ -n "$VECCHIA_VERSIONE" ]; then
@@ -159,8 +223,18 @@ PRIMA_VAULT="$(conta "$DATI/vault")"
 PRIMA_PROGETTI="$(find "$DATI/projects" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')"
 PRIMA_FIRMA="$(conta "$DATI/brand/sonic_signature")"
 [ -f "$CARTELLA/.env" ] && PRIMA_ENV_SHA="$(sha_file "$CARTELLA/.env")"
+PRIMA_META_SHA="$( [ -f "$DATI/brand/sonic_signature/meta.json" ] && sha_file "$DATI/brand/sonic_signature/meta.json" )"
+PRIMA_IDENTITA_SHA="$( [ -f "$DATI/brand/identita_sonora.json" ] && sha_file "$DATI/brand/identita_sonora.json" )"
+if [ -f "$CARTELLA/.env" ] && grep -q '^CARTESIA_API_KEY=..*' "$CARTELLA/.env" 2>/dev/null; then
+  PRIMA_CARTESIA="chiave presente"
+elif [ -f "$CARTELLA/.env" ] && grep -qi 'CARTESIA_API_KEY' "$CARTELLA/.env" 2>/dev/null; then
+  PRIMA_CARTESIA="chiave presente (valore non letto)"
+else
+  PRIMA_CARTESIA="chiave assente"
+fi
 PRIMA_RIGHE="$( [ -f "$DATI/kora_studio.db" ] && echo "db presente" || echo "db assente" )"
 info "vault ${PRIMA_VAULT} file · progetti ${PRIMA_PROGETTI} · firma sonora ${PRIMA_FIRMA} file · ${PRIMA_RIGHE}"
+info "Cartesia: ${PRIMA_CARTESIA} · meta firma: $( [ -n "$PRIMA_META_SHA" ] && echo presente || echo assente ) · voce del profilo: $( [ -n "$PRIMA_IDENTITA_SHA" ] && echo configurata || echo non configurata )"
 [ -f "$CARTELLA/.env" ] && info ".env presente (contenuto mai stampato)"
 esito PASS "Dati censiti prima dell'aggiornamento"
 
@@ -252,11 +326,11 @@ ripristina_app() {
   esito PASS "Codice ripristinato dal backup" "$(basename "$dir")"
   if [ "$RIPRISTINA_DATI" -eq 1 ] && [ -f "$dir/dati.tar.gz" ]; then
     local aside="${DATI}.prima_del_ripristino_${STAMP}"
-    [ -d "$DATI" ] && mv "$DATI" "$aside" && info "kora_data attuale spostata in ${aside/#$HOME/~}"
+    [ -d "$DATI" ] && mv "$DATI" "$aside" && info "kora_data attuale spostata in $(abbrevia "$aside")"
     if tar -xzf "$dir/dati.tar.gz" -C "$CARTELLA" 2>/dev/null; then
-      esito PASS "Dati ripristinati" "copia precedente conservata in ${aside/#$HOME/~}"
+      esito PASS "Dati ripristinati" "copia precedente conservata in $(abbrevia "$aside")"
     else
-      esito FAIL "Ripristino dati non riuscito" "la copia precedente è in ${aside/#$HOME/~}"
+      esito FAIL "Ripristino dati non riuscito" "la copia precedente è in $(abbrevia "$aside")"
     fi
   fi
   return 0
@@ -283,7 +357,7 @@ scarica() { # imposta ZIP_FILE (niente stdout: i messaggi non devono finire nel 
     ZIP_FILE="$ZIP_ARG"; return 0
   fi
   for cand in "$HOME/Downloads/$ZIP_NOME" "$HOME/Desktop/$ZIP_NOME"; do
-    [ -f "$cand" ] && { ZIP_FILE="$cand"; info "uso il pacchetto già presente: ${cand/#$HOME/~}"; return 0; }
+    [ -f "$cand" ] && { ZIP_FILE="$cand"; info "uso il pacchetto già presente: $(abbrevia "$cand")"; return 0; }
   done
   if [ -z "$ZIP_ID" ] || [ "$ZIP_ID" = "__ZIP_ID__" ]; then
     esito FAIL "Pacchetto non scaricabile" "nessun ID Drive configurato: usa --da-zip"
@@ -387,7 +461,9 @@ dipendenze() {
   local py
   py="$CARTELLA/.venv/bin/python"
   if [ ! -x "$py" ]; then
-    python3 -m venv "$CARTELLA/.venv" 2>/dev/null || { esito FAIL "venv non creabile"; return 1; }
+    local pybase
+    pybase="$(python_scelto)" || { esito FAIL "python3 non trovato" "installa Python 3.12"; return 1; }
+    "$pybase" -m venv "$CARTELLA/.venv" 2>/dev/null || { esito FAIL "venv non creabile" "$pybase"; return 1; }
   fi
   if [ -f "$CARTELLA/kora_studio/requirements_kora.txt" ]; then
     "$py" -m pip install -q --upgrade pip >/dev/null 2>&1
@@ -423,6 +499,28 @@ conserva() {
   [ "$dopo_vault" -ge "$PRIMA_VAULT" ] && esito PASS "Vault conservato" "$dopo_vault file" || { esito FAIL "Vault diminuito" "$PRIMA_VAULT → $dopo_vault"; ok=0; }
   [ "$dopo_progetti" -ge "$PRIMA_PROGETTI" ] && esito PASS "Progetti conservati" "$dopo_progetti" || { esito FAIL "Progetti diminuiti" "$PRIMA_PROGETTI → $dopo_progetti"; ok=0; }
   [ "$dopo_firma" -ge "$PRIMA_FIRMA" ] && esito PASS "Firma sonora conservata" "$dopo_firma file" || { esito FAIL "Firma sonora persa" "$PRIMA_FIRMA → $dopo_firma"; ok=0; }
+  # i Voice ID e i parametri della firma vivono in due JSON: se cambiano, è un guasto
+  if [ -n "$PRIMA_META_SHA" ]; then
+    if [ -f "$DATI/brand/sonic_signature/meta.json" ] && [ "$(sha_file "$DATI/brand/sonic_signature/meta.json")" = "$PRIMA_META_SHA" ]; then
+      esito PASS "Voice ID e parametri della firma intatti" "meta.json identico"
+    else
+      esito FAIL "meta.json della firma cambiato o perso" "il Voice ID dell'asset non è più lo stesso"; ok=0
+    fi
+  fi
+  if [ -n "$PRIMA_IDENTITA_SHA" ]; then
+    if [ -f "$DATI/brand/identita_sonora.json" ] && [ "$(sha_file "$DATI/brand/identita_sonora.json")" = "$PRIMA_IDENTITA_SHA" ]; then
+      esito PASS "Configurazione dell'identità sonora intatta" "identita_sonora.json identico"
+    else
+      esito FAIL "identita_sonora.json cambiato o perso"; ok=0
+    fi
+  fi
+  if [ "$PRIMA_CARTESIA" = "chiave assente" ]; then
+    esito WARN "Chiave Cartesia non presente prima" "niente da conservare"
+  elif [ -f "$CARTELLA/.env" ] && grep -qi 'CARTESIA_API_KEY' "$CARTELLA/.env" 2>/dev/null; then
+    esito PASS "Configurazione Cartesia conservata" "chiave presente (contenuto mai stampato)"
+  else
+    esito FAIL "Chiave Cartesia persa" "ripristina .env dal backup"; ok=0
+  fi
   [ "$ok" -eq 1 ]
 }
 
@@ -458,9 +556,13 @@ if [ "$AVVIA" -eq 1 ]; then
   else
     LOG_SERVER="$CARTELLA/kora_data/logs/aggiornamento_${STAMP}.log"
     mkdir -p "$(dirname "$LOG_SERVER")"
-    KORA_PORT="$PORTA" nohup setsid bash "$CARTELLA/start.sh" >"$LOG_SERVER" 2>&1 &
-    DISOWN_PID=$!
-    info "processo staccato (pid $DISOWN_PID) · log ${LOG_SERVER/#$HOME/~}"
+    if ! avvia_staccato "$LOG_SERVER" env KORA_PORT="$PORTA" bash "$CARTELLA/start.sh"; then
+      echo; echo "  Ripristino automatico in corso…"
+      ripristina_app "$BACKUP_DIR" && echo "  Codice precedente ripristinato."
+      exit 1
+    fi
+    DISOWN_PID="$STACCATO_PID"
+    info "processo staccato (pid $DISOWN_PID) · log $(abbrevia "$LOG_SERVER")"
     attesa=0
     while [ "$attesa" -lt 90 ]; do
       http_ok "$SERVER_URL/api/health" 3 && { SERVER_AVVIATO=1; break; }
