@@ -3,7 +3,7 @@
   "versione": "3.7.2",
   "revisione": "post-audit",
   "commit": "11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3",
-  "generato": "2026-12-14T19:12:45Z",
+  "generato": "2026-12-14T19:22:53Z",
   "pacchetto_applicativo": {
     "nome": "KORA_Studio_Light_3.7.2_installer.zip",
     "byte": 12367632,
@@ -277,8 +277,8 @@
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/COMPATIBILITA_MACOS.md",
-      "byte": 13354,
-      "sha256": "d1e165ef4fa425169dd89a7ee53d8cdb1faf2ffd9d313bba4603efd7ffab8055"
+      "byte": 14020,
+      "sha256": "bfdd9228740d614bcf35ec6c9f36a530f3c136294688a0ce174ffbbbc708f109"
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/INSTALLAZIONE_MACOS.md",
@@ -302,8 +302,8 @@
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/aggiorna_kora_3.7.2.sh",
-      "byte": 30227,
-      "sha256": "49e543a5c93d3c466f884bbb953586d77bd0f0cb05238ee6bb3687f1153b8700"
+      "byte": 31398,
+      "sha256": "7e501c8a91e41e646224f57410dbbdfc2e9e47275cf85ee8d18736a40d3f9f0e"
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/LEGGIMI.md",
@@ -361,14 +361,24 @@
       "sha256": "ddfe7075f4f2e3df3573d5b08fdee5f8f340b09e1b385cf9ecd1f0aeb0f9b98f"
     },
     {
+      "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/download_html_e_istruzioni.log",
+      "byte": 1589,
+      "sha256": "d6637f025ed0eb2df425fc9af50b0c1f951efc45495b87104b62dec5fa6ab96e"
+    },
+    {
+      "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/ripresa_da_download_.zip.log",
+      "byte": 2542,
+      "sha256": "8aed977a0225a29d4ed22d1fb2b10d76de5403f21ec325c5e0bbb9ebdd2e6efa"
+    },
+    {
       "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/solo_verifica_conservazione.log",
       "byte": 1699,
       "sha256": "46eef16a4ad9169db43902af952b62bfbf485b06bdefc380cdfab25769d5251f"
     },
     {
       "percorso": "09_STRUMENTI/aggiorna_kora_3.7.2.sh",
-      "byte": 30227,
-      "sha256": "49e543a5c93d3c466f884bbb953586d77bd0f0cb05238ee6bb3687f1153b8700"
+      "byte": 31398,
+      "sha256": "7e501c8a91e41e646224f57410dbbdfc2e9e47275cf85ee8d18736a40d3f9f0e"
     },
     {
       "percorso": "09_STRUMENTI/collaudo_teaser_originale.py",
@@ -393,10 +403,10 @@
     {
       "percorso": "RELEASE.json",
       "byte": 966,
-      "sha256": "2acb29065301ecff4aec7dfcc2f5f324d17a73ccef4864d70bf4adca2d073361"
+      "sha256": "4a45550bb8a7664eac144e2631142944b93c931ee80471f0c14260bfe2501558"
     }
   ],
-  "documenti_totali": 76,
+  "documenti_totali": 78,
   "assenti_dichiarati": [
     "asset della firma sonora (nessun asset approvato)",
     "materiali del Teaser 01 originale (non presenti nella sandbox di audit)",

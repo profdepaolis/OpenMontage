@@ -1,0 +1,39 @@
+
+1/12 Installazione
+   PASS Installazione trovata · /tmp/simA
+
+1b/12 Ambiente
+   WARN Sistema non macOS · Linux 6.1.158+: collaudo su ambiente simulato
+   PASS Python · 3.11.2 · python3.11
+   PASS ffprobe · ffprobe version 4.0.2-static
+   PASS ffmpeg · ffmpeg version n9.0.2-17-g2a571b6068-20260930
+
+2/12 Versione installata
+   PASS Versione del codice · 3.7.1
+
+3/12 Chiusura controllata dei processi
+   PASS Nessun processo KORA attivo
+
+4/12 Dati dell'utente
+   ·  vault 0 file · progetti 0 · firma sonora 0 file · db assente
+   ·  Cartesia: chiave assente · meta firma: assente · voce del profilo: non configurata
+   PASS Dati censiti prima dell'aggiornamento
+
+5/12 Backup completo (bloccante)
+   PASS Backup verificato · KORA_backup_3.7.2_20261214-192151 · app 12024125 byte
+
+6/12 Pacchetto ufficiale
+   ·  uso il pacchetto già presente: ~/Downloads/KORA_Studio_Light_3.7.2_installer.zip
+
+7/12 Integrità e struttura
+   FAIL Pacchetto troppo piccolo · 44 byte: è una pagina web, non l'archivio
+     Drive in questo momento non consegna il pacchetto: al suo posto arriva una
+     pagina web (di solito «troppi download recenti»). Non è un problema del tuo Mac.
+
+     1) apri nel browser:  https://drive.google.com/file/d/1_ol9_XRUCMI1Ucej-D6gWPBBl6i6-gmn/view
+     2) premi Scarica e lascia il file in Download
+     3) rilancia ESATTAMENTE lo stesso comando: il pacchetto viene preso da
+        ~/Downloads e l'impronta SHA-256 viene verificata come sempre
+
+     Se preferisci indicarlo a mano:  --da-zip "/tmp/fh/Downloads/KORA_Studio_Light_3.7.2_installer.zip"
+

@@ -229,7 +229,14 @@ Invariati nella sostanza, riprovati dopo le modifiche:
 3. **Percorso con spazi**: nei collaudi il percorso simulato è `/tmp/sim_kora`. Il
    percorso vero dell'utente ha due spazi; le virgolette sono state controllate una
    per una, ma non eseguite.
-4. **Il download reale da Google Drive**: dalla sandbox Drive non è raggiungibile. Il ramo
+4. **Il download reale da Google Drive**: dalla sandbox Drive non è raggiungibile.
+   Sul Mac dell'utente il download **ha risposto**, ma con una **pagina web di 918.700 byte**
+   invece dell'archivio («troppi download recenti» di Drive, dopo tre scaricamenti ravvicinati).
+   Lo script se ne accorge: `FAIL Pacchetto troppo piccolo · 918700 byte: è una pagina web,
+   non l'archivio`, e stampa i tre passi da fare (apri il link, scarica dal browser, rilancia
+   lo stesso comando). Da questa revisione il pacchetto viene anche **cercato in `~/Downloads`
+   e sul Desktop**, comprese le copie rinominate dal browser (`… (1).zip`), con l'impronta
+   SHA-256 verificata come sempre: verificato con un file `(1).zip` reale → PASS 23 · FAIL 0. Il ramo
    di download è però **eseguito** con il pacchetto ufficiale consegnato al posto della
    risposta di Drive (curl sostitutivo): passo 6, 7, 8 e seguenti tutti PASS. Se sul Mac
    Drive rispondesse con una pagina HTML (invece dell'archivio), lo script se ne accorge

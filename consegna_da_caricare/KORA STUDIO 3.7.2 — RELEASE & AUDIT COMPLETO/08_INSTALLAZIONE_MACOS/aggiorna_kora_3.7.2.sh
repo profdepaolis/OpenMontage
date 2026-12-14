@@ -13,7 +13,7 @@
 #   • rollback AUTOMATICO se l'aggiornamento non si conclude;
 #   • il backend parte STACCATO (nohup + disown; setsid se disponibile) e lo script
 #     RESTITUISCE il prompt del Terminale;
-#   • NESSUN carattere non ASCII subito dopo una variabile ($VAR…): la bash 3.2
+#   • NESSUN carattere non ASCII subito dopo una variabile (es. "$VAR" poi «…»): la bash 3.2
 #     di macOS, in locale UTF-8, se lo mangia dentro il nome e segnala
 #     «unbound variable» su una variabile che esiste (successo davvero, riga 367);
 #   • ogni verifica HTTP ha un timeout;
@@ -359,8 +359,13 @@ scarica() { # imposta ZIP_FILE (niente stdout: i messaggi non devono finire nel 
     [ -f "$ZIP_ARG" ] || { esito FAIL "Pacchetto indicato non trovato" "$ZIP_ARG"; return 1; }
     ZIP_FILE="$ZIP_ARG"; return 0
   fi
-  for cand in "$HOME/Downloads/$ZIP_NOME" "$HOME/Desktop/$ZIP_NOME"; do
-    [ -f "$cand" ] && { ZIP_FILE="$cand"; info "uso il pacchetto già presente: $(abbrevia "$cand")"; return 0; }
+  # 1) il file scaricato dal browser: nome esatto, poi anche le copie "(1)", "(2)", ...
+  for cand in "$HOME/Downloads/$ZIP_NOME" "$HOME/Desktop/$ZIP_NOME" \
+              "$HOME/Downloads/KORA_Studio_Light_3.7.2"*.zip "$HOME/Desktop/KORA_Studio_Light_3.7.2"*.zip; do
+    [ -f "$cand" ] || continue
+    [ -s "$cand" ] || continue                      # un download interrotto è vuoto
+    case "$cand" in *.crdownload|*.part|*.download) continue;; esac
+    ZIP_FILE="$cand"; info "uso il pacchetto già presente: $(abbrevia "$cand")"; return 0
   done
   if [ -z "$ZIP_ID" ] || [ "$ZIP_ID" = "__ZIP_ID__" ]; then
     esito FAIL "Pacchetto non scaricabile" "nessun ID Drive configurato: usa --da-zip"
@@ -369,17 +374,35 @@ scarica() { # imposta ZIP_FILE (niente stdout: i messaggi non devono finire nel 
   url="https://drive.usercontent.google.com/download?id=${ZIP_ID}&export=download&confirm=t"
   info "scarico ${ZIP_NOME} ..."
   if ! curl -fsSL --retry 2 --connect-timeout 20 --max-time 900 -o "$LAVORO/$ZIP_NOME" "$url" 2>"$LAVORO/curl.err"; then
-    esito FAIL "Download non riuscito" "scarica dal browser e usa --da-zip"
+    esito FAIL "Download non riuscito" "niente rete verso Drive: scaricalo dal browser (sotto) e rilancia lo stesso comando"
+    istruzioni_download
     return 1
   fi
   ZIP_FILE="$LAVORO/$ZIP_NOME"
   return 0
 }
 
+istruzioni_download() { # cosa fare quando Drive non consegna l'archivio
+  echo "     Drive in questo momento non consegna il pacchetto: al suo posto arriva una"
+  echo "     pagina web (di solito «troppi download recenti»). Non è un problema del tuo Mac."
+  echo
+  echo "     1) apri nel browser:  https://drive.google.com/file/d/${ZIP_ID}/view"
+  echo "     2) premi Scarica e lascia il file in Download"
+  echo "     3) rilancia ESATTAMENTE lo stesso comando: il pacchetto viene preso da"
+  echo "        ~/Downloads e l'impronta SHA-256 viene verificata come sempre"
+  echo
+  echo "     Se preferisci indicarlo a mano:  --da-zip \"$HOME/Downloads/$ZIP_NOME\""
+  echo
+}
+
 verifica_zip() {
   local zip="$1" dim sha
   dim="$(dim "$zip")"
-  [ -n "$dim" ] && [ "$dim" -gt 1000000 ] || { esito FAIL "Pacchetto troppo piccolo" "${dim:-0} byte (forse una pagina HTML)"; return 1; }
+  if [ -z "$dim" ] || [ "$dim" -le 1000000 ]; then
+    esito FAIL "Pacchetto troppo piccolo" "${dim:-0} byte: è una pagina web, non l'archivio"
+    istruzioni_download
+    return 1
+  fi
   unzip -tqq "$zip" >/dev/null 2>&1 || { esito FAIL "Archivio danneggiato" "unzip -t fallito"; return 1; }
   sha="$(sha_file "$zip")"
   if [ "$SHA256_ATTESO" = "__SHA256_PACCHETTO__" ] || [ -z "$SHA256_ATTESO" ]; then

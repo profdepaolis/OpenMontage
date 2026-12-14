@@ -1,0 +1,64 @@
+
+1/12 Installazione
+   PASS Installazione trovata · /tmp/simB
+
+1b/12 Ambiente
+   WARN Sistema non macOS · Linux 6.1.158+: collaudo su ambiente simulato
+   PASS Python · 3.11.2 · python3.11
+   PASS ffprobe · ffprobe version 4.0.2-static
+   PASS ffmpeg · ffmpeg version n9.0.2-17-g2a571b6068-20260930
+
+2/12 Versione installata
+   PASS Versione del codice · 3.7.1
+
+3/12 Chiusura controllata dei processi
+   PASS Nessun processo KORA attivo
+
+4/12 Dati dell'utente
+   ·  vault 0 file · progetti 0 · firma sonora 0 file · db assente
+   ·  Cartesia: chiave assente · meta firma: assente · voce del profilo: non configurata
+   PASS Dati censiti prima dell'aggiornamento
+
+5/12 Backup completo (bloccante)
+   PASS Backup verificato · KORA_backup_3.7.2_20261214-192155 · app 12024116 byte
+
+6/12 Pacchetto ufficiale
+   ·  uso il pacchetto già presente: ~/Downloads/KORA_Studio_Light_3.7.2_installer (1).zip
+
+7/12 Integrità e struttura
+   PASS SHA-256 conforme al pacchetto ufficiale · 969af76ae36a5b51…
+   PASS Pacchetto estratto e verificato · KORA_Studio_Light_3.7.2_installer (1).zip
+   PASS Commit di release coerente · 11e7cfa8d7c1…
+   PASS Versione del pacchetto · 3.7.2
+
+8/12 Sostituzione dell'applicazione
+   PASS Applicazione sostituita · kora_data, .env e chiavi NON toccati
+
+9/12 Dipendenze
+   PASS Dipendenze Python installate
+   PASS Import essenziali disponibili
+
+10/12 Conservazione dei dati
+   WARN .env assente · nessuna credenziale da conservare
+   PASS Vault conservato · 0 file
+   PASS Progetti conservati · 0
+   PASS Firma sonora conservata · 0 file
+   WARN Chiave Cartesia non presente prima · niente da conservare
+
+11/12 Avvio del backend (staccato dal Terminale)
+   ·  processo staccato (pid 2726) · log /tmp/simB/kora_data/logs/aggiornamento_20261214-192155.log
+   PASS Backend risponde su /api/health · 2s
+
+12/12 Verifiche finali
+   PASS Backend · HTTP 200
+   PASS Pannello (pagina principale) · HTTP 200
+   PASS Endpoint Typography Studio · /api/tipografia/preset
+   WARN Versione del server non esposta · /api/health senza campo version
+   PASS ffprobe disponibile · ffprobe version 4.0.2-static
+
+RIEPILOGO  KORA Studio Light 3.7.2 · commit 11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3
+   PASS 23 · FAIL 0 · WARN 4
+   Backup:   /tmp/fh2/KORA_backup_3.7.2_20261214-192155/MANIFEST.txt
+   Rollback: bash "aggiorna_kora_3.7.2.sh" --rollback "/tmp/fh2/KORA_backup_3.7.2_20261214-192155" --cartella "/tmp/simB"
+   Dati:     kora_data non è mai stata sostituita
+   Esito: PASS con 4 avvisi.
