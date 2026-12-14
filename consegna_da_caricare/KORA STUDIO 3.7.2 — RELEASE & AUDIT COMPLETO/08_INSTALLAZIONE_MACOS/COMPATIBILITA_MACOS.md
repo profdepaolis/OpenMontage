@@ -5,7 +5,81 @@ vedi `ALLINEAMENTO_RELEASE.md`, sezione «Lo script»). Ambiente di prova: Linux
 installazione simulata; **macOS non è disponibile qui** e questo documento dice, riga
 per riga, cosa è stato verificato nel codice, cosa è stato provato davvero e cosa no.
 
-## 1. `setsid` — il difetto vero, trovato e corretto
+## 0. Il difetto che il collaudo reale ha trovato (e che qui non si era visto)
+
+**Prima esecuzione sul Mac dell'utente, 14/12/2026 20:08, macOS 15.8.1, bash 3.2.57:**
+
+```
+1b/12 Ambiente   PASS macOS · 15.8.1 · x86_64
+                 WARN Bash 3.2.57 · 3.2 di sistema: lo script è scritto per funzionare anche così
+                 PASS Distacco del backend · setsid assente (normale su macOS): uso nohup + disown
+                 PASS Python 3.12.10 · PASS ffprobe 8.0.1 · PASS ffmpeg 8.0.1
+4/12 Dati        PASS (vault 55 file · progetti 3 · firma sonora 2 file)
+5/12 Backup      PASS KORA_backup_3.7.2_20261214-200800
+6/12 Pacchetto   ← qui si è fermato: «line 367: ZIP_NOME?: unbound variable»
+```
+
+**Causa.** Riga 367:
+
+```bash
+info "scarico $ZIP_NOME…"          # «…» è un carattere UTF-8 (E2 80 A6)
+```
+
+La bash **3.2** di macOS, leggendo `$ZIP_NOME` seguito immediatamente da un carattere
+non ASCII, **ingloba quei byte nel nome della variabile**: cerca `ZIP_NOME<E2><80><A6>`,
+non lo trova e, con `set -u`, si ferma con «unbound variable» — su una variabile che
+esiste ed è valorizzata alla riga 36. `ZIP_NOME?` nell'output è il byte mangiato,
+stampato come `?` dal Terminale.
+
+**Perché non si era visto nella sandbox.** Tutti i collaudi precedenti usavano
+`--da-zip`, che salta la funzione `scarica()`: la riga 367 era **l'unica** del file
+con quella sequenza, e non veniva mai eseguita. Il difetto era nel ramo che su macOS
+prende sempre chi lo lancia senza `--da-zip`.
+
+**Correzione.**
+
+```bash
+info "scarico ${ZIP_NOME} ..."     # graffe + tre punti ASCII
+```
+
+Le graffe chiudono il nome in modo esplicito (immune al byte successivo) e i tre punti
+ASCII tolgono il carattere multi-byte: il difetto non può ripresentarsi anche
+riscrivendo il messaggio. Controllo aggiunto: scansione automatica di **tutte** le
+occorrenze di `$VAR` seguite da un carattere non ASCII nei tre file della consegna
+(`aggiorna_kora_3.7.2.sh`, `diagnosi_firma_sonora.py`, `tools/collaudo_teaser_originale.py`).
+Esito dopo la correzione: **0 casi** (prima: 1, la riga 367).
+
+**Collaudo del ramo che aveva fallito** — per la prima volta eseguito:
+`scarica()` è stata provata con un `curl` sostitutivo che, alla richiesta verso
+`drive.usercontent.google.com`, consegna il pacchetto ufficiale locale (Drive non è
+raggiungibile dalla sandbox). Percorso completo, non solo la riga:
+
+```
+6/12 Pacchetto ufficiale   ·  scarico KORA_Studio_Light_3.7.2_installer.zip ...
+7/12 Integrità             PASS SHA-256 conforme al pacchetto ufficiale · 969af76ae36a5b51…
+8/12 Sostituzione          PASS
+10/12 Conservazione        PASS .env · PASS Vault 1 · PASS Progetti 1 · PASS Firma sonora 2 file
+                           PASS Voice ID e parametri della firma intatti · PASS identità sonora
+                           PASS Cartesia conservata
+11/12 Avvio staccato       PASS (nohup + disown) · risposta in 2 s
+12/12 Verifiche finali     PASS backend · PASS pannello · PASS endpoint · PASS ffprobe
+
+RIEPILOGO: PASS 27 · FAIL 0 · WARN 2      (exit 2)
+```
+
+Rollback riprovato dopo quell'aggiornamento: codice tornato a 3.7.1, firma e dati
+intatti, exit 0.
+
+**Dove il difetto NON ha fatto danni.** Si è fermato al passo 6, **prima** della
+sostituzione dell'applicazione (passo 8): sul Mac l'installazione è rimasta **3.7.1**,
+`kora_data`, `.env` e firma non sono stati toccati. L'unico effetto collaterale è un
+backup in più in `~/KORA_backup_3.7.2_20261214-200800` (innocuo, si può cancellare).
+
+**Lezione registrata.** Un collaudo che salta un ramo (`--da-zip`) non collauda quel
+ramo: la funzione di download è ora provata a ogni revisione, con il pacchetto locale
+al posto della rete.
+
+## 1. `setsid` — il secondo difetto, trovato leggendo il codice
 
 Il comando era:
 
@@ -155,8 +229,11 @@ Invariati nella sostanza, riprovati dopo le modifiche:
 3. **Percorso con spazi**: nei collaudi il percorso simulato è `/tmp/sim_kora`. Il
    percorso vero dell'utente ha due spazi; le virgolette sono state controllate una
    per una, ma non eseguite.
-4. **Il download da Google Drive** dal Mac: qui la rete verso Drive non è raggiungibile;
-   è provato il percorso `--da-zip`.
+4. **Il download reale da Google Drive**: dalla sandbox Drive non è raggiungibile. Il ramo
+   di download è però **eseguito** con il pacchetto ufficiale consegnato al posto della
+   risposta di Drive (curl sostitutivo): passo 6, 7, 8 e seguenti tutti PASS. Se sul Mac
+   Drive rispondesse con una pagina HTML (invece dell'archivio), lo script se ne accorge
+   (`Pacchetto troppo piccolo`, forse una pagina HTML) e indica di usare `--da-zip`.
 
 ## 10. Riepilogo del collaudo con lo script corretto
 
@@ -175,8 +252,8 @@ Invariati nella sostanza, riprovati dopo le modifiche:
 11/12 Avvio staccato          PASS (nohup+disown su macOS, setsid se c'è) · risposta in 1 s
 12/12 Verifiche finali        PASS HTTP 200 backend · PASS pannello · PASS endpoint · WARN versione non esposta · PASS ffprobe
 
-RIEPILOGO: PASS 24 · FAIL 0 · WARN 3
+RIEPILOGO: PASS 27 · FAIL 0 · WARN 2   (dopo la correzione della riga 367, ramo di download incluso)
 ```
 
-Log integrale: `evidenze_collaudo/collaudo_positivo_macos_compat.log` e
-`evidenze_collaudo/solo_verifica_conservazione.log`.
+Log integrali in `evidenze_collaudo/`: `collaudo_scarica_da_drive_e_conservazione.log`
+(percorso completo, download compreso) e `collaudo_rollback_simulato.log`.

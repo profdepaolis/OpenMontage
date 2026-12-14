@@ -13,6 +13,9 @@
 #   • rollback AUTOMATICO se l'aggiornamento non si conclude;
 #   • il backend parte STACCATO (nohup + disown; setsid se disponibile) e lo script
 #     RESTITUISCE il prompt del Terminale;
+#   • NESSUN carattere non ASCII subito dopo una variabile ($VAR…): la bash 3.2
+#     di macOS, in locale UTF-8, se lo mangia dentro il nome e segnala
+#     «unbound variable» su una variabile che esiste (successo davvero, riga 367);
 #   • ogni verifica HTTP ha un timeout;
 #   • riepilogo finale PASS / FAIL / WARN con codice di uscita coerente.
 #
@@ -364,7 +367,7 @@ scarica() { # imposta ZIP_FILE (niente stdout: i messaggi non devono finire nel 
     return 1
   fi
   url="https://drive.usercontent.google.com/download?id=${ZIP_ID}&export=download&confirm=t"
-  info "scarico $ZIP_NOME…"
+  info "scarico ${ZIP_NOME} ..."
   if ! curl -fsSL --retry 2 --connect-timeout 20 --max-time 900 -o "$LAVORO/$ZIP_NOME" "$url" 2>"$LAVORO/curl.err"; then
     esito FAIL "Download non riuscito" "scarica dal browser e usa --da-zip"
     return 1

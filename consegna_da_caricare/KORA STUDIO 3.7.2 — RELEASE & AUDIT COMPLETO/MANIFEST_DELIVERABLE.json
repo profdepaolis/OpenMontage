@@ -3,7 +3,7 @@
   "versione": "3.7.2",
   "revisione": "post-audit",
   "commit": "11e7cfa8d7c1ccead8bf0d21f28c1798c5104fe3",
-  "generato": "2026-12-14T15:14:03Z",
+  "generato": "2026-12-14T19:12:45Z",
   "pacchetto_applicativo": {
     "nome": "KORA_Studio_Light_3.7.2_installer.zip",
     "byte": 12367632,
@@ -277,8 +277,8 @@
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/COMPATIBILITA_MACOS.md",
-      "byte": 9207,
-      "sha256": "8a74664b74327535ecffcff1bd30734d453c50abd03da39aa48463d68e9e0178"
+      "byte": 13354,
+      "sha256": "d1e165ef4fa425169dd89a7ee53d8cdb1faf2ffd9d313bba4603efd7ffab8055"
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/INSTALLAZIONE_MACOS.md",
@@ -287,8 +287,8 @@
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/LIMITI_DICHIARATI.md",
-      "byte": 2854,
-      "sha256": "6b155e8f8cd8dcd1e47fa6b70179d910e89abdb3430e8babc59c5f06f24dc7db"
+      "byte": 3120,
+      "sha256": "c299f9c85cfd086142e3a1ee24a9043a04f15203cc9841f33bef11a27aeb383e"
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/REQUISITI_E_VERIFICA.md",
@@ -302,8 +302,8 @@
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/aggiorna_kora_3.7.2.sh",
-      "byte": 29984,
-      "sha256": "49872245231f230b92b938c08bcbffa5a9af82328ad8f37371bd766085928787"
+      "byte": 30227,
+      "sha256": "49e543a5c93d3c466f884bbb953586d77bd0f0cb05238ee6bb3687f1153b8700"
     },
     {
       "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/LEGGIMI.md",
@@ -351,14 +351,24 @@
       "sha256": "a0ee96a27fdab9e21260f5f2032fa6a1dfd88d8e85f9ada463286f95c9242106"
     },
     {
+      "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_rollback_simulato.log",
+      "byte": 848,
+      "sha256": "3923496e820450fe614a002e091c2d6f15c462b2e57b855f3f86d5291b993bfb"
+    },
+    {
+      "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/collaudo_scarica_da_drive_e_conservazione.log",
+      "byte": 2732,
+      "sha256": "ddfe7075f4f2e3df3573d5b08fdee5f8f340b09e1b385cf9ecd1f0aeb0f9b98f"
+    },
+    {
       "percorso": "08_INSTALLAZIONE_MACOS/evidenze_collaudo/solo_verifica_conservazione.log",
       "byte": 1699,
       "sha256": "46eef16a4ad9169db43902af952b62bfbf485b06bdefc380cdfab25769d5251f"
     },
     {
       "percorso": "09_STRUMENTI/aggiorna_kora_3.7.2.sh",
-      "byte": 29984,
-      "sha256": "49872245231f230b92b938c08bcbffa5a9af82328ad8f37371bd766085928787"
+      "byte": 30227,
+      "sha256": "49e543a5c93d3c466f884bbb953586d77bd0f0cb05238ee6bb3687f1153b8700"
     },
     {
       "percorso": "09_STRUMENTI/collaudo_teaser_originale.py",
@@ -372,8 +382,8 @@
     },
     {
       "percorso": "ALLINEAMENTO_RELEASE.md",
-      "byte": 4650,
-      "sha256": "a68ad5c8ea491eca2f4ffb3248de553243377de51734763774e1e2a21a0b209c"
+      "byte": 5980,
+      "sha256": "9de0823115d95883dbd42a09d9af6d797499609b22e557df2c8af407bd9689af"
     },
     {
       "percorso": "ELENCO_CARICAMENTI_DRIVE.md",
@@ -383,10 +393,10 @@
     {
       "percorso": "RELEASE.json",
       "byte": 966,
-      "sha256": "79f6d1de51fd5e0be6833247f9441300a74250cce1bda62533b65b3e1e05df12"
+      "sha256": "2acb29065301ecff4aec7dfcc2f5f324d17a73ccef4864d70bf4adca2d073361"
     }
   ],
-  "documenti_totali": 74,
+  "documenti_totali": 76,
   "assenti_dichiarati": [
     "asset della firma sonora (nessun asset approvato)",
     "materiali del Teaser 01 originale (non presenti nella sandbox di audit)",

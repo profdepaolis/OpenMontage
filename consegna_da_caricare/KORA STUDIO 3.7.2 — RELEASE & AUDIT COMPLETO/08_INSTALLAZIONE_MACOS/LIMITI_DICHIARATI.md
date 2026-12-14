@@ -17,6 +17,7 @@ accesso a un Mac. Per questo il capitolo 14 della matrice è **PARTIAL** e quest
 | `lsof` sulla porta 8020 | comando macOS/Linux, non provato nel contesto utente | la verifica può dare esito diverso |
 | Python **3.12.10** | qui c'è solo 3.11.2 | la catena venv→pip→import è provata su 3.11; su 3.12 è dichiarata, non eseguita |
 | percorso con **spazi** reale | il percorso simulato è `/tmp/sim_kora` | le virgolette sono state controllate a mano, non eseguite su `/Users/rapace/Documents/Kora Studio Light` |
+| bash 3.2 con caratteri UTF-8 dopo una variabile | non c'è bash 3.2 qui | trovato **sul Mac dell'utente** al primo tentativo (`ZIP_NOME: unbound variable`, riga 367): corretto e verificato con scansione automatica; resta il fatto che bash 3.2 vero gira solo lì |
 | `setsid` assente (macOS) | su Linux c'è | ramo `nohup + disown` provato in isolamento con un PATH senza `setsid`: processo vivo dopo l'uscita della shell madre |
 | Rollback 3.7.2 → 3.7.1 | nessuna installazione 3.7.1 su cui tornare | provato **su installazione simulata** (Linux): codice ripristinato, dati intatti; su macOS non eseguito |
 

@@ -1,0 +1,23 @@
+
+1/12 Installazione
+
+1b/12 Ambiente
+   WARN Sistema non macOS · Linux 6.1.158+: collaudo su ambiente simulato
+   PASS Python · 3.11.2 · python3.11
+   PASS ffprobe · ffprobe version 4.0.2-static
+   PASS ffmpeg · ffmpeg version n9.0.2-17-g2a571b6068-20260930
+
+2/12 Versione installata
+   PASS Versione del codice · 3.7.2
+
+4/12 Dati dell'utente
+   ·  vault 1 file · progetti 1 · firma sonora 2 file · db presente
+   ·  Cartesia: chiave presente · meta firma: presente · voce del profilo: configurata
+   ·  .env presente (contenuto mai stampato)
+   PASS Dati censiti prima dell'aggiornamento
+
+ROLLBACK Ripristino dell'installazione precedente
+   ·  uso: /home/user/KORA_backup_3.7.2_20261214-191203
+   PASS Codice ripristinato dal backup · KORA_backup_3.7.2_20261214-191203
+
+  Ripristino completato. Avvia: cd "/tmp/sim4" && ./start.sh
