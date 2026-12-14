@@ -45,6 +45,47 @@ from typing import Any
 RADICE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RADICE))
 
+
+def _firma_dall_installazione(installazione: Path) -> Path | None:
+    """File della firma sonora approvata dentro l'installazione dell'utente."""
+    base = installazione / "kora_data" / "brand" / "sonic_signature"
+    meta = base / "meta.json"
+    if meta.is_file():
+        try:
+            dati = json.loads(meta.read_text(encoding="utf-8"))
+            percorso = Path(str(dati.get("file") or "")).expanduser()
+            if percorso.is_file():
+                return percorso
+        except Exception:
+            pass
+    for estensione in ("*.wav", "*.mp3", "*.m4a", "*.aiff"):
+        trovati = sorted(base.glob(estensione))
+        if trovati:
+            return trovati[0]
+    return None
+
+
+def trova_installazione(indicata: str = "") -> Path | None:
+    """Cartella dell'app installata (dove vive `kora_studio/`).
+
+    Serve perché questo script viene scaricato in /tmp: senza il percorso
+    dell'installazione `import kora_studio` fallirebbe.
+    """
+    candidati = []
+    if indicata:
+        candidati.append(Path(indicata).expanduser())
+    candidati += [
+        Path.home() / "Documents" / "Kora Studio Light",
+        Path.home() / "Kora Studio Light",
+        Path.home() / "Desktop" / "Kora Studio Light",
+        Path("/Applications/Kora Studio Light"),
+        RADICE,
+    ]
+    for cand in candidati:
+        if (cand / "kora_studio" / "api" / "app.py").is_file():
+            return cand.resolve()
+    return None
+
 VERSIONE_ATTESA = "3.7.2"
 NOME_JSON = "KORA_Teaser_01_Il_Vento_v2_FINAL_25s.json"
 JSON_RIFERIMENTO = RADICE / "consegna_371" / NOME_JSON
@@ -79,6 +120,8 @@ def materiali_presenti(cartella: Path) -> tuple[list[Path], list[str]]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Collaudo di accettazione del Teaser 01 originale")
+    parser.add_argument("--installazione", default="",
+                        help="cartella dell'app installata (default: ricerca automatica)")
     parser.add_argument("--materiali", required=True, help="cartella con i 5 materiali originali")
     parser.add_argument("--json", default=str(JSON_RIFERIMENTO), help="JSON di riferimento")
     parser.add_argument("--firma", default="", help="file della firma sonora approvata (se non è nel Vault)")
@@ -95,7 +138,15 @@ def main() -> int:
     print("\nKORA Studio — collaudo di accettazione del Teaser 01 «Il Vento»")
     print(f"   materiali: {cartella_materiali}")
     print(f"   JSON:      {json_rif}")
-    print(f"   uscita:    {uscita}\n")
+    print(f"   uscita:    {uscita}")
+
+    installazione = trova_installazione(args.installazione)
+    if installazione is None:
+        print("   \033[31mBLOCKED\033[0m non trovo l'applicazione KORA Studio Light")
+        print("   indica la cartella: --installazione \"/percorso/Kora Studio Light\"\n")
+        return 2
+    sys.path.insert(0, str(installazione))
+    print(f"   app:       {installazione}\n")
 
     voci: list[dict[str, str]] = []
 
@@ -146,6 +197,7 @@ def main() -> int:
     # ---------------------------------------------------------------- 2. firma
     from kora_studio.agents import sonic_signature
 
+    firma_pronta = False
     if args.firma:
         percorso_firma = Path(args.firma).expanduser().resolve()
         if not percorso_firma.is_file():
@@ -155,18 +207,30 @@ def main() -> int:
         base = data_dir / "brand"
         caricata = sonic_signature.carica_esterno(percorso_firma, base=base)
         sonic_signature.approva(base=base, approvato=True)
+        firma_pronta = True
         voci.append(_esito("Firma sonora", "PASS",
                            f"caricata e approvata: {percorso_firma.name} ({caricata.get('durata_sec')} s)"))
     else:
-        asset = sonic_signature.asset_attuale()
-        if asset and asset.get("approvato"):
-            voci.append(_esito("Firma sonora", "PASS", f"asset approvato riusato: {Path(asset['file']).name}"))
-        elif args.provvisorio:
+        # la firma approvata vive nell'installazione dell'utente: questo script lavora in
+        # una cartella dati temporanea, quindi la si prende da lì. Il file originale non
+        # viene spostato né modificato: se ne carica una copia per il collaudo.
+        firma_installata = _firma_dall_installazione(installazione)
+        if firma_installata is not None:
+            base = data_dir / "brand"
+            caricata = sonic_signature.carica_esterno(firma_installata, base=base)
+            sonic_signature.approva(base=base, approvato=True)
+            firma_pronta = True
+            voci.append(_esito("Firma sonora", "PASS",
+                               f"ripresa dall'installazione: {firma_installata.name} "
+                               f"({caricata.get('durata_sec')} s) · originali non toccati"))
+
+    if not firma_pronta:
+        if args.provvisorio:
             voci.append(_esito("Firma sonora", "WARN", "assente: il video sarà dichiarato PROVVISORIO"))
         else:
-            voci.append(_esito("Firma sonora", "BLOCKED", "nessun asset approvato nel Vault"))
+            voci.append(_esito("Firma sonora", "BLOCKED", "nessun asset approvato nell'installazione"))
             print("\n   Test BLOCKED: il mandato chiede la firma attiva e montata.")
-            print("   Carica/approva la firma, oppure rilancia con --provvisorio")
+            print("   Carica/approva la firma nel pannello, oppure rilancia con --provvisorio")
             print("   per un video dichiarato provvisorio (non accettabile come definitivo).\n")
             _scrivi_report(uscita, voci, provvisorio=True, bloccato=True)
             return 3

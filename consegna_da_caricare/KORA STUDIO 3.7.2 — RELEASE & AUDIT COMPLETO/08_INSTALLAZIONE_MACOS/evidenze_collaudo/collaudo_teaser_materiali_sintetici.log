@@ -1,0 +1,25 @@
+/tmp/simC/.venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+
+KORA Studio — collaudo di accettazione del Teaser 01 «Il Vento»
+   materiali: /tmp/materiali
+   JSON:      /tmp/KORA_Teaser_01_25s.json
+   uscita:    /tmp/out_teaser4
+   app:       /tmp/simC
+
+   PASS    JSON di riferimento · KORA_Teaser_01_25s.json
+   PASS    7 scene · 7 scene
+   PASS    25 secondi · 25 s
+   PASS    Outro da 5 secondi · 5 s
+   PASS    Firma sonora attiva nel JSON · abilitata=True · asset approvato=True
+   PASS    Voiceover narrativo disabilitato · voiceover_abilitato=False
+   PASS    Materiali originali · master_01_vela.mp4, master_02_mare.mp4, VELA 6.jpeg, VELA 10.jpeg, logo_kora.png
+   PASS    Firma sonora · ripresa dall'installazione: kora_sonic_signature.wav (2.0 s) · originali non toccati
+   PASS    Versione applicazione · 3.7.2
+   PASS    Import del Reel · 7 scene · 25.0 s · 5 materiali
+   PASS    Preflight · 9 controlli, 0 bloccanti
+   PASS    Render · 77.4 s · prj_647064d6d6_reel.mp4
+   FAIL    QA sul video esportato · 5/7 controlli · pronto=False
+
+   Report: /tmp/out_teaser4/esito_collaudo_teaser_originale.json
+   FAIL: 12 PASS · 1 FAIL
