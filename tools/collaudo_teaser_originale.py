@@ -287,11 +287,34 @@ def main() -> int:
                        f"{round(time.time() - avvio, 1)} s · {mp4.name}"))
 
     if mp4.is_file():
-        qa = qa_finale.verifica_output(mp4)
+        # il QA vero è quello calcolato dalla produzione, che conosce testi, logo,
+        # durata, fps e firma: rilanciare verifica_output(mp4) senza argomenti
+        # produceva «5/7 · pronto=False» e «firma non richiesta» anche su un video
+        # perfetto. Si usa quello, e solo in mancanza si ricade sul controllo nudo.
+        qa = (corpo_render or {}).get("qa_finale") or {}
+        if not qa.get("controlli"):
+            qa = qa_finale.verifica_output(mp4)
+        else:
+            qc = (corpo_render or {}).get("qc") or {}
+            firma_reso = (corpo_render or {}).get("firma") or {}
+            voci.append(_esito("QC di piano", "PASS" if qc.get("pronto_per_pubblicazione") else "FAIL",
+                               f"{len(qc.get('controlli') or [])} controlli"))
+            voci.append(_esito(
+                "Firma sonora nel video",
+                "PASS" if firma_reso.get("montata") else "FAIL",
+                f"montata={firma_reso.get('montata')} · a {firma_reso.get('start_sec')} s · "
+                f"durata {firma_reso.get('durata_sec')} s · riuso={firma_reso.get('riuso')} · "
+                f"chiamate API={firma_reso.get('chiamate_api')}"
+                + (f" · motivo: {firma_reso.get('motivo')}" if firma_reso.get("motivo") else ""),
+            ))
         voci.append(_esito("QA sul video esportato", "PASS" if qa.get("pronto") else "FAIL",
                            f"{sum(1 for c in qa.get('controlli', []) if c.get('esito') == 'PASS')}/"
                            f"{len(qa.get('controlli', []))} controlli · pronto={qa.get('pronto')}"))
         (uscita / "qa_finale_file.json").write_text(json.dumps(qa, ensure_ascii=False, indent=2), encoding="utf-8")
+        for controllo in qa.get("controlli") or []:
+            if controllo.get("esito") != "PASS":
+                voci.append(_esito(f"QA · {controllo.get('verifica')}", controllo.get("esito") or "?",
+                                   str(controllo.get("dettaglio") or "")[:200]))
         firma_montata = (qa.get("rilevazioni") or {}).get("firma_sonora") or qa.get("firma_sonora")
         if firma_montata is not None:
             voci.append(_esito("Firma sonora nel video", "PASS" if firma_montata else "FAIL", str(firma_montata)))
