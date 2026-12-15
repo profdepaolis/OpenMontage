@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -42,6 +42,9 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
   const [indice, setIndice] = useState<number>(0);
   const [bozza, setBozza] = useState<StileTesto>({});
   const [anteprima, setAnteprima] = useState<TipografiaAnteprima | null>(null);
+  // 3.7.2-hotfix.3 — numero dell'ultima richiesta di anteprima: le risposte che
+  // arrivano dopo una più recente vengono scartate, non sovrascrivono il pannello
+  const anteprimaRichiesta = useRef(0);
   const [caricamento, setCaricamento] = useState(true);
   const [attesa, setAttesa] = useState("");
   const [messaggio, setMessaggio] = useState<{ tipo: "ok" | "errore" | "info"; testo: string } | null>(null);
@@ -101,6 +104,7 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
 
   const mostraAnteprima = useCallback(async () => {
     if (!testoAttivo) return;
+    const mia = ++anteprimaRichiesta.current;
     setAttesa("anteprima");
     try {
       const esito = await koraApi.anteprimaTipografia(projectId, {
@@ -110,17 +114,23 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
         override_testo: bozza,
         secondo: testoAttivo.inizio,
       });
-      setAnteprima(esito);
-      if (!esito.ok) {
+      // una risposta che arriva dopo una richiesta più recente non tocca lo schermo
+      if (mia !== anteprimaRichiesta.current) return;
+      if (esito.ok) {
+        setAnteprima(esito);
+      } else {
+        // errore transitorio (fotogramma non ancora pronto, rete): resta
+        // l'ultima anteprima valida, si avvisa soltanto
         setMessaggio({ tipo: "info", testo: esito.motivo || "Anteprima non disponibile." });
       }
     } catch (errore) {
+      if (mia !== anteprimaRichiesta.current) return;
       setMessaggio({
         tipo: "errore",
         testo: errore instanceof Error ? errore.message : "Anteprima non riuscita.",
       });
     } finally {
-      setAttesa("");
+      if (mia === anteprimaRichiesta.current) setAttesa("");
     }
   }, [projectId, scena, testoAttivo, bozza]);
 

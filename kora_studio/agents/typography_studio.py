@@ -17,6 +17,11 @@ pannello non deve mai lasciare l'utente senza ritorno.
 
 from __future__ import annotations
 
+import os
+import shutil
+import time
+import uuid
+
 import base64
 import io
 import json
@@ -310,6 +315,120 @@ def aggiorna_testi(director: Any, project_id: str, payload: dict[str, Any]) -> d
 # --------------------------------------------------------------------------- #
 # anteprima sul materiale reale
 # --------------------------------------------------------------------------- #
+def _attendi_file_stabile(percorso: Path, attesa: float = 10.0) -> bool:
+    """Vero quando il file esiste e non sta più crescendo.
+
+    3.7.2-hotfix.3 — copre anche il caso in cui l'estrazione sia stata lanciata
+    senza attenderne la fine: si legge due volte la dimensione a 100 ms di
+    distanza e la si considera definitiva solo se non cambia.
+    """
+    scadenza = time.monotonic() + attesa
+    precedente = -1
+    while time.monotonic() < scadenza:
+        try:
+            attuale = percorso.stat().st_size
+        except OSError:
+            time.sleep(0.05)
+            continue
+        if attuale > 0 and attuale == precedente:
+            return True
+        precedente = attuale
+        time.sleep(0.1)
+    return False
+
+
+def _scarta(percorso: Any) -> None:
+    """Rimuove i file di lavoro di questa richiesta (mai la cache condivisa)."""
+    try:
+        nome = Path(percorso).name
+        if nome.startswith(".tmp_") or nome.startswith(".pub_"):
+            Path(percorso).unlink()
+    except (OSError, TypeError):
+        pass
+
+
+def _fotogramma_atomico(
+    asset: dict[str, Any], secondo: float, condiviso: Path
+) -> Optional[Path]:
+    """Estrae un fotogramma isolato per richiesta; la cache condivisa si aggiorna a parte.
+
+    3.7.2-hotfix.3 — prima ogni anteprima scriveva lo stesso
+    `frame_<progetto>_<scena>.png` e lo rileggeva subito. Due difetti, entrambi
+    visti sotto concorrenza:
+
+    * leggere mentre FFmpeg scrive → `broken PNG file`, `image file is truncated`;
+    * leggere il file condiviso dopo averlo scritto → un'altra richiesta poteva
+      sostituirlo con un istante diverso (per i video: immagine sbagliata).
+
+    Perciò ogni richiesta lavora su un file **proprio**, che valida e restituisce
+    (è quello che verrà disegnato); il file condiviso di cache viene aggiornato
+    solo per copia + `os.replace`, atomico sullo stesso filesystem.
+    """
+    condiviso = Path(condiviso)
+    condiviso.parent.mkdir(parents=True, exist_ok=True)
+    provvisorio = condiviso.with_name(f".tmp_{uuid.uuid4().hex}_{condiviso.name}")
+    tenuto = False
+    try:
+        esito = _fotogramma_scena(asset, secondo, provvisorio)
+        percorso = Path(esito) if esito is not None else provvisorio
+        if not _attendi_file_stabile(percorso):
+            return None
+        if percorso.stat().st_size < 1024:
+            return None
+        from PIL import Image
+
+        with Image.open(percorso) as prova:
+            prova.verify()  # un PNG troncato non passa di qui
+            if prova.size[0] < 2 or prova.size[1] < 2:
+                return None
+
+        # la cache condivisa non è indispensabile: se non si riesce ad aggiornarla
+        # l'anteprima si disegna lo stesso con il fotogramma di questa richiesta
+        pubblicazione = condiviso.with_name(f".pub_{uuid.uuid4().hex}_{condiviso.name}")
+        try:
+            shutil.copyfile(percorso, pubblicazione)
+            os.replace(pubblicazione, condiviso)
+        except OSError:
+            try:
+                pubblicazione.unlink()
+            except OSError:
+                pass
+        tenuto = True
+        return percorso
+    except (OSError, ValueError, SyntaxError):
+        return None
+    finally:
+        if not tenuto:
+            try:
+                provvisorio.unlink()
+            except OSError:
+                pass
+
+
+def _base_sicura(percorso: Any) -> Any:
+    """Fondo dell'anteprima, o fondo neutro se il fotogramma non è leggibile.
+
+    3.7.2-hotfix.3 — un fotogramma corrotto non deve far fallire l'anteprima: si
+    riprova una volta, poi si usa il fondo neutro. Il file di lavoro di questa
+    richiesta viene rimosso appena letto. Nessun `LOAD_TRUNCATED_IMAGES`:
+    disegnare un'immagine tagliata è peggio che dire «fondo non disponibile».
+    """
+    from PIL import Image
+
+    if percorso:
+        for _ in range(2):
+            try:
+                with Image.open(percorso) as immagine:
+                    immagine.load()
+                    pronto = immagine.convert("RGBA")
+                _scarta(percorso)
+                return pronto
+            except (OSError, ValueError, SyntaxError):
+                time.sleep(0.05)
+        _scarta(percorso)
+    return Image.new("RGBA", (LARGHEZZA, ALTEZZA), (12, 12, 12, 255))
+
+
 def _fotogramma_scena(asset: dict[str, Any], secondo: float, uscita: Path) -> Optional[Path]:
     """Estrae il fotogramma alla **geometria del reel** (cover + crop)."""
     percorso = Path(str(asset.get("original_path") or asset.get("working_path") or ""))
@@ -381,8 +500,9 @@ def anteprima(director: Any, project_id: str, payload: dict[str, Any]) -> dict[s
     cache = Path(config.DATA_DIR) / "cache" / "tipografia"
     cache.mkdir(parents=True, exist_ok=True)
     fotogramma = cache / f"frame_{project_id}_{numero}.png"
-    estratto = _fotogramma_scena(asset, trim + secondo, fotogramma) if asset else None
-
+    estratto = _fotogramma_atomico(
+        asset, trim + secondo, fotogramma
+    ) if asset else None
     with tempfile.TemporaryDirectory(prefix="kora_tipografia_") as cartella:
         tmp = Path(cartella)
         maschera = tmp / "maschera.png"
@@ -424,10 +544,7 @@ def anteprima(director: Any, project_id: str, payload: dict[str, Any]) -> dict[s
 
         from PIL import Image
 
-        if estratto and Path(estratto).is_file():
-            base = Image.open(estratto).convert("RGBA")
-        else:
-            base = Image.new("RGBA", (LARGHEZZA, ALTEZZA), (12, 12, 12, 255))
+        base = _base_sicura(estratto)
         base.alpha_composite(Image.open(png).convert("RGBA"))
         buffer = io.BytesIO()
         # l'anteprima viaggia nel JSON dell'API a ogni regolazione: a 1080×1920
