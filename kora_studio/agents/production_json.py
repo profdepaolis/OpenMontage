@@ -703,6 +703,17 @@ def produci_da_json(
         firma=firma,
         clip_audio=clip_cues,
     )
+    # 3.7.4 — il mixer del progetto scrive i suoi valori nel piano: volumi, muti,
+    # dissolvenze e ducking scelti nel pannello arrivano al render. Se il progetto
+    # non ha mai salvato un mixer, i valori sono quelli storici: il suono non cambia.
+    from kora_studio.agents import mixer as _mixer
+
+    mixer_progetto = _mixer.leggi(proj)
+    piano = _mixer.applica_al_piano(
+        piano,
+        mixer_progetto,
+        volume_progetto=float((piano.get("firma") or {}).get("config_volume") or 0.9),
+    )
     mix_wav = project_dir / "audio_mix.wav"
     director.sound_designer.render_mix(
         total_duration_sec=durata_totale,
@@ -815,7 +826,7 @@ def produci_da_json(
         "project_id": project_id,
         "titolo": proj.get("title"),
         "modalita": "produzione_da_json",
-        "versione_motore": "3.7.3",
+        "versione_motore": "3.7.4",
         "fps": fps,
         "durata_sec": round(durata_totale, 3),
         "timeline": timeline,
@@ -823,6 +834,20 @@ def produci_da_json(
         "audio_plan": {
             k: piano.get(k)
             for k in ("music", "include_music", "sfx_cues", "clip_audio", "firma", "silenzio_esplicito")
+        },
+        "mixer": {
+            "tracce": {
+                ident: {
+                    "volume": valori.get("volume"),
+                    "muto": valori.get("muto"),
+                    "fade_in_sec": valori.get("fade_in_sec"),
+                    "fade_out_sec": valori.get("fade_out_sec"),
+                    "ducking": valori.get("ducking"),
+                }
+                for ident, valori in (piano.get("mixer", {}).get("tracce") or {}).items()
+            },
+            "applicato": True,
+            "nota": "i valori del pannello Mixer arrivano a questo mix",
         },
         "mix_verifica": piano.get("mix_verifica"),
         "voiceover": {k: vo_info.get(k) for k in ("richiesto", "generato", "chiamate_api", "motivo", "file")},

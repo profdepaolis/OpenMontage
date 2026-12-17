@@ -62,6 +62,189 @@ def cartella(base: Optional[Path] = None) -> Path:
     return percorso
 
 
+def cartella_varianti(base: Optional[Path] = None) -> Path:
+    """Dove vivono le varianti: **separate** dall'asset ufficiale (3.7.4)."""
+    percorso = cartella(base) / "varianti"
+    percorso.mkdir(parents=True, exist_ok=True)
+    return percorso
+
+
+def serve_sintesi(config: Optional[dict[str, Any]] = None, base: Optional[Path] = None) -> bool:
+    """True quando l'asset esistente **non** può essere riusato (serve Cartesia)."""
+    cfg = normalizza_config(config)
+    profilo = str(cfg["profilo"]).strip().lower()
+    risoluzione = risolvi_profilo(profilo)
+    voce = str(risoluzione.get("voice_id") or "").strip()
+    if not voce:
+        return True
+    marca = impronta(cfg, voice_id=voce, modello=str(risoluzione.get("modello") or ""))
+    esistente = asset_attuale(base)
+    if not esistente:
+        return True
+    if esistente.get("impronta") != marca:
+        return True
+    return cfg.get("usa_asset_approvato") is False
+
+
+def genera_variante(
+    config: Optional[dict[str, Any]] = None,
+    *,
+    client: Any,
+    base: Optional[Path] = None,
+    nota: str = "",
+) -> dict[str, Any]:
+    """Sintetizza una **variante** in una cartella nuova, senza toccare l'ufficiale.
+
+    3.7.4 (recuperato da hotfix.2) — è l'unico modo per ascoltare un'alternativa
+    senza mettere a rischio la firma approvata: l'asset ufficiale non viene né
+    letto in scrittura né sovrascritto, e la variante nasce `approvato: false`.
+    """
+    import datetime
+
+    cfg = normalizza_config(config)
+    profilo = str(cfg["profilo"]).strip().lower()
+    risoluzione = risolvi_profilo(profilo)
+    voce = str(risoluzione.get("voice_id") or "").strip()
+    if not voce:
+        return {"ok": False, "motivo": f"nessun Voice ID per il profilo «{profilo}»"}
+    if client is None:
+        return {"ok": False, "motivo": "Cartesia non disponibile: nessun client"}
+    modello = str(
+        getattr(getattr(client, "settings", None), "model", "") or risoluzione.get("modello") or ""
+    )
+    marca = impronta(cfg, voice_id=voce, modello=modello)
+    ident = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    destinazione = cartella_varianti(base) / ident
+    if destinazione.exists():  # due varianti nello stesso secondo: non sovrascrivere
+        destinazione = cartella_varianti(base) / f"{ident}-{hash(marca) & 0xFFFF:04x}"
+    destinazione.mkdir(parents=True, exist_ok=True)
+    audio = destinazione / f"{NOME_ASSET}.mp3"
+    try:
+        risultato = client.sintetizza(
+            cfg["testo"],
+            audio,
+            voice_id=voce,
+            speed=float(cfg["velocita"]),
+            emotion=str(cfg.get("emozione") or "") or None,
+        )
+    except Exception as errore:
+        return {"ok": False, "motivo": f"sintesi non riuscita: {errore}", "chiamate_api": 1}
+    percorso = Path(getattr(risultato, "percorso", audio))
+    if percorso.resolve() != audio.resolve():
+        shutil.copyfile(percorso, audio)
+    meta = {
+        "file": str(audio),
+        "durata_sec": round(float(getattr(risultato, "durata", 0.0) or 0.0), 3),
+        "testo": cfg["testo"],
+        "profilo": profilo,
+        "voice_id": voce,
+        "modello": modello,
+        "velocita": cfg["velocita"],
+        "emozione": cfg.get("emozione") or "",
+        "impronta": marca,
+        "approvato": False,
+        "da_cache": bool(getattr(risultato, "da_cache", False)),
+        "generato_il": datetime.datetime.now().isoformat(timespec="seconds"),
+        "variante": destinazione.name,
+        "nota": nota,
+        "sha256": hashlib.sha256(audio.read_bytes()).hexdigest(),
+    }
+    (destinazione / "meta.json").write_text(
+        json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return {
+        "ok": True,
+        "variante": destinazione.name,
+        "file": str(audio),
+        "durata_sec": meta["durata_sec"],
+        "impronta": marca,
+        "sha256": meta["sha256"],
+        "voice_id": voce,
+        "modello": modello,
+        "generato_il": meta["generato_il"],
+        "approvato": False,
+        "chiamate_api": 0 if meta["da_cache"] else 1,
+    }
+
+
+def elenco_varianti(base: Optional[Path] = None) -> list[dict[str, Any]]:
+    """Le varianti disponibili, dalla più recente."""
+    voci: list[dict[str, Any]] = []
+    for cartella_var in sorted(cartella_varianti(base).glob("*"), reverse=True):
+        meta = cartella_var / "meta.json"
+        if not meta.is_file():
+            continue
+        try:
+            dati = json.loads(meta.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if Path(str(dati.get("file") or "")).is_file():
+            voci.append(dati)
+    return voci
+
+
+def percorso_variante(ident: str, base: Optional[Path] = None) -> Optional[Path]:
+    """Il file audio di una variante, solo se sta DENTRO la cartella varianti."""
+    if not ident or "/" in ident or "\\" in ident or ".." in ident:
+        return None
+    radice = cartella_varianti(base).resolve()
+    cartella_var = (radice / ident).resolve()
+    if radice not in cartella_var.parents:
+        return None
+    meta = cartella_var / "meta.json"
+    if not meta.is_file():
+        return None
+    try:
+        file = Path(str(json.loads(meta.read_text(encoding="utf-8")).get("file") or ""))
+    except Exception:
+        return None
+    return file if file.is_file() else None
+
+
+def approva_variante(ident: str, *, base: Optional[Path] = None) -> dict[str, Any]:
+    """Promuove una variante a firma ufficiale. **Unico** modo per sostituirla.
+
+    3.7.4 — l'asset ufficiale precedente non viene distrutto: resta come
+    `ufficiale_precedente_<data>.mp3` accanto al nuovo, così il ritorno è possibile.
+    """
+    import datetime
+
+    audio = percorso_variante(ident, base)
+    if audio is None:
+        return {"ok": False, "motivo": f"variante non trovata: {ident}"}
+    meta_variante = json.loads(
+        (cartella_varianti(base) / ident / "meta.json").read_text(encoding="utf-8")
+    )
+    ufficiale = asset_attuale(base)
+    if ufficiale and Path(str(ufficiale.get("file") or "")).is_file():
+        vecchio = Path(str(ufficiale["file"]))
+        timbro = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        shutil.copyfile(
+            vecchio, cartella(base) / f"ufficiale_precedente_{timbro}{vecchio.suffix.lower()}"
+        )
+    finale = cartella(base) / f"{NOME_ASSET}{audio.suffix.lower() or '.mp3'}"
+    shutil.copyfile(audio, finale)
+    meta = {
+        "file": str(finale),
+        "durata_sec": meta_variante.get("durata_sec"),
+        "testo": meta_variante.get("testo"),
+        "profilo": meta_variante.get("profilo"),
+        "voice_id": meta_variante.get("voice_id"),
+        "modello": meta_variante.get("modello"),
+        "velocita": meta_variante.get("velocita"),
+        "emozione": meta_variante.get("emozione") or "",
+        "impronta": meta_variante.get("impronta"),
+        "approvato": True,
+        "da_cache": False,
+        "generato_il": meta_variante.get("generato_il"),
+        "approvata_il": datetime.datetime.now().isoformat(timespec="seconds"),
+        "da_variante": ident,
+        "sha256": hashlib.sha256(finale.read_bytes()).hexdigest(),
+    }
+    scrivi_meta(meta, base)
+    return {"ok": True, "file": str(finale), "sha256": meta["sha256"], "meta": meta}
+
+
 def percorso_meta(base: Optional[Path] = None) -> Path:
     return cartella(base) / "meta.json"
 

@@ -646,7 +646,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except Exception as exc:  # pragma: no cover
             _log_error(exc, "refresh_palette_from_vault")
 
-    app = FastAPI(title="KORA STUDIO", version="3.7.3")
+    app = FastAPI(title="KORA STUDIO", version="3.7.4")
 
     def _v35(fn: Any) -> Any:
         """Errori v3.5 tradotti in risposte parlanti: 404 scena, 400 richiesta, 409 blocco."""
@@ -1504,6 +1504,96 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         if motivo_motore and not esito.get("ok"):
             esito["motivo_motore"] = motivo_motore
             esito["motivo"] = esito.get("motivo") or motivo_motore
+        return esito
+
+    @app.post("/api/brand/firma/variante", dependencies=[Depends(_require_local_trust)])
+    def firma_variante(req: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Genera una VARIANTE in una cartella separata. L'ufficiale non si tocca.
+
+        3.7.4 (recuperato da hotfix.2) — senza `conferma: true` non si sintetizza
+        nulla: la variante è un atto esplicito, come la prima firma. La risposta
+        senza conferma dichiara i caratteri e il costo stimato.
+        """
+        from kora_studio.agents import cartesia_tts, sonic_signature
+
+        richiesta = req or {}
+        config = richiesta.get("config") or sonic_signature.leggi_config()
+        ufficiale = sonic_signature.asset_attuale()
+        if not bool(richiesta.get("conferma")):
+            try:
+                from kora_studio.agents import cartesia_client
+
+                stima = cartesia_client.stima_costo_eur(str(config.get("testo") or ""))
+            except Exception:
+                stima = None
+            return {
+                "ok": False,
+                "richiede_conferma": True,
+                "caratteri": len(str(config.get("testo") or "")),
+                "costo_stimato_eur": stima,
+                "chiamate_api": 0,
+                "ufficiale": ufficiale,
+                "ufficiale_intatto": True,
+                "motivo": "una variante costa una sintesi: serve conferma esplicita",
+            }
+        chiave = _chiave_cartesia()
+        pronto, motivo = cartesia_tts.disponibile(chiave)
+        if not pronto:
+            return {
+                "ok": False,
+                "motivo": motivo or "Cartesia non disponibile",
+                "chiamate_api": 0,
+                "ufficiale": ufficiale,
+                "ufficiale_intatto": True,
+            }
+        esito = sonic_signature.genera_variante(
+            config,
+            client=cartesia_tts._client(chiave),
+            nota=str(richiesta.get("nota") or "variante dall'interfaccia"),
+        )
+        esito["ufficiale"] = sonic_signature.asset_attuale()
+        esito["ufficiale_intatto"] = True
+        return esito
+
+    @app.get("/api/brand/firma/varianti")
+    def firma_varianti() -> dict[str, Any]:
+        from kora_studio.agents import sonic_signature
+
+        return {
+            "ufficiale": sonic_signature.asset_attuale(),
+            "varianti": sonic_signature.elenco_varianti(),
+        }
+
+    @app.get("/api/brand/firma/variante/{ident}/audio")
+    def firma_variante_audio(ident: str) -> FileResponse:
+        """Ascolto di una variante. Solo file dentro la cartella varianti."""
+        from kora_studio.agents import sonic_signature
+
+        file = sonic_signature.percorso_variante(ident)
+        if file is None:
+            raise HTTPException(status_code=404, detail=f"variante non trovata: {ident}")
+        tipo = {".mp3": "audio/mpeg", ".wav": "audio/wav", ".m4a": "audio/mp4"}.get(
+            file.suffix.lower(), "application/octet-stream"
+        )
+        return FileResponse(
+            file,
+            media_type=tipo,
+            headers={
+                "Content-Disposition": f'inline; filename="{ident}{file.suffix.lower()}"',
+                "Cache-Control": "no-store, max-age=0",
+                "Pragma": "no-cache",
+            },
+        )
+
+    @app.post("/api/brand/firma/variante/{ident}/approva", dependencies=[Depends(_require_local_trust)])
+    def firma_variante_approva(ident: str) -> dict[str, Any]:
+        """Promuove una variante ad asset ufficiale: è l'unico modo per sostituirlo."""
+        from kora_studio.agents import sonic_signature
+
+        esito = sonic_signature.approva_variante(ident)
+        if not esito.get("ok"):
+            raise HTTPException(status_code=404, detail=esito.get("motivo") or "variante non trovata")
+        esito["stato"] = sonic_signature.stato()
         return esito
 
     @app.post("/api/brand/firma/approva", dependencies=[Depends(_require_local_trust)])
@@ -2400,6 +2490,64 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             return director.confronta_versioni(project_id, version, con)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc))
+
+    # ------------------------------------------------------------ 3.7.4 mixer
+    @app.get("/api/projects/{project_id}/mixer")
+    def mixer_stato(project_id: str) -> dict[str, Any]:
+        """Le cinque tracce del progetto, con volumi, muti, dissolvenze e stato."""
+        from kora_studio.agents import mixer as _mixer
+
+        try:
+            return _mixer.stato(director, project_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+
+    @app.put("/api/projects/{project_id}/mixer", dependencies=[Depends(_require_local_trust)])
+    def mixer_salva(project_id: str, req: dict[str, Any]) -> dict[str, Any]:
+        """Salva solo le tracce dichiarate; la versione precedente resta in `mixer_undo`."""
+        from kora_studio.agents import mixer as _mixer
+
+        try:
+            esito = _mixer.salva(
+                director, project_id, req, motivo=str(req.get("motivo") or "Mixer: modifiche")
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        esito["stato"] = _mixer.stato(director, project_id)
+        return esito
+
+    @app.post(
+        "/api/projects/{project_id}/mixer/ripristina",
+        dependencies=[Depends(_require_local_trust)],
+    )
+    def mixer_ripristina(project_id: str) -> dict[str, Any]:
+        from kora_studio.agents import mixer as _mixer
+
+        try:
+            esito = _mixer.ripristina(director, project_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        esito["stato"] = _mixer.stato(director, project_id)
+        return esito
+
+    @app.get("/api/projects/{project_id}/mixer/{traccia}/ascolto")
+    def mixer_ascolto(project_id: str, traccia: str) -> FileResponse:
+        """Ascolto **separato** di una traccia: è l'unico modo per dire «ecco cosa c'è sotto»."""
+        from kora_studio.agents import mixer as _mixer
+
+        esito = _mixer.ascolto(director, project_id, traccia)
+        if not esito.get("ok"):
+            raise HTTPException(status_code=404, detail=esito.get("motivo") or "traccia non disponibile")
+        file = Path(esito["file"])
+        return FileResponse(
+            file,
+            media_type="audio/mpeg",
+            headers={
+                "Content-Disposition": f'inline; filename="ascolto_{traccia}.mp3"',
+                "Cache-Control": "no-store, max-age=0",
+                "X-Kora-Volume": str(esito.get("volume")),
+            },
+        )
 
     @app.get("/api/projects/{project_id}/video")
     def stream_project_video(project_id: str) -> FileResponse:

@@ -322,10 +322,15 @@ class SoundDesigner:
         musica_richiesta = bool(music)
         has_music = bool(music and Path(music["file_path"]).is_file())
         cue_richieste = [c for c in audio_plan.get("sfx_cues", [])]
-        sfx_cues = [c for c in cue_richieste if Path(c["file_path"]).is_file()][:16]
+        # 3.7.4 — un cue con gain 0 è una scelta (traccia muta), non un file mancante:
+        # resta nel piano ma non entra nel mix, e non fa dichiarare «nessuna sorgente».
+        sfx_cues = [
+            c for c in cue_richieste if Path(c["file_path"]).is_file() and float(c.get("gain") or 0) > 0
+        ][:16]
         clip_cues = [c for c in (audio_plan.get("clip_audio") or []) if Path(c["file_path"]).is_file()][:12]
         firma = audio_plan.get("firma") or {}
-        firma_ok = bool(firma.get("file_path") and Path(str(firma["file_path"])).is_file())
+        # 3.7.4 — una firma «muta» nel mixer resta nel manifest ma non nel mix
+        firma_ok = bool(firma.get("file_path") and Path(str(firma["file_path"])).is_file()) and not firma.get("muto")
 
         # 3.7.0 — Errore 01: si ferma QUI, non a fine montaggio con un MP4 muto.
         if not silenzio_voluto:
@@ -387,7 +392,10 @@ class SoundDesigner:
             default_mvol = 0.17 if has_voice else 0.42
             raw_mvol = audio_plan.get("music_volume")
             music_vol = float(raw_mvol) if raw_mvol is not None else default_mvol
-            fade_out_start = max(0.5, total_duration_sec - 1.8)
+            # 3.7.4 — le dissolvenze della musica vengono dal Mixer (default 1,0/1,8 s)
+            fade_in_sec = max(0.0, float(audio_plan.get("music_fade_in_sec", 1.0) if audio_plan.get("music_fade_in_sec") is not None else 1.0))
+            fade_out_sec = max(0.0, float(audio_plan.get("music_fade_out_sec", 1.8) if audio_plan.get("music_fade_out_sec") is not None else 1.8))
+            fade_out_start = max(0.0, total_duration_sec - fade_out_sec)
             duck = ""
             if firma_ok and firma.get("ducking_musica"):
                 duck = "," + self._ducking_filter(
@@ -398,7 +406,7 @@ class SoundDesigner:
             filter_parts.append(
                 f"[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
                 f"atrim=0:{total_duration_sec:.3f},asetpts=PTS-STARTPTS,"
-                f"afade=t=in:st=0:d=1.0,afade=t=out:st={fade_out_start:.3f}:d=1.8,"
+                f"afade=t=in:st=0:d={fade_in_sec:.3f},afade=t=out:st={fade_out_start:.3f}:d={fade_out_sec:.3f},"
                 f"volume={music_vol:.3f}{duck}[mus]"
             )
             mix_labels.append("[mus]")
@@ -437,11 +445,13 @@ class SoundDesigner:
             inputs.extend(["-i", str(firma["file_path"])])
             attesa_ms = max(0, int(round(float(firma.get("start_sec") or 0.0) * 1000)))
             durata_firma = max(0.2, float(firma.get("durata_sec") or 0.2))
-            coda = max(0.05, durata_firma - 0.2)
+            firma_in = max(0.0, float(firma.get("fade_in_sec", 0.06) or 0.0))
+            firma_out = max(0.0, float(firma.get("fade_out_sec", 0.2) or 0.0))
+            coda = max(0.0, durata_firma - firma_out)
             filter_parts.append(
                 f"[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
                 f"atrim=0:{durata_firma:.3f},asetpts=PTS-STARTPTS,"
-                f"afade=t=in:st=0:d=0.06,afade=t=out:st={coda:.3f}:d=0.2,"
+                f"afade=t=in:st=0:d={firma_in:.3f},afade=t=out:st={coda:.3f}:d={firma_out:.3f},"
                 f"volume={float(firma.get('volume') or 0.9):.3f},"
                 f"adelay={attesa_ms}|{attesa_ms}[firma]"
             )
