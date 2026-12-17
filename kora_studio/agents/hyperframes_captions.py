@@ -60,24 +60,16 @@ CAPTION_STYLES: dict[str, dict[str, str]] = {
 
 
 def load_kora_font(size: int, italic: bool = False, sans: bool = False) -> ImageFont.FreeTypeFont:
-    candidates: list[Path] = []
-    if sans:
-        candidates.append(ASSETS_KORA_DIR / "SpaceGrotesk.ttf")
-        candidates.append(Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"))
-    elif italic:
-        candidates.append(ASSETS_KORA_DIR / "PlayfairDisplay-Italic.ttf")
-        candidates.append(ASSETS_KORA_DIR / "PlayfairDisplay.ttf")
-        candidates.append(Path("/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"))
-    else:
-        candidates.append(ASSETS_KORA_DIR / "PlayfairDisplay.ttf")
-        candidates.append(Path("/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"))
-    for c in candidates:
-        if c.is_file():
-            try:
-                return ImageFont.truetype(str(c), size=size)
-            except Exception:
-                continue
-    return ImageFont.load_default()  # type: ignore
+    """Il font di marca, o un ripiego **scalabile** — mai il bitmap da 10 px.
+
+    3.7.4.1 — qui c'era `ImageFont.load_default()`: senza `assets/kora/` (o su
+    macOS, dove i percorsi DejaVu non esistono) il testo usciva alto 8 px invece
+    dei 70 richiesti, senza un errore. Ora la risoluzione è in `fonts.py`, che
+    conosce i font di macOS e, in ultima istanza, il font scalabile di Pillow.
+    """
+    from kora_studio.agents.fonts import carica_font
+
+    return carica_font(size, italic=italic, sans=sans)
 
 
 def export_hyperframes_workspace(

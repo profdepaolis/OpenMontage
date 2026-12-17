@@ -1,0 +1,156 @@
+{
+  "versione": "3.7.4.1",
+  "quando": "2026-12-17T16:41:53",
+  "progetto": "prj_16ee334572",
+  "mp4_a": "/tmp/kora_ab_2pc0rqys/render_A.mp4",
+  "mp4_b": "/tmp/kora_ab_2pc0rqys/render_B.mp4",
+  "mp4_a_sha256": "e3b269e4eeee12f0d25451c28971a597feaf2acdedfcd85ba8d335115cb3cd25",
+  "mp4_b_sha256": "e8bd01e293f214eb558dd6db18392bc3cf0b6c79b04696e29012dcd18a890d8d",
+  "fixture": {
+    "file": "/home/user/OpenMontage/tools/audit_3723/teaser01_originale.json",
+    "sha256": "ef645e63acadc526f1840c03754a0b2e32bd406e5648128febcba2b4889665ef",
+    "atteso": "ef645e63acadc526f1840c03754a0b2e32bd406e5648128febcba2b4889665ef"
+  },
+  "interprete": "/tmp/venvA/bin/python",
+  "verifiche": [
+    {
+      "titolo": "fixture identica al collaudo di riferimento",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "atteso ef645e63acadc526… · trovato ef645e63acadc526… (teaser01_originale.json)"
+    },
+    {
+      "titolo": "render A · il motore dichiara l'esito positivo",
+      "esito": "saltato",
+      "ok": false,
+      "dettaglio": "misure non eseguite (ambiente): Integrità video (FFprobe non disponibile o file illeggibile); Logo originale (nessun logo di riferimento)"
+    },
+    {
+      "titolo": "render B · il motore dichiara l'esito positivo",
+      "esito": "saltato",
+      "ok": false,
+      "dettaglio": "misure non eseguite (ambiente): Integrità video (FFprobe non disponibile o file illeggibile); Logo originale (nessun logo di riferimento)"
+    },
+    {
+      "titolo": "A · il testo arriva dove dice il pannello (in basso)",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "pixel di testo > 50: sì · y medio > 1248: sì → pixel 15581, y medio 1498 su 1920"
+    },
+    {
+      "titolo": "B · il testo è in alto dopo la modifica",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "pixel di testo > 50: sì · y medio < 768: sì → pixel 5969, y medio 351 su 1920"
+    },
+    {
+      "titolo": "B · colore manuale oro #FFC400 rispettato",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "pixel oro > 40: sì · pixel oro più dei pixel avorio: sì · nessun pixel blu (il colore era oro): sì → oro 4863, avorio 0, blu 0"
+    },
+    {
+      "titolo": "B · il carattere è alla dimensione dichiarata (70 px)",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "altezza del blocco 51 px (attesa fra 28 e 182; sotto 28 px il font ha ripiegato sul bitmap di Pillow)"
+    },
+    {
+      "titolo": "A · il carattere è alla dimensione dichiarata (90 px)",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "altezza del blocco 187 px (attesa fra 36 e 234; sotto 36 px il font ha ripiegato sul bitmap di Pillow)"
+    },
+    {
+      "titolo": "B · il testo è cambiato davvero",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "pixel di testo A 15581 · B 5969 · oro A 0 · B 4863"
+    },
+    {
+      "titolo": "B · la durata segue la modifica (scena 3 da 4 a 5 s)",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "A 25.000 s · B 26.000 s"
+    },
+    {
+      "titolo": "A · nessun payoff ridisegnato sopra il logo",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "0 pixel chiari nella fascia 0,55–0,60 (prima erano 2190)"
+    },
+    {
+      "titolo": "B · la dissolvenza finale scurisce davvero",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "pixel chiari a -0,15 s 0 · a -1,6 s 10001"
+    },
+    {
+      "titolo": "C8 · dopo la modifica il video risulta obsoleto",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "stato: obsoleto · il video è precedente alle modifiche: resta in archivio, va rigenerato per rappresentare il progetto"
+    },
+    {
+      "titolo": "C8 · dopo il render B torna aggiornato, con la revisione",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "stato: aggiornato · revisione 4"
+    },
+    {
+      "titolo": "C12 · firma riusata, zero chiamate Cartesia",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "riuso=True · chiamate=0 · durata=2.586"
+    },
+    {
+      "titolo": "C12 · il manifest dichiara SHA-256 e integrità dell'asset",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "sha256=515f1210a951f45e… · integro=False (asset di collaudo, non quello ufficiale)"
+    },
+    {
+      "titolo": "C12 · i parametri dichiarati coincidono con la firma approvata, o lo dicono",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "impronta 8b9abd323e3ccc17cde833888e43e8ee · testo nel progetto «KORA. The Art of Being.» · testo approvato «Kora. The Art of Being.»"
+    },
+    {
+      "titolo": "C9 · eliminazione logica, cestino e ripristino (video per percorso, byte e SHA-256)",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "progetto fuori dagli attivi: sì · progetto nel cestino: sì · progetto tornato attivo: sì · video esisteva prima: sì · video presente nel cestino: sì · stesso SHA-256 nel cestino: sì · video tornato al suo percorso: sì · stesso SHA-256 dopo il ripristino: sì · stessa dimensione dopo il ripristino: sì → /tmp/kora_ab_2pc0rqys/kora_data/exports/prj_16ee334572/prj_16ee334572_reel.mp4 (2342158 byte, e8bd01e293f2…)"
+    },
+    {
+      "titolo": "C9 · l'eliminazione definitiva chiede conferma",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "rifiutata senza il titolo"
+    },
+    {
+      "titolo": "C10 · duplicazione indipendente",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "nuovo progetto prj_0fd2cd3dba con 7 scene"
+    },
+    {
+      "titolo": "C10 · confronto fra revisioni",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "3 differenze fra revisione 1 e stato attuale"
+    },
+    {
+      "titolo": "Anteprime · 100 richieste, zero errori, zero divergenze",
+      "esito": "ok",
+      "ok": true,
+      "dettaglio": "100 risposte, 0 errori, 1 impronte distinte, 48.7 s"
+    }
+  ],
+  "superate": 20,
+  "fallite": [],
+  "saltate": [
+    "render A · il motore dichiara l'esito positivo",
+    "render B · il motore dichiara l'esito positivo"
+  ],
+  "totali": 22
+}

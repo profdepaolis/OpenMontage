@@ -646,7 +646,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except Exception as exc:  # pragma: no cover
             _log_error(exc, "refresh_palette_from_vault")
 
-    app = FastAPI(title="KORA STUDIO", version="3.7.4")
+    app = FastAPI(title="KORA STUDIO", version="3.7.4.1")
 
     def _v35(fn: Any) -> Any:
         """Errori v3.5 tradotti in risposte parlanti: 404 scena, 400 richiesta, 409 blocco."""
@@ -812,6 +812,9 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             "kora_studio.agents.mixer",
             "kora_studio.agents.voce_diretta",
             "kora_studio.agents.text_contrast",
+            # 3.7.4.1 — la risoluzione dei font: è il modulo che spiega perché sul
+            # Mac i testi uscivano di 8 px, e va verificato **nel processo**.
+            "kora_studio.agents.fonts",
         ):
             # 3.7.4 — i moduli caricati a richiesta (mixer, voce_diretta) non
             # sarebbero ancora in `sys.modules` alla prima domanda: si importano

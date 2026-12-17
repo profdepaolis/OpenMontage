@@ -1,11 +1,11 @@
-"""Collaudo 3.7.4 — le interfacce nuove, provate come le prova l'utente.
+"""Collaudo 3.7.4.1 — le interfacce nuove, provate come le prova l'utente.
 
 Il collaudo non guarda il codice: apre l'applicazione, chiama gli endpoint che
 il frontend chiama, e verifica quello che l'utente vedrebbe.
 
 Le prove, in ordine di percorso reale:
 
- 1. la versione dichiarata è 3.7.4 e i moduli dei pannelli sono quelli nuovi;
+ 1. la versione dichiarata è 3.7.4.1 e i moduli dei pannelli sono quelli nuovi;
  2. Voice Director: progetto senza Reel → risposta ordinata (non un 500);
     regia e testi si salvano **senza** sintesi (0 chiamate, 0 €);
     rigenerare senza conferma non spende; con conferma spende una volta sola e
@@ -102,7 +102,11 @@ def main() -> int:  # noqa: C901 - un collaudo lineare si legge meglio
 
     # ------------------------------------------------------------ 1. versione
     versione = client.get("/api/versione").json()
-    prova("versione dichiarata 3.7.4", str(versione.get("versione")) == "3.7.4", str(versione.get("versione")))
+    prova(
+        "versione dichiarata 3.7.4.1",
+        str(versione.get("versione")) == "3.7.4.1",
+        str(versione.get("versione")),
+    )
     moduli = versione.get("moduli") or {}
     prova(
         "moduli dei pannelli presenti",
@@ -278,7 +282,7 @@ def main() -> int:  # noqa: C901 - un collaudo lineare si legge meglio
     passate = sum(1 for _, ok, _ in ESITI if ok)
     totale = len(ESITI)
     riepilogo = {
-        "versione": "3.7.4",
+        "versione": "3.7.4.1",
         "quando": __import__("datetime").datetime.now().isoformat(timespec="seconds"),
         "passate": passate,
         "totali": totale,
@@ -288,7 +292,7 @@ def main() -> int:  # noqa: C901 - un collaudo lineare si legge meglio
             "chiamate_pagamento": 0,
         },
     }
-    destinazione = RADICE / "consegna_3.7.4" / "collaudo_pannelli.json"
+    destinazione = RADICE / "consegna_3.7.4.1" / "collaudo_pannelli.json"
     destinazione.parent.mkdir(parents=True, exist_ok=True)
     destinazione.write_text(json.dumps(riepilogo, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\n{passate}/{totale} prove superate — riepilogo in {destinazione}")

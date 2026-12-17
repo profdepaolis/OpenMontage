@@ -1,9 +1,16 @@
-"""Confeziona la release 3.7.4 (pacchetto + inventario SHA-256 + zip).
+"""Confeziona la release (pacchetto + inventario SHA-256 + zip).
+
+Uso:  python tools/pack_374.py                       # 3.7.4.1 → consegna_3.7.4.1/
+      python tools/pack_374.py --versione 3.7.4 --consegna consegna_3.7.4
 
 Cosa entra nel pacchetto:
 
 * `kora_studio/**` — backend Python **e** interfaccia già compilata (`frontend/out`):
   sul Mac non si compila niente;
+* `assets/kora/*.ttf` — i font del Marchio: **senza questi** il Mac ripiega sul
+  font bitmap di Pillow e i testi dei fotogrammi escono alti 8 px (difetto 3.7.4);
+* `teaser01_originale.json` — la fixture del collaudo A/B, cercata accanto allo
+  script: prima lo script la andava a prendere nei percorsi di sviluppo;
 * lo script di aggiornamento, il collaudo e le relazioni;
 * `MANIFEST.sha256` con l'impronta di **ogni** file (lo script di aggiornamento
   rifiuta di applicare un pacchetto che non corrisponde).
@@ -16,16 +23,17 @@ Uso:  python tools/pack_374.py
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import shutil
 import zipfile
 from pathlib import Path
 
 RADICE = Path(__file__).resolve().parents[1]
-CONSEGNA = RADICE / "consegna_3.7.4"
+VERSIONE = "3.7.4.1"
+CONSEGNA = RADICE / f"consegna_{VERSIONE}"
 PACCHETTO = CONSEGNA / "pacchetto"
-ZIP = CONSEGNA / "KORA_Studio_3.7.4.zip"
-VERSIONE = "3.7.4"
+ZIP = CONSEGNA / f"KORA_Studio_{VERSIONE}.zip"
 
 ESCLUSI_DIR = {
     "node_modules",
@@ -72,7 +80,17 @@ def _sha256(percorso: Path) -> str:
     return h.hexdigest()
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    global VERSIONE, CONSEGNA, PACCHETTO, ZIP
+    analizzatore = argparse.ArgumentParser(description="confeziona la release")
+    analizzatore.add_argument("--versione", default=VERSIONE)
+    analizzatore.add_argument("--consegna", default=None, help="cartella di consegna (default consegna_<versione>)")
+    opzioni = analizzatore.parse_args(argv)
+    VERSIONE = opzioni.versione
+    CONSEGNA = RADICE / (opzioni.consegna or f"consegna_{VERSIONE}")
+    PACCHETTO = CONSEGNA / "pacchetto"
+    ZIP = CONSEGNA / f"KORA_Studio_{VERSIONE}.zip"
+
     if PACCHETTO.exists():
         shutil.rmtree(PACCHETTO)
     PACCHETTO.mkdir(parents=True)
@@ -89,16 +107,37 @@ def main() -> int:
         print("✗ manca l'interfaccia compilata (kora_studio/frontend/out/index.html)")
         return 2
 
+    # --- font del Marchio -------------------------------------------------- #
+    # Il difetto della 3.7.4: `ASSETS_KORA_DIR` sta fuori dal pacchetto, quindi
+    # sul Mac i .ttf non c'erano e il testo ripiegava sul bitmap di Pillow.
+    font = sorted((RADICE / "assets" / "kora").glob("*.ttf"))
+    if len(font) < 3:
+        print(f"✗ font del Marchio incompleti in assets/kora/ ({len(font)} trovati)")
+        return 2
+    for file in font:
+        arrivo = PACCHETTO / "assets" / "kora" / file.name
+        arrivo.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(file, arrivo)
+
+    # `kora_studio/config.py` cerca gli asset rispetto alla radice del progetto:
+    # controlla che il pacchetto li abbia davvero dove li cerca.
+    if not (PACCHETTO / "assets" / "kora" / "SpaceGrotesk.ttf").is_file():
+        print("✗ i font non sono finiti nel pacchetto")
+        return 2
+
     allegati = [
-        RADICE / "consegna_3.7.4" / "aggiorna_kora_3.7.4.sh",
-        RADICE / "consegna_3.7.4" / "RELAZIONE_3.7.4.md",
-        RADICE / "consegna_3.7.4" / "MATRICE_ACCETTAZIONE.md",
-        RADICE / "consegna_3.7.4" / "SIMULAZIONE_INSTALLER.md",
-        RADICE / "consegna_3.7.4" / "collaudo_ab.json",
-        RADICE / "consegna_3.7.4" / "collaudo_pannelli.json",
+        CONSEGNA / f"aggiorna_kora_{VERSIONE}.sh",
+        CONSEGNA / f"RELAZIONE_{VERSIONE}.md",
+        CONSEGNA / "MATRICE_ACCETTAZIONE.md",
+        CONSEGNA / "collaudo_ab.json",
+        CONSEGNA / "collaudo_pannelli.json",
+        CONSEGNA / "DIAGNOSI_AUDIT_MAC.md",
         RADICE / "tools" / "audit_3724" / "collaudo_pannelli.py",
         RADICE / "tools" / "audit_3724" / "prova_mixer_db.py",
         RADICE / "tools" / "audit_3723" / "collaudo_ab.py",
+        # la fixture viaggia accanto al collaudo: si cerca lì (percorso relativo)
+        RADICE / "tools" / "audit_3723" / "teaser01_originale.json",
+        RADICE / "tools" / "audit_3723" / "misure.py",
         RADICE / "requirements.txt",
     ]
     for allegato in allegati:
@@ -122,7 +161,7 @@ def main() -> int:
             if file.is_file():
                 archivio.write(file, f"KORA_Studio_{VERSIONE}/{file.relative_to(PACCHETTO).as_posix()}")
 
-    print(f"kora_studio: {copiati} file · test: {test_copiati} file · inventario: {len(righe)} file")
+    print(f"kora_studio: {copiati} file · test: {test_copiati} file · font: {len(font)} · inventario: {len(righe)} file")
     print(f"pacchetto:   {PACCHETTO}")
     print(f"zip:         {ZIP} ({ZIP.stat().st_size / 1048576:.1f} MB)")
     print(f"sha256 zip:  {_sha256(ZIP)}")

@@ -93,25 +93,16 @@ PRESET_DEFINITIONS: dict[str, dict[str, Any]] = {
 
 
 def _load_font(size: int, italic: bool = False, sans: bool = False) -> ImageFont.FreeTypeFont:
-    candidates = []
-    if sans:
-        candidates.append(ASSETS_KORA_DIR / "SpaceGrotesk.ttf")
-        candidates.append(Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"))
-    elif italic:
-        candidates.append(ASSETS_KORA_DIR / "PlayfairDisplay-Italic.ttf")
-        candidates.append(ASSETS_KORA_DIR / "PlayfairDisplay.ttf")
-        candidates.append(Path("/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"))
-    else:
-        candidates.append(ASSETS_KORA_DIR / "PlayfairDisplay.ttf")
-        candidates.append(Path("/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"))
+    """Il font alla dimensione richiesta — con un solo ripiego, e scalabile.
 
-    for c in candidates:
-        if c.is_file():
-            try:
-                return ImageFont.truetype(str(c), size=size)
-            except Exception:
-                continue
-    return ImageFont.load_default()  # type: ignore
+    3.7.4.1 — la risoluzione (marca → font di macOS → font di Linux → scalabile
+    di Pillow → errore esplicito) sta in `kora_studio.agents.fonts`. Prima, qui,
+    un font mancante diventava `ImageFont.load_default()`: 10 px fissi, cioè
+    testo illeggibile in un MP4 dichiarato «ok».
+    """
+    from kora_studio.agents.fonts import carica_font
+
+    return carica_font(size, italic=italic, sans=sans)
 
 
 class CinematicEditor:

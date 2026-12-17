@@ -1,15 +1,39 @@
-"""Collaudo end-to-end 3.7.3: due MP4 reali, misurati sui fotogrammi.
+"""Collaudo end-to-end (3.7.3 → 3.7.4.1): due MP4 reali, misurati sui fotogrammi.
 
 Riproduce il giro completo su un progetto costruito dal **JSON originale del
 Teaser 01**: import → stile del pannello → render A → modifiche dell'utente →
 render B → confronto. Non si ferma all'anteprima né al manifest: apre i
-fotogrammi con Pillow e conta i pixel.
+fotogrammi con Pillow e misura i pixel.
 
-Uso:  /tmp/venvK2/bin/python tools/audit_3723/collaudo_ab.py
+3.7.4.1 — lo script è diventato autosufficiente e onesto:
+
+* la **fixture** viene cercata accanto allo script e nel pacchetto, con SHA-256
+  dichiarato: se il JSON non è quello del collaudo Linux lo dice e si ferma;
+* l'**interprete** è verificato: se manca Pillow e c'è il `.venv`
+  dell'applicazione, lo script si ri-esegue con quello (era il motivo per cui sul
+  Mac «non trovava PIL»);
+* le **misure** distinguono davorio, oro e blu con maschere corrette. Prima la
+  maschera chiamata «blu» era `r>200, g>150, b<80`, cioè **giallo**: il test
+  «colore manuale blu rispettato» passava contando i pixel dorati, e diceva
+  «blu» di un testo che lo script stesso aveva impostato **oro** (`#FFC400`);
+* ogni verifica stampa **tutte** le condizioni che ha controllato, non solo
+  quella che si legge nella frase: il test di posizione falliva per il numero di
+  pixel di testo (nascosto) e non per la soglia di y, che era rispettata;
+* il cestino verifica **percorso, dimensione e SHA-256** del video prima, durante
+  e dopo il ripristino;
+* i render devono dichiarare `ok=True`: se il motore dice `ok=False` il collaudo
+  lo riporta come fallimento con i motivi, invece di proseguire;
+* la **dimensione dei caratteri** è misurata: un font che ripiega sul bitmap da
+  10 px produce testo alto 8 px e viene bocciato (prima passava, e nessuna riga
+  diceva che il testo era alto 8 px).
+
+Uso:  <python dell'applicazione> collaudo_ab.py [--fixture PERCORSO] [--cartella INSTALLAZIONE]
 """
 
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -18,6 +42,82 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+
+#: SHA-256 della fixture usata dal collaudo Linux della 3.7.4.
+#: Se il JSON non è questo, Mac e Linux non stanno confrontando lo stesso video.
+FIXTURE_SHA256 = "ef645e63acadc526f1840c03754a0b2e32bd406e5648128febcba2b4889665ef"
+
+QUI = Path(__file__).resolve().parent
+
+
+def _trova_fixture(esplicita: str | None) -> Path:
+    """La fixture: accanto allo script, nel pacchetto, nel repository — in quest'ordine."""
+    candidati = []
+    if esplicita:
+        candidati.append(Path(esplicita))
+    candidati.extend(
+        [
+            QUI / "teaser01_originale.json",
+            QUI / "fixtures" / "teaser01_originale.json",
+            QUI.parent / "fixtures" / "teaser01_originale.json",
+            QUI.parents[1] / "tools" / "audit_3723" / "teaser01_originale.json",
+            QUI.parents[1] / "docs" / "KORA_Teaser_01_Il_Vento_v2.json",
+        ]
+    )
+    for candidato in candidati:
+        if candidato.is_file():
+            return candidato
+    elenco = "\n  ".join(str(c) for c in candidati)
+    raise SystemExit(
+        f"fixture assente: serve teaser01_originale.json (SHA-256 {FIXTURE_SHA256}).\n"
+        f"Percorsi provati:\n  {elenco}\n"
+        "Passa --fixture PERCORSO oppure lascia il file accanto allo script."
+    )
+
+
+def _python_dell_app() -> Path | None:
+    """Il python dell'applicazione, se questo interprete non ha Pillow."""
+    for candidato in (
+        Path(os.environ.get("KORA_VENV", "")) / "bin" / "python",
+        Path.home() / "Documents" / "Kora Studio Light" / ".venv" / "bin" / "python",
+        QUI.parents[1] / ".venv" / "bin" / "python",
+    ):
+        try:
+            if candidato.is_file():
+                return candidato
+        except OSError:
+            continue
+    return None
+
+
+def _garantisci_pillow() -> None:
+    try:
+        import PIL  # noqa: F401
+    except ModuleNotFoundError:
+        alternativo = _python_dell_app()
+        if alternativo and Path(sys.executable).resolve() != alternativo.resolve():
+            print(f"[i] Pillow manca in {sys.executable}: mi ri-eseguo con {alternativo}")
+            os.execv(str(alternativo), [str(alternativo)] + sys.argv)
+        raise SystemExit(
+            "Pillow non è importabile in questo interprete (" + sys.executable + ").\n"
+            "Usa il python dell'applicazione, per esempio:\n"
+            '  "…/Kora Studio Light/.venv/bin/python" collaudo_ab.py'
+        )
+
+
+_garantisci_pillow()
+
+ARGOMENTI = argparse.ArgumentParser(description="Collaudo A/B dei render KORA")
+ARGOMENTI.add_argument("--fixture", default=None, help="JSON del Teaser 01 (default: accanto allo script)")
+ARGOMENTI.add_argument(
+    "--cartella",
+    default=os.environ.get("KORA_CARTELLA", ""),
+    help="installazione dell'applicazione, per confrontare il codice usato con quello installato",
+)
+OPZIONI, _ = ARGOMENTI.parse_known_args()
+
+FIXTURE = _trova_fixture(OPZIONI.fixture)
+FIXTURE_HASH = hashlib.sha256(FIXTURE.read_bytes()).hexdigest()
 
 RADICE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RADICE))
@@ -34,15 +134,34 @@ from kora_studio.agents.director import KoraDirector  # noqa: E402
 from kora_studio.db.database import Database  # noqa: E402
 from kora_studio.media_tools import find_ffmpeg  # noqa: E402
 
+sys.path.insert(0, str(QUI))
+from misure import misura, scheda_video  # noqa: E402  (misure condivise coi test)
+
 AVORIO = "#F7F3EA"
 ORO = "#FFC400"
 FFMPEG = find_ffmpeg()
+if not FFMPEG:
+    raise SystemExit(
+        "ffmpeg non trovato: serve per estrarre i fotogrammi e misurare i video.\n"
+        "Installa ffmpeg, oppure `pip install imageio-ffmpeg` nell'interprete dell'app."
+    )
 RISULTATI: list[tuple[str, bool, str]] = []
 
 
 def verifica(titolo: str, ok: bool, dettaglio: str) -> None:
-    RISULTATI.append((titolo, bool(ok), dettaglio))
+    RISULTATI.append((titolo, "ok" if ok else "fallito", dettaglio))
     print(f"[{'OK   ' if ok else 'FALLITO'}] {titolo}\n          {dettaglio}")
+
+
+def salta(titolo: str, dettaglio: str) -> None:
+    """Una prova che **non si può** fare qui (ambiente), distinta da una che fallisce.
+
+    3.7.4.1 — senza questa distinzione «6 test falliti» e «6 test non eseguibili»
+    finiscono nello stesso mucchio, ed è esattamente il malinteso che l'audit ha
+    dovuto correggere a mano.
+    """
+    RISULTATI.append((titolo, "saltato", dettaglio))
+    print(f"[SALTATO] {titolo}\n          {dettaglio}")
 
 
 def ffmpeg(args: list[str]) -> None:
@@ -118,32 +237,6 @@ def fotogramma(mp4: Path, secondo: float, uscita: Path) -> Path:
     return uscita
 
 
-def misura(percorso: Path) -> dict[str, float]:
-    """Pixel chiari (testo) con la loro altezza media, e pixel del colore manuale."""
-    with Image.open(percorso) as immagine:
-        rgb = immagine.convert("RGB")
-        larghezza, altezza = rgb.size
-        dati = rgb.load()
-        chiari = somma = rossi = blu = 0
-        for y in range(0, altezza, 2):
-            for x in range(0, larghezza, 2):
-                r, g, b = dati[x, y]
-                if (r + g + b) > 380:
-                    chiari += 1
-                    somma += y
-                if r > 140 and g < 80 and b < 80:
-                    rossi += 1
-                if r > 200 and g > 150 and b < 80:
-                    blu += 1
-        return {
-            "chiari": chiari,
-            "y_medio": int(somma / chiari) if chiari else -1,
-            "rossi": rossi,
-            "blu": blu,
-            "altezza": altezza,
-        }
-
-
 def fascia(percorso: Path, alto: float, basso: float) -> int:
     with Image.open(percorso) as immagine:
         rgb = immagine.convert("RGB")
@@ -173,7 +266,10 @@ def durata_mp4(percorso: Path) -> float:
 # progetto dal JSON originale
 # --------------------------------------------------------------------------- #
 def crea_progetto(director: KoraDirector, materiali: dict[str, Path]) -> str:
-    dati = json.loads((RADICE / "tools/audit_3723/teaser01_originale.json").read_text(encoding="utf-8"))
+    # 3.7.4.1 — la fixture è quella trovata e verificata all'avvio (`_trova_fixture`):
+    # prima il percorso era cablato nella struttura del repository di sviluppo e
+    # sul Mac il file non esisteva.
+    dati = json.loads(FIXTURE.read_text(encoding="utf-8"))
     normalizzato = reel_spec.normalizza(dati)
     scene = reel_spec.costruisci_scene(normalizzato)
 
@@ -255,8 +351,125 @@ def stile_pannello(director: KoraDirector, project_id: str) -> None:
     )
 
 
+def provenienza() -> None:
+    """Quale codice sta girando: percorso, impronte, font scelti.
+
+    3.7.4.1 — la domanda «il collaudo ha usato il codice installato o un altro?»
+    si risponde con i fatti, non a memoria: si stampa il file di `kora_studio` e
+    l'impronta dei moduli chiave, e se `--cartella` è nota si confrontano.
+    """
+    import kora_studio
+
+    print(f"interprete:  {sys.executable}")
+    print(f"pacchetto:   {kora_studio.__file__}")
+    moduli = {}
+    for nome in (
+        "kora_studio.agents.text_overlay",
+        "kora_studio.agents.fonts",
+        "kora_studio.agents.cinematic_editor",
+        "kora_studio.agents.production_json",
+    ):
+        modulo = sys.modules.get(nome)
+        percorso = getattr(modulo, "__file__", None) if modulo else None
+        if percorso:
+            impronta = hashlib.sha256(Path(percorso).read_bytes()).hexdigest()
+            moduli[nome] = (percorso, impronta)
+            print(f"  {nome:42s} {impronta[:16]}…")
+
+    if OPZIONI.cartella:
+        installata = Path(OPZIONI.cartella).expanduser()
+        print(f"installazione dichiarata: {installata}")
+        for nome, (percorso, impronta) in moduli.items():
+            relativo = Path(*nome.split(".")).with_suffix(".py")
+            candidato = installata / relativo
+            if not candidato.is_file():
+                print(f"  · {relativo} non trovato nell'installazione")
+                continue
+            installata_impronta = hashlib.sha256(candidato.read_bytes()).hexdigest()
+            if installata_impronta == impronta:
+                print(f"  ✓ {relativo}: il collaudo usa il file installato")
+            else:
+                verifica(
+                    f"provenienza · {relativo}",
+                    False,
+                    f"il collaudo usa {percorso} ({impronta[:12]}…), l'installazione ha "
+                    f"{candidato} ({installata_impronta[:12]}…): non è lo stesso codice",
+                )
+
+    try:
+        from kora_studio.agents import fonts
+
+        diagnosi = fonts.diagnostica()
+        print(f"font di marca: {diagnosi['cartella_marca']} (esiste: {diagnosi['cartella_marca_esiste']})")
+        for stile, scelta in diagnosi["scelte"].items():
+            print(f"  {stile:7s} → {scelta.get('file') or scelta.get('ripiego')}")
+    except Exception as errore:  # pragma: no cover - solo diagnostica
+        print(f"[i] diagnostica font non disponibile: {errore}")
+
+
+def _controlli_non_pass(blocco: dict) -> list[dict]:
+    """I controlli che non sono PASS, da un blocco QC o QA."""
+    controlli = blocco.get("controlli") or []
+    return [c for c in controlli if str(c.get("esito")).upper() != "PASS"]
+
+
+def _blocco_render(nome: str, esito: dict) -> str:
+    """Perché un render dice `ok=False`: i controlli, uno per uno.
+
+    `ok` vale `qc.pronto_per_pubblicazione and qa.pronto`, e `qa.pronto` richiede
+    **zero** contesti non misurati (`NOT_TESTED`) oltre a zero `FAIL`. Un booleano
+    da solo non dice niente: qui si stampa ogni controllo che non è PASS, separando
+    i difetti (`FAIL`) dalle misure mancanti (`NOT_TESTED`, per esempio perché
+    ffprobe non c'è in questo ambiente).
+    """
+    qc = esito.get("qc") or {}
+    qa = esito.get("qa_finale") or {}
+    righe = [f"render {nome}: ok={esito.get('ok')}"]
+    if qc:
+        righe.append(f"qc esito={qc.get('esito')} pronto={qc.get('pronto_per_pubblicazione')}")
+        for c in _controlli_non_pass(qc):
+            righe.append(f"  qc {c.get('esito')}: {c.get('controllo') or c.get('verifica')} — {str(c.get('dettaglio'))[:110]}")
+    if qa:
+        riepilogo = qa.get("riepilogo") or {}
+        righe.append(
+            "qa "
+            + " ".join(f"{k}={v}" for k, v in riepilogo.items())
+            + f" pronto={qa.get('pronto')}"
+        )
+        for c in _controlli_non_pass(qa):
+            righe.append(
+                f"  qa {c.get('esito')}: {c.get('verifica')} — {str(c.get('dettaglio'))[:110]}"
+            )
+    return "\n          ".join(righe)
+
+
+def _esito_render(esito: dict) -> tuple[bool, str]:
+    """`ok` vero, oppure il motivo — distinguendo difetto e misura mancante."""
+    if esito.get("ok"):
+        return True, "qc e qa dichiarano il file pronto"
+    qa = esito.get("qa_finale") or {}
+    difetti = [c for c in _controlli_non_pass(qa) if str(c.get("esito")).upper() == "FAIL"]
+    mancanti = [c for c in _controlli_non_pass(qa) if str(c.get("esito")).upper() == "NOT_TESTED"]
+    if difetti:
+        return False, "controlli FALLITI: " + "; ".join(
+            f"{c.get('verifica')} ({str(c.get('dettaglio'))[:70]})" for c in difetti
+        )
+    if mancanti:
+        return False, "misure non eseguite (ambiente): " + "; ".join(
+            f"{c.get('verifica')} ({str(c.get('dettaglio'))[:60]})" for c in mancanti
+        )
+    return False, "qc/qa non dichiarano il file pronto, senza controlli non-PASS da mostrare"
+
+
 def main() -> int:
     print(f"ambiente di collaudo: {BASE}")
+    print(f"fixture:     {FIXTURE} · sha256 {FIXTURE_HASH[:16]}…")
+    verifica(
+        "fixture identica al collaudo di riferimento",
+        FIXTURE_HASH == FIXTURE_SHA256,
+        f"atteso {FIXTURE_SHA256[:16]}… · trovato {FIXTURE_HASH[:16]}… ({FIXTURE.name})",
+    )
+    provenienza()
     materiali = prepara_materiali()
     firma_di_collaudo()
     director = KoraDirector(db=Database(Path(os.environ["KORA_DATA_DIR"]) / "kora_studio.db"))
@@ -271,7 +484,14 @@ def main() -> int:
     mp4_a = BASE / "render_A.mp4"
     if esito_a.get("mp4"):
         shutil.copy2(esito_a["mp4"], mp4_a)
-    print(f"render A: {mp4_a} · ok={esito_a.get('ok')}")
+    print(_blocco_render("A", esito_a))
+    ok_a, motivo_a = _esito_render(esito_a)
+    if ok_a:
+        verifica("render A · il motore dichiara l'esito positivo", True, motivo_a)
+    elif motivo_a.startswith("misure non eseguite"):
+        salta("render A · il motore dichiara l'esito positivo", motivo_a)
+    else:
+        verifica("render A · il motore dichiara l'esito positivo", False, motivo_a)
 
     # --- B: l'utente cambia testo, posizione, colore e durata -------------- #
     _progetto, scene = director._project_scenes(project_id)
@@ -311,7 +531,14 @@ def main() -> int:
     if esito_b.get("mp4"):
         shutil.copy2(esito_b["mp4"], mp4_b)
     stato_dopo = render_state.stato(director.get_project(project_id), cartella)
-    print(f"render B: {mp4_b} · ok={esito_b.get('ok')}")
+    print(_blocco_render("B", esito_b))
+    ok_b, motivo_b = _esito_render(esito_b)
+    if ok_b:
+        verifica("render B · il motore dichiara l'esito positivo", True, motivo_b)
+    elif motivo_b.startswith("misure non eseguite"):
+        salta("render B · il motore dichiara l'esito positivo", motivo_b)
+    else:
+        verifica("render B · il motore dichiara l'esito positivo", False, motivo_b)
 
     # --- misure ------------------------------------------------------------ #
     if mp4_a.is_file() and mp4_b.is_file():
@@ -319,25 +546,75 @@ def main() -> int:
         fa = misura(fotogramma(mp4_a, 6.0, BASE / "a_s3.png"))
         fb = misura(fotogramma(mp4_b, 6.0, BASE / "b_s3.png"))
         print(f"A scena 3: {fa}\nB scena 3: {fb}")
+        # Ogni verifica elenca **tutte** le condizioni: una frase sola che dice
+        # «y=304 < 768» nascondeva il fatto che a fallire fosse il numero di
+        # pixel di testo (il font era alto 8 px), non la posizione.
+        minimo_pixel = 50
+        soglia_a = fa["altezza"] * 0.65
+        condizioni_a = {
+            f"pixel di testo > {minimo_pixel}": fa["chiari"] > minimo_pixel,
+            f"y medio > {soglia_a:.0f}": fa["y_medio"] > soglia_a,
+        }
         verifica(
             "A · il testo arriva dove dice il pannello (in basso)",
-            fa["chiari"] > 50 and fa["y_medio"] > fa["altezza"] * 0.65,
-            f"y medio {fa['y_medio']} su {fa['altezza']} (atteso > {int(fa['altezza'] * 0.65)})",
+            all(condizioni_a.values()),
+            " · ".join(f"{k}: {'sì' if v else 'NO'}" for k, v in condizioni_a.items())
+            + f" → pixel {fa['chiari']}, y medio {fa['y_medio']} su {fa['altezza']}",
         )
+
+        soglia_b = fb["altezza"] * 0.4
+        condizioni_b = {
+            f"pixel di testo > {minimo_pixel}": fb["chiari"] > minimo_pixel,
+            f"y medio < {soglia_b:.0f}": fb["y_medio"] < soglia_b,
+        }
         verifica(
             "B · il testo è in alto dopo la modifica",
-            fb["chiari"] > 50 and fb["y_medio"] < fb["altezza"] * 0.4,
-            f"y medio {fb['y_medio']} su {fb['altezza']} (atteso < {int(fb['altezza'] * 0.4)})",
+            all(condizioni_b.values()),
+            " · ".join(f"{k}: {'sì' if v else 'NO'}" for k, v in condizioni_b.items())
+            + f" → pixel {fb['chiari']}, y medio {fb['y_medio']} su {fb['altezza']}",
         )
+
+        # Dimensione: il colore è #FFC400 (oro). Prima questa riga si chiamava
+        # «blu» e usava una maschera gialla: milleduecentoventuno pixel d'oro
+        # diventavano «blu rispettato».
+        condizioni_colore = {
+            "pixel oro > 40": fb["oro"] > 40,
+            "pixel oro più dei pixel avorio": fb["oro"] > fb["avorio"],
+            "nessun pixel blu (il colore era oro)": fb["blu"] <= max(5, fb["oro"] // 4),
+        }
         verifica(
-            "B · colore manuale blu rispettato",
-            fb["blu"] > 40 and fb["chiari"] > 50,
-            f"pixel blu {fb['blu']} · rossi {fb['rossi']}",
+            "B · colore manuale oro #FFC400 rispettato",
+            all(condizioni_colore.values()),
+            " · ".join(f"{k}: {'sì' if v else 'NO'}" for k, v in condizioni_colore.items())
+            + f" → oro {fb['oro']}, avorio {fb['avorio']}, blu {fb['blu']}",
         )
+
+        # La misura che mancava: il testo deve essere alto quanto la dimensione
+        # dichiarata (70 px per la scena 3 di B, 90 px per A). Con il ripiego sul
+        # bitmap di Pillow il glifo era alto 8 px e nessuno se ne accorgeva.
+        # Il blocco può avere due righe: il limite superiore è largo, quello
+        # inferiore no — è lì che si riconosce il bitmap da 10 px (8 px misurati).
+        atteso_b = 70
+        alto_b = fb["altezza_glifo"]
+        verifica(
+            f"B · il carattere è alla dimensione dichiarata ({atteso_b} px)",
+            0.4 * atteso_b <= alto_b <= 2.6 * atteso_b,
+            f"altezza del blocco {alto_b} px (attesa fra {int(0.4 * atteso_b)} e {int(2.6 * atteso_b)}; "
+            "sotto 28 px il font ha ripiegato sul bitmap di Pillow)",
+        )
+        atteso_a = 90
+        alto_a = fa["altezza_glifo"]
+        verifica(
+            f"A · il carattere è alla dimensione dichiarata ({atteso_a} px)",
+            0.4 * atteso_a <= alto_a <= 2.6 * atteso_a,
+            f"altezza del blocco {alto_a} px (attesa fra {int(0.4 * atteso_a)} e {int(2.6 * atteso_a)}; "
+            "sotto 36 px il font ha ripiegato sul bitmap di Pillow)",
+        )
+
         verifica(
             "B · il testo è cambiato davvero",
-            abs(fb["chiari"] - fa["chiari"]) > 30 or fb["blu"] != fa["blu"],
-            f"pixel chiari A {fa['chiari']} · B {fb['chiari']}",
+            abs(fb["chiari"] - fa["chiari"]) > 30 or fb["oro"] != fa["oro"],
+            f"pixel di testo A {fa['chiari']} · B {fb['chiari']} · oro A {fa['oro']} · B {fb['oro']}",
         )
         durata_a, durata_b = durata_mp4(mp4_a), durata_mp4(mp4_b)
         verifica(
@@ -399,18 +676,43 @@ def main() -> int:
     )
 
     # --- cestino (C9) ------------------------------------------------------ #
+    # 3.7.4.1 — il video si segue con percorso, dimensione e SHA-256 in tre
+    # momenti: prima del cestino, mentre è nel cestino, dopo il ripristino.
+    # «video conservato: False» passava lo stesso perché non era un'asserzione.
     try:
+        video_prima = scheda_video(Path(esito_b.get("mp4") or mp4_b))
         cestinato = director.cestina_progetto(project_id, motivo="collaudo")
         attivi = [p["id"] for p in director.list_projects()]
         nel_cestino = [p["id"] for p in director.elenco_cestino()]
+        spostati = [Path(p) for p in (cestinato.get("spostati") or [])]
+        video_nel_cestino = next(
+            (p for spostato in spostati for p in spostato.rglob("*.mp4") if p.name.startswith("render")
+             or "_reel" in p.name),
+            None,
+        )
+        durante = scheda_video(video_nel_cestino) if video_nel_cestino else {"esiste": False, "sha256": None}
+
         ripristinato = director.ripristina_progetto(project_id)
         tornato = director.get_project(project_id) is not None
+        video_dopo = scheda_video(Path(esito_b.get("mp4") or mp4_b))
+
+        condizioni = {
+            "progetto fuori dagli attivi": project_id not in attivi,
+            "progetto nel cestino": project_id in nel_cestino,
+            "progetto tornato attivo": bool(ripristinato.get("ok")) and tornato,
+            "video esisteva prima": video_prima["esiste"],
+            "video presente nel cestino": durante["esiste"],
+            "stesso SHA-256 nel cestino": durante["sha256"] == video_prima["sha256"],
+            "video tornato al suo percorso": video_dopo["esiste"],
+            "stesso SHA-256 dopo il ripristino": video_dopo["sha256"] == video_prima["sha256"],
+            "stessa dimensione dopo il ripristino": video_dopo["bytes"] == video_prima["bytes"],
+        }
         verifica(
-            "C9 · eliminazione logica, cestino e ripristino",
-            cestinato.get("ok") and project_id not in attivi and project_id in nel_cestino
-            and ripristinato.get("ok") and tornato,
-            f"nel cestino: {project_id in nel_cestino} · ripristinato: {tornato} · "
-            f"video conservato: {Path(cestinato.get('spostati', [''])[0] if cestinato.get('spostati') else '').exists() if cestinato.get('spostati') else 'n/d'}",
+            "C9 · eliminazione logica, cestino e ripristino (video per percorso, byte e SHA-256)",
+            all(condizioni.values()),
+            " · ".join(f"{k}: {'sì' if v else 'NO'}" for k, v in condizioni.items())
+            + f" → {video_prima['percorso']} ({video_prima['bytes']} byte, "
+            f"{(video_prima['sha256'] or '')[:12]}…)",
         )
         try:
             director.svuota_cestino(project_id, conferma="")
@@ -470,18 +772,39 @@ def main() -> int:
         verifica("Anteprime · stabilità", False, f"errore: {errore}")
 
     # --- riepilogo --------------------------------------------------------- #
-    superati = sum(1 for _, ok, _ in RISULTATI if ok)
+    superati = sum(1 for _, stato, _ in RISULTATI if stato == "ok")
+    falliti = [t for t, stato, _ in RISULTATI if stato == "fallito"]
+    saltati = [t for t, stato, _ in RISULTATI if stato == "saltato"]
+    import datetime
+
     riepilogo = {
+        "versione": "3.7.4.1",
+        "quando": datetime.datetime.now().isoformat(timespec="seconds"),
         "progetto": project_id,
         "mp4_a": str(mp4_a),
         "mp4_b": str(mp4_b),
-        "verifiche": [{"titolo": t, "ok": ok, "dettaglio": d} for t, ok, d in RISULTATI],
+        "mp4_a_sha256": scheda_video(mp4_a).get("sha256"),
+        "mp4_b_sha256": scheda_video(mp4_b).get("sha256"),
+        "fixture": {"file": str(FIXTURE), "sha256": FIXTURE_HASH, "atteso": FIXTURE_SHA256},
+        "interprete": sys.executable,
+        "verifiche": [
+            {"titolo": titolo, "esito": stato, "ok": stato == "ok", "dettaglio": dettaglio}
+            for titolo, stato, dettaglio in RISULTATI
+        ],
         "superate": superati,
+        "fallite": falliti,
+        "saltate": saltati,
         "totali": len(RISULTATI),
     }
     (BASE / "riepilogo.json").write_text(json.dumps(riepilogo, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"\n{superati}/{len(RISULTATI)} verifiche superate · {BASE}")
-    return 0 if superati == len(RISULTATI) else 1
+    print(
+        f"\n{superati}/{len(RISULTATI)} superate · {len(falliti)} fallite · {len(saltati)} saltate · {BASE}"
+    )
+    if falliti:
+        print("fallite: " + "; ".join(falliti))
+    if saltati:
+        print("saltate (ambiente): " + "; ".join(saltati))
+    return 0 if not falliti else 1
 
 
 if __name__ == "__main__":
