@@ -63,6 +63,34 @@ def _testi(scene: list[Any], impianto: dict[str, Any]) -> list[dict[str, Any]]:
     return elenco
 
 
+def opzioni_outro_da_progetto(project: dict[str, Any]) -> dict[str, Any]:
+    prefs = project.get("preferences") or {}
+    return opzioni_outro(prefs.get("reel_spec") or {}, project)
+
+
+def opzioni_outro(reel_spec: Any, project: dict[str, Any]) -> dict[str, Any]:
+    """Testi e dissolvenza della chiusura: niente è implicito (3.7.3, C6).
+
+    Il logo KORA contiene già «The Art of Being»: un payoff disegnato sopra è
+    sempre un doppione. `testi_outro` nel reel_spec (o `preferences.outro_testi`)
+    può accendere payoff e footer; senza quel blocco restano spenti.
+    """
+    reel_spec = reel_spec if isinstance(reel_spec, dict) else {}
+    prefs = project.get("preferences") or {}
+    dichiarati: dict[str, Any] = {}
+    for fonte in (reel_spec.get("testi_outro"), prefs.get("outro_testi")):
+        if isinstance(fonte, dict):
+            dichiarati.update(fonte)
+    return {
+        "payoff": str(dichiarati.get("payoff") or ""),
+        "footer": str(dichiarati.get("footer") or ""),
+        "dissolvenza_finale_sec": float(
+            dichiarati.get("dissolvenza_finale_sec")
+            or (reel_spec.get("dissolvenza_finale_sec") or 0.5)
+        ),
+    }
+
+
 def impronta_progetto(
     project: dict[str, Any],
     *,
@@ -81,6 +109,10 @@ def impronta_progetto(
     if impianto is None:
         impianto = typography.leggi_impianto(prefs)
     reel_spec = prefs.get("reel_spec") or {}
+    if opzioni_outro is None:
+        # 3.7.3 — l'impronta deve usare **la stessa** configurazione del render,
+        # altrimenti ogni render nasce già «obsoleto»
+        opzioni_outro = opzioni_outro_da_progetto(project)
 
     timeline = [
         {
@@ -113,6 +145,48 @@ def impronta_progetto(
             },
         }
     )
+
+
+def componenti(
+    project: dict[str, Any],
+    *,
+    scene: Optional[list[Any]] = None,
+    impianto: Optional[dict[str, Any]] = None,
+    opzioni_outro: Optional[dict[str, Any]] = None,
+) -> dict[str, str]:
+    """Le impronte parziali: servono a capire **cosa** ha cambiato il progetto."""
+    from kora_studio.agents import typography
+
+    prefs = project.get("preferences") or {}
+    if scene is None:
+        from kora_studio.db.models import StoryboardScene
+
+        scene = [StoryboardScene(**s) for s in (project.get("storyboard") or [])]
+    if impianto is None:
+        impianto = typography.leggi_impianto(prefs)
+    reel_spec = prefs.get("reel_spec") or {}
+    return {
+        "timeline": impronta(
+            [
+                {
+                    "numero": int(getattr(s, "scene_number", 0) or 0),
+                    "uid": getattr(s, "scene_uid", None),
+                    "durata": round(float(getattr(s, "duration_sec", 0) or 0), 4),
+                    "asset": getattr(s, "selected_asset_id", None),
+                    "trim": [getattr(s, "trim_in_sec", None), getattr(s, "trim_out_sec", None)],
+                    "moto": getattr(s, "camera_motion", None),
+                    "transizione": getattr(s, "transition", None),
+                    "outro": bool(getattr(s, "is_outro", False)),
+                    "testi": getattr(s, "screen_texts", None),
+                }
+                for s in scene
+            ]
+        ),
+        "testi_risolti": impronta(_testi(scene, impianto)),
+        "impianto": impronta(impianto),
+        "outro": impronta(opzioni_outro or {}),
+        "contrasto": impronta(reel_spec.get("testi_contrasto")),
+    }
 
 
 def leggi(project_dir: Path) -> dict[str, Any]:
@@ -151,6 +225,7 @@ def scrivi(
     }
     if extra:
         dati.update(extra)
+    dati.setdefault("componenti", componenti(project))
     (project_dir / MANIFEST_NAME).write_text(
         json.dumps(dati, ensure_ascii=False, indent=2), encoding="utf-8"
     )

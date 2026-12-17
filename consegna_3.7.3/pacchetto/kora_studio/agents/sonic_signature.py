@@ -1,0 +1,499 @@
+"""3.7.1 — KORA Sonic Signature: la firma vocale del brand.
+
+Non è un voiceover. È un elemento di identità: «KORA. The Art of Being.» detto
+una volta, bene, e riusato per sempre.
+
+Regole che questo modulo fa rispettare:
+
+- **un asset, non una chiamata per Reel**: la firma vive nella libreria del brand
+  (`kora_data/brand/sonic_signature/`) con l'impronta dei parametri che l'hanno
+  generata; se l'impronta non cambia, il Reel riusa il file e non chiama Cartesia;
+- **si rigenera solo** quando cambiano testo, voce o parametri vocali, oppure
+  quando l'utente lo chiede esplicitamente (`forza=True`);
+- **niente voce presa in prestito**: se il profilo non ha un Voice ID Cartesia,
+  la firma non viene montata e lo si dice; non si ripiega su un'altra voce;
+- **l'approvazione è un atto esplicito**: un asset appena generato è
+  `approvato: false` finché l'utente non lo ascolta e lo approva.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+from pathlib import Path
+from typing import Any, Optional
+
+from kora_studio.config import DATA_DIR
+
+#: testo istituzionale: non si cambia per comodità, si cambia per decisione
+#:
+#: 3.7.3 (C12) — è scritto come è stato **approvato**: l'impronta ufficiale
+#: `e55e558908a6f07250d065ee52a24dba` corrisponde a «Kora. The Art of Being.»
+#: con Brando / sonic-3 / velocità 0.880. Con «KORA.» l'impronta non torna, e
+#: un'impronta che non torna è un allarme, non un dettaglio.
+TESTO_FIRMA = "Kora. The Art of Being."
+
+#: velocità e interpretazione approvate per l'identità sonora KORA
+VELOCITA_DEFAULT = 0.88
+VELOCITA_APPROVATA = 0.88
+
+#: identità approvata: questi valori non si cambiano per comodità (3.7.3, C12)
+VOICE_ID_APPROVATO = "c8403b5c-6465-4396-9065-a440d376528a"
+MODELLO_APPROVATO = "sonic-3"
+DURATA_APPROVATA_SEC = 2.586
+IMPRONTA_APPROVATA = "e55e558908a6f07250d065ee52a24dba"
+SHA256_UFFICIALE = "d7d6ebae185d64c80a28b2bcfa0963357f98cb5e616d3a1e37da6e59a59852b2"
+EMOZIONE_DEFAULT = ""
+
+#: nome del file nella libreria permanente
+NOME_ASSET = "kora_sonic_signature"
+
+#: formati accettati: quello che il motore produce davvero, senza conversioni inutili
+ESTENSIONI_AMMESSE = (".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus")
+
+
+def cartella(base: Optional[Path] = None) -> Path:
+    """Libreria permanente della firma sonora."""
+    percorso = Path(base) if base else Path(DATA_DIR) / "brand" / "sonic_signature"
+    percorso.mkdir(parents=True, exist_ok=True)
+    return percorso
+
+
+def percorso_meta(base: Optional[Path] = None) -> Path:
+    return cartella(base) / "meta.json"
+
+
+def config_default() -> dict[str, Any]:
+    return {
+        "abilitata": False,
+        "profilo": "brando",
+        "testo": TESTO_FIRMA,
+        "usa_asset_approvato": True,
+        "posizione": "outro",
+        "volume": 0.9,
+        "ducking_musica": True,
+        "ingresso_secondi": 0.15,
+        "dissolvenza_musica_sec": 0.8,
+        "velocita": VELOCITA_DEFAULT,
+        "emozione": EMOZIONE_DEFAULT,
+    }
+
+
+def normalizza_config(grezzo: Optional[dict[str, Any]]) -> dict[str, Any]:
+    """Accetta solo ciò che conosciamo; i valori fuori scala vengono riportati."""
+    base = config_default()
+    dati = grezzo if isinstance(grezzo, dict) else {}
+    for chiave, valore in dati.items():
+        if chiave in base and valore is not None:
+            base[chiave] = valore
+    base["abilitata"] = bool(base.get("abilitata"))
+    base["testo"] = str(base.get("testo") or TESTO_FIRMA).strip() or TESTO_FIRMA
+    base["profilo"] = str(base.get("profilo") or "brando").strip().lower()
+    posizione = str(base.get("posizione") or "outro").strip().lower()
+    base["posizione"] = posizione if posizione in ("outro", "fine") else "outro"
+    try:
+        base["volume"] = max(0.0, min(1.5, float(base.get("volume") or 0.9)))
+    except (TypeError, ValueError):
+        base["volume"] = 0.9
+    try:
+        base["ingresso_secondi"] = max(0.0, min(3.0, float(base.get("ingresso_secondi") or 0.0)))
+    except (TypeError, ValueError):
+        base["ingresso_secondi"] = 0.15
+    try:
+        base["dissolvenza_musica_sec"] = max(0.0, min(3.0, float(base.get("dissolvenza_musica_sec") or 0.8)))
+    except (TypeError, ValueError):
+        base["dissolvenza_musica_sec"] = 0.8
+    try:
+        base["velocita"] = max(0.6, min(1.5, float(base.get("velocita") or VELOCITA_DEFAULT)))
+    except (TypeError, ValueError):
+        base["velocita"] = VELOCITA_DEFAULT
+    base["ducking_musica"] = bool(base.get("ducking_musica"))
+    base["usa_asset_approvato"] = bool(base.get("usa_asset_approvato"))
+    return base
+
+
+def impronta(config: dict[str, Any], *, voice_id: str, modello: str) -> str:
+    """Identità dei parametri: se cambia, la firma va rigenerata.
+
+    Il testo entra nell'impronta **come verrà inviato** (tag SSML normalizzati):
+    uno spazio in più non deve far rigenerare una firma già approvata.
+    """
+    testo = str(config.get("testo") or TESTO_FIRMA)
+    try:
+        from kora_studio.agents.cartesia_client import prepara_testo
+
+        testo = str(prepara_testo(testo)["testo"] or testo)
+    except Exception:
+        pass
+    materiale = "|".join(
+        [
+            testo,
+            str(voice_id or ""),
+            str(modello or ""),
+            f"{float(config.get('velocita') or VELOCITA_DEFAULT):.3f}",
+            str(config.get("emozione") or ""),
+            str(config.get("profilo") or ""),
+        ]
+    )
+    return hashlib.sha256(materiale.encode("utf-8")).hexdigest()[:32]
+
+
+def voice_id_approvato(profilo: str = "brando") -> str:
+    """Il Voice ID con cui la firma è stata approvata (oggi: profilo Brando)."""
+    try:
+        from kora_studio.agents import cartesia_tts
+
+        risolto = str(cartesia_tts.voce_per_profilo(profilo) or "").strip()
+    except Exception:
+        risolto = ""
+    return risolto or VOICE_ID_APPROVATO
+
+
+def impronta_parametri(
+    config: dict[str, Any], *, voice_id: Optional[str] = None
+) -> str:
+    """L'impronta dei parametri della firma: deve valere `IMPRONTA_APPROVATA`."""
+    profilo = str(config.get("profilo") or "brando")
+    return impronta(
+        config,
+        voice_id=voice_id or voice_id_approvato(profilo),
+        modello=MODELLO_APPROVATO,
+    )
+
+
+def verifica_integrita(percorso: Optional[Path]) -> dict[str, Any]:
+    """SHA-256 del file montato contro quello approvato: nessun sostituto silenzioso."""
+    if not percorso or not Path(percorso).is_file():
+        return {
+            "presente": False,
+            "sha256": None,
+            "atteso": SHA256_UFFICIALE,
+            "integro": False,
+            "messaggio": "asset della firma non disponibile: nessuna sintesi automatica",
+        }
+    lettore = hashlib.sha256()
+    with open(percorso, "rb") as manico:
+        for blocco in iter(lambda: manico.read(1 << 20), b""):
+            lettore.update(blocco)
+    calcolato = lettore.hexdigest()
+    return {
+        "presente": True,
+        "sha256": calcolato,
+        "atteso": SHA256_UFFICIALE,
+        "integro": calcolato == SHA256_UFFICIALE,
+        "messaggio": (
+            "firma ufficiale verificata"
+            if calcolato == SHA256_UFFICIALE
+            else "il file non corrisponde alla firma ufficiale: verificare prima di montarlo"
+        ),
+    }
+
+
+def leggi_meta(base: Optional[Path] = None) -> dict[str, Any]:
+    percorso = percorso_meta(base)
+    if not percorso.is_file():
+        return {}
+    try:
+        return json.loads(percorso.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def scrivi_meta(dati: dict[str, Any], base: Optional[Path] = None) -> dict[str, Any]:
+    percorso = percorso_meta(base)
+    percorso.parent.mkdir(parents=True, exist_ok=True)
+    percorso.write_text(json.dumps(dati, ensure_ascii=False, indent=2), encoding="utf-8")
+    return dati
+
+
+def asset_attuale(base: Optional[Path] = None) -> Optional[dict[str, Any]]:
+    """L'asset approvato, se esiste davvero su disco."""
+    meta = leggi_meta(base)
+    percorso = Path(str(meta.get("file") or ""))
+    if meta and percorso.is_file():
+        meta["file"] = str(percorso)
+        meta["esiste"] = True
+        return meta
+    return None
+
+
+def percorso_config(base: Optional[Path] = None) -> Path:
+    cartella_base = Path(base) if base else Path(DATA_DIR) / "brand"
+    cartella_base.mkdir(parents=True, exist_ok=True)
+    return cartella_base / "identita_sonora.json"
+
+
+def leggi_config(base: Optional[Path] = None) -> dict[str, Any]:
+    """Configurazione della firma scelta dall'utente (Brand Profile)."""
+    percorso = percorso_config(base)
+    if not percorso.is_file():
+        return config_default()
+    try:
+        return normalizza_config(json.loads(percorso.read_text(encoding="utf-8")))
+    except (OSError, json.JSONDecodeError):
+        return config_default()
+
+
+def scrivi_config(config: dict[str, Any], base: Optional[Path] = None) -> dict[str, Any]:
+    pulito = normalizza_config(config)
+    percorso = percorso_config(base)
+    percorso.write_text(json.dumps(pulito, ensure_ascii=False, indent=2), encoding="utf-8")
+    return pulito
+
+
+def stato(base: Optional[Path] = None, profilo: Optional[str] = None) -> dict[str, Any]:
+    meta = leggi_meta(base)
+    asset = asset_attuale(base)
+    profilo_ora = str(profilo or leggi_config(base).get("profilo") or "brando").strip().lower()
+    return {
+        "libreria": str(cartella(base)),
+        "presente": bool(asset),
+        "file": (asset or {}).get("file"),
+        "durata_sec": (asset or {}).get("durata_sec"),
+        "approvato": bool((asset or {}).get("approvato")),
+        "impronta": meta.get("impronta"),
+        "testo": meta.get("testo") or TESTO_FIRMA,
+        "profilo": meta.get("profilo"),
+        "voce": meta.get("voice_id"),
+        "modello": meta.get("modello"),
+        "generato_il": meta.get("generato_il"),
+        # 3.7.2 — chi parlerebbe adesso, e da dove arriva quella voce
+        "risoluzione": risolvi_profilo(profilo_ora),
+    }
+
+
+def risolvi_profilo(profilo: str) -> dict[str, Any]:
+    """Il voice ID del profilo, risolto **dalla stessa funzione di tutto il resto**.
+
+    Fino alla 3.7.1 questo modulo leggeva le preferenze con una funzione che non
+    esisteva (`prefs.leggi_preferenze`): l'errore veniva inghiottito e il profilo
+    risultava sempre senza voce, mentre Motori la mostrava. Ora c'è una sola
+    fonte (3.7.2): `cartesia_tts.risolvi_voce`.
+    """
+    from kora_studio.agents import cartesia_tts
+
+    try:
+        return dict(cartesia_tts.risolvi_voce(profilo))
+    except Exception as errore:  # risoluzione impossibile: si dice, non si finge
+        return {
+            "profilo": (profilo or "").strip().lower(),
+            "voice_id": "",
+            "origine": "errore",
+            "dichiarata": False,
+            "genere": "",
+            "modello": "",
+            "motivo": f"voce non risolvibile: {errore}",
+        }
+
+
+def _voce_per_profilo(profilo: str) -> str:
+    """Compatibilità: voice ID del profilo (vuoto solo se la risoluzione fallisce)."""
+    return str(risolvi_profilo(profilo).get("voice_id") or "")
+
+
+def genera(
+    config: Optional[dict[str, Any]] = None,
+    *,
+    client: Any = None,
+    base: Optional[Path] = None,
+    forza: bool = False,
+    voice_id: Optional[str] = None,
+    profilo_voce: Optional[str] = None,
+) -> dict[str, Any]:
+    """Genera (o riusa) la firma. Restituisce sempre cosa è successo, senza fingere."""
+    cfg = normalizza_config(config)
+    profilo = str(profilo_voce or cfg["profilo"]).strip().lower()
+    risoluzione = risolvi_profilo(profilo)
+    voce = str(voice_id or risoluzione.get("voice_id") or "").strip()
+    risoluzione["voice_id"] = voce or risoluzione.get("voice_id", "")
+    modello = ""
+    if client is not None:
+        modello = str(getattr(getattr(client, "settings", None), "model", "") or "")
+    # Senza client (riuso) il modello è quello che l'app userebbe: così
+    # l'impronta non cambia solo perché il client non è stato costruito.
+    modello = modello or str(risoluzione.get("modello") or "")
+    risoluzione["modello"] = modello
+
+    if not voce:
+        return {
+            "ok": False,
+            "motivo": (
+                f"nessun Voice ID Cartesia per il profilo «{profilo}»: "
+                "apri KORA → Motori → Cartesia, scegli la voce e salva"
+            ),
+            "riuso": False,
+            "chiamate_api": 0,
+            "config": cfg,
+            "risoluzione": risoluzione,
+        }
+
+    marca = impronta(cfg, voice_id=voce, modello=modello)
+    esistente = asset_attuale(base)
+    stesso_contenuto = bool(esistente) and esistente.get("impronta") == marca
+    # Riuso: stessa firma già in libreria. Vale anche se non è ancora approvata
+    # (l'utente deve poterla ascoltare e approvare senza pagare una seconda volta)
+    # e anche senza client, come quando un Reel monta la firma esistente.
+    if stesso_contenuto and not forza and (
+        esistente.get("approvato") or client is None or cfg.get("usa_asset_approvato") is False
+    ):
+        approvato = bool(esistente.get("approvato"))
+        return {
+            "ok": True,
+            "riuso": True,
+            "chiamate_api": 0,
+            "file": esistente["file"],
+            "durata_sec": esistente.get("durata_sec"),
+            "approvato": approvato,
+            "impronta": marca,
+            "testo": esistente.get("testo") or cfg["testo"],
+            "config": cfg,
+            "risoluzione": risoluzione,
+            "motivo": (
+                "firma approvata riusata: nessuna chiamata a Cartesia"
+                if approvato
+                else "firma già generata: ascoltala e approvala (nessuna nuova chiamata)"
+            ),
+        }
+
+    if client is None:
+        return {
+            "ok": False,
+            "motivo": (
+                "Cartesia non è disponibile in questo momento: controlla la chiave API "
+                "in Provider AI → Cartesia, poi riprova"
+                if not esistente
+                else "testo o voce sono cambiati: Cartesia non è disponibile per rigenerare la firma"
+            ),
+            "riuso": False,
+            "chiamate_api": 0,
+            "config": cfg,
+            "risoluzione": risoluzione,
+            "file": esistente.get("file") if esistente else None,
+            "approvato": bool(esistente.get("approvato")) if esistente else False,
+        }
+
+    destinazione = cartella(base) / f"{NOME_ASSET}.mp3"
+    try:
+        risultato = client.sintetizza(
+            cfg["testo"],
+            destinazione,
+            voice_id=voce,
+            speed=float(cfg["velocita"]),
+            emotion=str(cfg.get("emozione") or "") or None,
+        )
+    except Exception as errore:  # errore del motore: si dice, non si nasconde
+        return {
+            "ok": False,
+            "motivo": f"sintesi non riuscita: {errore}",
+            "riuso": False,
+            "chiamate_api": 1,
+            "config": cfg,
+            "risoluzione": risoluzione,
+        }
+
+    percorso = Path(getattr(risultato, "percorso", destinazione))
+    finale = cartella(base) / f"{NOME_ASSET}{percorso.suffix.lower() or '.mp3'}"
+    if percorso.resolve() != finale.resolve():
+        shutil.copyfile(percorso, finale)
+    meta = {
+        "file": str(finale),
+        "durata_sec": round(float(getattr(risultato, "durata", 0.0) or 0.0), 3),
+        "testo": cfg["testo"],
+        "profilo": profilo,
+        "voice_id": voce,
+        "modello": modello or str(getattr(getattr(client, "settings", None), "model", "")),
+        "velocita": cfg["velocita"],
+        "emozione": cfg.get("emozione") or "",
+        "impronta": marca,
+        "approvato": False,
+        "da_cache": bool(getattr(risultato, "da_cache", False)),
+        "generato_il": __import__("datetime").datetime.now().isoformat(timespec="seconds"),
+    }
+    scrivi_meta(meta, base)
+    return {
+        "ok": True,
+        "riuso": bool(getattr(risultato, "da_cache", False)),
+        "chiamate_api": 0 if getattr(risultato, "da_cache", False) else 1,
+        "file": str(finale),
+        "durata_sec": meta["durata_sec"],
+        "approvato": False,
+        "impronta": marca,
+        "testo": cfg["testo"],
+        "config": cfg,
+        "risoluzione": risoluzione,
+        "motivo": "firma generata ora: va ascoltata e approvata",
+    }
+
+
+def approva(base: Optional[Path] = None, *, approvato: bool = True) -> dict[str, Any]:
+    meta = leggi_meta(base)
+    if not meta or not Path(str(meta.get("file") or "")).is_file():
+        return {"ok": False, "motivo": "nessun asset da approvare"}
+    meta["approvato"] = bool(approvato)
+    scrivi_meta(meta, base)
+    return {"ok": True, "file": meta["file"], "approvato": meta["approvato"]}
+
+
+def carica_esterno(percorso: Path, *, base: Optional[Path] = None, testo: Optional[str] = None) -> dict[str, Any]:
+    """Firma registrata dall'utente (studio, attore, mastering): si usa così com'è."""
+    origine = Path(percorso)
+    if not origine.is_file():
+        return {"ok": False, "motivo": f"file non trovato: {origine}"}
+    if origine.suffix.lower() not in ESTENSIONI_AMMESSE:
+        return {
+            "ok": False,
+            "motivo": f"formato non ammesso ({origine.suffix}): usa {', '.join(ESTENSIONI_AMMESSE)}",
+        }
+    finale = cartella(base) / f"{NOME_ASSET}{origine.suffix.lower()}"
+    shutil.copyfile(origine, finale)
+    try:
+        from kora_studio.agents.cartesia_client import durata_audio
+
+        durata = durata_audio(finale)
+    except Exception:
+        durata = 0.0
+    meta = {
+        "file": str(finale),
+        "durata_sec": round(float(durata), 3),
+        "testo": testo or TESTO_FIRMA,
+        "profilo": "caricato",
+        "voice_id": "",
+        "modello": "",
+        "impronta": f"esterno:{hashlib.sha256(finale.read_bytes()).hexdigest()[:24]}",
+        "approvato": True,
+        "origine": str(origine),
+        "generato_il": __import__("datetime").datetime.now().isoformat(timespec="seconds"),
+    }
+    scrivi_meta(meta, base)
+    return {"ok": True, "file": str(finale), "durata_sec": meta["durata_sec"], "approvato": True}
+
+
+def risolvi_per_reel(
+    config: Optional[dict[str, Any]],
+    *,
+    client: Any = None,
+    base: Optional[Path] = None,
+) -> dict[str, Any]:
+    """La firma da montare in un Reel: riuso prima, chiamata solo se serve."""
+    cfg = normalizza_config(config)
+    if not cfg.get("abilitata"):
+        return {"richiesta": False, "montabile": False, "config": cfg, "motivo": "firma disattivata"}
+    if cfg.get("usa_asset_approvato"):
+        esistente = asset_attuale(base)
+        if esistente and esistente.get("approvato"):
+            return {
+                "richiesta": True,
+                "montabile": True,
+                "riuso": True,
+                "chiamate_api": 0,
+                "file": esistente["file"],
+                "durata_sec": esistente.get("durata_sec"),
+                "testo": esistente.get("testo") or cfg["testo"],
+                "config": cfg,
+                "motivo": "asset approvato riusato",
+            }
+    esito = genera(cfg, client=client, base=base)
+    esito["richiesta"] = True
+    esito["montabile"] = bool(esito.get("ok") and esito.get("file"))
+    return esito

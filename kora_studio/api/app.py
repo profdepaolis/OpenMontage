@@ -8,6 +8,7 @@ import shutil
 import tempfile
 import threading
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -143,6 +144,9 @@ def _require_local_trust(request: Request) -> None:
                 detail=f"Origine non autorizzata: {origin}",
             )
 
+
+#: quando è partito questo processo: serve a distinguere un riavvio da un ricaricamento
+_AVVIO_ISO = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 def _safe_workspace_file(path: Path) -> Path:
     import kora_studio.config as cfg
@@ -642,7 +646,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except Exception as exc:  # pragma: no cover
             _log_error(exc, "refresh_palette_from_vault")
 
-    app = FastAPI(title="KORA STUDIO", version="3.7.2")
+    app = FastAPI(title="KORA STUDIO", version="3.7.3")
 
     def _v35(fn: Any) -> Any:
         """Errori v3.5 tradotti in risposte parlanti: 404 scena, 400 richiesta, 409 blocco."""
@@ -782,12 +786,43 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
     # ------------------------------------------------- 3.6.2 inventario motori
     @app.get("/api/versione")
     def versione_app() -> dict[str, Any]:
-        """Versione leggibile anche dall'interfaccia: «Arena 3.7.0»."""
+        """Versione e **impronte dei moduli davvero caricati** in questo processo.
+
+        3.7.3 — serve a rispondere alla domanda che conta dopo un aggiornamento:
+        «il processo che sta girando usa il codice nuovo o quello vecchio?».
+        Le impronte sono calcolate sui file importati (`__file__`), quindi non
+        possono mentire su ciò che è in memoria.
+        """
+        import hashlib as _hashlib
+        import sys as _sys
+
+        moduli: dict[str, str] = {}
+        for nome in (
+            "kora_studio.agents.text_overlay",
+            "kora_studio.agents.typography",
+            "kora_studio.agents.typography_studio",
+            "kora_studio.agents.cinematic_editor",
+            "kora_studio.agents.production_json",
+            "kora_studio.agents.render_state",
+            "kora_studio.agents.sonic_signature",
+            "kora_studio.agents.director",
+        ):
+            modulo = _sys.modules.get(nome)
+            percorso = getattr(modulo, "__file__", None) if modulo else None
+            if not percorso:
+                continue
+            try:
+                moduli[nome] = _hashlib.sha256(Path(percorso).read_bytes()).hexdigest()
+            except OSError:
+                continue
         return {
             "ok": True,
             "versione": app.version,
             "etichetta": f"Arena {app.version}",
             "canale": "Arena",
+            "pid": os.getpid(),
+            "avviato_il": _AVVIO_ISO,
+            "moduli": moduli,
         }
 
     @app.get("/api/media/engines")

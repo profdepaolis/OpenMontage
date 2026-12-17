@@ -684,6 +684,19 @@ class CinematicEditor:
                 cur_v = uscita_testo
                 next_idx += 1
 
+        # 3.7.3 (C6) — la dissolvenza finale si applica **dopo** i testi: prima
+        # il fade stava solo sulla clip dell'outro, e il payoff sovrapposto
+        # restava acceso fino all'ultimo fotogramma («dissolvenza incompleta»).
+        dissolvenza_finale = float((getattr(self, "opzioni_outro", None) or {}).get(
+            "dissolvenza_finale_sec", 0.5
+        ) or 0.0)
+        dissolvenza_finale = max(0.0, min(dissolvenza_finale, expected_duration * 0.5))
+        if dissolvenza_finale > 0.02:
+            inizio_fade = max(0.0, expected_duration - dissolvenza_finale)
+            filter_parts.append(
+                f"{cur_v}fade=t=out:st={inizio_fade:.3f}:d={dissolvenza_finale:.3f}[vfade]"
+            )
+            cur_v = "[vfade]"
         filter_parts.append(f"{cur_v}format=yuv420p[vfinal]")
         output_mp4.parent.mkdir(parents=True, exist_ok=True)
 

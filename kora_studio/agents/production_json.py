@@ -204,25 +204,8 @@ def _scene_identita(
 
 
 def _opzioni_outro(reel_spec: dict[str, Any], proj: dict[str, Any]) -> dict[str, Any]:
-    """Testi e dissolvenza della chiusura: niente è implicito (3.7.3, C6).
-
-    Il logo KORA contiene già «The Art of Being»: un payoff disegnato sopra è
-    sempre un doppione. `testi_outro` nel reel_spec (o `preferences.outro_testi`)
-    può accendere payoff e footer; senza quel blocco restano spenti.
-    """
-    prefs = proj.get("preferences") or {}
-    dichiarati = {}
-    for fonte in (reel_spec.get("testi_outro"), prefs.get("outro_testi")):
-        if isinstance(fonte, dict):
-            dichiarati.update(fonte)
-    return {
-        "payoff": str(dichiarati.get("payoff") or ""),
-        "footer": str(dichiarati.get("footer") or ""),
-        "dissolvenza_finale_sec": float(
-            dichiarati.get("dissolvenza_finale_sec")
-            or (reel_spec.get("dissolvenza_finale_sec") or 0.5)
-        ),
-    }
+    """Testi e dissolvenza della chiusura: una sola definizione (3.7.3, C6)."""
+    return _render_state.opzioni_outro(reel_spec, proj)
 
 
 def _ha_intro(scenes: list[Any]) -> bool:
@@ -831,7 +814,7 @@ def produci_da_json(
         "project_id": project_id,
         "titolo": proj.get("title"),
         "modalita": "produzione_da_json",
-        "versione_motore": "3.7.2",
+        "versione_motore": "3.7.3",
         "fps": fps,
         "durata_sec": round(durata_totale, 3),
         "timeline": timeline,
@@ -854,8 +837,6 @@ def produci_da_json(
         "qc": qc,
         "qa_finale": qa,
     }
-    (export_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-
     # --- 8b. contrassegno del render: impronta di ciò che è finito nei pixel -- #
     # 3.7.3 (C8) — senza questo, un video vecchio continuava a passare per
     # aggiornato dopo qualunque modifica (testi, colori, durate, materiali).
@@ -885,6 +866,10 @@ def produci_da_json(
         },
     )
     manifest["render"] = contrassegno
+    manifest["revisione"] = revisione_render
+    (export_dir / "manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
 
     risultato.update(
         {
