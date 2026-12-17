@@ -772,6 +772,11 @@ def decide(
     sfondo = _normalizza_rinforzo(richiesta.get("sfondo"), SFONDO_DEFAULT, "attivo", "consentito")
     consenti_riposizionamento = bool(richiesta.get("consenti_riposizionamento", True))
     manuale = None if automatico else _colore_da(richiesta.get("colore"))
+    # 3.7.4 (da hotfix.2) — in modalità MANUALE il motore non sposta il testo:
+    # la posizione è una scelta dell'utente come il colore. Può solo dichiarare
+    # che il contrasto non basta.
+    if manuale is not None:
+        consenti_riposizionamento = False
 
     fondo = misura.get("luminanza_p98")
     if fondo is None:
@@ -779,6 +784,32 @@ def decide(
     if fondo is None:
         fondo = misura.get("luminanza_mediana")
     if fondo is None:
+        # 3.7.4 (da hotfix.2) — con un colore MANUALE il fondo non serve per
+        # decidere: prima questo ramo restituiva avorio, cioè il motore cambiava
+        # di nascosto la scelta dell'utente proprio quando non riusciva a misurare.
+        if manuale is not None:
+            return {
+                "strategia": "manuale",
+                "strategia_etichetta": "Colore scelto dall'utente (fondo non misurabile)",
+                "richiesto": False,
+                "applicato": "manuale",
+                "colore": "manuale",
+                "colore_hex": str(manuale[0]).upper(),
+                "rapporto": None,
+                "rapporto_minimo": minimo,
+                "sotto_soglia": None,
+                "garantito": False,
+                "quota_sotto_soglia": None,
+                "quota_stimata": False,
+                "distribuzione_fondo": [],
+                "intervento": "nessuno",
+                "posizione_scelta": None,
+                "nota": "contrasto non verificabile: fondo non misurabile, colore manuale rispettato",
+                "ombra": ombra,
+                "contorno": contorno,
+                "gradiente": gradiente,
+                "sfondo": sfondo,
+            }
         return {
             "strategia": "nessuno",
             "strategia_etichetta": "Nessuna (fondo non misurabile)",
@@ -816,7 +847,13 @@ def decide(
 
     colore_nome, colore_rgb, rapporto = _scegli_colore(distribuzione, minimo, manuale)
     l_testo = luminanza_relativa(colore_rgb)
-    strategia = "avorio_su_scuro" if colore_nome != "blu_kora" else "blu_su_chiaro"
+    if manuale is not None:
+        # 3.7.4 (da hotfix.2) — con un colore scelto dall'utente la strategia NON
+        # è «avorio su scuro»: dichiararla così era falso (si leggeva «avorio»
+        # con un testo blu o rosso sullo schermo).
+        strategia = "manuale"
+    else:
+        strategia = "avorio_su_scuro" if colore_nome != "blu_kora" else "blu_su_chiaro"
     garantito = rapporto >= minimo
     intervento = "nessuno"
     nota = ""
@@ -906,6 +943,16 @@ def decide(
             alfa = round(alfa + 0.06, 2)
 
     sotto = not garantito or rapporto < minimo
+    if manuale is not None:
+        nota = (
+            f"colore scelto dall'utente rispettato ({'#%02X%02X%02X' % colore_rgb}); "
+            + (
+                f"contrasto {rapporto:.2f}:1 sufficiente sulla scena"
+                if not sotto
+                else f"contrasto {rapporto:.2f}:1 sotto la soglia {minimo:.1f}:1: "
+                "il motore lo segnala e non cambia né il colore né la posizione"
+            )
+        )
     if sotto and not nota:
         nota = (
             f"contrasto {rapporto:.2f}:1 sotto la soglia {minimo:.1f}:1 anche dopo i rinforzi consentiti: "

@@ -110,10 +110,14 @@ def _margine_orizzontale(align: str) -> int:
     return 96
 
 
-#: i campi dello stile che decidono **dove e quanto grande** è il testo
+#: i campi dello stile che decidono **dove e quanto grande** è il testo.
+#: 3.7.4 — recuperati da hotfix.2 i campi che mancavano: `x` (spostamento
+#: orizzontale), `y_scostamento` (il nome che scrive il pannello), `rotazione`,
+#: `opacita`. Senza di loro il pannello salvava valori che nessuno leggeva.
 GEOMETRIA: tuple[str, ...] = (
     "posizione", "allineamento", "dimensione", "famiglia", "font", "spaziatura",
-    "interlinea", "larghezza_massima", "peso", "gestione_righe", "y",
+    "interlinea", "larghezza_massima", "peso", "gestione_righe", "x", "y",
+    "y_scostamento", "rotazione", "opacita",
 )
 
 
@@ -131,9 +135,18 @@ def _con_geometria(testo: dict[str, Any], stile: Optional[dict[str, Any]]) -> di
     geometria = {
         chiave: stile[chiave]
         for chiave in GEOMETRIA
-        if stile.get(chiave) is not None
+        if stile.get(chiave) not in (None, "")
     }
-    return {**testo, **geometria}
+    effettivo = {**testo, **geometria}
+    # nomi alternativi: `famiglia`/`font` sono lo stesso campo
+    if stile.get("famiglia") and not stile.get("font"):
+        effettivo["font"] = stile["famiglia"]
+    # il motore disegna con `y`; il pannello scrive `y_scostamento`
+    if effettivo.get("y") in (None, "", 0, 0.0) and effettivo.get("y_scostamento") not in (None, ""):
+        effettivo["y"] = effettivo["y_scostamento"]
+    if stile.get("y_scostamento") not in (None, "") and stile.get("y") in (None, ""):
+        effettivo["y"] = stile["y_scostamento"]
+    return effettivo
 
 
 def _impaginazione(
@@ -195,6 +208,8 @@ def _impaginazione(
     altezza_blocco = interlinea * len(righe)
     centro_y = int(altezza * POSIZIONI.get(posizione, 0.5))
     scostamento = float(testo.get("y") or 0.0)
+    # 3.7.4 — lo spostamento orizzontale del pannello (prima veniva scartato)
+    scostamento_x = float(testo.get("x") or 0.0)
     inizio_y = int(centro_y - altezza_blocco / 2 + scostamento)
     # 3.7.2 — la «posizione» non può portare il testo fuori dalla safe area: il
     # QA sul video finale trovava testi tagliati in basso di 48 px (1611 > 1600).
@@ -216,6 +231,7 @@ def _impaginazione(
         "righe": righe,
         "interlinea": interlinea,
         "inizio_y": inizio_y,
+        "scostamento_x": scostamento_x,
         "peso_sintetico": peso_sintetico,
         "larghezza_utile": utile,
     }
@@ -233,6 +249,9 @@ def _posizioni_righe(layout: dict[str, Any], larghezza: int, disegno: Any) -> li
             x = larghezza - layout["margine"] - larghezza_riga
         else:
             x = (larghezza - larghezza_riga) / 2
+        # posizione X personalizzata: si somma all'ancoraggio e resta nella tela
+        x = x + float(layout.get("scostamento_x") or 0.0)
+        x = max(0.0, min(float(larghezza) - larghezza_riga, x))
         risultato.append((riga, x, layout["inizio_y"] + indice * layout["interlinea"]))
     return risultato
 
@@ -246,6 +265,42 @@ def _disegna_righe(disegno: Any, righe: list[tuple[str, float, int]], font: Any,
                 cursore += disegno.textlength(carattere, font=font) + spaziatura
         else:
             disegno.text((x, y), riga, font=font, **extra)
+
+
+def _colore_rinforzo(valore: Any) -> Optional[tuple[int, int, int]]:
+    """Colore di un rinforzo (contorno, ombra) da HEX o da nome della palette.
+
+    3.7.4 — recuperato da hotfix.2: il contorno aveva il colore cablato e il campo
+    «colore» del pannello non arrivava ai pixel.
+    """
+    if valore in (None, "", "auto"):
+        return None
+    if isinstance(valore, (list, tuple)) and len(valore) >= 3:
+        return tuple(int(c) for c in valore[:3])  # type: ignore[return-value]
+    testo = str(valore).strip().lstrip("#")
+    if len(testo) == 3:
+        testo = "".join(c * 2 for c in testo)
+    if len(testo) == 6:
+        try:
+            return (int(testo[0:2], 16), int(testo[2:4], 16), int(testo[4:6], 16))
+        except ValueError:
+            return None
+    return None
+
+
+def _rinforzo_attivo(rinforzo: Any) -> bool:
+    """Un rinforzo è attivo se lo dichiara con uno qualunque dei suoi due nomi.
+
+    3.7.4 — il decisore scrive `attivo`/`consentito`, il pannello `attiva`/
+    `consentita`: leggere un solo nome significava ignorare l'altro (l'ombra
+    compariva, il gradiente no).
+    """
+    if not isinstance(rinforzo, dict):
+        return False
+    for chiave in ("attivo", "attiva", "consentito", "consentita"):
+        if chiave in rinforzo and rinforzo.get(chiave) is not None:
+            return bool(rinforzo.get(chiave))
+    return False
 
 
 def _gradiente_locale(tela: Any, box: tuple[int, int, int, int], opacita: float, colore: tuple[int, int, int]) -> None:
@@ -397,11 +452,11 @@ def disegna_png(
         box = (0, 0, larghezza, altezza)
 
     grado = stile.get("gradiente") or {}
-    if grado.get("attivo"):
+    if _rinforzo_attivo(grado):
         _gradiente_locale(tela, box, float(grado.get("opacita") or 0.3), OSSIDIANA)
 
     velo = stile.get("sfondo") or {}
-    if velo.get("attivo"):
+    if _rinforzo_attivo(velo):
         _velo_sfondo(
             tela,
             box,
@@ -411,7 +466,7 @@ def disegna_png(
         )
 
     ombra = stile.get("ombra") or {}
-    if ombra.get("attiva"):
+    if _rinforzo_attivo(ombra):
         alone = Image.new("RGBA", (larghezza, altezza), (0, 0, 0, 0))
         alone_draw = ImageDraw.Draw(alone)
         offset = int(ombra.get("offset") or 3)
@@ -428,12 +483,14 @@ def disegna_png(
 
     contorno = stile.get("contorno") or {}
     extra: dict[str, Any] = {}
-    if contorno.get("attivo"):
+    if _rinforzo_attivo(contorno):
         extra["stroke_width"] = max(1, int(contorno.get("spessore") or 2))
+        # 3.7.4 — il contorno ha un colore suo: prima era sempre ossidiana
+        contorno_rgb = _colore_rinforzo(contorno.get("colore")) or (12, 14, 13)
         extra["stroke_fill"] = (
-            12,
-            14,
-            13,
+            contorno_rgb[0],
+            contorno_rgb[1],
+            contorno_rgb[2],
             int(round(float(contorno.get("opacita") or 0.35) * 255)),
         )
     if layout.get("peso_sintetico"):
