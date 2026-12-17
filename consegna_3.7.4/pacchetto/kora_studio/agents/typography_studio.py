@@ -1,0 +1,658 @@
+"""3.7.2 — operazioni del pannello «KORA Typography Studio».
+
+Il pannello non ha una logica propria: legge e scrive l'impianto tipografico
+(`typography`) e l'anteprima passa dallo **stesso** `text_overlay.disegna_png`
+che usa il render. Se l'anteprima e il video divergessero, questo file sarebbe
+il colpevole: per questo qui non si disegna nulla a mano.
+
+Livelli di salvataggio:
+
+* `progetto`  → vale per tutte le scene (ereditato da chi non overridea);
+* `scena`     → vale per una scena;
+* `elemento`  → vale per un singolo testo.
+
+`annulla()` riporta l'impianto allo stato precedente all'ultima scrittura: il
+pannello non deve mai lasciare l'utente senza ritorno.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import time
+import uuid
+
+import base64
+import io
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Any, Optional
+
+from kora_studio.agents import text_contrast, text_overlay, typography
+from kora_studio import config
+from kora_studio.media_tools import find_ffmpeg
+
+LARGHEZZA, ALTEZZA = 1080, 1920
+
+
+# --------------------------------------------------------------------------- #
+# lettura del progetto
+# --------------------------------------------------------------------------- #
+def _progetto(director: Any, project_id: str) -> tuple[dict[str, Any], dict[str, Any], list[Any]]:
+    proj = director.get_project(project_id)
+    if not proj:
+        raise KeyError(f"Progetto {project_id} non trovato")
+    prefs = proj.get("preferences") or {}
+    scene = director._project_scenes(project_id)[1]
+    return proj, prefs, scene
+
+
+def _stato_scene(scene: list[Any], impianto: dict[str, Any]) -> list[dict[str, Any]]:
+    """Per ogni scena: i testi con il loro stile effettivo e la provenienza."""
+    elenco: list[dict[str, Any]] = []
+    for scena in scene:
+        testi = []
+        for indice, testo in enumerate(getattr(scena, "screen_texts", None) or []):
+            if not isinstance(testo, dict):
+                continue
+            risolto = typography.risolvi(
+                impianto, scena=int(scena.scene_number), indice=indice, testo=testo,
+                uid=getattr(scena, "scene_uid", None) or None,
+            )
+            testi.append(
+                {
+                    "indice": indice,
+                    "testo": testo.get("testo"),
+                    "inizio": testo.get("inizio"),
+                    "fine": testo.get("fine"),
+                    "ruolo": risolto["ruolo"],
+                    "disegnabile": risolto["disegnabile"],
+                    "stile": risolto["stile"],
+                    "provenienza": risolto["provenienza"],
+                    "chiave_scena": risolto.get("chiave_scena"),
+                }
+            )
+        elenco.append(
+            {
+                "scene_number": scena.scene_number,
+                "scene_uid": getattr(scena, "scene_uid", None),
+                "start_sec": scena.start_sec,
+                "duration_sec": scena.duration_sec,
+                "is_outro": bool(getattr(scena, "is_outro", False)),
+                "asset_id": getattr(scena, "selected_asset_id", None),
+                "override_scena": (impianto.get("scene") or {}).get(str(scena.scene_number), {}).get("stile"),
+                "testi": testi,
+            }
+        )
+    return elenco
+
+
+def stato(director: Any, project_id: str) -> dict[str, Any]:
+    """Tutto ciò che serve al pannello, in una risposta sola."""
+    proj, prefs, scene = _progetto(director, project_id)
+    impianto = typography.leggi_impianto(prefs)
+    return {
+        "project_id": project_id,
+        "titolo": proj.get("title"),
+        "globale": impianto.get("globale") or {},
+        "scene": _stato_scene(scene, impianto),
+        "ruoli": list(typography.RUOLI),
+        "ruoli_disegnabili": list(typography.RUOLI_DISEGNABILI),
+        "famiglie": typography.FAMIGLIE,
+        "posizioni": list(typography.POSIZIONI),
+        "allineamenti": list(typography.ALLINEAMENTI),
+        "animazioni": list(typography.ANIMAZIONI),
+        "gestione_righe": list(typography.GESTIONE_RIGHE),
+        "limiti": {k: list(v) for k, v in typography.LIMITI.items()},
+        "stili_ruolo": typography.STILI_RUOLO,
+        "safe_area": typography.safe_area(LARGHEZZA, ALTEZZA),
+        "preset": typography.elenco_preset(),
+        "strategie": text_contrast.elenco_strategie(),
+        # 3.7.2 (revisione audit) — contrasto: modalità automatica (brand, misurata) o manuale (HEX)
+        "contrasto": typography.normalizza_contrasto(
+            (impianto.get("globale") or {}).get("contrasto")
+        ),
+        "contrasto_limiti": {
+            "rapporto_minimo": list(typography.RAPPORTO_MINIMO_LIMITI),
+            "modalita": list(typography.MODALITA_COLORE),
+            "hex_accettati": ["#RGB", "#RRGGBB"],
+        },
+        "palette_manuale": [dict(voce) for voce in typography.PALETTE_MANUALE],
+        "preset_attivo": impianto.get("preset_attivo"),
+        "annullabile": bool((prefs.get("tipografia_undo") or {}).get("impianto")),
+    }
+
+
+# --------------------------------------------------------------------------- #
+# scrittura
+# --------------------------------------------------------------------------- #
+def chiave_di_scena(scene: Any, numero: Any, uid: Optional[str] = None) -> str:
+    """La chiave dell'impianto per una scena: `uid:…` se c'è, altrimenti il numero.
+
+    3.7.3 (C4) — la numerazione cambia quando si aggiunge un'intro o si riordina
+    la timeline; l'identità della scena no. Il numero resta come ripiego per i
+    progetti salvati prima di questa versione.
+    """
+    if uid:
+        return typography.chiave_scena(int(numero or 0), str(uid))
+    for scena in scene or []:
+        if int(getattr(scena, "scene_number", 0) or 0) == int(numero or 0):
+            identificativo = getattr(scena, "scene_uid", None)
+            if identificativo:
+                return typography.chiave_scena(int(numero or 0), str(identificativo))
+            break
+    return str(numero)
+
+
+def _salva_impianto(director: Any, project_id: str, impianto: dict[str, Any], motivo: str) -> None:
+    """Scrive l'impianto in `preferences_json`, tenendo uno stato per «Annulla»."""
+    proj = director.get_project(project_id) or {}
+    prefs = dict(proj.get("preferences") or {})
+    precedente = typography.leggi_impianto(prefs)
+    prefs["tipografia_undo"] = {
+        "impianto": precedente,
+        "quando": str(motivo),
+    }
+    prefs["tipografia"] = typography.scrivi_impianto(impianto)
+    director.salva_preferenze(project_id, prefs, reason=motivo or "Tipografia")
+
+
+def salva(director: Any, project_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Salva uno o più livelli in una volta: progetto, scena, elemento."""
+    proj, prefs, scene = _progetto(director, project_id)
+    impianto = typography.leggi_impianto(prefs)
+    toccate: list[str] = []
+
+    if isinstance(payload.get("globale"), dict) and payload["globale"]:
+        impianto["globale"] = typography.normalizza_stile(
+            payload["globale"], impianto.get("globale") or {}
+        )
+        toccate.append("progetto")
+    if isinstance(payload.get("contrasto"), dict) and payload["contrasto"]:
+        # modalità manuale: il colore HEX scelto dall'utente vive nello stile di
+        # progetto, quindi il render lo eredita come qualunque altro campo.
+        globale = dict(impianto.get("globale") or {})
+        globale["contrasto"] = typography.normalizza_contrasto(
+            payload["contrasto"], globale.get("contrasto")
+        )
+        impianto["globale"] = typography.normalizza_stile(globale)
+        if "progetto" not in toccate:
+            toccate.append("progetto")
+    if isinstance(payload.get("preset_attivo"), str) and payload["preset_attivo"]:
+        nome = payload["preset_attivo"]
+        stile = typography.preset_per_nome(nome)
+        if stile is None:
+            raise KeyError(f"preset «{nome}» non trovato")
+        impianto["globale"] = typography.normalizza_stile(stile, impianto.get("globale") or {})
+        impianto["preset_attivo"] = nome
+        toccate.append("progetto")
+    if isinstance(payload.get("scene"), dict):
+        for chiave, voce in payload["scene"].items():
+            voce = voce or {}
+            # 3.7.3 (C4) — si scrive sotto l'identità stabile della scena
+            chiave_stabile = chiave_di_scena(
+                scene, chiave, voce.get("uid") if isinstance(voce.get("uid"), str) else None
+            )
+            if chiave_stabile != str(chiave):
+                (impianto.get("scene") or {}).pop(str(chiave), None)
+            if isinstance(voce.get("stile"), dict) and voce["stile"]:
+                corrente = (impianto.get("scene") or {}).get(chiave_stabile, {})
+                stile = typography.normalizza_stile(voce["stile"], (corrente or {}).get("stile") or {})
+                impianto.setdefault("scene", {}).setdefault(chiave_stabile, {})["stile"] = stile
+                toccate.append(f"scena {chiave}")
+            if isinstance(voce.get("testi"), dict):
+                for indice, stile_voce in voce["testi"].items():
+                    if not isinstance(stile_voce, dict):
+                        continue
+                    voce_scena = impianto.setdefault("scene", {}).setdefault(chiave_stabile, {})
+                    testi = dict(voce_scena.get("testi") or {})
+                    testi[str(indice)] = typography.normalizza_stile(
+                        stile_voce, testi.get(str(indice)) or {}
+                    )
+                    voce_scena["testi"] = testi
+                    toccate.append(f"scena {chiave} · testo {indice}")
+
+    if not toccate:
+        raise ValueError("nessun livello da salvare nel payload")
+    _salva_impianto(director, project_id, impianto, str(payload.get("motivo") or "Tipografia aggiornata"))
+    risultato = stato(director, project_id)
+    risultato["toccate"] = toccate
+    return risultato
+
+
+def applica(director: Any, project_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """«Applica a tutte»: una sola chiamata a `typography.applica_a_tutte`."""
+    proj, prefs, scene = _progetto(director, project_id)
+    impianto = typography.leggi_impianto(prefs)
+    esito = typography.applica_a_tutte(
+        impianto,
+        modo=str(payload.get("modo") or "scena"),
+        ruolo=payload.get("ruolo"),
+        stile=payload.get("stile") or {},
+    )
+    if not esito.get("ok"):
+        raise ValueError("nessuna scena da aggiornare")
+    _salva_impianto(director, project_id, esito["impianto"], "Applica a tutte")
+    risultato = stato(director, project_id)
+    # 3.7.3 (C4) — le chiavi stabili si riportano al numero della scena
+    numero_per_chiave = {
+        typography.chiave_scena(int(s.scene_number), getattr(s, "scene_uid", None) or None): str(s.scene_number)
+        for s in scene
+    }
+    ripulite = [numero_per_chiave.get(str(chiave), str(chiave)) for chiave in esito["scene_ripulite"]]
+    risultato.update(
+        {
+            "ok": True,
+            "modo": esito["modo"],
+            "toccate": esito["toccate"],
+            "scene_ripulite": ripulite,
+            "stile": esito["stile"],
+        }
+    )
+    return risultato
+
+
+def ripristina(director: Any, project_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Toglie l'override di scena o di elemento: torna all'eredità."""
+    proj, prefs, scene = _progetto(director, project_id)
+    impianto = typography.leggi_impianto(prefs)
+    scena = int(payload.get("scena") or 0)
+    indice = payload.get("indice")
+    esito = typography.ripristina(
+        impianto,
+        scena=scena,
+        indice=None if indice is None else int(indice),
+        chiave=chiave_di_scena(scene, scena),
+    )
+    if not esito.get("ok"):
+        raise KeyError(f"nessun override da ripristinare (scena {scena})")
+    _salva_impianto(director, project_id, esito["impianto"], f"Ripristino tipografia scena {scena}")
+    risultato = stato(director, project_id)
+    risultato["ok"] = True
+    return risultato
+
+
+def annulla(director: Any, project_id: str, payload: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """Riporta l'impianto a prima dell'ultima scrittura, se c'è."""
+    proj = director.get_project(project_id)
+    if not proj:
+        raise KeyError(f"Progetto {project_id} non trovato")
+    prefs = dict(proj.get("preferences") or {})
+    precedente = prefs.get("tipografia_undo") or {}
+    impianto = precedente.get("impianto")
+    if not isinstance(impianto, dict):
+        raise KeyError("nessuna modifica tipografica da annullare")
+    prefs["tipografia"] = typography.scrivi_impianto(impianto)
+    prefs.pop("tipografia_undo", None)
+    director.salva_preferenze(project_id, prefs, reason="Annulla tipografia")
+    risultato = stato(director, project_id)
+    risultato.update({"ok": True, "annullata": str(precedente.get("quando") or "")})
+    return risultato
+
+
+# --------------------------------------------------------------------------- #
+# testi: contenuto, tempi, aggiunta, eliminazione
+# --------------------------------------------------------------------------- #
+def aggiorna_testi(director: Any, project_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Aggiunge, modifica o elimina un testo di scena (con i suoi tempi)."""
+    proj, prefs, scene = _progetto(director, project_id)
+    numero = int(payload.get("scena") or 0)
+    azione = str(payload.get("azione") or "modifica").lower()
+    scena = next((s for s in scene if int(s.scene_number) == numero), None)
+    if scena is None:
+        raise KeyError(f"Scena {numero} non trovata")
+    if (scena.locks or {}).get("caption"):
+        raise ValueError(f"la scena {numero} ha il testo bloccato: sblocca prima di modificare")
+
+    testi = [dict(t) for t in (scena.screen_texts or []) if isinstance(t, dict)]
+    indice = int(payload.get("indice") or 0)
+
+    if azione == "aggiungi":
+        nuovo = {
+            "testo": str(payload.get("testo") or "Nuovo testo"),
+            "inizio": float(payload.get("inizio") or 0.0),
+            "fine": float(payload.get("fine") or min(scena.duration_sec, 3.0)),
+            "ruolo": str(payload.get("ruolo") or "editoriale"),
+        }
+        testi.append(nuovo)
+    elif azione == "elimina":
+        if indice < 0 or indice >= len(testi):
+            raise KeyError(f"testo {indice} inesistente nella scena {numero}")
+        testi.pop(indice)
+    else:
+        if indice < 0 or indice >= len(testi):
+            raise KeyError(f"testo {indice} inesistente nella scena {numero}")
+        voce = dict(testi[indice])
+        if payload.get("testo") is not None:
+            contenuto = str(payload["testo"]).strip()
+            if not contenuto:
+                raise ValueError("il testo non può restare vuoto: usa «elimina»")
+            voce["testo"] = contenuto
+        for chiave in ("inizio", "fine"):
+            if payload.get(chiave) is not None:
+                voce[chiave] = round(
+                    max(0.0, min(float(scena.duration_sec), float(payload[chiave]))), 3
+                )
+        if payload.get("ruolo"):
+            voce["ruolo"] = str(payload["ruolo"])
+        if float(voce.get("fine") or 0) <= float(voce.get("inizio") or 0):
+            voce["fine"] = round(min(scena.duration_sec, float(voce.get("inizio") or 0) + 1.0), 3)
+        testi[indice] = voce
+
+    scena.screen_texts = testi
+    director._persist_scenes(project_id, scene, f"Testi a schermo · scena {numero}")
+    risultato = stato(director, project_id)
+    voce_scena = next((s for s in risultato["scene"] if int(s["scene_number"]) == numero), {})
+    risultato["ok"] = True
+    risultato["testi"] = voce_scena.get("testi") or []
+    return risultato
+
+
+# --------------------------------------------------------------------------- #
+# anteprima sul materiale reale
+# --------------------------------------------------------------------------- #
+def _attendi_file_stabile(percorso: Path, attesa: float = 10.0) -> bool:
+    """Vero quando il file esiste e non sta più crescendo.
+
+    3.7.2-hotfix.3 — copre anche il caso in cui l'estrazione sia stata lanciata
+    senza attenderne la fine: si legge due volte la dimensione a 100 ms di
+    distanza e la si considera definitiva solo se non cambia.
+    """
+    scadenza = time.monotonic() + attesa
+    precedente = -1
+    while time.monotonic() < scadenza:
+        try:
+            attuale = percorso.stat().st_size
+        except OSError:
+            time.sleep(0.05)
+            continue
+        if attuale > 0 and attuale == precedente:
+            return True
+        precedente = attuale
+        time.sleep(0.1)
+    return False
+
+
+def _scarta(percorso: Any) -> None:
+    """Rimuove i file di lavoro di questa richiesta (mai la cache condivisa)."""
+    try:
+        nome = Path(percorso).name
+        if nome.startswith(".tmp_") or nome.startswith(".pub_"):
+            Path(percorso).unlink()
+    except (OSError, TypeError):
+        pass
+
+
+def _fotogramma_atomico(
+    asset: dict[str, Any], secondo: float, condiviso: Path
+) -> Optional[Path]:
+    """Estrae un fotogramma isolato per richiesta; la cache condivisa si aggiorna a parte.
+
+    3.7.2-hotfix.3 — prima ogni anteprima scriveva lo stesso
+    `frame_<progetto>_<scena>.png` e lo rileggeva subito. Due difetti, entrambi
+    visti sotto concorrenza:
+
+    * leggere mentre FFmpeg scrive → `broken PNG file`, `image file is truncated`;
+    * leggere il file condiviso dopo averlo scritto → un'altra richiesta poteva
+      sostituirlo con un istante diverso (per i video: immagine sbagliata).
+
+    Perciò ogni richiesta lavora su un file **proprio**, che valida e restituisce
+    (è quello che verrà disegnato); il file condiviso di cache viene aggiornato
+    solo per copia + `os.replace`, atomico sullo stesso filesystem.
+    """
+    condiviso = Path(condiviso)
+    condiviso.parent.mkdir(parents=True, exist_ok=True)
+    provvisorio = condiviso.with_name(f".tmp_{uuid.uuid4().hex}_{condiviso.name}")
+    tenuto = False
+    try:
+        esito = _fotogramma_scena(asset, secondo, provvisorio)
+        percorso = Path(esito) if esito is not None else provvisorio
+        if not _attendi_file_stabile(percorso):
+            return None
+        if percorso.stat().st_size < 1024:
+            return None
+        from PIL import Image
+
+        with Image.open(percorso) as prova:
+            prova.verify()  # un PNG troncato non passa di qui
+            if prova.size[0] < 2 or prova.size[1] < 2:
+                return None
+
+        # la cache condivisa non è indispensabile: se non si riesce ad aggiornarla
+        # l'anteprima si disegna lo stesso con il fotogramma di questa richiesta
+        pubblicazione = condiviso.with_name(f".pub_{uuid.uuid4().hex}_{condiviso.name}")
+        try:
+            shutil.copyfile(percorso, pubblicazione)
+            os.replace(pubblicazione, condiviso)
+        except OSError:
+            try:
+                pubblicazione.unlink()
+            except OSError:
+                pass
+        tenuto = True
+        return percorso
+    except (OSError, ValueError, SyntaxError):
+        return None
+    finally:
+        if not tenuto:
+            try:
+                provvisorio.unlink()
+            except OSError:
+                pass
+
+
+def _base_sicura(percorso: Any) -> Any:
+    """Fondo dell'anteprima, o fondo neutro se il fotogramma non è leggibile.
+
+    3.7.2-hotfix.3 — un fotogramma corrotto non deve far fallire l'anteprima: si
+    riprova una volta, poi si usa il fondo neutro. Il file di lavoro di questa
+    richiesta viene rimosso appena letto. Nessun `LOAD_TRUNCATED_IMAGES`:
+    disegnare un'immagine tagliata è peggio che dire «fondo non disponibile».
+    """
+    from PIL import Image
+
+    if percorso:
+        for _ in range(2):
+            try:
+                with Image.open(percorso) as immagine:
+                    immagine.load()
+                    pronto = immagine.convert("RGBA")
+                _scarta(percorso)
+                return pronto
+            except (OSError, ValueError, SyntaxError):
+                time.sleep(0.05)
+        _scarta(percorso)
+    return Image.new("RGBA", (LARGHEZZA, ALTEZZA), (12, 12, 12, 255))
+
+
+def _fotogramma_scena(asset: dict[str, Any], secondo: float, uscita: Path) -> Optional[Path]:
+    """Estrae il fotogramma alla **geometria del reel** (cover + crop)."""
+    percorso = Path(str(asset.get("original_path") or asset.get("working_path") or ""))
+    if not percorso.is_file():
+        return None
+    eseguibile = find_ffmpeg()
+    if not eseguibile:
+        return None
+    uscita.parent.mkdir(parents=True, exist_ok=True)
+    filtro = (
+        f"scale={LARGHEZZA}:{ALTEZZA}:force_original_aspect_ratio=increase,"
+        f"crop={LARGHEZZA}:{ALTEZZA},setsar=1"
+    )
+    # Una foto è un fotogramma solo: cercando a 1,2 s FFmpeg non restituiva
+    # nulla e l'anteprima restava senza fondo da misurare («fondo non
+    # misurabile» invece di un contrasto reale).
+    ancora = ""
+    if percorso.suffix.lower() not in (".jpg", ".jpeg", ".png", ".webp", ".heic", ".tif", ".tiff"):
+        ancora = f"{max(0.0, float(secondo)):.3f}"
+    comando = [eseguibile, "-y", "-hide_banner", "-loglevel", "error"]
+    if ancora:
+        comando += ["-ss", ancora]
+    comando += ["-i", str(percorso), "-frames:v", "1", "-vf", filtro, str(uscita)]
+    try:
+        subprocess.run(comando, check=True, capture_output=True, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return uscita if uscita.is_file() else None
+
+
+def anteprima(director: Any, project_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Il testo sul fotogramma reale della scena, disegnato dal motore del render."""
+    proj, prefs, scene = _progetto(director, project_id)
+    impianto = typography.leggi_impianto(prefs)
+    numero = int(payload.get("scena") or (scene[0].scene_number if scene else 0))
+    scena = next((s for s in scene if int(s.scene_number) == numero), None)
+    if scena is None:
+        raise KeyError(f"Scena {numero} non trovata")
+
+    # override non ancora salvati: l'anteprima mostra quello che l'utente sta
+    # scegliendo, ma passando dalla stessa risoluzione che userà il render
+    chiave_scena = chiave_di_scena(scene, numero)
+    if isinstance(payload.get("override_scena"), dict):
+        impianto = json.loads(json.dumps(impianto))
+        impianto.setdefault("scene", {}).setdefault(chiave_scena, {})["stile"] = payload["override_scena"]
+    if isinstance(payload.get("override_testo"), dict) and payload.get("indice") is not None:
+        impianto = json.loads(json.dumps(impianto))
+        voce = impianto.setdefault("scene", {}).setdefault(chiave_scena, {})
+        voce.setdefault("testi", {})[str(payload["indice"])] = payload["override_testo"]
+
+    testi = [t for t in (getattr(scena, "screen_texts", None) or []) if isinstance(t, dict)]
+    indice = int(payload.get("indice") if payload.get("indice") is not None else 0)
+    testo = dict(payload.get("testo") or (testi[indice] if indice < len(testi) else {}))
+    if not str(testo.get("testo") or "").strip():
+        return {"ok": False, "motivo": "nessun testo da mostrare"}
+
+    risolto = typography.risolvi(
+        impianto, scena=numero, indice=indice, testo=testo,
+        uid=getattr(scena, "scene_uid", None) or None,
+    )
+    if not risolto["disegnabile"]:
+        return {"ok": False, "motivo": "il ruolo «voiceover» non si disegna: si pronuncia"}
+
+    asset: dict[str, Any] = {}
+    try:
+        if scena.selected_asset_id:
+            asset = director.vault.get_asset(scena.selected_asset_id) or {}
+    except Exception:
+        asset = {}
+
+    trim = float(getattr(scena, "trim_in_sec", 0.0) or 0.0)
+    secondo = float(payload.get("secondo") if payload.get("secondo") is not None else testo.get("inizio") or 0.0)
+    cache = Path(config.DATA_DIR) / "cache" / "tipografia"
+    cache.mkdir(parents=True, exist_ok=True)
+    fotogramma = cache / f"frame_{project_id}_{numero}.png"
+    estratto = _fotogramma_atomico(
+        asset, trim + secondo, fotogramma
+    ) if asset else None
+    with tempfile.TemporaryDirectory(prefix="kora_tipografia_") as cartella:
+        tmp = Path(cartella)
+        maschera = tmp / "maschera.png"
+        png = tmp / "testo.png"
+        text_overlay.disegna_png(testo, maschera, larghezza=LARGHEZZA, altezza=ALTEZZA, stile=risolto["stile"], maschera=True)
+        box = text_overlay.riquadro_png(maschera, LARGHEZZA, ALTEZZA)
+
+        misura = text_contrast.misura_lettere(
+            estratto if estratto else None,
+            box=box,
+            maschera=maschera,
+            tempi=[trim + secondo],
+            larghezza=LARGHEZZA,
+            altezza=ALTEZZA,
+            massimo_campioni=1,
+        )
+        richiesta = dict(testo.get("contrasto") or {})
+        # 3.7.2 (revisione audit) — l'anteprima legge il contrasto **dello stile risolto** (progetto,
+        # scena, elemento) esattamente come fa il render: senza questo, un colore
+        # manuale salvato nel progetto restava invisibile all'anteprima.
+        richiesta = typography.normalizza_contrasto(richiesta, risolto["stile"].get("contrasto"))
+        dichiarato = float(
+            richiesta.get("rapporto_minimo")
+            or (prefs.get("reel_spec") or {}).get("testi_contrasto", {}).get("rapporto_minimo")
+            or 4.5
+        )
+        # stesso margine del render: l'anteprima non deve promettere di più
+        minimo_effettivo = text_contrast.rapporto_effettivo(dichiarato)
+        richiesta["rapporto_minimo"] = minimo_effettivo
+        decisione = text_contrast.decide(richiesta, misura, rapporto_minimo=minimo_effettivo)
+        stile_finale = {
+            **risolto["stile"],
+            "colore": decisione["colore_hex"],
+            "colore_hex": decisione["colore_hex"],
+        }
+        for chiave in ("ombra", "contorno", "gradiente", "sfondo"):
+            stile_finale[chiave] = decisione[chiave]
+        text_overlay.disegna_png(testo, png, larghezza=LARGHEZZA, altezza=ALTEZZA, stile=stile_finale)
+
+        from PIL import Image
+
+        base = _base_sicura(estratto)
+        base.alpha_composite(Image.open(png).convert("RGBA"))
+        buffer = io.BytesIO()
+        # l'anteprima viaggia nel JSON dell'API a ogni regolazione: a 1080×1920
+        # in PNG pesava 3,7 MB. A 540×960 in JPEG sta in ~100 KB e resta nitida.
+        base.convert("RGB").resize((LARGHEZZA // 2, ALTEZZA // 2)).save(
+            buffer, format="JPEG", quality=88
+        )
+
+        # ingombro dell'inchiostro **disegnato** (lettere + ombra + contorno):
+        # è quello che si deve vedere dentro la safe area, non la sola sagoma
+        box_disegnato = text_overlay.riquadro_png(png, LARGHEZZA, ALTEZZA)
+
+    return {
+        "ok": True,
+        "immagine": "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii"),
+        "contrasto": decisione,
+        "stile": stile_finale,
+        "provenienza": risolto["provenienza"],
+        "box": box,
+        "box_disegnato": box_disegnato,
+        # La safe area riguarda il **testo**, non il velo: un gradiente a tutta
+        # larghezza è un effetto voluto, e misurarlo come «inchiostro» faceva
+        # risultare violati i margini. L'ingombro disegnato resta disponibile
+        # separatamente per chi vuole guardarlo.
+        "safe_area": typography.verifica_safe_area(box, larghezza=LARGHEZZA, altezza=ALTEZZA),
+        "safe_area_disegnato": typography.verifica_safe_area(
+            box_disegnato, larghezza=LARGHEZZA, altezza=ALTEZZA
+        ),
+        "materiale": Path(str(asset.get("original_path") or "")).name if asset else None,
+        "base": "fotogramma del materiale alla geometria del reel (senza color grading della clip)",
+        "secondo": round(trim + secondo, 3),
+    }
+
+
+# --------------------------------------------------------------------------- #
+# preset ed esportazione
+# --------------------------------------------------------------------------- #
+def salva_preset(payload: dict[str, Any]) -> dict[str, Any]:
+    esito = typography.salva_preset(str(payload.get("nome") or ""), payload.get("stile") or {})
+    return {**esito, "preset": typography.elenco_preset()}
+
+
+def elimina_preset(nome: str) -> dict[str, Any]:
+    typography.elimina_preset(nome)
+    return {"ok": True, "nome": nome, "preset": typography.elenco_preset()}
+
+
+def esporta(director: Any, project_id: str) -> dict[str, Any]:
+    """L'impianto di questo progetto, come JSON riutilizzabile."""
+    proj, prefs, _ = _progetto(director, project_id)
+    impianto = typography.leggi_impianto(prefs)
+    return {
+        "protocollo": "kora-tipografia/1",
+        "progetto": {"id": project_id, "titolo": proj.get("title")},
+        "impianto": impianto,
+        "preset": typography.elenco_preset(),
+    }
+
+
+def importa(director: Any, project_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Rilegge un impianto esportato: i valori fuori limite sono riportati in scala."""
+    impianto_grezzo = payload.get("impianto") if isinstance(payload.get("impianto"), dict) else payload
+    if not isinstance(impianto_grezzo, dict):
+        raise ValueError("impianto non valido")
+    impianto = typography.scrivi_impianto(impianto_grezzo)
+    _salva_impianto(director, project_id, impianto, "Importa tipografia")
+    risultato = stato(director, project_id)
+    risultato["ok"] = True
+    return risultato

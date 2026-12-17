@@ -1,0 +1,94 @@
+{
+  "progetto": "prj_6e5929d1c3",
+  "mp4_a": "/tmp/kora_ab_r9r9rmac/render_A.mp4",
+  "mp4_b": "/tmp/kora_ab_r9r9rmac/render_B.mp4",
+  "verifiche": [
+    {
+      "titolo": "A · il testo arriva dove dice il pannello (in basso)",
+      "ok": true,
+      "dettaglio": "y medio 1499 su 1920 (atteso > 1248)"
+    },
+    {
+      "titolo": "B · il testo è in alto dopo la modifica",
+      "ok": true,
+      "dettaglio": "y medio 350 su 1920 (atteso < 768)"
+    },
+    {
+      "titolo": "B · colore manuale blu rispettato",
+      "ok": true,
+      "dettaglio": "pixel blu 1166 · rossi 0"
+    },
+    {
+      "titolo": "B · il testo è cambiato davvero",
+      "ok": true,
+      "dettaglio": "pixel chiari A 3878 · B 1405"
+    },
+    {
+      "titolo": "B · la durata segue la modifica (scena 3 da 4 a 5 s)",
+      "ok": true,
+      "dettaglio": "A 25.000 s · B 26.000 s"
+    },
+    {
+      "titolo": "A · nessun payoff ridisegnato sopra il logo",
+      "ok": true,
+      "dettaglio": "0 pixel chiari nella fascia 0,55–0,60 (prima erano 2190)"
+    },
+    {
+      "titolo": "B · la dissolvenza finale scurisce davvero",
+      "ok": true,
+      "dettaglio": "pixel chiari a -0,15 s 0 · a -1,6 s 2510"
+    },
+    {
+      "titolo": "C8 · dopo la modifica il video risulta obsoleto",
+      "ok": true,
+      "dettaglio": "stato: obsoleto · il video è precedente alle modifiche: resta in archivio, va rigenerato per rappresentare il progetto"
+    },
+    {
+      "titolo": "C8 · dopo il render B torna aggiornato, con la revisione",
+      "ok": true,
+      "dettaglio": "stato: aggiornato · revisione 4"
+    },
+    {
+      "titolo": "C12 · firma riusata, zero chiamate Cartesia",
+      "ok": true,
+      "dettaglio": "riuso=True · chiamate=0 · durata=2.586"
+    },
+    {
+      "titolo": "C12 · il manifest dichiara SHA-256 e integrità dell'asset",
+      "ok": true,
+      "dettaglio": "sha256=515f1210a951f45e… · integro=False (asset di collaudo, non quello ufficiale)"
+    },
+    {
+      "titolo": "C12 · i parametri dichiarati coincidono con la firma approvata, o lo dicono",
+      "ok": true,
+      "dettaglio": "impronta 8b9abd323e3ccc17cde833888e43e8ee · testo nel progetto «KORA. The Art of Being.» · testo approvato «Kora. The Art of Being.»"
+    },
+    {
+      "titolo": "C9 · eliminazione logica, cestino e ripristino",
+      "ok": true,
+      "dettaglio": "nel cestino: True · ripristinato: True · video conservato: False"
+    },
+    {
+      "titolo": "C9 · l'eliminazione definitiva chiede conferma",
+      "ok": true,
+      "dettaglio": "rifiutata senza il titolo"
+    },
+    {
+      "titolo": "C10 · duplicazione indipendente",
+      "ok": true,
+      "dettaglio": "nuovo progetto prj_695bdc7c08 con 7 scene"
+    },
+    {
+      "titolo": "C10 · confronto fra revisioni",
+      "ok": true,
+      "dettaglio": "3 differenze fra revisione 1 e stato attuale"
+    },
+    {
+      "titolo": "Anteprime · 100 richieste, zero errori, zero divergenze",
+      "ok": true,
+      "dettaglio": "100 risposte, 0 errori, 1 impronte distinte, 49.9 s"
+    }
+  ],
+  "superate": 17,
+  "totali": 17
+}

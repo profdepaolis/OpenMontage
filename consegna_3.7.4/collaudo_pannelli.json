@@ -1,0 +1,177 @@
+{
+  "versione": "3.7.4",
+  "quando": "2026-12-17T14:44:56",
+  "passate": 33,
+  "totali": 33,
+  "esiti": [
+    {
+      "prova": "versione dichiarata 3.7.4",
+      "esito": "ok",
+      "dettaglio": "3.7.4"
+    },
+    {
+      "prova": "moduli dei pannelli presenti",
+      "esito": "ok",
+      "dettaglio": "kora_studio.agents.cinematic_editor, kora_studio.agents.director, kora_studio.agents.mixer"
+    },
+    {
+      "prova": "voce: progetto senza Reel → 200 ordinato",
+      "esito": "ok",
+      "dettaglio": "200"
+    },
+    {
+      "prova": "voce: spiega che serve il Reel",
+      "esito": "ok",
+      "dettaglio": "Storyboard assente: progetta prima il Reel."
+    },
+    {
+      "prova": "voce: la firma è dichiarata anche senza Reel",
+      "esito": "ok",
+      "dettaglio": "e55e558908a6f07250d065ee52a24dba"
+    },
+    {
+      "prova": "voce: tre segmenti da dirigere",
+      "esito": "ok",
+      "dettaglio": "{'segmenti': 3, 'con_testo': 3, 'con_voce': 0, 'varianti': 0, 'caratteri_da_sintetizzare': 151}"
+    },
+    {
+      "prova": "voce: regia e testi salvati senza sintesi",
+      "esito": "ok",
+      "dettaglio": "0"
+    },
+    {
+      "prova": "voce: testo modificato riconosciuto",
+      "esito": "ok",
+      "dettaglio": "[1]"
+    },
+    {
+      "prova": "voce: la velocità salvata è quella richiesta",
+      "esito": "ok",
+      "dettaglio": "0.9"
+    },
+    {
+      "prova": "voce: senza conferma non spende",
+      "esito": "ok",
+      "dettaglio": ""
+    },
+    {
+      "prova": "voce: la stima dichiara caratteri e costo",
+      "esito": "ok",
+      "dettaglio": "41 car. · 0.01 €"
+    },
+    {
+      "prova": "voce: la sintesi produce una variante",
+      "esito": "ok",
+      "dettaglio": ""
+    },
+    {
+      "prova": "voce: le varianti si sommano",
+      "esito": "ok",
+      "dettaglio": "2"
+    },
+    {
+      "prova": "voce: una sola variante è attiva",
+      "esito": "ok",
+      "dettaglio": ""
+    },
+    {
+      "prova": "voce: la voce del progetto è ricomposta",
+      "esito": "ok",
+      "dettaglio": "/tmp/kora_collaudo_3724_zjhkohcp/kora_data/projects/prj_054cadb51e/voce/voce_progetto.mp3"
+    },
+    {
+      "prova": "voce: scegliere una variante non sintetizza",
+      "esito": "ok",
+      "dettaglio": ""
+    },
+    {
+      "prova": "voce: la firma ufficiale non è cambiata",
+      "esito": "ok",
+      "dettaglio": ""
+    },
+    {
+      "prova": "mixer: cinque tracce",
+      "esito": "ok",
+      "dettaglio": "voce, firma, musica, effetti, clip"
+    },
+    {
+      "prova": "mixer: salva solo ciò che cambia",
+      "esito": "ok",
+      "dettaglio": "['effetti', 'musica']"
+    },
+    {
+      "prova": "mixer: ascolto separato della musica",
+      "esito": "ok",
+      "dettaglio": "200"
+    },
+    {
+      "prova": "mixer: traccia muta → risposta parlante (404)",
+      "esito": "ok",
+      "dettaglio": "la traccia «Effetti ambientali» non ha sorgenti in questo progetto"
+    },
+    {
+      "prova": "mixer: i valori sopravvivono al riavvio",
+      "esito": "ok",
+      "dettaglio": "musica 0.42"
+    },
+    {
+      "prova": "voce: la regia sopravvive al riavvio",
+      "esito": "ok",
+      "dettaglio": "0.9"
+    },
+    {
+      "prova": "revisioni: stato del video dichiarato",
+      "esito": "ok",
+      "dettaglio": "mai_renderizzato"
+    },
+    {
+      "prova": "revisioni: la revisione del video è esplicita",
+      "esito": "ok",
+      "dettaglio": ""
+    },
+    {
+      "prova": "revisioni: l'esportazione precedente è conservata",
+      "esito": "ok",
+      "dettaglio": "prj_054cadb51e_reel_final_rev4_20261217-144453.mp4"
+    },
+    {
+      "prova": "revisioni: la scheda viaggia con il video",
+      "esito": "ok",
+      "dettaglio": ""
+    },
+    {
+      "prova": "revisioni: l'archivio è elencato dall'API",
+      "esito": "ok",
+      "dettaglio": "1 esportazioni in archivio"
+    },
+    {
+      "prova": "cestino: progetto cestinato",
+      "esito": "ok",
+      "dettaglio": "200"
+    },
+    {
+      "prova": "cestino: compare nell'elenco",
+      "esito": "ok",
+      "dettaglio": ""
+    },
+    {
+      "prova": "cestino: titolo sbagliato → rifiutato",
+      "esito": "ok",
+      "dettaglio": "400"
+    },
+    {
+      "prova": "cestino: ripristino",
+      "esito": "ok",
+      "dettaglio": "200"
+    },
+    {
+      "prova": "anteprime: 30 richieste, 30 immagini diverse",
+      "esito": "ok",
+      "dettaglio": "30/30 impronte"
+    }
+  ],
+  "ambiente": {
+    "ffprobe": "non disponibile nella sandbox",
+    "chiamate_pagamento": 0
+  }
+}

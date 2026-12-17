@@ -794,6 +794,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         possono mentire su ciò che è in memoria.
         """
         import hashlib as _hashlib
+        import importlib as _importlib
         import sys as _sys
 
         moduli: dict[str, str] = {}
@@ -812,7 +813,15 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             "kora_studio.agents.voce_diretta",
             "kora_studio.agents.text_contrast",
         ):
+            # 3.7.4 — i moduli caricati a richiesta (mixer, voce_diretta) non
+            # sarebbero ancora in `sys.modules` alla prima domanda: si importano
+            # qui, così la risposta non dipende dall'ordine delle chiamate.
             modulo = _sys.modules.get(nome)
+            if modulo is None:
+                try:
+                    modulo = _importlib.import_module(nome)
+                except Exception:
+                    modulo = None
             percorso = getattr(modulo, "__file__", None) if modulo else None
             if not percorso:
                 continue
