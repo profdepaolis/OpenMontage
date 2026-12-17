@@ -509,8 +509,21 @@ def test_scenario_13_project_lifecycle_assets_destination_and_voice_filters(isol
     assert r_exp.status_code == 200
     assert Path(r_exp.json()["destination"]).is_dir()
 
-    # 6) Eliminazione definitiva
+    # 6) Eliminazione: 3.7.3 (C9) — il progetto va nel cestino, non sparisce
     r_del = client.delete(f"/api/projects/{pid}")
     assert r_del.status_code == 200, r_del.text
+    cestinato = director.get_project(pid)
+    assert cestinato is not None and cestinato.get("deleted_at")
+    assert pid in [p["id"] for p in client.get("/api/cestino").json()]
+
+    # 6b) Ripristino: il progetto torna come prima
+    assert client.post(f"/api/cestino/{pid}/ripristina").status_code == 200
+    assert not director.get_project(pid).get("deleted_at")
+
+    # 6c) Eliminazione definitiva: serve il titolo esatto come conferma
+    titolo = director.get_project(pid)["title"]
+    assert client.delete(f"/api/projects/{pid}").status_code == 200
+    assert client.delete(f"/api/cestino/{pid}").status_code == 400
+    assert client.delete(f"/api/cestino/{pid}", params={"conferma": titolo}).status_code == 200
     assert director.get_project(pid) is None
     assert client.get(f"/api/projects/{pid}").status_code == 404

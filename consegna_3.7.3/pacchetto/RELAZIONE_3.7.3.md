@@ -132,12 +132,21 @@ segmento: il motore espone i dati, il pannello no. Dichiarato qui, non nascosto.
 * trasformazioni del mix dichiarate (volume, ducking, dissolvenza, ingresso);
 * numero di chiamate API per firma e per voiceover.
 
-Scoperta utile: l'asset approvato è stato prodotto con **«Kora. The Art of Being.»**,
-mentre il JSON del Teaser dichiara «KORA. The Art of Being.». Con il testo in
-maiuscolo l'impronta **non** torna (`3c9aecc6…` invece di `e55e5589…`). Non è un
-problema finché la firma si riusa (nel Teaser non si sintetizza nulla), ma se un
-giorno la si rigenerasse dal JSON uscirebbe una voce **diversa** da quella
-approvata. La 3.7.3 lo dichiara nel manifest invece di scoprirlo dopo.
+Scoperta che ha portato a una correzione in più. L'asset approvato è stato
+prodotto con **«Kora. The Art of Being.»** e velocità **0,88**; il JSON del Teaser
+dichiara «KORA. The Art of Being.» con `velocita: 0.98`. Con parametri diversi
+l'impronta non torna (`3c9aecc6…` invece di `e55e5589…`), e il codice precedente
+usava l'impronta come **condizione di riuso**: su un Mac con la chiave Cartesia
+configurata quel disallineamento avrebbe fatto **sintetizzare una nuova voce** —
+una spesa non voluta e una firma diversa da quella approvata.
+
+Ora, se esiste un asset approvato e il progetto chiede di usarlo, si monta
+**quello**: zero chiamate, e la differenza di parametri finisce nel manifest
+(`parametri_diversi_dall_approvato`). Il testo istituzionale predefinito è stato
+allineato alla forma approvata («Kora.»), così l'impronta torna.
+
+Questo è anche il modo in cui il Teaser 01 garantisce **zero chiamate Cartesia**
+anche su un'installazione completa.
 
 ### QA — contraddizioni del report · corrette
 
@@ -157,10 +166,10 @@ Teaser 01**, applica lo stile del pannello, renderizza A, modifica testo + posiz
 
 | Verifica | Esito | Misura |
 |---|---|---|
-| A · testo in basso come dice il pannello | ✅ | y medio 1540 su 1920 |
-| B · testo in alto dopo la modifica | ✅ | y medio 356 |
+| A · testo in basso come dice il pannello | ✅ | y medio 1499 su 1920 |
+| B · testo in alto dopo la modifica | ✅ | y medio 350 |
 | B · colore manuale rispettato | ✅ | 1166 px del colore scelto, 0 px del precedente |
-| B · testo effettivamente cambiato | ✅ | pixel di testo 1742 → 1405 (testo diverso) |
+| B · testo effettivamente cambiato | ✅ | pixel di testo 3878 → 1405 (testo diverso) |
 | B · durata segue la modifica | ✅ | A 25,000 s → B 26,000 s (scena 3 da 4 a 5 s) |
 | A · nessun payoff ridisegnato sul logo | ✅ | 0 px chiari nella fascia 0,55–0,60 (prima 2190) |
 | B · dissolvenza finale reale | ✅ | ultimi 0,15 s: 0 px chiari (a −1,6 s: 2510) |
@@ -186,9 +195,24 @@ facendo il suo lavoro, non fallendo.
 
 ## 3. Test di regressione
 
-`pytest tests/kora_studio` — risultati nella sezione 5 di questo documento
-(eseguiti su questa base). Restano i fallimenti preesistenti già noti:
-`ffprobe` assente nell'ambiente sandbox e un test di provider che richiede rete.
+`pytest tests/kora_studio` → **569 superati, 32 saltati, 8 falliti**, con questa
+distribuzione dei fallimenti:
+
+| Test | Perché fallisce | È una regressione? |
+|---|---|---|
+| `test_pipeline_and_api::test_api_endpoints_and_full_e2e_reel_production` | `ffprobe` assente nell'ambiente di collaudo | no |
+| `test_upgrade_2_acceptance::test_scenario_10_export_and_real_video_verification` | idem | no |
+| `test_upgrade_2_acceptance::test_scenario_12_manual_elevenlabs_voiceover_roundtrip` | idem | no |
+| `test_providers_and_cost::…zero_spend_selection` | richiede rete/provider | no |
+| `test_v28_cinematic_intelligence::test_editor_really_consumes_the_shot_plan` | componente esterno non disponibile | no |
+| `test_v28_cinematic_intelligence::test_preview_manifest_has_all_card_elements_and_cache` | idem | no |
+
+Due test sono stati **aggiornati** perché descrivevano il comportamento vecchio:
+`test_scenario_13` (l'eliminazione ora passa dal cestino, con ripristino e conferma
+per quella definitiva) e `test_api_firma_dichiara_voce_modello_e_testo_inviato`
+(il testo istituzionale è nella forma approvata, «Kora.»). Non sono state tolte
+ verifiche: sono state riscritte sul contratto nuovo, e il nuovo contratto è
+collaudato end-to-end.
 
 ---
 

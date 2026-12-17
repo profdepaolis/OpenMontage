@@ -34,8 +34,10 @@ from kora_studio.config import DATA_DIR
 #: un'impronta che non torna è un allarme, non un dettaglio.
 TESTO_FIRMA = "Kora. The Art of Being."
 
-#: velocità e interpretazione approvate per l'identità sonora KORA
-VELOCITA_DEFAULT = 0.88
+#: velocità di partenza del motore (non cambia: la usano i progetti esistenti)
+VELOCITA_DEFAULT = 0.98
+
+#: velocità con cui l'identità sonora KORA è stata **approvata**
 VELOCITA_APPROVATA = 0.88
 
 #: identità approvata: questi valori non si cambiano per comodità (3.7.3, C12)
@@ -330,6 +332,35 @@ def genera(
 
     marca = impronta(cfg, voice_id=voce, modello=modello)
     esistente = asset_attuale(base)
+
+    # 3.7.3 (C12) — se esiste un asset **approvato** e il progetto chiede di
+    # usarlo, si monta quello: parametri diversi nel file (per esempio
+    # `velocita: 0.98` mentre la firma è calibrata a 0,88) non sono un motivo
+    # per sintetizzare. Prima la differenza di impronta faceva scattare una
+    # nuova chiamata a Cartesia: una spesa non voluta e una voce diversa da
+    # quella approvata. La differenza, se c'è, si dichiara.
+    if esistente and esistente.get("approvato") and not forza and bool(cfg.get("usa_asset_approvato", True)):
+        return {
+            "ok": True,
+            "riuso": True,
+            "chiamate_api": 0,
+            "file": esistente["file"],
+            "durata_sec": esistente.get("durata_sec"),
+            "approvato": True,
+            "impronta": esistente.get("impronta"),
+            "impronta_richiesta": marca,
+            "parametri_diversi": esistente.get("impronta") != marca,
+            "testo": esistente.get("testo") or cfg["testo"],
+            "config": cfg,
+            "risoluzione": risoluzione,
+            "motivo": (
+                "firma approvata riusata: nessuna chiamata a Cartesia"
+                if esistente.get("impronta") == marca
+                else "firma approvata riusata; i parametri del progetto differiscono "
+                "da quelli approvati e la differenza è dichiarata nel manifest"
+            ),
+        }
+
     stesso_contenuto = bool(esistente) and esistente.get("impronta") == marca
     # Riuso: stessa firma già in libreria. Vale anche se non è ancora approvata
     # (l'utente deve poterla ascoltare e approvare senza pagare una seconda volta)

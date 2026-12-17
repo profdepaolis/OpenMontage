@@ -393,8 +393,10 @@ def test_api_firma_dichiara_voce_modello_e_testo_inviato(libreria_firma: Path):
     assert dati["modello"] == cartesia_tts.modello()
     assert isinstance(dati["cartesia_pronta"], bool)
     assert dati["testo_inviato"], "il pannello deve poter mostrare cosa parte"
-    # la velocità di regia è dichiarata nel testo: si vede cosa arriva a Cartesia
-    assert dati["testo_inviato"].startswith('<speed ratio="0.98"/> KORA.')
+    # la velocità di regia è dichiarata nel testo: si vede cosa arriva a Cartesia.
+    # 3.7.3 (C12) — il testo istituzionale è scritto **come è stato approvato**
+    # («Kora.»), perché è con quella forma che torna l'impronta e55e5589…
+    assert dati["testo_inviato"].startswith('<speed ratio="0.98"/> Kora.')
     assert "voce_motivo" in dati
 
 

@@ -1,7 +1,7 @@
 {
-  "progetto": "prj_5069d0e5c8",
-  "mp4_a": "/tmp/kora_ab_ucgwvtf3/render_A.mp4",
-  "mp4_b": "/tmp/kora_ab_ucgwvtf3/render_B.mp4",
+  "progetto": "prj_a11537c113",
+  "mp4_a": "/tmp/kora_ab_wjq4ozo9/render_A.mp4",
+  "mp4_b": "/tmp/kora_ab_wjq4ozo9/render_B.mp4",
   "verifiche": [
     {
       "titolo": "A · il testo arriva dove dice il pannello (in basso)",
@@ -61,7 +61,7 @@
     {
       "titolo": "C12 · i parametri dichiarati coincidono con la firma approvata, o lo dicono",
       "ok": true,
-      "dettaglio": "impronta 3c9aecc6cb112782e86717d8b945499a · testo nel progetto «KORA. The Art of Being.» · testo approvato «Kora. The Art of Being.»"
+      "dettaglio": "impronta 8b9abd323e3ccc17cde833888e43e8ee · testo nel progetto «KORA. The Art of Being.» · testo approvato «Kora. The Art of Being.»"
     },
     {
       "titolo": "C9 · eliminazione logica, cestino e ripristino",
@@ -76,7 +76,7 @@
     {
       "titolo": "C10 · duplicazione indipendente",
       "ok": true,
-      "dettaglio": "nuovo progetto prj_b5cf81fca8 con 7 scene"
+      "dettaglio": "nuovo progetto prj_7f26bfe0b5 con 7 scene"
     },
     {
       "titolo": "C10 · confronto fra revisioni",
@@ -86,7 +86,7 @@
     {
       "titolo": "Anteprime · 100 richieste, zero errori, zero divergenze",
       "ok": true,
-      "dettaglio": "100 risposte, 0 errori, 1 impronte distinte, 63.6 s"
+      "dettaglio": "100 risposte, 0 errori, 1 impronte distinte, 63.5 s"
     }
   ],
   "superate": 17,

@@ -673,6 +673,7 @@ def produci_da_json(
         firma["integrita"] = bool(controllo.get("integro"))
         firma["integrita_messaggio"] = controllo.get("messaggio")
         firma["impronta_parametri"] = sonic_signature.impronta_parametri(firma_cfg)
+        firma["parametri_diversi_dall_approvato"] = bool(risoluzione.get("parametri_diversi"))
         firma["impronta_attesa"] = sonic_signature.IMPRONTA_APPROVATA
         firma["parametri_approvati"] = firma["impronta_parametri"] == sonic_signature.IMPRONTA_APPROVATA
         firma["transformations"] = {
@@ -829,6 +830,7 @@ def produci_da_json(
             "richiesta", "montata", "testo", "durata_sec", "start_sec", "fine_sec", "posizione",
             "riuso", "chiamate_api", "volume", "ducking_musica", "motivo", "profilo",
             "file", "sha256", "sha256_atteso", "impronta_parametri", "integrita", "transformations",
+            "parametri_diversi_dall_approvato",
         )},
         "screen_texts": edit.get("screen_texts"),
         "testi_contrasto": (testi_contrasto or {}).get("riassunto"),
