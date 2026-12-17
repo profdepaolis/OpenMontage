@@ -126,3 +126,66 @@ def test_la_scheda_di_revisione_non_fa_fallire_un_export_gia_riuscito(tmp_path: 
     )
     assert scheda["revisione"] == 3
     assert Path(scheda["scheda"]).is_file()
+
+
+def test_firma_approvata_riusata_anche_se_la_velocita_dichiarata_e_diversa(tmp_path: Path):
+    """Il caso vero del Teaser 01: JSON a 0.98, firma approvata a 0,88.
+
+    Stesse parole → si monta l'asset approvato, zero chiamate, e la differenza
+    viene **dichiarata**. Cambiare solo la velocità non deve costare una voce
+    nuova né una chiamata a Cartesia.
+    """
+    from kora_studio.agents import sonic_signature
+
+    from types import SimpleNamespace
+
+    class _ClientFinto:
+        """Stessa forma dell'adapter vero: conta le chiamate e scrive un file."""
+
+        def __init__(self):
+            self.chiamate = 0
+            self.settings = SimpleNamespace(model="sonic-3")
+
+        def sintetizza(self, testo, destinazione, *, voice_id, **kwargs):
+            self.chiamate += 1
+            destinazione = Path(destinazione)
+            destinazione.parent.mkdir(parents=True, exist_ok=True)
+            destinazione.write_bytes(b"\x00" * 4096)
+            return SimpleNamespace(percorso=destinazione, durata=2.586, da_cache=False)
+
+    base = tmp_path / "firma"
+    client = _ClientFinto()
+    progetto = {"abilitata": True, "testo": "Kora. The Art of Being.", "velocita": 0.88}
+    sonic_signature.genera(progetto, client=client, base=base, voice_id="voce-di-prova")
+    assert client.chiamate == 1
+    sonic_signature.approva(base)
+
+    # il JSON del Teaser dichiara 0.98: stesse parole, calibrazione diversa
+    dichiarato = {
+        "abilitata": True,
+        "testo": "Kora. The Art of Being.",
+        "velocita": 0.98,
+        "usa_asset_approvato": True,
+    }
+    esito = sonic_signature.genera(
+        dichiarato, client=client, base=base, voice_id="voce-di-prova"
+    )
+    assert client.chiamate == 1, "una velocità diversa non deve far risintetizzare"
+    assert esito["riuso"] is True
+    assert esito["chiamate_api"] == 0
+    assert esito["parametri_diversi"] is True, "la differenza va dichiarata, non nascosta"
+
+    # con le stesse parole e gli stessi parametri: nessuna differenza da dichiarare
+    uguale = sonic_signature.genera(
+        {**progetto, "usa_asset_approvato": True},
+        client=client,
+        base=base,
+        voice_id="voce-di-prova",
+    )
+    assert client.chiamate == 1
+    assert uguale["parametri_diversi"] is False
+
+    # il percorso che usano i render dichiara la stessa cosa
+    per_reel = sonic_signature.risolvi_per_reel(dichiarato, base=base, client=client)
+    assert per_reel["riuso"] is True and per_reel["chiamate_api"] == 0
+    assert per_reel["parametri_diversi"] is True

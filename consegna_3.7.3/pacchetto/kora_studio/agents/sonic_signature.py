@@ -333,13 +333,23 @@ def genera(
     marca = impronta(cfg, voice_id=voce, modello=modello)
     esistente = asset_attuale(base)
 
-    # 3.7.3 (C12) — se esiste un asset **approvato** e il progetto chiede di
-    # usarlo, si monta quello: parametri diversi nel file (per esempio
-    # `velocita: 0.98` mentre la firma è calibrata a 0,88) non sono un motivo
-    # per sintetizzare. Prima la differenza di impronta faceva scattare una
-    # nuova chiamata a Cartesia: una spesa non voluta e una voce diversa da
-    # quella approvata. La differenza, se c'è, si dichiara.
-    if esistente and esistente.get("approvato") and not forza and bool(cfg.get("usa_asset_approvato", True)):
+    # 3.7.3 (C12) — se esiste un asset **approvato**, il progetto chiede di
+    # usarlo e **le parole sono le stesse**, si monta quello: un parametro di
+    # calibrazione diverso (per esempio `velocita: 0.98` contro 0,88) non è un
+    # motivo per sintetizzare. Prima la differenza di impronta faceva scattare
+    # una nuova chiamata a Cartesia: una spesa non voluta e una voce diversa da
+    # quella approvata. Cambiare il **testo**, invece, è una richiesta
+    # esplicita di un altro parlato e resta una sintesi (dichiarata).
+    stesso_testo = bool(esistente) and (
+        str(esistente.get("testo") or "").strip() == str(cfg.get("testo") or "").strip()
+    )
+    if (
+        esistente
+        and esistente.get("approvato")
+        and not forza
+        and bool(cfg.get("usa_asset_approvato", True))
+        and stesso_testo
+    ):
         return {
             "ok": True,
             "riuso": True,
@@ -513,6 +523,11 @@ def risolvi_per_reel(
     if cfg.get("usa_asset_approvato"):
         esistente = asset_attuale(base)
         if esistente and esistente.get("approvato"):
+            # 3.7.3 (C12) — la differenza fra i parametri del progetto e quelli
+            # con cui la firma è stata approvata si dichiara, non si nasconde:
+            # è il caso del Teaser 01 (`velocita: 0.98` contro 0,88 approvati).
+            marchio = impronta(cfg, voice_id=esistente.get("voice_id"), modello=esistente.get("modello"))
+            uguale = esistente.get("impronta") == marchio
             return {
                 "richiesta": True,
                 "montabile": True,
@@ -521,8 +536,16 @@ def risolvi_per_reel(
                 "file": esistente["file"],
                 "durata_sec": esistente.get("durata_sec"),
                 "testo": esistente.get("testo") or cfg["testo"],
+                "impronta": esistente.get("impronta"),
+                "impronta_richiesta": marchio,
+                "parametri_diversi": not uguale,
                 "config": cfg,
-                "motivo": "asset approvato riusato",
+                "motivo": (
+                    "asset approvato riusato"
+                    if uguale
+                    else "asset approvato riusato; i parametri del progetto "
+                    "differiscono da quelli approvati (dichiarato nel manifest)"
+                ),
             }
     esito = genera(cfg, client=client, base=base)
     esito["richiesta"] = True

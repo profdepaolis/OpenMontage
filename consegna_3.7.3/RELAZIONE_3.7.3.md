@@ -221,8 +221,8 @@ ferme queste tre cose; il collaudo end-to-end è stato rifatto dopo le correzion
 
 ## 3. Test di regressione
 
-`pytest tests/kora_studio` → **569 superati, 32 saltati, 8 falliti**, con questa
-distribuzione dei fallimenti:
+`pytest tests/kora_studio` → **577 superati, 32 saltati, 6 falliti**
+(1.047 s), con questa distribuzione dei fallimenti:
 
 | Test | Perché fallisce | È una regressione? |
 |---|---|---|
@@ -232,6 +232,10 @@ distribuzione dei fallimenti:
 | `test_providers_and_cost::…zero_spend_selection` | richiede rete/provider | no |
 | `test_v28_cinematic_intelligence::test_editor_really_consumes_the_shot_plan` | componente esterno non disponibile | no |
 | `test_v28_cinematic_intelligence::test_preview_manifest_has_all_card_elements_and_cache` | idem | no |
+
+Rispetto all'avvio dei lavori i fallimenti sono passati da 8 a 6: `test_scenario_13`
+e `test_api_firma_dichiara_voce_modello_e_testo_inviato` sono verdi, e le verifiche
+nuove sono **8** (3 sul contratto nuovo, 6 in `test_v373_cache_revisione.py`).
 
 Due test sono stati **aggiornati** perché descrivevano il comportamento vecchio:
 `test_scenario_13` (l'eliminazione ora passa dal cestino, con ripristino e conferma
