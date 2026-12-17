@@ -248,6 +248,9 @@ class ExportManager:
         if main_mp4.resolve() != final_mp4.resolve():
             import shutil
 
+            # 3.7.4 — l'esportazione precedente non si perde: va in `storico/` con
+            # la sua data e la sua scheda di revisione. Prima veniva sovrascritta.
+            conserva_esportazione_precedente(final_mp4)
             shutil.copy2(main_mp4, final_mp4)
 
         # 3.7.3 (§5) — ogni esportazione dichiara **quale revisione** contiene.
@@ -441,6 +444,32 @@ class ExportManager:
             "subtitles": sync_files,
             "revisione": revisione_export,
         }
+
+
+def conserva_esportazione_precedente(video: Path, revisione: Optional[int] = None) -> Optional[Path]:
+    """Sposta in `storico/` il video che sta per essere sostituito (3.7.4).
+
+    Il nome dell'esportazione è fisso (`<progetto>_reel_final.mp4`): senza questo
+    passaggio, rigenerare il Reel cancella l'unica copia di quello vecchio — e con
+    essa la possibilità di confrontare, o di tornare indietro. La scheda
+    `.revisione.json` viaggia con il file, così ogni copia dice cosa contiene.
+    """
+    import datetime
+    import shutil
+
+    video = Path(video)
+    if not video.is_file():
+        return None
+    storico = video.parent / "storico"
+    storico.mkdir(parents=True, exist_ok=True)
+    timbro = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    etichetta = f"_rev{revisione}" if revisione is not None else "_revnd"
+    destinazione = storico / f"{video.stem}{etichetta}_{timbro}{video.suffix.lower()}"
+    shutil.move(str(video), destinazione)
+    scheda = video.with_suffix(".revisione.json")
+    if scheda.is_file():
+        shutil.copy2(scheda, storico / f"{destinazione.stem}.revisione.json")
+    return destinazione
 
 
 def _dichiara_revisione(

@@ -806,6 +806,11 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             "kora_studio.agents.render_state",
             "kora_studio.agents.sonic_signature",
             "kora_studio.agents.director",
+            # 3.7.4 — i moduli dei pannelli nuovi: se il processo usa quelli vecchi
+            # il Mixer e il Voice Director sembrano «vuoti» pur essendo sul disco
+            "kora_studio.agents.mixer",
+            "kora_studio.agents.voce_diretta",
+            "kora_studio.agents.text_contrast",
         ):
             modulo = _sys.modules.get(nome)
             percorso = getattr(modulo, "__file__", None) if modulo else None
@@ -2490,6 +2495,277 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             return director.confronta_versioni(project_id, version, con)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc))
+
+    # -------------------------------------------------------- 3.7.4 revisioni
+    @app.get("/api/projects/{project_id}/revisioni")
+    def revisioni_progetto(project_id: str) -> dict[str, Any]:
+        """Un solo posto per le domande che ci si fa davanti a un Reel (3.7.4).
+
+        • il video è aggiornato o obsoleto, e perché;
+        • quale revisione contiene il video, e quale revisione è il progetto;
+        • quali esportazioni sono conservate in `storico/`, con data e revisione;
+        • si può rigenerare adesso?
+        """
+        proj = director.get_project(project_id)
+        if not proj:
+            raise HTTPException(status_code=404, detail="Progetto non trovato")
+        from kora_studio.agents import render_state as _stato
+
+        cartella = Path(director.project_dir_for(project_id))
+        stato_render = _stato.stato(proj, cartella)
+
+        versioni = []
+        try:
+            for riga in director.get_project_versions(project_id):
+                versioni.append(
+                    {
+                        "id": riga.get("id"),
+                        "version": riga.get("version"),
+                        "summary": riga.get("summary"),
+                        "agent_name": riga.get("agent_name"),
+                        "created_at": riga.get("created_at"),
+                    }
+                )
+        except Exception:
+            versioni = []
+
+        from kora_studio.config import EXPORTS_DIR as _exports
+
+        esportazioni = []
+        for cartella_export in sorted(Path(_exports).glob(f"{project_id}*")):
+            if not cartella_export.is_dir():
+                continue
+            corrente = cartella_export / f"{project_id}_reel_final.mp4"
+            scheda = cartella_export / f"{project_id}_reel_final.revisione.json"
+            dichiarata: dict[str, Any] = {}
+            if scheda.is_file():
+                try:
+                    dichiarata = json.loads(scheda.read_text(encoding="utf-8"))
+                except Exception:
+                    dichiarata = {}
+            storico = []
+            for vecchio in sorted((cartella_export / "storico").glob("*_reel_final*"), reverse=True):
+                if vecchio.suffix.lower() != ".mp4":
+                    continue
+                storico.append(
+                    {
+                        "file": str(vecchio),
+                        "nome": vecchio.name,
+                        "bytes": vecchio.stat().st_size,
+                        "quando": vecchio.stat().st_mtime,
+                    }
+                )
+            esportazioni.append(
+                {
+                    "cartella": str(cartella_export),
+                    "corrente": {
+                        "file": str(corrente),
+                        "esiste": corrente.is_file(),
+                        "bytes": corrente.stat().st_size if corrente.is_file() else 0,
+                        "revisione": dichiarata.get("revisione"),
+                        "impronta": dichiarata.get("impronta"),
+                        "quando": dichiarata.get("quando"),
+                    },
+                    "archivio": storico,
+                }
+            )
+
+        puo_rigenerare = bool(proj.get("storyboard"))
+        return {
+            "ok": True,
+            "project_id": project_id,
+            "render": stato_render,
+            "versione_corrente": proj.get("current_version"),
+            "versioni": versioni,
+            "esportazioni": esportazioni,
+            "puo_rigenerare": puo_rigenerare,
+            "motivo_blocco": "" if puo_rigenerare else "il progetto non ha ancora uno storyboard",
+            "nota": "il video attuale resta in archivio finché un nuovo render non riesce: ogni esportazione porta con sé la revisione",
+        }
+
+    # ------------------------------------------------------ 3.7.4 Voice Director
+    def _voce_senza_reel(project_id: str, motivo: str) -> dict[str, Any]:
+        """La risposta giusta per un progetto che non ha ancora un Reel.
+
+        3.7.4 — un progetto appena creato non ha storyboard: prima l'endpoint
+        sollevava un ValueError e il pannello mostrava un errore 500. Il Voice
+        Director si usa **dopo** la produzione del Reel, quindi la risposta è
+        ordinaria e dice cosa manca (e la firma si legge lo stesso).
+        """
+        from kora_studio.agents import sonic_signature
+
+        asset = sonic_signature.asset_attuale() or {}
+        return {
+            "ok": False,
+            "project_id": project_id,
+            "motivo": motivo,
+            "serve_reel": True,
+            "configurazione": {
+                "profilo": "brando",
+                "velocita": 0.98,
+                "emozione": "",
+                "pausa_prima_scena_sec": 0.0,
+                "pausa_dopo_scena_sec": 0.0,
+                "pronuncia": {},
+            },
+            "segmenti": [],
+            "traccia": {"file": "", "esiste": False, "durata_sec": None, "sha256": None},
+            "profilo": {"scelto": "brando", "disponibili": []},
+            "motore": {
+                "cartesia_pronta": False,
+                "motivo": "la voce narrante si dirige dopo aver prodotto il Reel",
+                "modello": "",
+            },
+            "firma": {
+                "esiste": bool(asset.get("file")),
+                "file": asset.get("file"),
+                "approvato": bool(asset.get("approvato")),
+                "durata_sec": asset.get("durata_sec"),
+                "impronta": asset.get("impronta"),
+                "impronta_approvata": "e55e558908a6f07250d065ee52a24dba",
+                "testo": asset.get("testo") or sonic_signature.TESTO_FIRMA,
+                "nota": "la firma è un asset approvato: non dipende dal voiceover e non si rigenera",
+            },
+            "totale": {
+                "segmenti": 0,
+                "con_testo": 0,
+                "con_voce": 0,
+                "varianti": 0,
+                "caratteri_da_sintetizzare": 0,
+            },
+            "nota": "progetta e produci il Reel: poi qui compaiono i segmenti da dirigere",
+        }
+
+    @app.get("/api/projects/{project_id}/voce")
+    def voce_stato(project_id: str) -> dict[str, Any]:
+        """Voice Director: segmenti, regia, profili, firma (indipendente)."""
+        from kora_studio.agents import voce_diretta as _voce
+
+        try:
+            return _voce.stato(director, project_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        except ValueError as exc:
+            return _voce_senza_reel(project_id, str(exc) or "storyboard assente")
+
+    @app.put("/api/projects/{project_id}/voce", dependencies=[Depends(_require_local_trust)])
+    def voce_salva(project_id: str, req: dict[str, Any]) -> dict[str, Any]:
+        """Regia e testi: nessuna sintesi, nessun costo."""
+        from kora_studio.agents import voce_diretta as _voce
+
+        try:
+            esito = _voce.salva(
+                director, project_id, req, motivo=str(req.get("motivo") or "Voice Director")
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        except ValueError as exc:
+            return {"ok": False, "motivo": str(exc), "serve_reel": True}
+        esito["stato"] = _voce.stato(director, project_id)
+        return esito
+
+    @app.post(
+        "/api/projects/{project_id}/voce/ripristina",
+        dependencies=[Depends(_require_local_trust)],
+    )
+    def voce_ripristina(project_id: str) -> dict[str, Any]:
+        from kora_studio.agents import voce_diretta as _voce
+
+        try:
+            esito = _voce.ripristina(director, project_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        esito["stato"] = _voce.stato(director, project_id)
+        return esito
+
+    @app.post(
+        "/api/projects/{project_id}/voce/segmento/{numero}/rigenera",
+        dependencies=[Depends(_require_local_trust)],
+    )
+    def voce_rigenera(project_id: str, numero: int, req: dict[str, Any]) -> dict[str, Any]:
+        """Rigenerazione di **un** segmento. Senza `conferma: true` non chiama nessuno."""
+        from kora_studio.agents import voce_diretta as _voce
+
+        try:
+            esito = _voce.rigenera_segmento(
+                director,
+                project_id,
+                numero,
+                conferma=bool(req.get("conferma")),
+                testo=req.get("testo"),
+                profilo=req.get("profilo"),
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        if esito.get("ok"):
+            esito["stato"] = _voce.stato(director, project_id)
+        return esito
+
+    @app.get("/api/projects/{project_id}/voce/confronto")
+    def voce_confronto(project_id: str) -> dict[str, Any]:
+        from kora_studio.agents import voce_diretta as _voce
+
+        try:
+            return _voce.confronto(director, project_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+
+    @app.post(
+        "/api/projects/{project_id}/voce/variante", dependencies=[Depends(_require_local_trust)]
+    )
+    def voce_variante(project_id: str, req: dict[str, Any]) -> dict[str, Any]:
+        """Sceglie una variante già esistente: nessuna sintesi."""
+        from kora_studio.agents import voce_diretta as _voce
+
+        try:
+            esito = _voce.scegli_variante(
+                director, project_id, int(req.get("scene_number") or 0), str(req.get("file") or "")
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        if not esito.get("ok") and esito.get("motivo"):
+            raise HTTPException(status_code=400, detail=esito["motivo"])
+        return esito
+
+    @app.get("/api/projects/{project_id}/voce/ascolto")
+    def voce_ascolto(project_id: str) -> FileResponse:
+        """La voce del progetto così com'è composta adesso."""
+        from kora_studio.agents import voce_diretta as _voce
+
+        stato_voce = _voce.stato(director, project_id)
+        traccia = (stato_voce.get("traccia") or {})
+        if not traccia.get("esiste"):
+            raise HTTPException(
+                status_code=404,
+                detail="la voce del progetto non è ancora stata composta: rigenera almeno una scena",
+            )
+        return FileResponse(
+            Path(traccia["file"]),
+            media_type="audio/mpeg",
+            headers={
+                "Content-Disposition": 'inline; filename="voce_progetto.mp3"',
+                "Cache-Control": "no-store, max-age=0",
+                "X-Kora-Sha256": str(traccia.get("sha256") or ""),
+            },
+        )
+
+    @app.post(
+        "/api/projects/{project_id}/voce/importa", dependencies=[Depends(_require_local_trust)]
+    )
+    def voce_importa(project_id: str, req: dict[str, Any]) -> dict[str, Any]:
+        """Importa un MP3 fatto altrove come voce del progetto."""
+        from kora_studio.agents import voce_diretta as _voce
+
+        try:
+            esito = _voce.importa_audio(
+                director, project_id, str(req.get("percorso") or ""), str(req.get("testo") or "")
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        if not esito.get("ok"):
+            raise HTTPException(status_code=400, detail=esito.get("motivo") or "import non riuscito")
+        esito["stato"] = _voce.stato(director, project_id)
+        return esito
 
     # ------------------------------------------------------------ 3.7.4 mixer
     @app.get("/api/projects/{project_id}/mixer")
