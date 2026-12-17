@@ -110,6 +110,32 @@ def _margine_orizzontale(align: str) -> int:
     return 96
 
 
+#: i campi dello stile che decidono **dove e quanto grande** è il testo
+GEOMETRIA: tuple[str, ...] = (
+    "posizione", "allineamento", "dimensione", "famiglia", "font", "spaziatura",
+    "interlinea", "larghezza_massima", "peso", "gestione_righe", "y",
+)
+
+
+def _con_geometria(testo: dict[str, Any], stile: Optional[dict[str, Any]]) -> dict[str, Any]:
+    """Il testo con la geometria dello stile risolto.
+
+    3.7.3 (C1) — prima il disegnatore impaginava sul **solo record** del testo:
+    il pannello salvava `posizione`/`dimensione` in `preferences.tipografia`, ma
+    `top`, `center` e `bottom` producevano lo stesso fotogramma (y=944, h=44).
+    Lo stile risolto ha già la precedenza giusta (ruolo → JSON → progetto →
+    scena → elemento), quindi è lui a decidere la geometria.
+    """
+    if not isinstance(stile, dict) or not stile:
+        return testo
+    geometria = {
+        chiave: stile[chiave]
+        for chiave in GEOMETRIA
+        if stile.get(chiave) is not None
+    }
+    return {**testo, **geometria}
+
+
 def _impaginazione(
     testo: dict[str, Any], larghezza: int, altezza: int
 ) -> dict[str, Any]:
@@ -281,10 +307,20 @@ def _velo_sfondo(tela: Any, box: tuple[int, int, int, int], opacita: float, ragg
 def _richiesta_contrasto(
     testo: dict[str, Any], stile: dict[str, Any], *, automatico: bool, minimo: float
 ) -> dict[str, Any]:
-    """Unisce la richiesta dell'elemento con quella dello stile risolto."""
-    richiesta = dict(testo.get("contrasto") or {})
+    """Unisce la richiesta dell'elemento con quella dello stile risolto.
+
+    3.7.3 (C7) — prima vinceva il **record importato dal JSON**: un testo con
+    `contrasto.automatico: true` (o un colore del JSON) scavalcava la scelta
+    manuale fatta nel pannello, e il video usciva avorio dove l'anteprima era
+    rossa. La modifica dell'utente deve prevalere sulla sorgente iniziale.
+    """
+    richiesta: dict[str, Any] = {}
     for chiave, valore in (stile.get("contrasto") or {}).items():
-        richiesta.setdefault(chiave, valore)
+        if valore is not None:
+            richiesta[chiave] = valore
+    for chiave, valore in (testo.get("contrasto") or {}).items():
+        if chiave not in richiesta and valore is not None:
+            richiesta[chiave] = valore
     richiesta.setdefault("automatico", bool(automatico))
     richiesta.setdefault("rapporto_minimo", float(minimo))
     return richiesta
@@ -320,8 +356,9 @@ def disegna_png(
     out_png = Path(out_png)
     out_png.parent.mkdir(parents=True, exist_ok=True)
 
-    layout = _impaginazione(testo, larghezza, altezza)
     stile = dict(stile or {})
+    # 3.7.3 (C1) — la geometria viene dallo stile risolto, non dal record grezzo
+    layout = _impaginazione(_con_geometria(testo, stile), larghezza, altezza)
     if maschera:
         tela = Image.new("RGBA", (larghezza, altezza), (0, 0, 0, 0))
         disegno = ImageDraw.Draw(tela)
@@ -494,7 +531,11 @@ def segmenti_testo(
             if not isinstance(testo, dict) or not str(testo.get("testo") or "").strip():
                 continue
             risolto = typography.risolvi(
-                tipografia, scena=int(getattr(scena, "scene_number", 0)), indice=indice, testo=testo
+                tipografia,
+                scena=int(getattr(scena, "scene_number", 0)),
+                indice=indice,
+                testo=testo,
+                uid=getattr(scena, "scene_uid", None) or None,
             )
             if not risolto["disegnabile"]:
                 continue

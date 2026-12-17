@@ -458,6 +458,18 @@ def _ruolo_di(testo: Optional[dict[str, Any]], indice: int) -> str:
 # --------------------------------------------------------------------------- #
 # risoluzione dello stile di UN testo
 # --------------------------------------------------------------------------- #
+def chiave_scena(scena: int, uid: Optional[str] = None) -> str:
+    """La chiave con cui si indicizza lo stile di una scena.
+
+    3.7.3 (C4) — l'identità stabile è `scene_uid`: la numerazione è una
+    conseguenza della timeline e cambia quando si aggiunge un'intro o si
+    riordina. I progetti vecchi usano il numero: resta come ripiego.
+    """
+    if uid:
+        return f"uid:{uid}"
+    return str(scena)
+
+
 def risolvi(
     impianto: Optional[dict[str, Any]],
     *,
@@ -465,6 +477,7 @@ def risolvi(
     indice: int,
     testo: Optional[dict[str, Any]] = None,
     ruolo: Optional[str] = None,
+    uid: Optional[str] = None,
 ) -> dict[str, Any]:
     """Lo stile **effettivo** di un testo, con la provenienza di ogni livello.
 
@@ -491,7 +504,20 @@ def risolvi(
         for chiave in globale:
             provenienza[chiave] = "progetto"
 
-    voce_scena = (impianto.get("scene") or {}).get(str(scena)) or {}
+    mappa_scene = impianto.get("scene") if isinstance(impianto.get("scene"), dict) else {}
+    # 3.7.3 (C4) — prima l'identità stabile, poi il numero (compatibilità)
+    voce_scena: dict[str, Any] = {}
+    chiave_usata = chiave_scena(scena, uid)
+    if uid:
+        candidata = mappa_scene.get(chiave_usata)
+        if isinstance(candidata, dict):
+            voce_scena = candidata
+        else:
+            chiave_usata = str(scena)
+    if not voce_scena:
+        candidata = mappa_scene.get(str(scena))
+        voce_scena = candidata if isinstance(candidata, dict) else {}
+        chiave_usata = str(scena) if voce_scena else chiave_usata
     if isinstance(voce_scena, dict) and isinstance(voce_scena.get("stile"), dict):
         stile = normalizza_stile(voce_scena["stile"], stile)
         for chiave in voce_scena["stile"]:
@@ -513,6 +539,9 @@ def risolvi(
         "stile": stile,
         "provenienza": provenienza,
         "disegnabile": disegnabile,
+        # 3.7.3 (C4) — la chiave con cui è stato trovato lo stile di scena:
+        # «uid:…» se l'identità stabile è disponibile, altrimenti il numero
+        "chiave_scena": chiave_usata,
     }
 
 
@@ -606,21 +635,32 @@ def applica_a_tutte(
     }
 
 
-def ripristina(impianto: Optional[dict[str, Any]], *, scena: int, indice: Optional[int] = None) -> dict[str, Any]:
-    """Toglie gli override: dell'elemento (se `indice`) o dell'intera scena."""
+def ripristina(
+    impianto: Optional[dict[str, Any]],
+    *,
+    scena: int,
+    indice: Optional[int] = None,
+    chiave: Optional[str] = None,
+) -> dict[str, Any]:
+    """Toglie gli override: dell'elemento (se `indice`) o dell'intera scena.
+
+    3.7.3 (C4) — `chiave` è l'identità stabile (`uid:…`); il numero resta per i
+    progetti salvati prima di questa versione.
+    """
     impianto = json.loads(json.dumps(impianto or impianto_vuoto()))
-    voce = (impianto.get("scene") or {}).get(str(scena))
+    chiave = str(chiave or scena)
+    voce = (impianto.get("scene") or {}).get(chiave)
     fatto = False
     if isinstance(voce, dict):
         if indice is None:
-            impianto["scene"].pop(str(scena), None)
+            impianto["scene"].pop(chiave, None)
             fatto = True
         elif isinstance(voce.get("testi"), dict) and str(indice) in voce["testi"]:
             voce["testi"].pop(str(indice), None)
             if not voce["testi"]:
                 voce.pop("testi", None)
             if not voce:
-                impianto["scene"].pop(str(scena), None)
+                impianto["scene"].pop(chiave, None)
             fatto = True
     return {"ok": fatto, "impianto": impianto, "scena": scena, "indice": indice}
 

@@ -58,7 +58,8 @@ def _stato_scene(scene: list[Any], impianto: dict[str, Any]) -> list[dict[str, A
             if not isinstance(testo, dict):
                 continue
             risolto = typography.risolvi(
-                impianto, scena=int(scena.scene_number), indice=indice, testo=testo
+                impianto, scena=int(scena.scene_number), indice=indice, testo=testo,
+                uid=getattr(scena, "scene_uid", None) or None,
             )
             testi.append(
                 {
@@ -70,11 +71,13 @@ def _stato_scene(scene: list[Any], impianto: dict[str, Any]) -> list[dict[str, A
                     "disegnabile": risolto["disegnabile"],
                     "stile": risolto["stile"],
                     "provenienza": risolto["provenienza"],
+                    "chiave_scena": risolto.get("chiave_scena"),
                 }
             )
         elenco.append(
             {
                 "scene_number": scena.scene_number,
+                "scene_uid": getattr(scena, "scene_uid", None),
                 "start_sec": scena.start_sec,
                 "duration_sec": scena.duration_sec,
                 "is_outro": bool(getattr(scena, "is_outro", False)),
@@ -125,6 +128,24 @@ def stato(director: Any, project_id: str) -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 # scrittura
 # --------------------------------------------------------------------------- #
+def chiave_di_scena(scene: Any, numero: Any, uid: Optional[str] = None) -> str:
+    """La chiave dell'impianto per una scena: `uid:…` se c'è, altrimenti il numero.
+
+    3.7.3 (C4) — la numerazione cambia quando si aggiunge un'intro o si riordina
+    la timeline; l'identità della scena no. Il numero resta come ripiego per i
+    progetti salvati prima di questa versione.
+    """
+    if uid:
+        return typography.chiave_scena(int(numero or 0), str(uid))
+    for scena in scene or []:
+        if int(getattr(scena, "scene_number", 0) or 0) == int(numero or 0):
+            identificativo = getattr(scena, "scene_uid", None)
+            if identificativo:
+                return typography.chiave_scena(int(numero or 0), str(identificativo))
+            break
+    return str(numero)
+
+
 def _salva_impianto(director: Any, project_id: str, impianto: dict[str, Any], motivo: str) -> None:
     """Scrive l'impianto in `preferences_json`, tenendo uno stato per «Annulla»."""
     proj = director.get_project(project_id) or {}
@@ -140,7 +161,7 @@ def _salva_impianto(director: Any, project_id: str, impianto: dict[str, Any], mo
 
 def salva(director: Any, project_id: str, payload: dict[str, Any]) -> dict[str, Any]:
     """Salva uno o più livelli in una volta: progetto, scena, elemento."""
-    proj, prefs, _ = _progetto(director, project_id)
+    proj, prefs, scene = _progetto(director, project_id)
     impianto = typography.leggi_impianto(prefs)
     toccate: list[str] = []
 
@@ -170,16 +191,22 @@ def salva(director: Any, project_id: str, payload: dict[str, Any]) -> dict[str, 
     if isinstance(payload.get("scene"), dict):
         for chiave, voce in payload["scene"].items():
             voce = voce or {}
+            # 3.7.3 (C4) — si scrive sotto l'identità stabile della scena
+            chiave_stabile = chiave_di_scena(
+                scene, chiave, voce.get("uid") if isinstance(voce.get("uid"), str) else None
+            )
+            if chiave_stabile != str(chiave):
+                (impianto.get("scene") or {}).pop(str(chiave), None)
             if isinstance(voce.get("stile"), dict) and voce["stile"]:
-                corrente = (impianto.get("scene") or {}).get(str(chiave), {})
+                corrente = (impianto.get("scene") or {}).get(chiave_stabile, {})
                 stile = typography.normalizza_stile(voce["stile"], (corrente or {}).get("stile") or {})
-                impianto.setdefault("scene", {}).setdefault(str(chiave), {})["stile"] = stile
+                impianto.setdefault("scene", {}).setdefault(chiave_stabile, {})["stile"] = stile
                 toccate.append(f"scena {chiave}")
             if isinstance(voce.get("testi"), dict):
                 for indice, stile_voce in voce["testi"].items():
                     if not isinstance(stile_voce, dict):
                         continue
-                    voce_scena = impianto.setdefault("scene", {}).setdefault(str(chiave), {})
+                    voce_scena = impianto.setdefault("scene", {}).setdefault(chiave_stabile, {})
                     testi = dict(voce_scena.get("testi") or {})
                     testi[str(indice)] = typography.normalizza_stile(
                         stile_voce, testi.get(str(indice)) or {}
@@ -209,12 +236,18 @@ def applica(director: Any, project_id: str, payload: dict[str, Any]) -> dict[str
         raise ValueError("nessuna scena da aggiornare")
     _salva_impianto(director, project_id, esito["impianto"], "Applica a tutte")
     risultato = stato(director, project_id)
+    # 3.7.3 (C4) — le chiavi stabili si riportano al numero della scena
+    numero_per_chiave = {
+        typography.chiave_scena(int(s.scene_number), getattr(s, "scene_uid", None) or None): str(s.scene_number)
+        for s in scene
+    }
+    ripulite = [numero_per_chiave.get(str(chiave), str(chiave)) for chiave in esito["scene_ripulite"]]
     risultato.update(
         {
             "ok": True,
             "modo": esito["modo"],
             "toccate": esito["toccate"],
-            "scene_ripulite": esito["scene_ripulite"],
+            "scene_ripulite": ripulite,
             "stile": esito["stile"],
         }
     )
@@ -223,11 +256,16 @@ def applica(director: Any, project_id: str, payload: dict[str, Any]) -> dict[str
 
 def ripristina(director: Any, project_id: str, payload: dict[str, Any]) -> dict[str, Any]:
     """Toglie l'override di scena o di elemento: torna all'eredità."""
-    proj, prefs, _ = _progetto(director, project_id)
+    proj, prefs, scene = _progetto(director, project_id)
     impianto = typography.leggi_impianto(prefs)
     scena = int(payload.get("scena") or 0)
     indice = payload.get("indice")
-    esito = typography.ripristina(impianto, scena=scena, indice=None if indice is None else int(indice))
+    esito = typography.ripristina(
+        impianto,
+        scena=scena,
+        indice=None if indice is None else int(indice),
+        chiave=chiave_di_scena(scene, scena),
+    )
     if not esito.get("ok"):
         raise KeyError(f"nessun override da ripristinare (scena {scena})")
     _salva_impianto(director, project_id, esito["impianto"], f"Ripristino tipografia scena {scena}")
@@ -470,12 +508,13 @@ def anteprima(director: Any, project_id: str, payload: dict[str, Any]) -> dict[s
 
     # override non ancora salvati: l'anteprima mostra quello che l'utente sta
     # scegliendo, ma passando dalla stessa risoluzione che userà il render
+    chiave_scena = chiave_di_scena(scene, numero)
     if isinstance(payload.get("override_scena"), dict):
         impianto = json.loads(json.dumps(impianto))
-        impianto.setdefault("scene", {}).setdefault(str(numero), {})["stile"] = payload["override_scena"]
+        impianto.setdefault("scene", {}).setdefault(chiave_scena, {})["stile"] = payload["override_scena"]
     if isinstance(payload.get("override_testo"), dict) and payload.get("indice") is not None:
         impianto = json.loads(json.dumps(impianto))
-        voce = impianto.setdefault("scene", {}).setdefault(str(numero), {})
+        voce = impianto.setdefault("scene", {}).setdefault(chiave_scena, {})
         voce.setdefault("testi", {})[str(payload["indice"])] = payload["override_testo"]
 
     testi = [t for t in (getattr(scena, "screen_texts", None) or []) if isinstance(t, dict)]
@@ -484,7 +523,10 @@ def anteprima(director: Any, project_id: str, payload: dict[str, Any]) -> dict[s
     if not str(testo.get("testo") or "").strip():
         return {"ok": False, "motivo": "nessun testo da mostrare"}
 
-    risolto = typography.risolvi(impianto, scena=numero, indice=indice, testo=testo)
+    risolto = typography.risolvi(
+        impianto, scena=numero, indice=indice, testo=testo,
+        uid=getattr(scena, "scene_uid", None) or None,
+    )
     if not risolto["disegnabile"]:
         return {"ok": False, "motivo": "il ruolo «voiceover» non si disegna: si pronuncia"}
 
