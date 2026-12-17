@@ -15,6 +15,10 @@ import {
   Palette,
   PlaySquare,
   Server,
+  SlidersHorizontal,
+  History,
+  Mic,
+  Trash2,
   Sparkles,
   Type,
 } from "lucide-react";
@@ -101,6 +105,10 @@ type NavId =
   | "preview"
   | "storyboard"
   | "tipografia"
+  | "voce"
+  | "mixer"
+  | "revisioni"
+  | "cestino"
   | "providers"
   | "brand"
   | "export";
@@ -127,6 +135,9 @@ const NAV_GROUPS: Array<{
       { id: "preview", label: "Preview", icon: PlaySquare },
       { id: "storyboard", label: "Storyboard", icon: LayoutGrid },
       { id: "tipografia", label: "Tipografia", icon: Type },
+      { id: "voce", label: "Voce", icon: Mic },
+      { id: "mixer", label: "Mixer", icon: SlidersHorizontal },
+      { id: "revisioni", label: "Revisioni", icon: History },
       { id: "export", label: "Export", icon: Download },
     ],
   },
@@ -135,9 +146,24 @@ const NAV_GROUPS: Array<{
     items: [
       { id: "providers", label: "AI Providers", icon: Server },
       { id: "brand", label: "Brand Profile", icon: Palette },
+      { id: "cestino", label: "Cestino", icon: Trash2 },
     ],
   },
 ];
+
+const MixerPanel = dynamic(() => import("@/components/MixerPanel").then((m) => m.MixerPanel), {
+  ssr: false,
+});
+const VoiceDirectorPanel = dynamic(
+  () => import("@/components/VoiceDirectorPanel").then((m) => m.VoiceDirectorPanel),
+  { ssr: false }
+);
+const RevisioniPanel = dynamic(() => import("@/components/RevisioniPanel").then((m) => m.RevisioniPanel), {
+  ssr: false,
+});
+const CestinoPanel = dynamic(() => import("@/components/CestinoPanel").then((m) => m.CestinoPanel), {
+  ssr: false,
+});
 
 const TERMINAL_JOB_STATES = ["Completato", "Errore", "Richiede intervento"];
 
@@ -223,7 +249,15 @@ export default function KoraStudioPage() {
         if (nav === "creative") {
           await Promise.all([loadProjects(), loadVault()]);
         }
-        if (nav === "production" || nav === "preview" || nav === "storyboard" || nav === "export") {
+        if (
+          nav === "production" ||
+          nav === "preview" ||
+          nav === "storyboard" ||
+          nav === "export" ||
+          nav === "voce" ||
+          nav === "mixer" ||
+          nav === "revisioni"
+        ) {
           await loadProjects();
         }
         if (nav === "providers") {
@@ -378,6 +412,7 @@ export default function KoraStudioPage() {
               The Art of Being · Policoro
             </div>
             <VersionBadge />
+            <StatoVideoBadge projectId={activeProject?.id || null} onApri={() => setNav("revisioni")} />
             {/* 3.6.19 — il file scritto fuori (ChatGPT) entra da qui */}
             <a
               href="/importa"
@@ -605,6 +640,60 @@ export default function KoraStudioPage() {
           </div>
         )}
 
+        {nav === "voce" && (
+          <div className="space-y-4">
+            {activeProject ? (
+              <VoiceDirectorPanel projectId={activeProject.id} projectTitle={activeProject.title} />
+            ) : (
+              <p className="rounded-2xl border border-[#EDE6D9] bg-white p-6 text-sm text-[#6C6459]">
+                Apri un progetto dalla Home o da Progetti per dirigerne la voce.
+              </p>
+            )}
+          </div>
+        )}
+
+        {nav === "mixer" && (
+          <div className="space-y-4">
+            {activeProject ? (
+              <MixerPanel projectId={activeProject.id} projectTitle={activeProject.title} />
+            ) : (
+              <p className="rounded-2xl border border-[#EDE6D9] bg-white p-6 text-sm text-[#6C6459]">
+                Apri un progetto dalla Home o da Progetti per regolarne il mixer.
+              </p>
+            )}
+          </div>
+        )}
+
+        {nav === "revisioni" && (
+          <div className="space-y-4">
+            {activeProject ? (
+              <RevisioniPanel
+                projectId={activeProject.id}
+                projectTitle={activeProject.title}
+                onCambio={async () => {
+                  const list = await koraApi.listProjects();
+                  setProjects(list);
+                }}
+              />
+            ) : (
+              <p className="rounded-2xl border border-[#EDE6D9] bg-white p-6 text-sm text-[#6C6459]">
+                Apri un progetto dalla Home o da Progetti per vederne le revisioni.
+              </p>
+            )}
+          </div>
+        )}
+
+        {nav === "cestino" && (
+          <div className="space-y-4">
+            <CestinoPanel
+              onCambio={async () => {
+                const list = await koraApi.listProjects();
+                setProjects(list);
+              }}
+            />
+          </div>
+        )}
+
         {nav === "providers" && (
           <div className="space-y-5">
             <div className="flex flex-wrap gap-2">
@@ -662,6 +751,63 @@ export default function KoraStudioPage() {
         )}
       </main>
     </div>
+  );
+}
+
+/**
+ * Stato del video del progetto attivo (3.7.4).
+ *
+ * È il promemoria che mancava: dopo aver cambiato tipografia, voce o mixer il
+ * Reel resta quello di prima, e lo si scopre solo guardandolo. Qui lo dice prima.
+ */
+function StatoVideoBadge({ projectId, onApri }: { projectId: string | null; onApri: () => void }) {
+  const [stato, setStato] = useState<{ stato: string; messaggio: string; aggiornato: boolean } | null>(null);
+
+  useEffect(() => {
+    let vivo = true;
+    if (!projectId) {
+      setStato(null);
+      return () => {
+        vivo = false;
+      };
+    }
+    const leggi = () =>
+      fetch(`/api/projects/${projectId}/render-state`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (vivo && d) setStato({ stato: d.stato, messaggio: d.messaggio, aggiornato: Boolean(d.aggiornato) });
+        })
+        .catch(() => undefined);
+    void leggi();
+    const orologio = window.setInterval(() => void leggi(), 20000);
+    return () => {
+      vivo = false;
+      window.clearInterval(orologio);
+    };
+  }, [projectId]);
+
+  if (!projectId || !stato) return null;
+  const colore =
+    stato.stato === "obsoleto"
+      ? "border-[#E3B4A2] bg-[#FDF3EF] text-[#8C3B20]"
+      : stato.stato === "aggiornato"
+        ? "border-[#C9DCC9] bg-[#EAF3EA] text-[#2F5D34]"
+        : "border-[#DDD4C4] bg-[#F7F3EA] text-[#6C6459]";
+  return (
+    <button
+      type="button"
+      onClick={onApri}
+      title={stato.messaggio}
+      data-kora-stato-video
+      className={`mt-2 flex w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-left text-[10px] font-medium ${colore}`}
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-current" />
+      {stato.stato === "obsoleto"
+        ? "video da rigenerare"
+        : stato.stato === "aggiornato"
+          ? "video aggiornato"
+          : "video mai prodotto"}
+    </button>
   );
 }
 

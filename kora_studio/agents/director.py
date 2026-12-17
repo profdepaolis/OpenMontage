@@ -1558,10 +1558,13 @@ class KoraDirector:
             )
 
     def cancel_job(self, job_id: str) -> dict[str, Any]:
+        # 3.7.4 — il testo dello stato era interpolato nell'SQL e conteneva un
+        # apostrofo («dall'utente»): la query falliva sempre e il pulsante
+        # «annulla» dell'interfaccia non annullava niente. Ora è un parametro.
         with self.db.session() as conn:
             conn.execute(
-                "UPDATE jobs SET cancelled = 1, state = ?, current_step = 'Annullato dall\\'utente', updated_at = ? WHERE id = ?",
-                (JobState.ERRORE.value, utcnow_iso(), job_id),
+                "UPDATE jobs SET cancelled = 1, state = ?, current_step = ?, updated_at = ? WHERE id = ?",
+                (JobState.ERRORE.value, "Annullato dall'utente", utcnow_iso(), job_id),
             )
         self.log_job(job_id, "WARN", "KoraDirector", "Job annullato su richiesta dell'utente.")
         return self.get_job(job_id)  # type: ignore

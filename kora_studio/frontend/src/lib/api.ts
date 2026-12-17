@@ -377,7 +377,259 @@ export type TipografiaAnteprima = {
   secondo?: number;
 };
 
+// ---------------------------------------------------------------- 3.7.4
+// Pannelli di post-produzione: mixer, Voice Director, revisioni, cestino.
+
+export type MixerTraccia = {
+  id: string;
+  etichetta: string;
+  nota: string;
+  consente_dissolvenze: boolean;
+  consente_ducking: boolean;
+  volume: number;
+  muto: boolean;
+  fade_in_sec: number;
+  fade_out_sec: number;
+  ducking: boolean;
+  presente: boolean;
+};
+
+export type MixerConfig = { tracce: Record<string, Partial<MixerTraccia>>; nota?: string };
+
+export type MixerStato = {
+  ok: boolean;
+  project_id: string;
+  mixer: MixerConfig;
+  tracce: MixerTraccia[];
+  render: { stato?: string | null; messaggio?: string | null; revisione_video?: number | null };
+  limiti: { volume: [number, number]; dissolvenza_sec: [number, number] };
+  nota: string;
+};
+
+export type VoceVariante = {
+  nome: string;
+  file: string;
+  sha256: string | null;
+  caratteri: number | null;
+  creata_il: string | null;
+  attiva: boolean;
+};
+
+export type VoceSegmento = {
+  scene_number: number;
+  scene_uid?: string | null;
+  testo: string;
+  caratteri: number;
+  durata_scena_sec: number;
+  voice_id?: string | null;
+  ha_voce: boolean;
+  varianti: VoceVariante[];
+  attiva: string | null;
+  is_outro: boolean;
+};
+
+export type VoceStato = {
+  ok: boolean;
+  project_id: string;
+  serve_reel?: boolean;
+  motivo?: string;
+  configurazione: {
+    profilo: string;
+    velocita: number;
+    emozione: string;
+    pausa_prima_scena_sec: number;
+    pausa_dopo_scena_sec: number;
+    pronuncia: Record<string, string>;
+  };
+  segmenti: VoceSegmento[];
+  traccia: { file: string; esiste: boolean; durata_sec: number | null; sha256: string | null };
+  profilo: { scelto: string; disponibili: Array<{ profilo: string; voice_id: string; origine: string }> };
+  motore: { cartesia_pronta: boolean; motivo: string; modello: string };
+  firma: {
+    esiste: boolean;
+    file?: string;
+    approvato?: boolean;
+    durata_sec?: number | null;
+    impronta?: string;
+    impronta_approvata: string;
+    testo: string;
+    nota: string;
+  };
+  totale: { segmenti: number; con_testo: number; con_voce: number; varianti: number; caratteri_da_sintetizzare: number };
+  nota: string;
+};
+
+export type RenderStato = {
+  stato: "aggiornato" | "obsoleto" | "mai_renderizzato" | string;
+  aggiornato: boolean;
+  impronta_attesa: string;
+  impronta_video?: string | null;
+  revisione_video?: number | null;
+  mp4?: string | null;
+  messaggio: string;
+};
+
+export type RevisioniStato = {
+  ok: boolean;
+  project_id: string;
+  render: RenderStato;
+  versione_corrente: number | null;
+  versioni: Array<{ id: number; version: number; summary: string; agent_name: string; created_at: string }>;
+  esportazioni: Array<{
+    cartella: string;
+    corrente: { file: string; esiste: boolean; bytes: number; revisione: number | null; impronta: string | null; quando: string | null };
+    archivio: Array<{ file: string; nome: string; bytes: number; quando: number }>;
+  }>;
+  puo_rigenerare: boolean;
+  motivo_blocco: string;
+  nota: string;
+};
+
+export type FirmaVariante = {
+  variante: string;
+  file: string;
+  durata_sec?: number | null;
+  sha256?: string;
+  generato_il?: string;
+  approvato: boolean;
+  impronta?: string;
+  nota?: string;
+};
+
+export type FirmaVariantiStato = {
+  ufficiale: VoceStato["firma"] | null;
+  varianti: FirmaVariante[];
+};
+
+export type CestinoProgetto = {
+  id: string;
+  title: string;
+  deleted_at?: string | null;
+  theme?: string;
+  status?: string;
+};
+
 export const koraApi = {
+
+  // ---------------------------------------------------------------- 3.7.4
+  // Mixer: cinque tracce, ascolto separato, salvataggio tracciato.
+  mixerStato: (id: string) => apiFetch<MixerStato>(`/api/projects/${id}/mixer`),
+  mixerSalva: (id: string, tracce: Record<string, Partial<MixerTraccia>>, motivo?: string) =>
+    apiFetch<{ ok: boolean; mixer: MixerConfig; stato: MixerStato; modificate: string[]; nota: string }>(
+      `/api/projects/${id}/mixer`,
+      { method: "PUT", body: JSON.stringify({ tracce, motivo }) }
+    ),
+  mixerRipristina: (id: string) =>
+    apiFetch<{ ok: boolean; motivo?: string; stato: MixerStato }>(`/api/projects/${id}/mixer/ripristina`, {
+      method: "POST",
+    }),
+  mixerAscoltoUrl: (id: string, traccia: string, nonce: number) =>
+    `/api/projects/${id}/mixer/${traccia}/ascolto?t=${nonce}`,
+
+  // Voice Director: la regia si fa per segmento, mai senza conferma.
+  voceStato: (id: string) => apiFetch<VoceStato>(`/api/projects/${id}/voce`),
+  voceSalva: (
+    id: string,
+    payload: {
+      profilo?: string;
+      velocita?: number;
+      emozione?: string;
+      pausa_prima_scena_sec?: number;
+      pausa_dopo_scena_sec?: number;
+      pronuncia?: Record<string, string>;
+      testi?: Record<string, string>;
+      motivo?: string;
+    }
+  ) =>
+    apiFetch<{ ok: boolean; configurazione: VoceStato["configurazione"]; testi_modificati: number[]; stato: VoceStato }>(
+      `/api/projects/${id}/voce`,
+      { method: "PUT", body: JSON.stringify(payload) }
+    ),
+  voceRipristina: (id: string) =>
+    apiFetch<{ ok: boolean; motivo?: string; stato: VoceStato }>(`/api/projects/${id}/voce/ripristina`, {
+      method: "POST",
+    }),
+  voceRigenera: (id: string, scene: number, body: { conferma?: boolean; testo?: string; profilo?: string }) =>
+    apiFetch<{
+      ok: boolean;
+      richiede_conferma?: boolean;
+      motivo?: string;
+      chiamate_api?: number;
+      stima?: { caratteri: number; costo_stimato_eur: number; nota: string };
+      file?: string;
+      varianti?: VoceVariante[];
+      montaggio?: { ok?: boolean; file?: string; segmenti?: number; motivo?: string };
+      stato?: VoceStato;
+    }>(`/api/projects/${id}/voce/segmento/${scene}/rigenera`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  voceConfronto: (id: string) =>
+    apiFetch<{
+      ok: boolean;
+      segmenti: Array<{ scene_number: number; testo_corrente: string; attiva: string | null; varianti: VoceVariante[] }>;
+      nota: string;
+    }>(`/api/projects/${id}/voce/confronto`),
+  voceScegliVariante: (id: string, scene: number, file: string) =>
+    apiFetch<{ ok: boolean; motivo?: string; file?: string; montaggio?: Record<string, unknown> }>(
+      `/api/projects/${id}/voce/variante`,
+      { method: "POST", body: JSON.stringify({ scene_number: scene, file }) }
+    ),
+  voceAscoltoUrl: (id: string, nonce: number) => `/api/projects/${id}/voce/ascolto?t=${nonce}`,
+  voceImporta: (id: string, percorso: string, testo = "") =>
+    apiFetch<{ ok: boolean; motivo?: string; file?: string; sha256?: string }>(`/api/projects/${id}/voce/importa`, {
+      method: "POST",
+      body: JSON.stringify({ percorso, testo }),
+    }),
+
+  // firma istituzionale: le varianti si ascoltano prima di sostituire l'ufficiale
+  firmaVarianti: () => apiFetch<FirmaVariantiStato>("/api/brand/firma/varianti"),
+  firmaGeneraVariante: (body: { conferma?: boolean; nota?: string; config?: Record<string, unknown> }) =>
+    apiFetch<{
+      ok: boolean;
+      richiede_conferma?: boolean;
+      caratteri?: number;
+      costo_stimato_eur?: number | null;
+      motivo?: string;
+      chiamate_api?: number;
+      variante?: string;
+      file?: string;
+      durata_sec?: number | null;
+      sha256?: string;
+      ufficiale_intatto?: boolean;
+    }>("/api/brand/firma/variante", { method: "POST", body: JSON.stringify(body) }),
+  firmaVarianteAudioUrl: (ident: string, nonce: number) =>
+    `/api/brand/firma/variante/${encodeURIComponent(ident)}/audio?t=${nonce}`,
+  firmaApprovaVariante: (ident: string) =>
+    apiFetch<{ ok: boolean; file?: string; sha256?: string; motivo?: string }>(
+      `/api/brand/firma/variante/${encodeURIComponent(ident)}/approva`,
+      { method: "POST" }
+    ),
+
+  // Revisioni: stato del video, versioni, esportazioni conservate.
+  revisioni: (id: string) => apiFetch<RevisioniStato>(`/api/projects/${id}/revisioni`),
+  renderState: (id: string) => apiFetch<RenderStato>(`/api/projects/${id}/render-state`),
+  projectVideoUrl: (id: string, nonce?: number) => `/api/projects/${id}/video${nonce ? `?t=${nonce}` : ""}`,
+  duplicaProgetto: (id: string) =>
+    apiFetch<{ ok: boolean; da: string; project_id: string; titolo: string; progetto: ProjectRecord }>(
+      `/api/projects/${id}/duplica`,
+      { method: "POST" }
+    ),
+  confrontoVersioni: (id: string, version: number, con?: number) =>
+    apiFetch<Record<string, unknown>>(
+      `/api/projects/${id}/versions/${version}/confronto${con ? `?con=${con}` : ""}`
+    ),
+  ripristinaVersione: (id: string, version: number) =>
+    apiFetch<Record<string, unknown>>(`/api/projects/${id}/versions/${version}/ripristina`, { method: "POST" }),
+
+  // Cestino.
+  cestino: () => apiFetch<CestinoProgetto[]>("/api/cestino"),
+  ripristinaDalCestino: (id: string) =>
+    apiFetch<Record<string, unknown>>(`/api/cestino/${id}/ripristina`, { method: "POST" }),
+  svuotaDalCestino: (id: string, conferma: string) =>
+    apiFetch<Record<string, unknown>>(`/api/cestino/${id}?conferma=${encodeURIComponent(conferma)}`, {
+      method: "DELETE",
+    }),
   health: () => apiFetch<Record<string, unknown>>("/api/health"),
 
   // Modelli del motore creativo (v3.6)
