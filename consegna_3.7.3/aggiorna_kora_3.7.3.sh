@@ -245,6 +245,12 @@ for nome, percorso in (
 ):
     print(("        ✓ " if percorso.exists() else "        · ") + nome)
 PY
+  if [ ! -d "${CARTELLA}/kora_studio" ]; then
+    echo
+    problema "in questa cartella non c'è kora_studio/: non applico nulla"
+    echo "        indica l'installazione con --cartella \"…\""
+    exit 3
+  fi
   echo
   echo "Pacchetto integro e installazione individuata. Per aggiornare:"
   echo "  bash aggiorna_kora_3.7.3.sh --applica"

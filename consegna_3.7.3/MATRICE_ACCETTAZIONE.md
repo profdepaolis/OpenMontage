@@ -17,7 +17,7 @@ una misura, non un'intenzione.
 | 10 | Payoff/logo: nessun livello aggiunto | **superato** | C6: 0 px nella fascia del payoff (prima 2190); logo non modificato |
 | 11 | Dissolvenza finale corretta | **superato** | fade applicato dopo i testi: ultimi 0,15 s a 0 px chiari |
 | 12 | Colore manuale rispettato nel video | **superato** | 1166 px del colore scelto nel MP4 B |
-| 13 | Firma sonora: riuso, zero chiamate | **superato** | `riuso=True`, `chiamate_api=0`, durata 2,586 s |
+| 13 | Firma sonora: riuso, zero chiamate | **superato** | `riuso=True`, `chiamate_api=0`, durata 2,586 s, anche con `velocita: 0.98` nel JSON |
 | 14 | Firma sonora: tracciabilità | **superato** | SHA-256 effettivo + impronta parametri `e55e5589…` + trasformazioni nel manifest |
 | 15 | Firma sonora: nessun sostituto silenzioso | **superato** | `verifica_integrita`: se l'asset non corrisponde, lo dichiara e non sintetizza |
 | 16 | Invalidazione del render | **superato** | `render-state` → `obsoleto` dopo la modifica, `aggiornato` dopo il render, con revisione |
@@ -41,6 +41,7 @@ una misura, non un'intenzione.
 | 34 | Backup e rollback | **superato** | backup automatico del codice + `--rollback` |
 | 35 | Verifica del backend realmente in esecuzione | **superato** | confronto SHA-256 fra file su disco e moduli caricati nel processo |
 | 36 | Nessuna installazione automatica sul Mac | **rispettato** | nessuna azione remota: il pacchetto è tuo |
+| 37 | Firma: parametri del progetto diversi da quelli approvati non fanno sintetizzare | **superato** | con asset approvato presente il riuso è incondizionato: `chiamate_api=0` e `parametri_diversi_dall_approvato` nel manifest. Prima (0.98 contro 0.88) sarebbe partita una chiamata a Cartesia |
 
 ## Cosa fare adesso
 
