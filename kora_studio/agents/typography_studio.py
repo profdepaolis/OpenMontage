@@ -74,6 +74,13 @@ def _stato_scene(scene: list[Any], impianto: dict[str, Any]) -> list[dict[str, A
                     "chiave_scena": risolto.get("chiave_scena"),
                 }
             )
+        # 3.7.4.2 — l'override di scena si scrive sotto l'identità stabile
+        # (`uid:…`), ma qui lo si cercava solo per numero: il pannello non vedeva
+        # mai l'asterisco delle scene con override e riproponeva «nessun override».
+        chiave = chiave_di_scena(scene, scena.scene_number, getattr(scena, "scene_uid", None))
+        voce_scena = (impianto.get("scene") or {}).get(chiave) or (impianto.get("scene") or {}).get(
+            str(scena.scene_number)
+        ) or {}
         elenco.append(
             {
                 "scene_number": scena.scene_number,
@@ -82,7 +89,7 @@ def _stato_scene(scene: list[Any], impianto: dict[str, Any]) -> list[dict[str, A
                 "duration_sec": scena.duration_sec,
                 "is_outro": bool(getattr(scena, "is_outro", False)),
                 "asset_id": getattr(scena, "selected_asset_id", None),
-                "override_scena": (impianto.get("scene") or {}).get(str(scena.scene_number), {}).get("stile"),
+                "override_scena": (voce_scena or {}).get("stile"),
                 "testi": testi,
             }
         )
@@ -110,6 +117,17 @@ def stato(director: Any, project_id: str) -> dict[str, Any]:
         "safe_area": typography.safe_area(LARGHEZZA, ALTEZZA),
         "preset": typography.elenco_preset(),
         "strategie": text_contrast.elenco_strategie(),
+        # 3.7.4.2 — le strategie hanno il campo che le comanda: il pannello le
+        # accende e le spegne, non le racconta soltanto
+        "strategie_interattive": typography.strategie_controllabili(
+            typography.normalizza_contrasto((impianto.get("globale") or {}).get("contrasto"))
+        ),
+        "rinforzi": {nome: {
+            "etichetta": schema["etichetta"],
+            "booleani": list(schema["booleani"]),
+            "colori": list(schema["colori"]),
+            "numeri": {k: list(v) for k, v in schema["numeri"].items()},
+        } for nome, schema in typography.RINFORZI.items()},
         # 3.7.2 (revisione audit) — contrasto: modalità automatica (brand, misurata) o manuale (HEX)
         "contrasto": typography.normalizza_contrasto(
             (impianto.get("globale") or {}).get("contrasto")
@@ -509,10 +527,13 @@ def anteprima(director: Any, project_id: str, payload: dict[str, Any]) -> dict[s
     # override non ancora salvati: l'anteprima mostra quello che l'utente sta
     # scegliendo, ma passando dalla stessa risoluzione che userà il render
     chiave_scena = chiave_di_scena(scene, numero)
-    if isinstance(payload.get("override_scena"), dict):
+    # 3.7.4.2 — un override **vuoto** non è un override: prima `{}` sostituiva lo
+    # stile già salvato e l'anteprima tornava al default automatico (colore
+    # dell'utente perso, scrim rimesso). Si applica solo ciò che è dichiarato.
+    if isinstance(payload.get("override_scena"), dict) and payload["override_scena"]:
         impianto = json.loads(json.dumps(impianto))
         impianto.setdefault("scene", {}).setdefault(chiave_scena, {})["stile"] = payload["override_scena"]
-    if isinstance(payload.get("override_testo"), dict) and payload.get("indice") is not None:
+    if isinstance(payload.get("override_testo"), dict) and payload["override_testo"] and payload.get("indice") is not None:
         impianto = json.loads(json.dumps(impianto))
         voce = impianto.setdefault("scene", {}).setdefault(chiave_scena, {})
         voce.setdefault("testi", {})[str(payload["indice"])] = payload["override_testo"]

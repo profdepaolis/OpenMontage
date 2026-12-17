@@ -272,8 +272,11 @@ export type StileTesto = {
   animazione_ingresso?: string;
   animazione_uscita?: string;
   durata_animazione?: number;
+  x?: number;
+  y?: number;
   y_scostamento?: number;
   rotazione?: number;
+  contrasto?: TipografiaContrasto;
   [chiave: string]: unknown;
 };
 
@@ -304,6 +307,8 @@ export type TipografiaContrasto = {
   colore: string | null;
   rapporto_minimo: number;
   consenti_riposizionamento?: boolean;
+  /** 3.7.4.2 — in manuale le correzioni automatiche sono spente, salvo richiesta esplicita. */
+  correzioni_automatiche?: boolean;
   ombra?: Record<string, unknown>;
   contorno?: Record<string, unknown>;
   gradiente?: Record<string, unknown>;
@@ -328,6 +333,26 @@ export type TipografiaStato = {
   safe_area: { sinistra: number; destra: number; alto: number; basso: number };
   preset: Array<{ nome: string; stile: StileTesto; personale?: boolean }>;
   strategie: Array<{ id: string; etichetta: string; invasivita: number }>;
+  /** 3.7.4.2 — le stesse strategie, con il campo che le accende e il loro stato. */
+  strategie_interattive?: Array<{
+    id: string;
+    etichetta: string;
+    invasivita: number;
+    controllabile?: boolean;
+    campo?: string | null;
+    abilitata?: boolean;
+    usabile_ora?: boolean;
+  }>;
+  /** 3.7.4.2 — campi e limiti dei rinforzi, come li conosce il motore. */
+  rinforzi?: Record<
+    string,
+    {
+      etichetta: string;
+      booleani: string[];
+      colori: string[];
+      numeri: Record<string, [number, number]>;
+    }
+  >;
   preset_attivo?: string | null;
   annullabile?: boolean;
   toccate?: string[];

@@ -778,7 +778,7 @@ def main() -> int:
     import datetime
 
     riepilogo = {
-        "versione": "3.7.4.1",
+        "versione": "3.7.4.2",
         "quando": datetime.datetime.now().isoformat(timespec="seconds"),
         "progetto": project_id,
         "mp4_a": str(mp4_a),

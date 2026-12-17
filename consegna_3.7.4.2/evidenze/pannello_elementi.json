@@ -1,0 +1,228 @@
+{
+ "X": {
+  "tipo": "input",
+  "valore": "35",
+  "tipoInput": "number"
+ },
+ "Y": {
+  "tipo": "input",
+  "valore": "-25",
+  "tipoInput": "number"
+ },
+ "rotazione": {
+  "tipo": "input",
+  "valore": "0",
+  "tipoInput": "number"
+ },
+ "opacita": {
+  "tipo": "input",
+  "valore": "1",
+  "tipoInput": "number"
+ },
+ "Dimensione": {
+  "tipo": "input",
+  "valore": "74",
+  "tipoInput": "number"
+ },
+ "Peso": {
+  "tipo": "input",
+  "valore": "600",
+  "tipoInput": "number"
+ },
+ "interlinea": {
+  "tipo": "input",
+  "valore": "1.28",
+  "tipoInput": "number"
+ },
+ "spaziatura": {
+  "tipo": "input",
+  "valore": "0",
+  "tipoInput": "number"
+ },
+ "larghezza_massima": {
+  "tipo": "input",
+  "valore": "0.84",
+  "tipoInput": "number"
+ },
+ "Colore del testo": {
+  "tipo": "input",
+  "valore": "#e8452b",
+  "tipoInput": "color"
+ },
+ "Colore HEX": {
+  "tipo": "input",
+  "valore": "#E8452B",
+  "tipoInput": "text"
+ },
+ "Rapporto minimo": {
+  "tipo": "input",
+  "valore": "4.5",
+  "tipoInput": "number"
+ },
+ "Consenti correzioni automatiche anche in manuale": {
+  "tipo": "input",
+  "valore": "on",
+  "tipoInput": "checkbox"
+ },
+ "Ombra: attivo": {
+  "tipo": "input",
+  "valore": "on",
+  "tipoInput": "checkbox"
+ },
+ "Ombra: consentito al motore": {
+  "tipo": "input",
+  "valore": "on",
+  "tipoInput": "checkbox"
+ },
+ "ombra colore": {
+  "tipo": "input",
+  "valore": "#8b1e3f",
+  "tipoInput": "color"
+ },
+ "ombra colore HEX": {
+  "tipo": "input",
+  "valore": "#8B1E3F"
+ },
+ "ombra Intensità": {
+  "tipo": "input",
+  "valore": "0.6",
+  "tipoInput": "number"
+ },
+ "ombra Distanza (px)": {
+  "tipo": "input",
+  "valore": "9",
+  "tipoInput": "number"
+ },
+ "ombra Sfocatura (px)": {
+  "tipo": "input",
+  "valore": "12",
+  "tipoInput": "number"
+ },
+ "Contorno: attivo": {
+  "tipo": "input",
+  "valore": "on",
+  "tipoInput": "checkbox"
+ },
+ "Contorno: consentito al motore": {
+  "tipo": "input",
+  "valore": "on",
+  "tipoInput": "checkbox"
+ },
+ "contorno colore": {
+  "tipo": "input",
+  "valore": "#f7f3ea",
+  "tipoInput": "color"
+ },
+ "contorno colore HEX": {
+  "tipo": "input",
+  "valore": "#F7F3EA"
+ },
+ "contorno Spessore (px)": {
+  "tipo": "input",
+  "valore": "0",
+  "tipoInput": "number"
+ },
+ "contorno Intensità": {
+  "tipo": "input",
+  "valore": "0",
+  "tipoInput": "number"
+ },
+ "Gradiente: attivo": {
+  "tipo": "input",
+  "valore": "on",
+  "tipoInput": "checkbox"
+ },
+ "Gradiente: consentito al motore": {
+  "tipo": "input",
+  "valore": "on",
+  "tipoInput": "checkbox"
+ },
+ "gradiente colore": {
+  "tipo": "input",
+  "valore": "#f7f3ea",
+  "tipoInput": "color"
+ },
+ "gradiente colore HEX": {
+  "tipo": "input",
+  "valore": "#F7F3EA"
+ },
+ "gradiente Intensità": {
+  "tipo": "input",
+  "valore": "0.28",
+  "tipoInput": "number"
+ },
+ "Sfondo e scrim: attivo": {
+  "tipo": "input",
+  "valore": "on",
+  "tipoInput": "checkbox"
+ },
+ "Sfondo e scrim: consentito al motore": {
+  "tipo": "input",
+  "valore": "on",
+  "tipoInput": "checkbox"
+ },
+ "sfondo colore": {
+  "tipo": "input",
+  "valore": "#12110f",
+  "tipoInput": "color"
+ },
+ "sfondo colore HEX": {
+  "tipo": "input",
+  "valore": "#12110F"
+ },
+ "sfondo Opacità": {
+  "tipo": "input",
+  "valore": "0.5",
+  "tipoInput": "number"
+ },
+ "sfondo Raggio (px)": {
+  "tipo": "input",
+  "valore": "0",
+  "tipoInput": "number"
+ },
+ "sfondo Margine orizz. (px)": {
+  "tipo": "input",
+  "valore": "40",
+  "tipoInput": "number"
+ },
+ "sfondo Margine vert. (px)": {
+  "tipo": "input",
+  "valore": "0",
+  "tipoInput": "number"
+ },
+ "durata_animazione": {
+  "tipo": "input",
+  "valore": "1.2",
+  "tipoInput": "number"
+ },
+ "Strategia Ombra adattiva": {
+  "tipo": "input",
+  "valore": "on",
+  "tipoInput": "checkbox"
+ },
+ "Strategia Contorno": {
+  "tipo": "input",
+  "valore": "on",
+  "tipoInput": "checkbox"
+ },
+ "Strategia Gradiente localizzato": {
+  "tipo": "input",
+  "valore": "on",
+  "tipoInput": "checkbox"
+ },
+ "Strategia Riposizionamento in area sicura": {
+  "tipo": "input",
+  "valore": "on",
+  "tipoInput": "checkbox"
+ },
+ "Strategia Scrim localizzato": {
+  "tipo": "input",
+  "valore": "on",
+  "tipoInput": "checkbox"
+ },
+ "Strategia Sfondo semitrasparente (ultima risorsa)": {
+  "tipo": "input",
+  "valore": "on",
+  "tipoInput": "checkbox"
+ }
+}

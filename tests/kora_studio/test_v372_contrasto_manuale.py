@@ -108,6 +108,8 @@ def test_il_colore_manuale_si_salva_ed_resta(env):
         "colore": "#9A8052",
         "rapporto_minimo": 4.5,
         "consenti_riposizionamento": True,
+        # 3.7.4.2 — l'interruttore delle correzioni automatiche parte spento
+        "correzioni_automatiche": False,
     }
     # persistente davvero: rileggo dal database, non dalla memoria del pannello
     progetto_db = direttore.get_project(progetto)

@@ -1,11 +1,11 @@
-"""Collaudo 3.7.4.1 — le interfacce nuove, provate come le prova l'utente.
+"""Collaudo 3.7.4.2 — le interfacce nuove, provate come le prova l'utente.
 
 Il collaudo non guarda il codice: apre l'applicazione, chiama gli endpoint che
 il frontend chiama, e verifica quello che l'utente vedrebbe.
 
 Le prove, in ordine di percorso reale:
 
- 1. la versione dichiarata è 3.7.4.1 e i moduli dei pannelli sono quelli nuovi;
+ 1. la versione dichiarata è 3.7.4.2 e i moduli dei pannelli sono quelli nuovi;
  2. Voice Director: progetto senza Reel → risposta ordinata (non un 500);
     regia e testi si salvano **senza** sintesi (0 chiamate, 0 €);
     rigenerare senza conferma non spende; con conferma spende una volta sola e
@@ -90,6 +90,16 @@ def _scene(titolo: str) -> list[StoryboardScene]:
                 duration_sec=3.0,
                 narrative_goal=f"{titolo} · {indice}",
                 spoken_text=testo,
+                # 3.7.4.2 — un testo a schermo per scena: il pannello Tipografia
+                # (e la sua anteprima) si provano su qualcosa da disegnare
+                screen_texts=[
+                    {
+                        "testo": testo,
+                        "inizio": 0.3,
+                        "fine": 2.6,
+                        "ruolo": "editoriale",
+                    }
+                ],
             )
         )
     return scene
@@ -103,8 +113,8 @@ def main() -> int:  # noqa: C901 - un collaudo lineare si legge meglio
     # ------------------------------------------------------------ 1. versione
     versione = client.get("/api/versione").json()
     prova(
-        "versione dichiarata 3.7.4.1",
-        str(versione.get("versione")) == "3.7.4.1",
+        "versione dichiarata 3.7.4.2",
+        str(versione.get("versione")) == "3.7.4.2",
         str(versione.get("versione")),
     )
     moduli = versione.get("moduli") or {}
@@ -132,6 +142,60 @@ def main() -> int:  # noqa: C901 - un collaudo lineare si legge meglio
     )
 
     director._persist_scenes(pid, _scene("Collaudo 3.7.4"), reason="collaudo 3.7.4")
+
+    # ------------------------------------------- 2b. Typography Studio (3.7.4.2)
+    tipografia = client.get(f"/api/tipografia/{pid}").json()
+    interattive = tipografia.get("strategie_interattive") or []
+    campi = {voce.get("campo") for voce in interattive if voce.get("campo")}
+    prova(
+        "tipografia: ogni strategia ha il suo interruttore",
+        len(campi) >= 5 and "sfondo.consentito" in campi and "gradiente.consentito" in campi,
+        f"{len(campi)} campi controllabili",
+    )
+    prova(
+        "tipografia: correzioni automatiche spente di default",
+        (tipografia.get("contrasto") or {}).get("correzioni_automatiche") is False,
+        str((tipografia.get("contrasto") or {}).get("correzioni_automatiche")),
+    )
+    prova(
+        "tipografia: i limiti dei rinforzi sono dichiarati",
+        "margine" in ((tipografia.get("rinforzi") or {}).get("sfondo", {}).get("numeri") or {}),
+        ", ".join(sorted((tipografia.get("rinforzi") or {}).keys())),
+    )
+    # salvataggio per differenza: il colore non riporta indietro la dimensione
+    client.put(f"/api/tipografia/{pid}", json={"globale": {"dimensione": 111}, "motivo": "collaudo"})
+    client.put(
+        f"/api/tipografia/{pid}",
+        json={"contrasto": {"automatico": True, "colore": None}, "motivo": "collaudo"},
+    )
+    dopo = client.get(f"/api/tipografia/{pid}").json()
+    prova(
+        "tipografia: cambiare il contrasto non azzera la dimensione",
+        (dopo.get("globale") or {}).get("dimensione") == 111,
+        str((dopo.get("globale") or {}).get("dimensione")),
+    )
+    # modalità manuale: il motore non impone lo scrim, nemmeno con correzioni libere
+    client.put(
+        f"/api/tipografia/{pid}",
+        json={
+            "contrasto": {"automatico": False, "colore": "#F7F3EA", "correzioni_automatiche": False},
+            "motivo": "collaudo manuale",
+        },
+    )
+    anteprima = client.post(
+        f"/api/tipografia/{pid}/anteprima",
+        json={"scena": 1, "indice": 0, "override_testo": {}, "secondo": 0.5},
+    ).json()
+    decisione = anteprima.get("contrasto") or {}
+    prova(
+        "tipografia: in manuale nessuno scrim imposto",
+        anteprima.get("ok") is True
+        and decisione.get("manuale") is True
+        and (decisione.get("sfondo") or {}).get("attivo") is False
+        and decisione.get("colore_hex") == "#F7F3EA",
+        f"ok={anteprima.get('ok')} manuale={decisione.get('manuale')} "
+        f"sfondo={(decisione.get('sfondo') or {}).get('attivo')} colore={decisione.get('colore_hex')}",
+    )
 
     stato_voce = client.get(f"/api/projects/{pid}/voce").json()
     prova("voce: tre segmenti da dirigere", stato_voce["totale"]["segmenti"] == 3, str(stato_voce["totale"]))
@@ -282,7 +346,7 @@ def main() -> int:  # noqa: C901 - un collaudo lineare si legge meglio
     passate = sum(1 for _, ok, _ in ESITI if ok)
     totale = len(ESITI)
     riepilogo = {
-        "versione": "3.7.4.1",
+        "versione": "3.7.4.2",
         "quando": __import__("datetime").datetime.now().isoformat(timespec="seconds"),
         "passate": passate,
         "totali": totale,
@@ -292,7 +356,7 @@ def main() -> int:  # noqa: C901 - un collaudo lineare si legge meglio
             "chiamate_pagamento": 0,
         },
     }
-    destinazione = RADICE / "consegna_3.7.4.1" / "collaudo_pannelli.json"
+    destinazione = RADICE / "consegna_3.7.4.2" / "collaudo_pannelli.json"
     destinazione.parent.mkdir(parents=True, exist_ok=True)
     destinazione.write_text(json.dumps(riepilogo, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\n{passate}/{totale} prove superate — riepilogo in {destinazione}")

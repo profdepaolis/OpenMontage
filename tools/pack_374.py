@@ -1,6 +1,6 @@
 """Confeziona la release (pacchetto + inventario SHA-256 + zip).
 
-Uso:  python tools/pack_374.py                       # 3.7.4.1 → consegna_3.7.4.1/
+Uso:  python tools/pack_374.py                       # 3.7.4.2 → consegna_3.7.4.2/
       python tools/pack_374.py --versione 3.7.4 --consegna consegna_3.7.4
 
 Cosa entra nel pacchetto:
@@ -30,7 +30,7 @@ import zipfile
 from pathlib import Path
 
 RADICE = Path(__file__).resolve().parents[1]
-VERSIONE = "3.7.4.1"
+VERSIONE = "3.7.4.2"
 CONSEGNA = RADICE / f"consegna_{VERSIONE}"
 PACCHETTO = CONSEGNA / "pacchetto"
 ZIP = CONSEGNA / f"KORA_Studio_{VERSIONE}.zip"
@@ -129,15 +129,21 @@ def main(argv: list[str] | None = None) -> int:
         CONSEGNA / f"aggiorna_kora_{VERSIONE}.sh",
         CONSEGNA / f"RELAZIONE_{VERSIONE}.md",
         CONSEGNA / "MATRICE_ACCETTAZIONE.md",
+        CONSEGNA / "DIAGNOSI_TIPOGRAFIA.md",
+        CONSEGNA / "SIMULAZIONE_INSTALLER.md",
         CONSEGNA / "collaudo_ab.json",
         CONSEGNA / "collaudo_pannelli.json",
-        CONSEGNA / "DIAGNOSI_AUDIT_MAC.md",
         RADICE / "tools" / "audit_3724" / "collaudo_pannelli.py",
         RADICE / "tools" / "audit_3724" / "prova_mixer_db.py",
         RADICE / "tools" / "audit_3723" / "collaudo_ab.py",
         # la fixture viaggia accanto al collaudo: si cerca lì (percorso relativo)
         RADICE / "tools" / "audit_3723" / "teaser01_originale.json",
         RADICE / "tools" / "audit_3723" / "misure.py",
+        # 3.7.4.2 — il collaudo della tipografia viaggia con il pacchetto:
+        # riproduzione dei difetti, pannello in DOM, anteprima contro MP4
+        RADICE / "tools" / "audit_3742" / "riproduzione_tipografia.py",
+        RADICE / "tools" / "audit_3742" / "cattura_pannello.py",
+        RADICE / "tools" / "audit_3742" / "confronto_anteprima_mp4.py",
         RADICE / "requirements.txt",
     ]
     for allegato in allegati:

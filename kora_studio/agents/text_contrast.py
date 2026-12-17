@@ -805,6 +805,10 @@ def decide(
                 "intervento": "nessuno",
                 "posizione_scelta": None,
                 "nota": "contrasto non verificabile: fondo non misurabile, colore manuale rispettato",
+                # 3.7.4.2 — le stesse chiavi del percorso normale: il pannello
+                # non deve indovinare in che ramo è finita la decisione
+                "manuale": True,
+                "correzioni_automatiche": bool(richiesta.get("correzioni_automatiche", False)),
                 "ombra": ombra,
                 "contorno": contorno,
                 "gradiente": gradiente,
@@ -832,6 +836,8 @@ def decide(
             "sfondo": sfondo,
             "opacita": float(richiesta.get("opacita") or 1.0),
             "nota": "fondo non misurabile: nessuna garanzia di contrasto (NOT TESTED)",
+            "manuale": manuale is not None,
+            "correzioni_automatiche": bool(richiesta.get("correzioni_automatiche", False)),
             "analisi": misura,
         }
 
@@ -847,6 +853,20 @@ def decide(
 
     colore_nome, colore_rgb, rapporto = _scegli_colore(distribuzione, minimo, manuale)
     l_testo = luminanza_relativa(colore_rgb)
+    # 3.7.4.2 — MANUALE VUOL DIRE MANUALE.
+    #
+    # Il difetto visto sul Mac nel progetto reale Teaser 01: scelto il colore a
+    # mano, il motore continuava a «salvare» il contrasto accendendo da sé lo
+    # scrim (`sfondo.attivo`) e il gradiente. Il risultato era il rettangolo nero
+    # dietro al testo che l'utente non riusciva a spegnere, e un colore
+    # dichiarato dall'utente ma di fatto circondato da un velo imposto.
+    #
+    # Regola: in manuale il motore non accende nulla da sé. Può solo dichiarare
+    # il rapporto misurato. Chi vuole le correzioni automatiche anche col colore
+    # manuale lo chiede con `correzioni_automatiche: true` (interruttore nel
+    # pannello, spento di default).
+    correzioni_automatiche = bool(richiesta.get("correzioni_automatiche", False))
+    manuale_bloccato = manuale is not None and not correzioni_automatiche
     if manuale is not None:
         # 3.7.4 (da hotfix.2) — con un colore scelto dall'utente la strategia NON
         # è «avorio su scuro»: dichiararla così era falso (si leggeva «avorio»
@@ -862,13 +882,15 @@ def decide(
 
     # mitigazioni dichiarate: non cambiano il rapporto
     if ombra.get("consentita", True) and ombra.get("attiva"):
-        ombra["opacita"] = round(min(0.9, max(float(ombra.get("opacita") or 0.45), 0.45)), 2)
+        if not manuale_bloccato:
+            ombra["opacita"] = round(min(0.9, max(float(ombra.get("opacita") or 0.45), 0.45)), 2)
         intervento = "ombra"
     if contorno.get("consentito", True) and contorno.get("attivo"):
-        contorno["spessore"] = max(2, int(contorno.get("spessore") or 2))
+        if not manuale_bloccato:
+            contorno["spessore"] = max(2, int(contorno.get("spessore") or 2))
 
     # gradiente localizzato
-    if not garantito and gradiente.get("consentito", True):
+    if not garantito and not manuale_bloccato and gradiente.get("consentito", True):
         alfa = max(0.18, float(gradiente.get("opacita") or 0.28))
         while alfa <= 0.62:
             nuova = _composita_distribuzione(distribuzione, alfa * COPERTURA_GRADIENTE)
@@ -884,7 +906,7 @@ def decide(
             alfa = round(alfa + 0.06, 2)
 
     # riposizionamento: un'area vicina, misurata, può bastare senza velo
-    if not garantito and consenti_riposizionamento and posizioni_alternative:
+    if not garantito and not manuale_bloccato and consenti_riposizionamento and posizioni_alternative:
         migliore = None
         for candidata in posizioni_alternative:
             sua = list(candidata.get("distribuzione") or [])
@@ -911,7 +933,7 @@ def decide(
             )
 
     # scrim localizzato
-    if not garantito and sfondo.get("consentito", True):
+    if not garantito and not manuale_bloccato and sfondo.get("consentito", True):
         alfa = max(0.30, float(sfondo.get("opacita") or 0.32))
         while alfa <= 0.78:
             nuova = _composita_distribuzione(distribuzione, alfa)
@@ -927,7 +949,7 @@ def decide(
             alfa = round(alfa + 0.06, 2)
 
     # sfondo semitrasparente: ultima risorsa
-    if not garantito and sfondo.get("consentito", True):
+    if not garantito and not manuale_bloccato and sfondo.get("consentito", True):
         alfa = 0.55
         while alfa <= 0.92:
             nuova = _composita_distribuzione(distribuzione, alfa)
@@ -953,6 +975,10 @@ def decide(
                 "il motore lo segnala e non cambia né il colore né la posizione"
             )
         )
+        if manuale_bloccato:
+            nota += "; correzioni automatiche spente: nessuno scrim, nessun gradiente, nessuno spostamento"
+            if sotto:
+                nota += ". Serve un intervento tuo (colore, testo più corto o fondo dedicato)"
     if sotto and not nota:
         nota = (
             f"contrasto {rapporto:.2f}:1 sotto la soglia {minimo:.1f}:1 anche dopo i rinforzi consentiti: "
@@ -979,6 +1005,8 @@ def decide(
         "quota_stimata": len(distribuzione) == len(PERCENTILI),
         "distribuzione_fondo": [round(v, 4) for v in distribuzione_finale],
         "intervento": intervento,
+        "manuale": manuale is not None,
+        "correzioni_automatiche": correzioni_automatiche,
         "ombra": ombra,
         "contorno": contorno,
         "gradiente": gradiente,

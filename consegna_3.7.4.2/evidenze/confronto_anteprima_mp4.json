@@ -1,0 +1,64 @@
+{
+ "versione": "3.7.4.2",
+ "progetto": "Teaser 01 · Il vento",
+ "colore_scelto": "#FFC400",
+ "png_del_render": "text_s3_0.png",
+ "decisione_anteprima": {
+  "manuale": true,
+  "correzioni_automatiche": false,
+  "colore_hex": "#FFC400",
+  "intervento": "ombra",
+  "strategia": "manuale"
+ },
+ "decisione_render": {
+  "manuale": true,
+  "correzioni_automatiche": false,
+  "colore_hex": "#FFC400",
+  "intervento": "ombra",
+  "strategia": "manuale"
+ },
+ "sfondo_attivo_anteprima": false,
+ "sfondo_attivo_render": false,
+ "misure_anteprima": {
+  "dimensione": [
+   540,
+   960
+  ],
+  "pixel_testo": 13056,
+  "pixel_oro": 2101,
+  "quota_oro": 0.1609,
+  "pixel_scuri_nel_testo": 0,
+  "fascia_sotto_il_testo": 512,
+  "pixel_scuri_nella_fascia": 0,
+  "fascia_campioni": 42
+ },
+ "misure_mp4": {
+  "dimensione": [
+   1080,
+   1920
+  ],
+  "pixel_testo": 52224,
+  "pixel_oro": 8992,
+  "quota_oro": 0.1722,
+  "pixel_scuri_nel_testo": 0,
+  "fascia_sotto_il_testo": 1024,
+  "pixel_scuri_nella_fascia": 0,
+  "fascia_campioni": 40
+ },
+ "uguali": {
+  "colore": true,
+  "manuale": true,
+  "correzioni": true,
+  "senza_velo_in_entrambi": true,
+  "oro_in_entrambi": true,
+  "fascia_pulita_in_entrambi": true
+ },
+ "prima_della_correzione": {
+  "nota": "correzioni automatiche accese: il motore aggiunge il velo (comportamento imposto dalla 3.7.4.1)",
+  "sfondo_attivo": true,
+  "intervento": "velo",
+  "pixel_scuri_nella_fascia": 32
+ },
+ "tavola": "confronto_visuale.png",
+ "ok": true
+}

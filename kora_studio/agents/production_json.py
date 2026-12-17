@@ -826,7 +826,7 @@ def produci_da_json(
         "project_id": project_id,
         "titolo": proj.get("title"),
         "modalita": "produzione_da_json",
-        "versione_motore": "3.7.4.1",
+        "versione_motore": "3.7.4.2",
         "fps": fps,
         "durata_sec": round(durata_totale, 3),
         "timeline": timeline,

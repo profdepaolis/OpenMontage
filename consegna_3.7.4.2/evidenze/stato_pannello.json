@@ -1,0 +1,847 @@
+{
+ "projectId": "prj_55b6b050db",
+ "projectTitle": "Teaser 01 · Il vento",
+ "stato": {
+  "ok": true,
+  "project_id": "prj_55b6b050db",
+  "titolo": "Teaser 01 · Il vento",
+  "globale": {
+   "dimensione": 66.0,
+   "peso": 600.0
+  },
+  "scene": [
+   {
+    "scene_number": 1,
+    "scene_uid": "da935646e7a041c6b98a6ac23ce2de29",
+    "start_sec": 0.0,
+    "duration_sec": 3.0,
+    "is_outro": false,
+    "asset_id": null,
+    "override_scena": null,
+    "testi": []
+   },
+   {
+    "scene_number": 2,
+    "scene_uid": "dc6a9cc7cdbb4f37bf15db7e8b5edb4a",
+    "start_sec": 3.0,
+    "duration_sec": 2.0,
+    "is_outro": false,
+    "asset_id": null,
+    "override_scena": null,
+    "testi": []
+   },
+   {
+    "scene_number": 3,
+    "scene_uid": "0901f23f24b74638873e7a640433fde1",
+    "start_sec": 5.0,
+    "duration_sec": 4.0,
+    "is_outro": false,
+    "asset_id": "ast_08ccacb26cd6",
+    "override_scena": {
+     "posizione": "top",
+     "x": 20.0
+    },
+    "testi": [
+     {
+      "indice": 0,
+      "testo": "Qualcosa sta cambiando.",
+      "inizio": 0.0,
+      "fine": 4.0,
+      "ruolo": "editoriale",
+      "disegnabile": true,
+      "stile": {
+       "famiglia": "brand_default",
+       "dimensione": 66.0,
+       "peso": 600.0,
+       "colore": "#FFC400",
+       "opacita": 1.0,
+       "interlinea": 1.28,
+       "spaziatura": 0.0,
+       "allineamento": "center",
+       "posizione": "top",
+       "larghezza_massima": 0.84,
+       "gestione_righe": "automatica",
+       "animazione_ingresso": "fade_in",
+       "animazione_uscita": "fade_in",
+       "durata_animazione": 0.45,
+       "ruolo": "editoriale",
+       "contrasto": {
+        "automatico": false,
+        "colore": "#FFC400",
+        "rapporto_minimo": 4.5,
+        "consenti_riposizionamento": true,
+        "correzioni_automatiche": false,
+        "ombra": {
+         "attiva": true,
+         "opacita": 0.6,
+         "raggio": 12.0,
+         "offset": 6.0,
+         "colore": "#224C66"
+        },
+        "gradiente": {
+         "opacita": 0.28
+        },
+        "sfondo": {
+         "attivo": false,
+         "consentito": false,
+         "opacita": 0.5,
+         "margine": 40.0,
+         "colore": "#12110F"
+        }
+       },
+       "colore_hex": "#FAF7F2",
+       "x": 20.0
+      },
+      "provenienza": {
+       "famiglia": "testo",
+       "dimensione": "progetto",
+       "peso": "progetto",
+       "colore": "elemento",
+       "opacita": "testo",
+       "interlinea": "ruolo",
+       "spaziatura": "ruolo",
+       "allineamento": "testo",
+       "posizione": "scena",
+       "larghezza_massima": "ruolo",
+       "gestione_righe": "ruolo",
+       "animazione_ingresso": "testo",
+       "animazione_uscita": "testo",
+       "durata_animazione": "ruolo",
+       "ruolo": "ruolo",
+       "contrasto": "elemento",
+       "colore_hex": "testo",
+       "x": "scena"
+      },
+      "chiave_scena": "uid:0901f23f24b74638873e7a640433fde1"
+     }
+    ]
+   },
+   {
+    "scene_number": 4,
+    "scene_uid": "513f0c56e5e544b4bb01bf8021f022d9",
+    "start_sec": 9.0,
+    "duration_sec": 2.0,
+    "is_outro": false,
+    "asset_id": null,
+    "override_scena": null,
+    "testi": []
+   },
+   {
+    "scene_number": 5,
+    "scene_uid": "f26752eac83a4feabc3c40c0aa2e4083",
+    "start_sec": 11.0,
+    "duration_sec": 5.0,
+    "is_outro": false,
+    "asset_id": null,
+    "override_scena": null,
+    "testi": [
+     {
+      "indice": 0,
+      "testo": "Il vento ha una nuova direzione.",
+      "inizio": 0.0,
+      "fine": 5.0,
+      "ruolo": "editoriale",
+      "disegnabile": true,
+      "stile": {
+       "famiglia": "brand_default",
+       "dimensione": 66.0,
+       "peso": 600.0,
+       "colore": "#F7F3EA",
+       "opacita": 1.0,
+       "interlinea": 1.28,
+       "spaziatura": 0.0,
+       "allineamento": "center",
+       "posizione": "center",
+       "larghezza_massima": 0.84,
+       "gestione_righe": "automatica",
+       "animazione_ingresso": "fade_in",
+       "animazione_uscita": "fade_in",
+       "durata_animazione": 0.45,
+       "ruolo": "editoriale",
+       "contrasto": {
+        "automatico": true,
+        "colore": null,
+        "rapporto_minimo": 4.5,
+        "consenti_riposizionamento": true,
+        "correzioni_automatiche": false,
+        "ombra": {
+         "attiva": true,
+         "opacita": 0.45,
+         "raggio": 7.0,
+         "offset": 3.0
+        },
+        "gradiente": {
+         "opacita": 0.28
+        },
+        "sfondo": {
+         "attivo": false
+        }
+       },
+       "colore_hex": "#FAF7F2"
+      },
+      "provenienza": {
+       "famiglia": "testo",
+       "dimensione": "progetto",
+       "peso": "progetto",
+       "colore": "ruolo",
+       "opacita": "testo",
+       "interlinea": "ruolo",
+       "spaziatura": "ruolo",
+       "allineamento": "testo",
+       "posizione": "testo",
+       "larghezza_massima": "ruolo",
+       "gestione_righe": "ruolo",
+       "animazione_ingresso": "testo",
+       "animazione_uscita": "testo",
+       "durata_animazione": "ruolo",
+       "ruolo": "ruolo",
+       "contrasto": "testo",
+       "colore_hex": "testo"
+      },
+      "chiave_scena": "5"
+     }
+    ]
+   },
+   {
+    "scene_number": 6,
+    "scene_uid": "fb16126e5a5149a09d338ca5fb1d2bbb",
+    "start_sec": 16.0,
+    "duration_sec": 4.0,
+    "is_outro": false,
+    "asset_id": null,
+    "override_scena": null,
+    "testi": [
+     {
+      "indice": 0,
+      "testo": "29 · 30 DICEMBRE 2026",
+      "inizio": 0.0,
+      "fine": 4.0,
+      "ruolo": "editoriale",
+      "disegnabile": true,
+      "stile": {
+       "famiglia": "brand_default",
+       "dimensione": 66.0,
+       "peso": 600.0,
+       "colore": "#F7F3EA",
+       "opacita": 1.0,
+       "interlinea": 1.28,
+       "spaziatura": 0.0,
+       "allineamento": "center",
+       "posizione": "center",
+       "larghezza_massima": 0.84,
+       "gestione_righe": "automatica",
+       "animazione_ingresso": "fade_in",
+       "animazione_uscita": "fade_in",
+       "durata_animazione": 0.45,
+       "ruolo": "editoriale",
+       "contrasto": {
+        "automatico": true,
+        "colore": null,
+        "rapporto_minimo": 4.5,
+        "consenti_riposizionamento": true,
+        "correzioni_automatiche": false,
+        "ombra": {
+         "attiva": true,
+         "opacita": 0.45,
+         "raggio": 7.0,
+         "offset": 3.0
+        },
+        "gradiente": {
+         "opacita": 0.28
+        },
+        "sfondo": {
+         "attivo": false
+        }
+       },
+       "colore_hex": "#FAF7F2"
+      },
+      "provenienza": {
+       "famiglia": "testo",
+       "dimensione": "progetto",
+       "peso": "progetto",
+       "colore": "ruolo",
+       "opacita": "testo",
+       "interlinea": "ruolo",
+       "spaziatura": "ruolo",
+       "allineamento": "testo",
+       "posizione": "testo",
+       "larghezza_massima": "ruolo",
+       "gestione_righe": "ruolo",
+       "animazione_ingresso": "testo",
+       "animazione_uscita": "testo",
+       "durata_animazione": "ruolo",
+       "ruolo": "ruolo",
+       "contrasto": "testo",
+       "colore_hex": "testo"
+      },
+      "chiave_scena": "6"
+     }
+    ]
+   },
+   {
+    "scene_number": 7,
+    "scene_uid": "01afa39bf70b4e899e270ea3a88b2358",
+    "start_sec": 20.0,
+    "duration_sec": 5.0,
+    "is_outro": true,
+    "asset_id": null,
+    "override_scena": null,
+    "testi": [
+     {
+      "indice": 0,
+      "testo": "The Art of Being.",
+      "inizio": 0.0,
+      "fine": 5.0,
+      "ruolo": "editoriale",
+      "disegnabile": true,
+      "stile": {
+       "famiglia": "brand_default",
+       "dimensione": 66.0,
+       "peso": 600.0,
+       "colore": "#F7F3EA",
+       "opacita": 1.0,
+       "interlinea": 1.28,
+       "spaziatura": 0.0,
+       "allineamento": "center",
+       "posizione": "bottom",
+       "larghezza_massima": 0.84,
+       "gestione_righe": "automatica",
+       "animazione_ingresso": "fade_in",
+       "animazione_uscita": "fade_in",
+       "durata_animazione": 0.45,
+       "ruolo": "editoriale",
+       "contrasto": {
+        "automatico": true,
+        "colore": null,
+        "rapporto_minimo": 4.5,
+        "consenti_riposizionamento": true,
+        "correzioni_automatiche": false,
+        "ombra": {
+         "attiva": true,
+         "opacita": 0.45,
+         "raggio": 7.0,
+         "offset": 3.0
+        },
+        "gradiente": {
+         "opacita": 0.28
+        },
+        "sfondo": {
+         "attivo": false
+        }
+       },
+       "colore_hex": "#FAF7F2"
+      },
+      "provenienza": {
+       "famiglia": "testo",
+       "dimensione": "progetto",
+       "peso": "progetto",
+       "colore": "ruolo",
+       "opacita": "testo",
+       "interlinea": "ruolo",
+       "spaziatura": "ruolo",
+       "allineamento": "testo",
+       "posizione": "testo",
+       "larghezza_massima": "ruolo",
+       "gestione_righe": "ruolo",
+       "animazione_ingresso": "testo",
+       "animazione_uscita": "testo",
+       "durata_animazione": "ruolo",
+       "ruolo": "ruolo",
+       "contrasto": "testo",
+       "colore_hex": "testo"
+      },
+      "chiave_scena": "7"
+     }
+    ]
+   }
+  ],
+  "ruoli": [
+   "editoriale",
+   "sottotitolo",
+   "titolo",
+   "cta",
+   "voiceover"
+  ],
+  "ruoli_disegnabili": [
+   "editoriale",
+   "sottotitolo",
+   "titolo",
+   "cta"
+  ],
+  "famiglie": {
+   "brand_default": "Playfair Display",
+   "playfair": "Playfair Display",
+   "space_grotesk": "Space Grotesk",
+   "grotesk": "Space Grotesk"
+  },
+  "posizioni": [
+   "top",
+   "center",
+   "bottom",
+   "top_left",
+   "top_right",
+   "bottom_left",
+   "bottom_right"
+  ],
+  "allineamenti": [
+   "left",
+   "center",
+   "right"
+  ],
+  "animazioni": [
+   "nessuna",
+   "fade_in",
+   "dissolvenza_lenta",
+   "slide_up",
+   "slide_down",
+   "slide_left",
+   "slide_right"
+  ],
+  "gestione_righe": [
+   "automatica",
+   "manuale"
+  ],
+  "limiti": {
+   "dimensione": [
+    18,
+    170
+   ],
+   "peso": [
+    100,
+    900
+   ],
+   "opacita": [
+    0.05,
+    1.0
+   ],
+   "interlinea": [
+    0.9,
+    2.4
+   ],
+   "spaziatura": [
+    -4.0,
+    24.0
+   ],
+   "x": [
+    -900.0,
+    900.0
+   ],
+   "y": [
+    -900.0,
+    900.0
+   ],
+   "larghezza_massima": [
+    0.3,
+    1.0
+   ],
+   "rotazione": [
+    -8.0,
+    8.0
+   ],
+   "durata_animazione": [
+    0.0,
+    3.0
+   ]
+  },
+  "stili_ruolo": {
+   "titolo": {
+    "famiglia": "brand_default",
+    "dimensione": 92,
+    "peso": 500,
+    "colore": "#F7F3EA",
+    "opacita": 1.0,
+    "interlinea": 1.12,
+    "spaziatura": 0.0,
+    "allineamento": "center",
+    "posizione": "center",
+    "larghezza_massima": 0.86,
+    "gestione_righe": "automatica",
+    "animazione_ingresso": "fade_in",
+    "animazione_uscita": "fade_out",
+    "durata_animazione": 0.45
+   },
+   "editoriale": {
+    "famiglia": "brand_default",
+    "dimensione": 60,
+    "peso": 400,
+    "colore": "#F7F3EA",
+    "opacita": 1.0,
+    "interlinea": 1.28,
+    "spaziatura": 0.0,
+    "allineamento": "center",
+    "posizione": "center",
+    "larghezza_massima": 0.84,
+    "gestione_righe": "automatica",
+    "animazione_ingresso": "fade_in",
+    "animazione_uscita": "fade_out",
+    "durata_animazione": 0.45
+   },
+   "sottotitolo": {
+    "famiglia": "space_grotesk",
+    "dimensione": 38,
+    "peso": 400,
+    "colore": "#F7F3EA",
+    "opacita": 0.95,
+    "interlinea": 1.3,
+    "spaziatura": 0.4,
+    "allineamento": "center",
+    "posizione": "bottom",
+    "larghezza_massima": 0.88,
+    "gestione_righe": "automatica",
+    "animazione_ingresso": "fade_in",
+    "animazione_uscita": "fade_out",
+    "durata_animazione": 0.35
+   },
+   "cta": {
+    "famiglia": "space_grotesk",
+    "dimensione": 44,
+    "peso": 500,
+    "colore": "#D6C39B",
+    "opacita": 1.0,
+    "interlinea": 1.2,
+    "spaziatura": 1.6,
+    "allineamento": "center",
+    "posizione": "bottom",
+    "larghezza_massima": 0.8,
+    "gestione_righe": "automatica",
+    "animazione_ingresso": "fade_in",
+    "animazione_uscita": "fade_out",
+    "durata_animazione": 0.45
+   },
+   "voiceover": {
+    "famiglia": "brand_default",
+    "dimensione": 60,
+    "peso": 400,
+    "colore": "#F7F3EA",
+    "opacita": 1.0,
+    "interlinea": 1.28,
+    "spaziatura": 0.0,
+    "allineamento": "center",
+    "posizione": "center",
+    "larghezza_massima": 1.0,
+    "gestione_righe": "automatica",
+    "animazione_ingresso": "nessuna",
+    "animazione_uscita": "nessuna",
+    "durata_animazione": 0.0
+   }
+  },
+  "safe_area": {
+   "sinistra": 96,
+   "destra": 96,
+   "alto": 220,
+   "basso": 320
+  },
+  "preset": [
+   {
+    "nome": "Editoriale KORA",
+    "origine": "brand",
+    "stile": {
+     "famiglia": "brand_default",
+     "dimensione": 60,
+     "peso": 400,
+     "interlinea": 1.28,
+     "spaziatura": 0.0,
+     "allineamento": "center"
+    }
+   },
+   {
+    "nome": "Titolo ampio",
+    "origine": "brand",
+    "stile": {
+     "famiglia": "brand_default",
+     "dimensione": 96,
+     "peso": 500,
+     "interlinea": 1.1,
+     "spaziatura": 0.0,
+     "allineamento": "center"
+    }
+   },
+   {
+    "nome": "Didascalia tecnica",
+    "origine": "brand",
+    "stile": {
+     "famiglia": "space_grotesk",
+     "dimensione": 36,
+     "peso": 400,
+     "interlinea": 1.3,
+     "spaziatura": 2.0,
+     "allineamento": "center"
+    }
+   },
+   {
+    "nome": "CTA oro",
+    "origine": "brand",
+    "stile": {
+     "famiglia": "space_grotesk",
+     "dimensione": 44,
+     "peso": 500,
+     "colore": "#D6C39B",
+     "spaziatura": 2.4,
+     "allineamento": "center"
+    }
+   }
+  ],
+  "strategie": [
+   {
+    "id": "avorio_su_scuro",
+    "etichetta": "Avorio su fondo scuro",
+    "invasivita": 0
+   },
+   {
+    "id": "blu_su_chiaro",
+    "etichetta": "Blu KORA su fondo chiaro",
+    "invasivita": 0
+   },
+   {
+    "id": "ombra_adattiva",
+    "etichetta": "Ombra adattiva",
+    "invasivita": 1
+   },
+   {
+    "id": "contorno",
+    "etichetta": "Contorno",
+    "invasivita": 1
+   },
+   {
+    "id": "gradiente_locale",
+    "etichetta": "Gradiente localizzato",
+    "invasivita": 2
+   },
+   {
+    "id": "riposizionamento",
+    "etichetta": "Riposizionamento in area sicura",
+    "invasivita": 2
+   },
+   {
+    "id": "scrim_localizzato",
+    "etichetta": "Scrim localizzato",
+    "invasivita": 3
+   },
+   {
+    "id": "sfondo_semitrasparente",
+    "etichetta": "Sfondo semitrasparente (ultima risorsa)",
+    "invasivita": 4
+   }
+  ],
+  "strategie_interattive": [
+   {
+    "id": "avorio_su_scuro",
+    "etichetta": "Avorio su fondo scuro",
+    "invasivita": 0,
+    "controllabile": false,
+    "campo": null,
+    "abilitata": true,
+    "usabile_ora": true
+   },
+   {
+    "id": "blu_su_chiaro",
+    "etichetta": "Blu KORA su fondo chiaro",
+    "invasivita": 0,
+    "controllabile": false,
+    "campo": null,
+    "abilitata": true,
+    "usabile_ora": true
+   },
+   {
+    "id": "ombra_adattiva",
+    "etichetta": "Ombra adattiva",
+    "invasivita": 1,
+    "controllabile": true,
+    "campo": "ombra.consentita",
+    "abilitata": true,
+    "attiva_ora": false,
+    "usabile_ora": true
+   },
+   {
+    "id": "contorno",
+    "etichetta": "Contorno",
+    "invasivita": 1,
+    "controllabile": true,
+    "campo": "contorno.consentito",
+    "abilitata": false,
+    "attiva_ora": false,
+    "usabile_ora": false
+   },
+   {
+    "id": "gradiente_locale",
+    "etichetta": "Gradiente localizzato",
+    "invasivita": 2,
+    "controllabile": true,
+    "campo": "gradiente.consentito",
+    "abilitata": true,
+    "attiva_ora": false,
+    "usabile_ora": true
+   },
+   {
+    "id": "riposizionamento",
+    "etichetta": "Riposizionamento in area sicura",
+    "invasivita": 2,
+    "controllabile": true,
+    "campo": "consenti_riposizionamento",
+    "abilitata": true,
+    "attiva_ora": false,
+    "usabile_ora": true
+   },
+   {
+    "id": "scrim_localizzato",
+    "etichetta": "Scrim localizzato",
+    "invasivita": 3,
+    "controllabile": true,
+    "campo": "sfondo.consentito",
+    "abilitata": true,
+    "attiva_ora": false,
+    "usabile_ora": true
+   },
+   {
+    "id": "sfondo_semitrasparente",
+    "etichetta": "Sfondo semitrasparente (ultima risorsa)",
+    "invasivita": 4,
+    "controllabile": true,
+    "campo": "sfondo.consentito",
+    "abilitata": true,
+    "attiva_ora": false,
+    "usabile_ora": true
+   }
+  ],
+  "rinforzi": {
+   "ombra": {
+    "etichetta": "Ombra",
+    "booleani": [
+     "attiva",
+     "consentita"
+    ],
+    "colori": [
+     "colore"
+    ],
+    "numeri": {
+     "opacita": [
+      0.0,
+      1.0
+     ],
+     "offset": [
+      -60.0,
+      60.0
+     ],
+     "raggio": [
+      0.0,
+      60.0
+     ]
+    }
+   },
+   "contorno": {
+    "etichetta": "Contorno",
+    "booleani": [
+     "attivo",
+     "consentito"
+    ],
+    "colori": [
+     "colore"
+    ],
+    "numeri": {
+     "spessore": [
+      0.0,
+      24.0
+     ],
+     "opacita": [
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "gradiente": {
+    "etichetta": "Gradiente",
+    "booleani": [
+     "attivo",
+     "consentito"
+    ],
+    "colori": [
+     "colore"
+    ],
+    "numeri": {
+     "opacita": [
+      0.0,
+      1.0
+     ],
+     "feather": [
+      0.0,
+      300.0
+     ]
+    }
+   },
+   "sfondo": {
+    "etichetta": "Sfondo e scrim",
+    "booleani": [
+     "attivo",
+     "consentito",
+     "pieno"
+    ],
+    "colori": [
+     "colore"
+    ],
+    "numeri": {
+     "opacita": [
+      0.0,
+      1.0
+     ],
+     "raggio": [
+      0.0,
+      120.0
+     ],
+     "margine": [
+      0.0,
+      200.0
+     ],
+     "margine_verticale": [
+      0.0,
+      200.0
+     ]
+    }
+   }
+  },
+  "contrasto": {
+   "automatico": true,
+   "colore": null,
+   "rapporto_minimo": 4.5,
+   "consenti_riposizionamento": true,
+   "correzioni_automatiche": false
+  },
+  "contrasto_limiti": {
+   "rapporto_minimo": [
+    1.0,
+    21.0
+   ],
+   "modalita": [
+    "automatico",
+    "manuale"
+   ],
+   "hex_accettati": [
+    "#RGB",
+    "#RRGGBB"
+   ]
+  },
+  "palette_manuale": [
+   {
+    "nome": "Avorio",
+    "hex": "#F7F3EA"
+   },
+   {
+    "nome": "Blu Adriatico",
+    "hex": "#224C66"
+   },
+   {
+    "nome": "Ossidiana",
+    "hex": "#12110F"
+   },
+   {
+    "nome": "Oro KORA",
+    "hex": "#9A8052"
+   },
+   {
+    "nome": "Bianco",
+    "hex": "#FFFFFF"
+   }
+  ],
+  "preset_attivo": null,
+  "annullabile": true
+ }
+}

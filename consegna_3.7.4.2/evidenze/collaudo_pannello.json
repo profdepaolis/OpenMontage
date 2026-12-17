@@ -1,0 +1,171 @@
+{
+ "versione": "3.7.4.2",
+ "quando": "2026-12-17T19:55:09.476Z",
+ "fronte": "TypographyStudio.tsx montato in jsdom con i dati dell'API",
+ "prove": 32,
+ "superate": 32,
+ "fallite": [],
+ "controlli_trovati": 46,
+ "esiti": [
+  {
+   "prova": "il pannello si apre sul progetto vero",
+   "ok": true,
+   "dettaglio": "KORA Typography StudioTeaser 01 · Il vento · un solo motore per pannello e video"
+  },
+  {
+   "prova": "il pulsante «Aggiorna» ridisegna l'anteprima",
+   "ok": true,
+   "dettaglio": "2 anteprime richieste"
+  },
+  {
+   "prova": "l'anteprima è disegnata dal motore (immagine + verdetto)",
+   "ok": true,
+   "dettaglio": "immagine data:image/jpeg;base64,/9j/4AAQS… · verdetto presente"
+  },
+  {
+   "prova": "controllo «X» presente e visibile",
+   "ok": true,
+   "dettaglio": ""
+  },
+  {
+   "prova": "controllo «Y» presente e visibile",
+   "ok": true,
+   "dettaglio": ""
+  },
+  {
+   "prova": "controllo «rotazione» presente e visibile",
+   "ok": true,
+   "dettaglio": ""
+  },
+  {
+   "prova": "controllo «opacita» presente e visibile",
+   "ok": true,
+   "dettaglio": ""
+  },
+  {
+   "prova": "controllo «Dimensione» presente e visibile",
+   "ok": true,
+   "dettaglio": ""
+  },
+  {
+   "prova": "controllo «Peso» presente e visibile",
+   "ok": true,
+   "dettaglio": ""
+  },
+  {
+   "prova": "controllo «interlinea» presente e visibile",
+   "ok": true,
+   "dettaglio": ""
+  },
+  {
+   "prova": "controllo «spaziatura» presente e visibile",
+   "ok": true,
+   "dettaglio": ""
+  },
+  {
+   "prova": "controllo «Colore HEX» presente e visibile",
+   "ok": true,
+   "dettaglio": ""
+  },
+  {
+   "prova": "controllo «Rapporto minimo» presente e visibile",
+   "ok": true,
+   "dettaglio": ""
+  },
+  {
+   "prova": "controllo «durata_animazione» presente e visibile",
+   "ok": true,
+   "dettaglio": ""
+  },
+  {
+   "prova": "Ombra: interruttore, colore e numeri",
+   "ok": true,
+   "dettaglio": "ombra Intensità, ombra Distanza (px), ombra Sfocatura (px), ombra colore HEX"
+  },
+  {
+   "prova": "Contorno: interruttore, colore e numeri",
+   "ok": true,
+   "dettaglio": "contorno Spessore (px), contorno Intensità, contorno colore HEX"
+  },
+  {
+   "prova": "Gradiente: interruttore, colore e numeri",
+   "ok": true,
+   "dettaglio": "gradiente Intensità, gradiente colore HEX"
+  },
+  {
+   "prova": "Sfondo e scrim: interruttore, colore e numeri",
+   "ok": true,
+   "dettaglio": "sfondo Opacità, sfondo Raggio (px), sfondo Margine orizz. (px), sfondo Margine vert. (px), sfondo colore HEX"
+  },
+  {
+   "prova": "le strategie ammesse hanno un interruttore vero",
+   "ok": true,
+   "dettaglio": "trovati 5/5"
+  },
+  {
+   "prova": "cambiare il colore salva solo il contrasto (niente ripristini)",
+   "ok": true,
+   "dettaglio": "campi inviati: contrasto"
+  },
+  {
+   "prova": "il colore scelto arriva al motore, in maiuscolo",
+   "ok": true,
+   "dettaglio": "{\"colore\":\"#E8452B\",\"automatico\":false}"
+  },
+  {
+   "prova": "scegliere un colore mette il pannello in manuale",
+   "ok": true,
+   "dettaglio": "false"
+  },
+  {
+   "prova": "modificare un secondo campo non riporta indietro il primo",
+   "ok": true,
+   "dettaglio": "campo trovato · campi inviati: dimensione"
+  },
+  {
+   "prova": "l'interruttore delle correzioni automatiche esiste",
+   "ok": true,
+   "dettaglio": "presente"
+  },
+  {
+   "prova": "l'interruttore arriva al motore",
+   "ok": true,
+   "dettaglio": "{\"correzioni\":true}"
+  },
+  {
+   "prova": "l'interruttore di «Scrim localizzato» cambia lo stato nel motore",
+   "ok": true,
+   "dettaglio": "era false · nel motore true"
+  },
+  {
+   "prova": "colore e distanza dell'ombra arrivano al motore",
+   "ok": true,
+   "dettaglio": "{\"attiva\":true,\"opacita\":0.6,\"raggio\":12,\"offset\":9,\"colore\":\"#8B1E3F\"}"
+  },
+  {
+   "prova": "la durata dell'animazione si salva",
+   "ok": true,
+   "dettaglio": "{\"durata_animazione\":1.2}"
+  },
+  {
+   "prova": "«Salva per la scena» scrive sul livello scena",
+   "ok": true,
+   "dettaglio": "[\"scene\",\"motivo\"]"
+  },
+  {
+   "prova": "«Salva solo questo testo» scrive sul livello testo",
+   "ok": true,
+   "dettaglio": "{\"3\":{\"testi\":{\"0\":{\"y\":-25}}}}"
+  },
+  {
+   "prova": "l'anteprima riceve lo stile che l'utente sta scegliendo",
+   "ok": true,
+   "dettaglio": "{\"scena\":3,\"dimensione\":74}"
+  },
+  {
+   "prova": "tutte le chiamate portano il progetto giusto",
+   "ok": true,
+   "dettaglio": "13 chiamate: get, anteprima, salva"
+  }
+ ]
+}

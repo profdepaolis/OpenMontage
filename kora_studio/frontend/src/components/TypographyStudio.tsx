@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Eye,
   Loader2,
   RotateCcw,
@@ -28,40 +30,138 @@ interface Props {
   projectTitle?: string;
 }
 
+type Bozza = StileTesto & Record<string, unknown>;
+
+/** I rinforzi che il motore sa disegnare, con le etichette che legge una persona. */
+const RINFORZI_UI: Array<{
+  nome: "ombra" | "contorno" | "gradiente" | "sfondo";
+  etichetta: string;
+  campoAttivo: string;
+  campoConsenso: string;
+  numeri: Array<{ chiave: string; etichetta: string; passo: number }>;
+}> = [
+  {
+    nome: "ombra",
+    etichetta: "Ombra",
+    campoAttivo: "attiva",
+    campoConsenso: "consentita",
+    numeri: [
+      { chiave: "opacita", etichetta: "Intensità", passo: 0.05 },
+      { chiave: "offset", etichetta: "Distanza (px)", passo: 1 },
+      { chiave: "raggio", etichetta: "Sfocatura (px)", passo: 1 },
+    ],
+  },
+  {
+    nome: "contorno",
+    etichetta: "Contorno",
+    campoAttivo: "attivo",
+    campoConsenso: "consentito",
+    numeri: [
+      { chiave: "spessore", etichetta: "Spessore (px)", passo: 1 },
+      { chiave: "opacita", etichetta: "Intensità", passo: 0.05 },
+    ],
+  },
+  {
+    nome: "gradiente",
+    etichetta: "Gradiente",
+    campoAttivo: "attivo",
+    campoConsenso: "consentito",
+    numeri: [{ chiave: "opacita", etichetta: "Intensità", passo: 0.02 }],
+  },
+  {
+    nome: "sfondo",
+    etichetta: "Sfondo e scrim",
+    campoAttivo: "attivo",
+    campoConsenso: "consentito",
+    numeri: [
+      { chiave: "opacita", etichetta: "Opacità", passo: 0.02 },
+      { chiave: "raggio", etichetta: "Raggio (px)", passo: 1 },
+      { chiave: "margine", etichetta: "Margine orizz. (px)", passo: 1 },
+      { chiave: "margine_verticale", etichetta: "Margine vert. (px)", passo: 1 },
+    ],
+  },
+];
+
+const LIMITI_RIPIEGO: Record<string, [number, number]> = {
+  dimensione: [18, 170],
+  peso: [100, 900],
+  opacita: [0.05, 1],
+  interlinea: [0.9, 2.4],
+  spaziatura: [-4, 24],
+  larghezza_massima: [0.3, 1],
+  rotazione: [-8, 8],
+  x: [-900, 900],
+  y: [-900, 900],
+  durata_animazione: [0, 3],
+};
+
+function numero(valore: unknown, ripiego = 0): number {
+  const n = Number(valore);
+  return Number.isFinite(n) ? n : ripiego;
+}
+
 /**
- * KORA Typography Studio (3.7.2).
+ * KORA Typography Studio (3.7.4.2).
  *
  * Il pannello non reinventa la tipografia: legge lo stile **risolto** dal
  * motore (con la provenienza di ogni valore) e l'anteprima è disegnata dallo
- * stesso codice del montaggio. Le modifiche si salvano per progetto, per scena
- * o per singolo testo; ogni salvataggio è annullabile.
+ * stesso codice del montaggio.
+ *
+ * 3.7.4.2 — due regole, nate dall'audit sul progetto reale Teaser 01:
+ *
+ * 1. **si salva solo ciò che è cambiato**: prima ogni salvataggio mandava tutto
+ *    lo stile, e cambiare il colore «riscriveva» anche i campi che l'utente
+ *    aveva toccato altrove (o li riportava al valore risolto, cancellando la
+ *    modifica non ancora salvata);
+ * 2. **la modalità manuale è manuale**: nessuna correzione automatica accesa di
+ *    nascosto. Il QA può dire «contrasto insufficiente», non imporre uno scrim.
  */
 export function TypographyStudio({ projectId, projectTitle }: Props) {
   const [stato, setStato] = useState<TipografiaStato | null>(null);
   const [scena, setScena] = useState<number>(1);
   const [indice, setIndice] = useState<number>(0);
-  const [bozza, setBozza] = useState<StileTesto>({});
+  const [bozza, setBozza] = useState<Bozza>({});
+  // 3.7.4.2 — i campi toccati dall'utente: sono gli unici che si salvano
+  const [modificati, setModificati] = useState<Set<string>>(new Set());
   const [anteprima, setAnteprima] = useState<TipografiaAnteprima | null>(null);
-  // 3.7.2-hotfix.3 — numero dell'ultima richiesta di anteprima: le risposte che
-  // arrivano dopo una più recente vengono scartate, non sovrascrivono il pannello
   const anteprimaRichiesta = useRef(0);
   const [caricamento, setCaricamento] = useState(true);
   const [attesa, setAttesa] = useState("");
-  const [messaggio, setMessaggio] = useState<{ tipo: "ok" | "errore" | "info"; testo: string } | null>(null);
-  // 3.7.2 (revisione audit) — colore: automatico (brand, misurato) o manuale con HEX
-  const [contrastoBozza, setContrastoBozza] = useState<TipografiaContrasto | null>(null);
-  const [hexLibero, setHexLibero] = useState<string>("");
+  const [messaggio, setMessaggio] = useState<{ tipo: "ok" | "errore" | "info"; testo: string } | null>(
+    null
+  );
+  const [aperte, setAperte] = useState<Record<string, boolean>>({
+    geometria: true,
+    carattere: true,
+    colore: true,
+    ombra: false,
+    contorno: false,
+    gradiente: false,
+    sfondo: false,
+    animazioni: false,
+    strategie: true,
+  });
+  // selezione corrente e «ricarica richiesta»: il pannello non si svuota da solo
+  const selezionePrec = useRef<string>("");
+  const ricaricaRichiesta = useRef<boolean>(true);
 
   const carica = useCallback(async () => {
     setCaricamento(true);
     try {
       const dati = await koraApi.getTipografia(projectId);
       setStato(dati);
-      const prima = dati.scene[0];
+      // 3.7.4.2 — si apre dove c'è qualcosa da tipografare: la prima scena con
+      // testi a schermo. Prima si apriva sempre sulla scena 1 e, se era senza
+      // testi, il pannello sembrava vuoto (niente controlli, «Salva solo questo
+      // testo» disabilitato) anche quando il progetto aveva testi altrove.
+      const prima = dati.scene.find((s) => (s.testi || []).length > 0) || dati.scene[0];
       if (prima) {
-        setScena((corrente) =>
-          dati.scene.some((s) => s.scene_number === corrente) ? corrente : prima.scene_number
-        );
+        // resta sulla scena scelta se ha testi; altrimenti va dove i testi ci sono
+        setScena((corrente) => {
+          const attuale = dati.scene.find((s) => s.scene_number === corrente);
+          if (attuale && (attuale.testi || []).length) return corrente;
+          return prima.scene_number;
+        });
       }
     } catch (errore) {
       setMessaggio({
@@ -77,13 +177,6 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
     void carica();
   }, [carica]);
 
-  useEffect(() => {
-    if (stato?.contrasto) {
-      setContrastoBozza({ ...stato.contrasto });
-      setHexLibero(stato.contrasto.colore || "");
-    }
-  }, [stato?.contrasto]);
-
   const scenaAttiva = useMemo(
     () => stato?.scene.find((s) => s.scene_number === scena) || null,
     [stato, scena]
@@ -94,14 +187,100 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
     return testi.find((t) => t.indice === indice) || testi[0];
   }, [scenaAttiva, indice]);
 
-  // lo stile mostrato è quello risolto dal motore: nessun default inventato qui
+  /** Lo stile di partenza: quello risolto dal motore, nulla di inventato qui. */
+  const bozzaDa = useCallback(
+    (testo: TipografiaTesto | null): Bozza => {
+      const stile = { ...(testo?.stile || {}) } as Bozza;
+      const contrasto = (stile.contrasto as TipografiaContrasto | undefined) || stato?.contrasto;
+      return { ...stile, contrasto: { ...(contrasto || { automatico: true, colore: null, rapporto_minimo: 4.5 }) } };
+    },
+    [stato?.contrasto]
+  );
+
+  // 3.7.4.2 — il pannello si riallinea SOLO quando cambia la selezione (o dopo
+  // un salvataggio): un `setStato` qualsiasi non deve cancellare una modifica
+  // appena fatta su un altro campo.
   useEffect(() => {
-    setBozza({ ...(testoAttivo?.stile || {}) });
-  }, [testoAttivo?.indice, testoAttivo?.stile, scena]);
+    if (!testoAttivo) return;
+    const chiave = `${projectId}:${scena}:${testoAttivo.indice}`;
+    if (selezionePrec.current === chiave && !ricaricaRichiesta.current) return;
+    selezionePrec.current = chiave;
+    ricaricaRichiesta.current = false;
+    setBozza(bozzaDa(testoAttivo));
+    setModificati(new Set());
+  }, [projectId, scena, testoAttivo, bozzaDa]);
 
-  const limiti = stato?.limiti || {};
+  const limiti = { ...LIMITI_RIPIEGO, ...(stato?.limiti || {}) };
   const famiglie = stato?.famiglie || {};
+  const contrasto: TipografiaContrasto = useMemo(
+    () =>
+      (bozza.contrasto as TipografiaContrasto) || { automatico: true, colore: null, rapporto_minimo: 4.5 },
+    [bozza.contrasto]
+  );
+  const manuale = contrasto.automatico === false;
+  const correzioniAutomatiche = Boolean(contrasto.correzioni_automatiche);
 
+  // ---------------------------------------------------------------- scrittura
+  const segna = (chiave: string) =>
+    setModificati((corrente) => {
+      const nuovo = new Set(corrente);
+      nuovo.add(chiave);
+      return nuovo;
+    });
+
+  const imposta = useCallback((chiave: string, valore: unknown) => {
+    setBozza((b) => ({ ...b, [chiave]: valore }));
+    segna(chiave);
+  }, []);
+
+  const impostaContrasto = useCallback((patch: Partial<TipografiaContrasto>) => {
+    setBozza((b) => {
+      const corrente = (b.contrasto as TipografiaContrasto) || { automatico: true, colore: null, rapporto_minimo: 4.5 };
+      return { ...b, contrasto: { ...corrente, ...patch } };
+    });
+    segna("contrasto");
+  }, []);
+
+  const impostaRinforzo = useCallback(
+    (nome: "ombra" | "contorno" | "gradiente" | "sfondo", patch: Record<string, unknown>) => {
+      setBozza((b) => {
+        const corrente = (b.contrasto as TipografiaContrasto) || { automatico: true, colore: null, rapporto_minimo: 4.5 };
+        const rinforzo = ((corrente as Record<string, unknown>)[nome] as Record<string, unknown>) || {};
+        return {
+          ...b,
+          contrasto: { ...corrente, [nome]: { ...rinforzo, ...patch } } as TipografiaContrasto,
+        };
+      });
+      segna("contrasto");
+    },
+    []
+  );
+
+  /** Legge un campo della strategia: `sfondo.consentito` o `consenti_riposizionamento`. */
+  const leggiCampo = useCallback(
+    (campo: string | null | undefined, ripiego = true): boolean => {
+      if (!campo) return ripiego;
+      const [primo, secondo] = campo.split(".");
+      if (secondo) {
+        const rinforzo = ((contrasto as Record<string, unknown>)[primo] as Record<string, unknown>) || {};
+        return Boolean(rinforzo[secondo] ?? ripiego);
+      }
+      return Boolean((contrasto as Record<string, unknown>)[primo] ?? ripiego);
+    },
+    [contrasto]
+  );
+
+  const scriviCampo = useCallback(
+    (campo: string | null | undefined, abilitata: boolean) => {
+      if (!campo) return;
+      const [primo, secondo] = campo.split(".");
+      if (secondo) impostaRinforzo(primo as "ombra" | "contorno" | "gradiente" | "sfondo", { [secondo]: abilitata });
+      else impostaContrasto({ [primo]: abilitata } as Partial<TipografiaContrasto>);
+    },
+    [impostaContrasto, impostaRinforzo]
+  );
+
+  // ---------------------------------------------------------------- anteprima
   const mostraAnteprima = useCallback(async () => {
     if (!testoAttivo) return;
     const mia = ++anteprimaRichiesta.current;
@@ -110,17 +289,13 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
       const esito = await koraApi.anteprimaTipografia(projectId, {
         scena,
         indice: testoAttivo.indice,
-        override_scena: scena === 0 ? undefined : undefined,
         override_testo: bozza,
         secondo: testoAttivo.inizio,
       });
-      // una risposta che arriva dopo una richiesta più recente non tocca lo schermo
       if (mia !== anteprimaRichiesta.current) return;
       if (esito.ok) {
         setAnteprima(esito);
       } else {
-        // errore transitorio (fotogramma non ancora pronto, rete): resta
-        // l'ultima anteprima valida, si avvisa soltanto
         setMessaggio({ tipo: "info", testo: esito.motivo || "Anteprima non disponibile." });
       }
     } catch (errore) {
@@ -134,8 +309,7 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
     }
   }, [projectId, scena, testoAttivo, bozza]);
 
-  // l'anteprima segue le modifiche: si aggiorna da sola, ma solo quando il
-  // pannello è fermo (nessuna raffica di render mentre si trascina un cursore)
+  // l'anteprima segue le modifiche, quando il pannello è fermo
   useEffect(() => {
     if (!testoAttivo) return;
     const timer = setTimeout(() => void mostraAnteprima(), 450);
@@ -143,28 +317,50 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scena, testoAttivo?.indice, JSON.stringify(bozza)]);
 
+  // ---------------------------------------------------------------- salvataggi
+  const differenza = useCallback((): Bozza => {
+    const diff: Bozza = {};
+    for (const chiave of modificati) {
+      if (chiave === "contrasto") diff.contrasto = bozza.contrasto;
+      else diff[chiave] = bozza[chiave];
+    }
+    return diff;
+  }, [modificati, bozza]);
+
   const salva = async (dove: "progetto" | "scena" | "testo") => {
+    const diff = differenza();
+    if (!Object.keys(diff).length) {
+      setMessaggio({ tipo: "info", testo: "Nessuna modifica da salvare: tocca un controllo e riprova." });
+      return;
+    }
     setAttesa("salva");
     try {
       const payload =
         dove === "progetto"
-          ? { globale: bozza, motivo: "Tipografia · progetto" }
+          ? { globale: diff, motivo: "Tipografia · progetto" }
           : dove === "scena"
-            ? { scene: { [String(scena)]: { stile: bozza } }, motivo: `Tipografia · scena ${scena}` }
+            ? { scene: { [String(scena)]: { stile: diff } }, motivo: `Tipografia · scena ${scena}` }
             : {
-                scene: { [String(scena)]: { testi: { [String(testoAttivo?.indice ?? 0)]: bozza } } },
+                scene: {
+                  [String(scena)]: { testi: { [String(testoAttivo?.indice ?? 0)]: diff } },
+                },
                 motivo: `Tipografia · scena ${scena}, testo ${indice}`,
               };
       const nuovo = await koraApi.salvaTipografia(projectId, payload);
       setStato(nuovo);
+      ricaricaRichiesta.current = true;
+      setModificati(new Set());
       setMessaggio({
         tipo: "ok",
         testo:
-          dove === "progetto"
+          (dove === "progetto"
             ? "Stile salvato per tutto il progetto."
             : dove === "scena"
               ? `Stile salvato per la scena ${scena}.`
-              : "Stile salvato per questo testo.",
+              : "Stile salvato per questo testo.") +
+          ` Campi salvati: ${Object.keys(diff)
+            .map((c) => (c === "contrasto" ? "colore e rinforzi" : c))
+            .join(", ")}.`,
       });
     } catch (errore) {
       setMessaggio({
@@ -176,35 +372,13 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
     }
   };
 
-  const salvaContrasto = async (prossima: TipografiaContrasto) => {
-    setAttesa("contrasto");
-    try {
-      const nuovo = await koraApi.salvaTipografia(projectId, {
-        contrasto: prossima,
-        motivo: prossima.automatico ? "Contrasto · automatico" : `Contrasto · HEX ${prossima.colore}`,
-      });
-      setStato(nuovo);
-      setMessaggio({
-        tipo: "ok",
-        testo: prossima.automatico
-          ? "Colore automatico: il motore sceglie e misura su ogni scena."
-          : `Colore manuale ${prossima.colore}: salvato nel progetto e usato nel render.`,
-      });
-    } catch (errore) {
-      setMessaggio({
-        tipo: "errore",
-        testo: errore instanceof Error ? errore.message : "Colore non salvato.",
-      });
-    } finally {
-      setAttesa("");
-    }
-  };
-
   const applicaATutte = async () => {
     setAttesa("applica");
     try {
       const nuovo = await koraApi.applicaTipografia(projectId, { modo: "progetto", stile: bozza });
       setStato(nuovo);
+      ricaricaRichiesta.current = true;
+      setModificati(new Set());
       setMessaggio({
         tipo: "ok",
         testo: `Applicato a tutte le scene${nuovo.scene_ripulite?.length ? ` (${nuovo.scene_ripulite.length} override rimossi)` : ""}.`,
@@ -224,6 +398,8 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
     try {
       const nuovo = await koraApi.annullaTipografia(projectId);
       setStato(nuovo);
+      ricaricaRichiesta.current = true;
+      setModificati(new Set());
       setMessaggio({ tipo: "ok", testo: "Modifica annullata: torna lo stile precedente." });
     } catch (errore) {
       setMessaggio({
@@ -240,6 +416,8 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
     try {
       const nuovo = await koraApi.ripristinaTipografia(projectId, scena, testoAttivo?.indice);
       setStato(nuovo);
+      ricaricaRichiesta.current = true;
+      setModificati(new Set());
       setMessaggio({ tipo: "ok", testo: "Override rimosso: torna l'eredità del progetto." });
     } catch (errore) {
       setMessaggio({
@@ -254,7 +432,6 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
   const applicaPreset = async (nome: string) => {
     const preset = stato?.preset.find((p) => p.nome === nome);
     if (!preset) return;
-    setBozza({ ...preset.stile });
     setAttesa("preset");
     try {
       const nuovo = await koraApi.salvaTipografia(projectId, {
@@ -262,6 +439,8 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
         motivo: `Preset ${nome}`,
       });
       setStato(nuovo);
+      ricaricaRichiesta.current = true;
+      setModificati(new Set());
       setMessaggio({ tipo: "ok", testo: `Preset «${nome}» applicato al progetto.` });
     } catch (errore) {
       setMessaggio({
@@ -283,6 +462,7 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
         testo: azione === "aggiungi" ? valore || "Nuovo testo" : undefined,
       });
       setStato(nuovo);
+      ricaricaRichiesta.current = true;
       setMessaggio({ tipo: "ok", testo: azione === "aggiungi" ? "Testo aggiunto." : "Testo eliminato." });
     } catch (errore) {
       setMessaggio({
@@ -294,6 +474,33 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
     }
   };
 
+  // ---------------------------------------------------------------- controlli
+  const sezione = (
+    chiave: string,
+    titolo: string,
+    contenuto: React.ReactNode,
+    extra?: React.ReactNode
+  ) => {
+    const aperta = aperte[chiave] !== false;
+    return (
+      <div key={chiave} className="rounded-2xl border border-[#EDE6D9] bg-white">
+        <button
+          type="button"
+          onClick={() => setAperte((corrente) => ({ ...corrente, [chiave]: !aperta }))}
+          aria-expanded={aperta}
+          className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
+        >
+          <span className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[#9A8052]">
+            {aperta ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+            {titolo}
+          </span>
+          {extra}
+        </button>
+        {aperta && <div className="grid grid-cols-2 gap-3 px-4 pb-4 md:grid-cols-3">{contenuto}</div>}
+      </div>
+    );
+  };
+
   const campo = (etichetta: string, figlio: React.ReactNode, nota?: string) => (
     <label className="flex flex-col gap-1 text-[11px] text-[#6C6459]">
       <span className="uppercase tracking-wider text-[#9A8052]">{etichetta}</span>
@@ -302,20 +509,98 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
     </label>
   );
 
-  const numerico = (chiave: string, passo = 1) => {
-    const limitiCampo = limiti[chiave];
+  const numerico = (chiave: string, passo = 1, etichetta = chiave) => {
+    const limitiCampo = limiti[chiave as keyof typeof limiti] as [number, number] | undefined;
     return (
       <input
         type="number"
-        value={Number(bozza[chiave] ?? 0)}
+        aria-label={etichetta}
+        value={numero(bozza[chiave])}
         step={passo}
         min={limitiCampo?.[0]}
         max={limitiCampo?.[1]}
-        onChange={(e) => setBozza((b) => ({ ...b, [chiave]: Number(e.target.value) }))}
+        onChange={(e) => imposta(chiave, Number(e.target.value))}
         className="rounded-lg border border-[#DDD4C4] bg-white px-2 py-1.5 text-xs text-[#1D1B18]"
       />
     );
   };
+
+  const numeroRinforzo = (
+    nome: "ombra" | "contorno" | "gradiente" | "sfondo",
+    chiave: string,
+    etichetta: string,
+    passo: number
+  ) => {
+    const rinforzo = (((contrasto as Record<string, unknown>)[nome] as Record<string, unknown>) || {}) as Record<
+      string,
+      unknown
+    >;
+    const limitiCampo = (stato?.rinforzi?.[nome]?.numeri?.[chiave] as [number, number] | undefined) || [
+      0,
+      100,
+    ];
+    return (
+      <input
+        type="number"
+        aria-label={`${nome} ${etichetta}`}
+        value={numero(rinforzo[chiave])}
+        step={passo}
+        min={limitiCampo[0]}
+        max={limitiCampo[1]}
+        onChange={(e) => impostaRinforzo(nome, { [chiave]: Number(e.target.value) })}
+        className="rounded-lg border border-[#DDD4C4] bg-white px-2 py-1.5 text-xs text-[#1D1B18]"
+      />
+    );
+  };
+
+  const coloreRinforzo = (
+    nome: "ombra" | "contorno" | "gradiente" | "sfondo",
+    etichetta: string,
+    ripiego: string
+  ) => {
+    const rinforzo = (((contrasto as Record<string, unknown>)[nome] as Record<string, unknown>) || {}) as Record<
+      string,
+      unknown
+    >;
+    const valore = String(rinforzo.colore || ripiego);
+    return (
+      <div className="flex items-center gap-2">
+        <input
+          type="color"
+          aria-label={`${nome} colore`}
+          value={/^#([0-9a-fA-F]{6})$/.test(valore) ? valore : ripiego}
+          onChange={(e) => impostaRinforzo(nome, { colore: e.target.value.toUpperCase() })}
+          className="h-8 w-10 rounded border border-[#DDD4C4]"
+        />
+        <input
+          aria-label={`${nome} colore HEX`}
+          value={valore}
+          onChange={(e) => impostaRinforzo(nome, { colore: e.target.value.toUpperCase() })}
+          className="w-full rounded-lg border border-[#DDD4C4] px-2 py-1.5 text-xs"
+        />
+        <span className="sr-only">{etichetta}</span>
+      </div>
+    );
+  };
+
+  const interruttore = (
+    etichetta: string,
+    acceso: boolean,
+    onCambia: (valore: boolean) => void,
+    nota?: string
+  ) => (
+    <label className="flex items-center justify-between gap-2 text-[11px] text-[#6C6459]">
+      <span className="uppercase tracking-wider text-[#9A8052]">{etichetta}</span>
+      <input
+        type="checkbox"
+        aria-label={etichetta}
+        checked={acceso}
+        onChange={(e) => onCambia(e.target.checked)}
+        className="h-4 w-4 accent-[#9A8052]"
+        title={nota}
+      />
+    </label>
+  );
 
   if (caricamento) {
     return (
@@ -332,8 +617,10 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
     );
   }
 
-  const contrasto = anteprima?.contrasto;
+  const decisione = anteprima?.contrasto;
   const provenienza = testoAttivo?.provenienza || {};
+  const modificheAperte = modificati.size;
+  const strategie = stato.strategie_interattive || [];
 
   return (
     <div className="space-y-4">
@@ -394,7 +681,7 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         {/* ------------------------------------------------ controlli */}
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="rounded-2xl border border-[#EDE6D9] bg-white p-4">
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <span className="text-[11px] uppercase tracking-wider text-[#9A8052]">Scene</span>
@@ -456,113 +743,13 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
 
             {testoAttivo ? (
               <p className="mb-3 rounded-lg bg-[#FAF7F1] px-3 py-2 text-xs text-[#1D1B18]">
-                «{testoAttivo.testo}» · {testoAttivo.inizio.toFixed(2)}–
-                {testoAttivo.fine.toFixed(2)} s · ruolo{" "}
+                «{testoAttivo.testo}» · {testoAttivo.inizio.toFixed(2)}–{testoAttivo.fine.toFixed(2)} s · ruolo{" "}
                 <strong className="font-medium">{testoAttivo.ruolo}</strong>
                 {testoAttivo.disegnabile ? "" : " (non disegnato: si pronuncia)"}
               </p>
             ) : (
               <p className="mb-3 text-xs text-[#9C9488]">Questa scena non ha testi a schermo.</p>
             )}
-
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-              {campo(
-                "Famiglia",
-                <select
-                  value={String(bozza.famiglia ?? "brand_default")}
-                  onChange={(e) => setBozza((b) => ({ ...b, famiglia: e.target.value }))}
-                  className="rounded-lg border border-[#DDD4C4] bg-white px-2 py-1.5 text-xs"
-                >
-                  {Object.entries(famiglie).map(([id, etichetta]) => (
-                    <option key={id} value={id}>
-                      {etichetta}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {campo("Dimensione", numerico("dimensione"), `limiti ${limiti.dimensione?.join("–")} px`)}
-              {campo("Peso", numerico("peso"), `limiti ${limiti.peso?.join("–")}`)}
-              {campo(
-                "Colore",
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={String(bozza.colore ?? "#F7F3EA")}
-                    onChange={(e) => setBozza((b) => ({ ...b, colore: e.target.value.toUpperCase() }))}
-                    className="h-8 w-10 rounded border border-[#DDD4C4]"
-                  />
-                  <input
-                    value={String(bozza.colore ?? "#F7F3EA")}
-                    onChange={(e) => setBozza((b) => ({ ...b, colore: e.target.value.toUpperCase() }))}
-                    className="w-full rounded-lg border border-[#DDD4C4] px-2 py-1.5 text-xs"
-                  />
-                </div>
-              )}
-              {campo(
-                "Posizione",
-                <select
-                  value={String(bozza.posizione ?? "center")}
-                  onChange={(e) => setBozza((b) => ({ ...b, posizione: e.target.value }))}
-                  className="rounded-lg border border-[#DDD4C4] bg-white px-2 py-1.5 text-xs"
-                >
-                  {stato.posizioni.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {campo(
-                "Allineamento",
-                <select
-                  value={String(bozza.allineamento ?? "center")}
-                  onChange={(e) => setBozza((b) => ({ ...b, allineamento: e.target.value }))}
-                  className="rounded-lg border border-[#DDD4C4] bg-white px-2 py-1.5 text-xs"
-                >
-                  {stato.allineamenti.map((a) => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {campo("Interlinea", numerico("interlinea", 0.02))}
-              {campo("Spaziatura", numerico("spaziatura", 0.5))}
-              {campo("Opacità", numerico("opacita", 0.02))}
-              {campo(
-                "Larghezza max",
-                numerico("larghezza_massima", 0.02),
-                `frazione della larghezza · ${limiti.larghezza_massima?.join("–")}`
-              )}
-              {campo(
-                "Righe",
-                <select
-                  value={String(bozza.gestione_righe ?? "automatica")}
-                  onChange={(e) => setBozza((b) => ({ ...b, gestione_righe: e.target.value }))}
-                  className="rounded-lg border border-[#DDD4C4] bg-white px-2 py-1.5 text-xs"
-                >
-                  {stato.gestione_righe.map((g) => (
-                    <option key={g} value={g}>
-                      {g}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {campo(
-                "Ingresso",
-                <select
-                  value={String(bozza.animazione_ingresso ?? "fade_in")}
-                  onChange={(e) => setBozza((b) => ({ ...b, animazione_ingresso: e.target.value }))}
-                  className="rounded-lg border border-[#DDD4C4] bg-white px-2 py-1.5 text-xs"
-                >
-                  {stato.animazioni.map((a) => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
@@ -597,16 +784,343 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
               >
                 <RotateCcw className="h-3.5 w-3.5" /> Ripristina eredità
               </button>
+              {modificheAperte > 0 && (
+                <span className="text-[10px] text-[#9A8052]">
+                  {modificheAperte} campi modificati non ancora salvati
+                </span>
+              )}
             </div>
 
             <p className="mt-3 text-[10px] text-[#9C9488]">
               Provenienza dei valori:{" "}
               {Object.entries(provenienza)
-                .slice(0, 8)
+                .slice(0, 10)
                 .map(([chiave, livello]) => `${chiave} ← ${livello}`)
                 .join(" · ") || "—"}
             </p>
           </div>
+
+          {/* ------------------------------------------------ geometria */}
+          {sezione(
+            "geometria",
+            "Geometria",
+            <>
+              {campo(
+                "Posizione",
+                <select
+                  value={String(bozza.posizione ?? "center")}
+                  onChange={(e) => imposta("posizione", e.target.value)}
+                  className="rounded-lg border border-[#DDD4C4] bg-white px-2 py-1.5 text-xs"
+                >
+                  {stato.posizioni.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {campo("X (px)", numerico("x", 1, "X"), "spostamento orizzontale")}
+              {campo("Y (px)", numerico("y", 1, "Y"), "spostamento verticale")}
+              {campo(
+                "Allineamento",
+                <select
+                  value={String(bozza.allineamento ?? "center")}
+                  onChange={(e) => imposta("allineamento", e.target.value)}
+                  className="rounded-lg border border-[#DDD4C4] bg-white px-2 py-1.5 text-xs"
+                >
+                  {stato.allineamenti.map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {campo("Rotazione (°)", numerico("rotazione", 0.5))}
+              {campo("Opacità", numerico("opacita", 0.02))}
+            </>
+          )}
+
+          {/* ------------------------------------------------ carattere */}
+          {sezione(
+            "carattere",
+            "Carattere",
+            <>
+              {campo(
+                "Famiglia",
+                <select
+                  value={String(bozza.famiglia ?? "brand_default")}
+                  onChange={(e) => imposta("famiglia", e.target.value)}
+                  className="rounded-lg border border-[#DDD4C4] bg-white px-2 py-1.5 text-xs"
+                >
+                  {Object.entries(famiglie).map(([id, etichetta]) => (
+                    <option key={id} value={id}>
+                      {etichetta}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {campo("Dimensione", numerico("dimensione", 1, "Dimensione"), `limiti ${limiti.dimensione?.join("–")} px`)}
+              {campo("Peso", numerico("peso", 10, "Peso"), `limiti ${limiti.peso?.join("–")}`)}
+              {campo("Interlinea", numerico("interlinea", 0.02))}
+              {campo("Spaziatura", numerico("spaziatura", 0.5))}
+              {campo(
+                "Larghezza max",
+                numerico("larghezza_massima", 0.02),
+                `frazione della larghezza · ${limiti.larghezza_massima?.join("–")}`
+              )}
+              {campo(
+                "Righe",
+                <select
+                  value={String(bozza.gestione_righe ?? "automatica")}
+                  onChange={(e) => imposta("gestione_righe", e.target.value)}
+                  className="rounded-lg border border-[#DDD4C4] bg-white px-2 py-1.5 text-xs"
+                >
+                  {stato.gestione_righe.map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </>
+          )}
+
+          {/* ------------------------------------------------ colore */}
+          {sezione(
+            "colore",
+            "Colore e contrasto",
+            <>
+              <div className="col-span-2 flex flex-wrap items-center gap-2 md:col-span-3">
+                {(["automatico", "manuale"] as const).map((modo) => {
+                  const attivo = manuale === (modo === "manuale");
+                  return (
+                    <button
+                      key={modo}
+                      type="button"
+                      onClick={() =>
+                        impostaContrasto({
+                          automatico: modo === "automatico",
+                          colore: modo === "automatico" ? null : contrasto.colore || "#F7F3EA",
+                          consenti_riposizionamento:
+                            modo === "automatico" ? contrasto.consenti_riposizionamento ?? true : false,
+                        })
+                      }
+                      className={`rounded-xl border px-3 py-1.5 text-[11px] ${
+                        attivo
+                          ? "border-[#9A8052] bg-[#F7F3EA] text-[#1D1B18]"
+                          : "border-[#EDE6D9] text-[#6C6459]"
+                      }`}
+                    >
+                      {modo === "automatico" ? "Automatico (brand)" : "Completamente manuale"}
+                    </button>
+                  );
+                })}
+              </div>
+              {campo(
+                "Colore del testo",
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    aria-label="Colore del testo"
+                    value={contrasto.colore || "#F7F3EA"}
+                    onChange={(e) =>
+                      impostaContrasto({ automatico: false, colore: e.target.value.toUpperCase() })
+                    }
+                    className="h-8 w-10 cursor-pointer rounded border border-[#EDE6D9] bg-white"
+                  />
+                  <input
+                    type="text"
+                    aria-label="Colore HEX"
+                    value={contrasto.colore || ""}
+                    placeholder="#RRGGBB"
+                    onChange={(e) =>
+                      impostaContrasto({ automatico: false, colore: e.target.value.toUpperCase() })
+                    }
+                    className="w-24 rounded-xl border border-[#EDE6D9] px-2 py-1 text-[11px] uppercase text-[#1D1B18]"
+                  />
+                </div>
+              )}
+              {campo(
+                "Rapporto minimo",
+                <input
+                  type="number"
+                  aria-label="Rapporto minimo"
+                  step={0.1}
+                  min={stato.contrasto_limiti?.rapporto_minimo?.[0] ?? 1}
+                  max={stato.contrasto_limiti?.rapporto_minimo?.[1] ?? 21}
+                  value={contrasto.rapporto_minimo ?? 4.5}
+                  onChange={(e) => impostaContrasto({ rapporto_minimo: Number(e.target.value) || 4.5 })}
+                  className="rounded-lg border border-[#DDD4C4] bg-white px-2 py-1.5 text-xs text-[#1D1B18]"
+                />
+              )}
+              <div className="col-span-2 md:col-span-3">
+                {interruttore(
+                  "Consenti correzioni automatiche anche in manuale",
+                  correzioniAutomatiche,
+                  (valore) => impostaContrasto({ correzioni_automatiche: valore }),
+                  "Spento (consigliato): con un colore tuo il motore non accende scrim, gradiente né sposta il testo. Il QA dichiara il contrasto, non lo impone."
+                )}
+                <p className="mt-1 text-[10px] leading-relaxed text-[#9C9488]">
+                  {manuale
+                    ? correzioniAutomatiche
+                      ? "Manuale con correzioni accese: il motore può aggiungere un velo per raggiungere la soglia, senza cambiare il tuo colore."
+                      : "Manuale: il colore è tuo e resta tuo. Nessuno scrim, nessun gradiente, nessuno spostamento. Se il contrasto non basta, il pannello lo dichiara."
+                    : "Automatico: il motore misura il fondo e sceglie fra i colori di marca, con i rinforzi che hai lasciato consentiti."}
+                </p>
+              </div>
+              <div className="col-span-2 flex flex-wrap gap-1 md:col-span-3">
+                {(stato.palette_manuale || []).map((voce) => (
+                  <button
+                    key={voce.hex}
+                    type="button"
+                    title={`${voce.nome} ${voce.hex}`}
+                    onClick={() => impostaContrasto({ automatico: false, colore: voce.hex })}
+                    className="h-6 w-6 rounded-full border border-[#EDE6D9]"
+                    style={{ backgroundColor: voce.hex }}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+
+          {/* ------------------------------------------------ rinforzi */}
+          {RINFORZI_UI.map((rinforzo) => {
+            const dati =
+              (((contrasto as Record<string, unknown>)[rinforzo.nome] as Record<string, unknown>) || {}) as Record<
+                string,
+                unknown
+              >;
+            const acceso = Boolean(dati[rinforzo.campoAttivo]);
+            const consentito = dati[rinforzo.campoConsenso] !== false;
+            return sezione(
+              rinforzo.nome,
+              rinforzo.etichetta,
+              <>
+                <div className="col-span-2 flex flex-wrap items-center gap-4 md:col-span-3">
+                  {interruttore(`${rinforzo.etichetta}: attivo`, acceso, (valore) =>
+                    impostaRinforzo(rinforzo.nome, {
+                      [rinforzo.campoAttivo]: valore,
+                      ...(valore ? { [rinforzo.campoConsenso]: true } : {}),
+                    })
+                  )}
+                  {interruttore(`${rinforzo.etichetta}: consentito al motore`, consentito, (valore) =>
+                    impostaRinforzo(rinforzo.nome, { [rinforzo.campoConsenso]: valore })
+                  )}
+                </div>
+                {campo(
+                  "Colore",
+                  coloreRinforzo(
+                    rinforzo.nome,
+                    rinforzo.etichetta,
+                    rinforzo.nome === "sfondo" || rinforzo.nome === "ombra" ? "#12110F" : "#F7F3EA"
+                  )
+                )}
+                {rinforzo.numeri.map((voce) => (
+                  <React.Fragment key={voce.chiave}>
+                    {campo(
+                      voce.etichetta,
+                      numeroRinforzo(rinforzo.nome, voce.chiave, voce.etichetta, voce.passo)
+                    )}
+                  </React.Fragment>
+                ))}
+              </>
+            );
+          })}
+
+          {/* ------------------------------------------------ animazioni */}
+          {sezione(
+            "animazioni",
+            "Animazioni",
+            <>
+              {campo(
+                "Ingresso",
+                <select
+                  value={String(bozza.animazione_ingresso ?? "fade_in")}
+                  onChange={(e) => imposta("animazione_ingresso", e.target.value)}
+                  className="rounded-lg border border-[#DDD4C4] bg-white px-2 py-1.5 text-xs"
+                >
+                  {stato.animazioni.map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {campo(
+                "Uscita",
+                <select
+                  value={String(bozza.animazione_uscita ?? "fade_out")}
+                  onChange={(e) => imposta("animazione_uscita", e.target.value)}
+                  className="rounded-lg border border-[#DDD4C4] bg-white px-2 py-1.5 text-xs"
+                >
+                  {stato.animazioni.map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {campo(
+                "Durata (s)",
+                numerico("durata_animazione", 0.05),
+                `limiti ${limiti.durata_animazione?.join("–")} s`
+              )}
+            </>
+          )}
+
+          {/* ------------------------------------------------ strategie */}
+          {sezione(
+            "strategie",
+            "Strategie ammesse",
+            <>
+              {strategie.map((s) => (
+                <div
+                  key={s.id}
+                  className="col-span-2 flex items-center justify-between gap-2 rounded-lg border border-[#EDE6D9] px-2 py-1 md:col-span-1"
+                >
+                  <span className="text-[10px] text-[#6C6459]">
+                    {s.etichetta}
+                    <span className="block text-[9px] text-[#9C9488]">invasività {s.invasivita}</span>
+                  </span>
+                  {s.controllabile && s.campo ? (
+                    <input
+                      type="checkbox"
+                      aria-label={`Strategia ${s.etichetta}`}
+                      checked={leggiCampo(s.campo, s.abilitata)}
+                      onChange={(e) => scriviCampo(s.campo, e.target.checked)}
+                      className="h-4 w-4 accent-[#9A8052]"
+                    />
+                  ) : (
+                    <span className="text-[9px] text-[#9C9488]">del motore</span>
+                  )}
+                </div>
+              ))}
+              <p className="col-span-2 text-[10px] leading-relaxed text-[#9C9488] md:col-span-3">
+                Gli interruttori <strong>spengono</strong> la strategia nel motore: una strategia spenta
+                non viene usata né nell’anteprima né nell’MP4, nemmeno se il contrasto resta sotto soglia
+                (in quel caso il QA lo dichiara, non la riaccende).
+              </p>
+            </>
+          )}
+
+          {modificheAperte > 0 && (
+            <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#E8DCBF] bg-[#FBF6EA] px-4 py-2 text-[11px] text-[#6C6459]">
+              <span>
+                Modifiche non salvate su {modificheAperte} campi: scegli il livello (progetto, scena o
+                testo) e salva.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  ricaricaRichiesta.current = true;
+                  selezionePrec.current = "";
+                }}
+                className="rounded-lg border border-[#DDD4C4] bg-white px-2 py-1"
+              >
+                Scarta
+              </button>
+            </div>
+          )}
         </div>
 
         {/* ------------------------------------------------ anteprima */}
@@ -643,164 +1157,58 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
             )}
           </div>
 
-          {contrasto && (
+          {decisione && (
             <div className="rounded-2xl border border-[#EDE6D9] bg-white p-3 text-xs">
               <div className="mb-2 flex items-center gap-1.5">
-                {contrasto.garantito ? (
+                {decisione.garantito ? (
                   <CheckCircle2 className="h-4 w-4 text-[#3F6B36]" />
                 ) : (
                   <AlertTriangle className="h-4 w-4 text-[#B4762A]" />
                 )}
                 <span className="font-medium text-[#1D1B18]">
-                  {contrasto.garantito ? "Leggibile sulla scena" : "Da rivedere sulla scena"}
+                  {decisione.garantito ? "Leggibile sulla scena" : "Da rivedere sulla scena"}
                 </span>
               </div>
               <dl className="space-y-1 text-[11px] text-[#6C6459]">
                 <div className="flex justify-between gap-2">
                   <dt>Strategia</dt>
-                  <dd className="text-right text-[#1D1B18]">{contrasto.strategia}</dd>
+                  <dd className="text-right text-[#1D1B18]">{decisione.strategia}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt>Rapporto minimo</dt>
+                  <dt>Rapporto misurato</dt>
                   <dd className="text-right text-[#1D1B18]">
-                    {contrasto.rapporto_minimo ?? "—"}:1
-                    {typeof contrasto.quota_sotto_soglia === "number"
-                      ? ` · ${Math.round(contrasto.quota_sotto_soglia * 100)}% lettere sotto soglia`
+                    {decisione.rapporto ?? "—"}:1 su {decisione.rapporto_minimo ?? "—"}:1
+                    {typeof decisione.quota_sotto_soglia === "number"
+                      ? ` · ${Math.round(decisione.quota_sotto_soglia * 100)}% lettere sotto soglia`
                       : ""}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt>Colore</dt>
-                  <dd className="text-right text-[#1D1B18]">{contrasto.colore_hex}</dd>
+                  <dt>Colore usato</dt>
+                  <dd className="text-right text-[#1D1B18]">{decisione.colore_hex}</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt>Velo dietro al testo</dt>
+                  <dd className="text-right text-[#1D1B18]">
+                    {(decisione.sfondo as { attivo?: boolean } | undefined)?.attivo
+                      ? "sì (scrim attivo)"
+                      : "no"}
+                  </dd>
                 </div>
                 {anteprima?.safe_area && (
                   <div className="flex justify-between gap-2">
                     <dt>Safe area 9:16</dt>
                     <dd className="text-right text-[#1D1B18]">
-                      {anteprima.safe_area.ok
-                        ? "dentro i margini"
-                        : (anteprima.safe_area.violazioni || []).join("; ")}
+                      {anteprima.safe_area.ok ? "dentro i margini" : (anteprima.safe_area.violazioni || []).join("; ")}
                     </dd>
                   </div>
                 )}
               </dl>
-              {contrasto.nota && (
-                <p className="mt-2 text-[10px] leading-relaxed text-[#9C9488]">{contrasto.nota}</p>
+              {decisione.nota && (
+                <p className="mt-2 text-[10px] leading-relaxed text-[#9C9488]">{decisione.nota}</p>
               )}
             </div>
           )}
-
-          {contrastoBozza && (
-            <div className="rounded-2xl border border-[#EDE6D9] bg-white p-3">
-              <div className="mb-2 flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[#9A8052]">
-                <Palette className="h-3 w-3" /> Colore del testo
-              </div>
-              <div className="mb-2 grid grid-cols-2 gap-1">
-                {(["automatico", "manuale"] as const).map((modo) => {
-                  const attivo = contrastoBozza.automatico === (modo === "automatico");
-                  return (
-                    <button
-                      key={modo}
-                      type="button"
-                      onClick={() =>
-                        void salvaContrasto({
-                          ...contrastoBozza,
-                          automatico: modo === "automatico",
-                          colore: modo === "automatico" ? null : (hexLibero || "#F7F3EA"),
-                        })
-                      }
-                      className={`rounded-xl border px-2 py-1.5 text-[11px] ${
-                        attivo
-                          ? "border-[#9A8052] bg-[#F7F3EA] text-[#1D1B18]"
-                          : "border-[#EDE6D9] text-[#6C6459]"
-                      }`}
-                    >
-                      {modo === "automatico" ? "Automatico (brand)" : "Manuale (HEX)"}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="mb-2 flex items-center gap-2">
-                <input
-                  type="color"
-                  aria-label="Scegli il colore"
-                  value={hexLibero && !contrastoBozza.automatico ? hexLibero : "#F7F3EA"}
-                  onChange={(evento) => setHexLibero(evento.target.value.toUpperCase())}
-                  className="h-8 w-10 cursor-pointer rounded border border-[#EDE6D9] bg-white"
-                />
-                <input
-                  type="text"
-                  aria-label="Colore HEX"
-                  value={hexLibero}
-                  placeholder="#RRGGBB"
-                  onChange={(evento) => setHexLibero(evento.target.value.toUpperCase())}
-                  className="w-24 rounded-xl border border-[#EDE6D9] px-2 py-1 text-[11px] uppercase text-[#1D1B18]"
-                />
-                <button
-                  type="button"
-                  disabled={attesa === "contrasto" || !/^#([0-9A-F]{3}|[0-9A-F]{6})$/.test(hexLibero)}
-                  onClick={() =>
-                    void salvaContrasto({ ...contrastoBozza, automatico: false, colore: hexLibero })
-                  }
-                  className="rounded-xl bg-[#1D1B18] px-2 py-1.5 text-[11px] text-[#F7F3EA] disabled:opacity-40"
-                >
-                  Applica HEX
-                </button>
-              </div>
-              <div className="mb-2 flex flex-wrap gap-1">
-                {(stato?.palette_manuale || []).map((voce) => (
-                  <button
-                    key={voce.hex}
-                    type="button"
-                    title={`${voce.nome} ${voce.hex}`}
-                    onClick={() => {
-                      setHexLibero(voce.hex);
-                      void salvaContrasto({ ...contrastoBozza, automatico: false, colore: voce.hex });
-                    }}
-                    className="h-6 w-6 rounded-full border border-[#EDE6D9]"
-                    style={{ backgroundColor: voce.hex }}
-                  />
-                ))}
-              </div>
-              <div className="flex items-center justify-between gap-2 text-[11px] text-[#6C6459]">
-                <label htmlFor="rapporto-minimo">Rapporto minimo</label>
-                <input
-                  id="rapporto-minimo"
-                  type="number"
-                  step={0.1}
-                  min={stato?.contrasto_limiti?.rapporto_minimo?.[0] ?? 1}
-                  max={stato?.contrasto_limiti?.rapporto_minimo?.[1] ?? 21}
-                  value={contrastoBozza.rapporto_minimo}
-                  onChange={(evento) =>
-                    setContrastoBozza({
-                      ...contrastoBozza,
-                      rapporto_minimo: Number(evento.target.value) || 4.5,
-                    })
-                  }
-                  className="w-16 rounded-xl border border-[#EDE6D9] px-2 py-1 text-right text-[11px] text-[#1D1B18]"
-                />
-              </div>
-              <p className="mt-2 text-[10px] leading-relaxed text-[#9C9488]">
-                In automatico il motore misura il fondo sotto le lettere e sceglie fra i colori
-                di marca. In manuale il colore è tuo: resta misurato, e se non raggiunge la soglia
-                il pannello lo dichiara invece di nasconderlo.
-              </p>
-            </div>
-          )}
-
-          <div className="rounded-2xl border border-[#EDE6D9] bg-white p-3">
-            <div className="mb-1 flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[#9A8052]">
-              <Sparkles className="h-3 w-3" /> Strategie ammesse
-            </div>
-            <ul className="space-y-0.5 text-[10px] text-[#6C6459]">
-              {stato.strategie.map((s) => (
-                <li key={s.id} className="flex justify-between gap-2">
-                  <span>{s.etichetta}</span>
-                  <span className="text-[#9C9488]">invasività {s.invasivita}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
         </div>
       </div>
     </div>

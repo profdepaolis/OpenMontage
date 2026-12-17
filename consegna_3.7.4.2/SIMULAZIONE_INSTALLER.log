@@ -1,0 +1,83 @@
+
+KORA Studio 3.7.4.2 · correzione audit macOS Intel
+        installazione: /tmp/finta3742
+        pacchetto:     /home/user/OpenMontage/consegna_3.7.4.2/pacchetto
+
+0/6 · integrità del pacchetto
+  ✓ MANIFEST.sha256 verificato: ogni file è quello distribuito
+
+1/6 · stop del backend
+  ✓ porta 8020 libera
+
+2/6 · backup del codice attuale
+  ✓ 3 font del Marchio nel pacchetto
+  ✓ codice salvato in /home/user/KORA_backup_3.7.4.2_20261217-200057
+        (progetti e materiali non entrano nel backup perché non vengono toccati)
+
+3/6 · installazione del codice 3.7.4.2 e dei font
+  ✓ codice sostituito
+  ✓ font del Marchio in /tmp/finta3742/assets/kora
+
+4/6 · dipendenze e interfaccia
+        installo le dipendenze (solo se manca qualcosa)…
+  ✓ dipendenze allineate
+  ✓ interfaccia compilata inclusa nel pacchetto
+
+6/6 · riavvio e verifica
+        avviato: bash /tmp/finta3742/start.sh
+  ✓ backend attivo
+
+Font del Marchio: la dimensione arriva ai pixel?
+        font di marca: /tmp/finta3742/assets/kora (presente: True)
+        · serif: /tmp/finta3742/assets/kora/PlayfairDisplay.ttf
+        · italic: /tmp/finta3742/assets/kora/PlayfairDisplay-Italic.ttf
+        · sans: /tmp/finta3742/assets/kora/SpaceGrotesk.ttf
+        ✓ a 70 px il testo è alto 51 px (soglia 28)
+        ✓ a 90 px il testo è alto 65 px (soglia 36)
+  ✓ testi alla dimensione richiesta a 70 e 90 px
+
+Typography Studio: la modalità manuale è manuale?
+        ✓ colore manuale su fondo chiaro: scrim acceso False
+        · strategie con un interruttore: 6/8
+        · i limiti dei rinforzi si applicano: opacità 5 → 1.0, margine -999 → 0.0
+        ✓ pannello: «Completamente manuale»
+        ✓ pannello: «correzioni automatiche»
+        ✓ pannello: «Sfondo e scrim»
+        ✓ pannello: «Durata»
+  ✓ in manuale il motore non impone scrim, e i controlli sono nel pannello
+        versione dichiarata: 3.7.4.2 · PID 20507 · avviato 2026-12-17T20:00:58+00:00
+        ✓ kora_studio.agents.text_overlay: il processo usa il file su disco
+        ✓ kora_studio.agents.render_state: il processo usa il file su disco
+        ✓ kora_studio.agents.mixer: il processo usa il file su disco
+        ✓ kora_studio.agents.voce_diretta: il processo usa il file su disco
+        ✓ kora_studio.agents.text_contrast: il processo usa il file su disco
+        ✓ kora_studio.agents.fonts: il processo usa il file su disco
+        ✓ kora_studio.agents.typography: il processo usa il file su disco
+        ✓ kora_studio.agents.typography_studio: il processo usa il file su disco
+        schema 5 · progetti 0 (nel cestino 0)
+        ✓ colonne del cestino presenti
+  ✓ collaudo di avvio superato
+
+KORA Studio 3.7.4.2 installato.
+  · progetti, materiali, database: intatti
+  · firma sonora, Voice ID, Cartesia: non toccati
+  · font del Marchio: /tmp/finta3742/assets/kora (senza, i testi tornano di 8 px)
+  · backup del codice: /home/user/KORA_backup_3.7.4.2_20261217-200057
+
+KORA Studio 3.7.4.2 · correzione audit macOS Intel
+        installazione: /tmp/finta3742
+        pacchetto:     /home/user/OpenMontage/consegna_3.7.4.2/pacchetto
+
+0/6 · integrità del pacchetto
+  ✓ MANIFEST.sha256 verificato: ogni file è quello distribuito
+
+Ripristino del codice precedente
+        fermo il backend (PID 20507)…
+  ✓ backend fermato
+  ✓ codice ripristinato da /home/user/KORA_backup_3.7.4.2_20261217-195806
+
+Riavvio
+        avviato: bash /tmp/finta3742/start.sh
+  ✓ backend riavviato · {"ok":true,"versione":"3.7.4.1","etichetta":"Arena 3.7.4.1","canale":"Arena","pid":20542,"avviato_il":"2026-12-17T20:01:02+00:00","moduli":{
+
+Progetti, materiali, impostazioni e firma sonora non sono stati toccati.

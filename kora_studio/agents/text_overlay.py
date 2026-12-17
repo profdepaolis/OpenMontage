@@ -346,16 +346,50 @@ def _gradiente_locale(tela: Any, box: tuple[int, int, int, int], opacita: float,
     tela.alpha_composite(alone)
 
 
-def _velo_sfondo(tela: Any, box: tuple[int, int, int, int], opacita: float, raggio: int, margine: int) -> None:
-    """Sfondo semitrasparente arrotondato, opzionale: mai un rettangolo nero pieno."""
+def _valore_rinforzo(valore: Any, predefinito: float) -> float:
+    """3.7.4.2 — `0` è un valore, non un'assenza.
+
+    Con `float(x or default)` un margine di 0 px tornava a 26 e un'ombra senza
+    distanza tornava a 3: il pannello mostrava un numero che il disegno non
+    rispettava.
+    """
+    if valore is None or valore == "":
+        return float(predefinito)
+    try:
+        return float(valore)
+    except (TypeError, ValueError):
+        return float(predefinito)
+
+
+def _velo_sfondo(
+    tela: Any,
+    box: tuple[int, int, int, int],
+    opacita: float,
+    raggio: int,
+    margine: int,
+    colore: tuple[int, int, int] = OSSIDIANA,
+    margine_verticale: Optional[int] = None,
+) -> None:
+    """Sfondo semitrasparente arrotondato, opzionale: mai un rettangolo nero pieno.
+
+    3.7.4.2 — colore e margini sono quelli scelti nel pannello: prima il velo
+    aveva il colore cablato e un solo margine, e i controlli «colore» e «margini»
+    dello Studio non arrivavano ai pixel.
+    """
     from PIL import ImageDraw
 
     x0, y0, x1, y1 = box
+    verticale = int(margine if margine_verticale is None else margine_verticale)
     disegno = ImageDraw.Draw(tela)
     disegno.rounded_rectangle(
-        [x0 - margine, y0 - margine, x1 + margine, y1 + margine],
+        [x0 - margine, y0 - verticale, x1 + margine, y1 + verticale],
         radius=max(4, int(raggio)),
-        fill=(12, 14, 13, int(round(max(0.0, min(1.0, opacita)) * 255))),
+        fill=(
+            int(colore[0]),
+            int(colore[1]),
+            int(colore[2]),
+            int(round(max(0.0, min(1.0, opacita)) * 255)),
+        ),
     )
 
 
@@ -453,32 +487,48 @@ def disegna_png(
 
     grado = stile.get("gradiente") or {}
     if _rinforzo_attivo(grado):
-        _gradiente_locale(tela, box, float(grado.get("opacita") or 0.3), OSSIDIANA)
+        _gradiente_locale(
+            tela,
+            box,
+            _valore_rinforzo(grado.get("opacita"), 0.3),
+            _colore_rinforzo(grado.get("colore")) or OSSIDIANA,
+        )
 
     velo = stile.get("sfondo") or {}
     if _rinforzo_attivo(velo):
+        # 3.7.4.2 — colore e margini dal pannello, non più cablati
         _velo_sfondo(
             tela,
             box,
-            float(velo.get("opacita") or 0.32),
-            int(velo.get("raggio") or 26),
-            int(velo.get("margine") or 26),
+            _valore_rinforzo(velo.get("opacita"), 0.32),
+            int(_valore_rinforzo(velo.get("raggio"), 26)),
+            int(_valore_rinforzo(velo.get("margine"), 26)),
+            _colore_rinforzo(velo.get("colore")) or OSSIDIANA,
+            int(_valore_rinforzo(velo["margine_verticale"], 26))
+            if velo.get("margine_verticale") is not None
+            else None,
         )
 
     ombra = stile.get("ombra") or {}
     if _rinforzo_attivo(ombra):
         alone = Image.new("RGBA", (larghezza, altezza), (0, 0, 0, 0))
         alone_draw = ImageDraw.Draw(alone)
-        offset = int(ombra.get("offset") or 3)
+        offset = int(_valore_rinforzo(ombra.get("offset"), 3))
         spostate = [(riga, x + offset, y + offset) for riga, x, y in righe]
+        ombra_rgb = _colore_rinforzo(ombra.get("colore")) or (0, 0, 0)
         _disegna_righe(
             alone_draw,
             spostate,
             layout["font"],
             layout["spaziatura"],
-            fill=(0, 0, 0, int(round(float(ombra.get("opacita") or 0.45) * 255))),
+            fill=(
+                ombra_rgb[0],
+                ombra_rgb[1],
+                ombra_rgb[2],
+                int(round(float(ombra.get("opacita") or 0.45) * 255)),
+            ),
         )
-        alone = alone.filter(ImageFilter.GaussianBlur(radius=float(ombra.get("raggio") or 7)))
+        alone = alone.filter(ImageFilter.GaussianBlur(radius=_valore_rinforzo(ombra.get("raggio"), 7)))
         tela.alpha_composite(alone)
 
     contorno = stile.get("contorno") or {}
@@ -659,10 +709,16 @@ def segmenti_testo(
             richiesta["rapporto_minimo"] = minimo_effettivo
             decisione = text_contrast.decide(richiesta, misura, rapporto_minimo=minimo_effettivo)
 
-            # riposizionamento misurato: si prova un'area vicina e la si misura
+            # riposizionamento misurato: si prova un'area vicina e la si misura.
+            # 3.7.4.2 — con il colore manuale e le correzioni automatiche spente
+            # il testo non si sposta: la posizione è una scelta dell'utente.
+            correzioni_spente = bool(decisione.get("manuale")) and not bool(
+                decisione.get("correzioni_automatiche")
+            )
             if (
                 decisione.get("sotto_soglia")
                 and richiesta.get("consenti_riposizionamento", True)
+                and not correzioni_spente
                 and percorso
             ):
                 misurate: list[dict[str, Any]] = []

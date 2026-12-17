@@ -51,9 +51,12 @@ LIMITI: dict[str, tuple[float, float]] = {
     "opacita": (0.05, 1.0),
     "interlinea": (0.9, 2.4),
     "spaziatura": (-4.0, 24.0),
+    "x": (-900.0, 900.0),
     "y": (-900.0, 900.0),
     "larghezza_massima": (0.30, 1.0),
     "rotazione": (-8.0, 8.0),
+    # 3.7.4.2 — durata delle animazioni: era un campo senza limiti né controllo
+    "durata_animazione": (0.0, 3.0),
 }
 
 #: animazioni ammesse (quelle che FFmpeg può fare davvero sul PNG di overlay)
@@ -216,6 +219,90 @@ def normalizza_hex(valore: Any) -> Optional[str]:
     return testo
 
 
+#: campi di ogni rinforzo, con limiti e tipo. È lo **stesso** elenco che il
+#: pannello mostra: un controllo che l'API non conosce sarebbe un pulsante finto.
+RINFORZI: dict[str, dict[str, Any]] = {
+    "ombra": {
+        "etichetta": "Ombra",
+        "booleani": ("attiva", "consentita"),
+        "colori": ("colore",),
+        "numeri": {"opacita": (0.0, 1.0), "offset": (-60.0, 60.0), "raggio": (0.0, 60.0)},
+    },
+    "contorno": {
+        "etichetta": "Contorno",
+        "booleani": ("attivo", "consentito"),
+        "colori": ("colore",),
+        "numeri": {"spessore": (0.0, 24.0), "opacita": (0.0, 1.0)},
+    },
+    "gradiente": {
+        "etichetta": "Gradiente",
+        "booleani": ("attivo", "consentito"),
+        "colori": ("colore",),
+        "numeri": {"opacita": (0.0, 1.0), "feather": (0.0, 300.0)},
+    },
+    "sfondo": {
+        "etichetta": "Sfondo e scrim",
+        "booleani": ("attivo", "consentito", "pieno"),
+        "colori": ("colore",),
+        "numeri": {
+            "opacita": (0.0, 1.0),
+            "raggio": (0.0, 120.0),
+            "margine": (0.0, 200.0),
+            "margine_verticale": (0.0, 200.0),
+        },
+    },
+}
+
+
+def normalizza_rinforzo(nome: str, valore: Any, base: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """Valida un rinforzo (ombra, contorno, gradiente, sfondo).
+
+    Solo i campi dichiarati in `RINFORZI` sopravvivono, e i numeri vengono
+    riportati nei limiti: il pannello non può scrivere un'opacità di 4 o un
+    margine negativo che poi il disegnatore userebbe così com'è.
+    """
+    schema = RINFORZI.get(nome) or {}
+    risultato: dict[str, Any] = dict(base or {})
+    if isinstance(valore, bool):
+        chiave = (schema.get("booleani") or ("attivo",))[0]
+        valore = {chiave: valore}
+    if not isinstance(valore, dict):
+        return risultato
+    for chiave, contenuto in valore.items():
+        if contenuto is None:
+            continue
+        if chiave in (schema.get("booleani") or ()):
+            risultato[chiave] = bool(contenuto)
+            continue
+        if chiave in (schema.get("colori") or ()):
+            colore = normalizza_hex(contenuto)
+            if colore:
+                risultato[chiave] = colore
+            elif isinstance(contenuto, str) and contenuto.strip().lower() == "auto":
+                risultato[chiave] = "auto"
+            continue
+        limiti = (schema.get("numeri") or {}).get(chiave)
+        if limiti:
+            try:
+                numero = float(contenuto)
+            except (TypeError, ValueError):
+                continue
+            minimo, massimo = limiti
+            risultato[chiave] = round(max(minimo, min(massimo, numero)), 3)
+    return risultato
+
+
+#: le strategie del motore, con il campo che le accende/spegne dal pannello
+STRATEGIE_CONTROLLI: tuple[dict[str, str], ...] = (
+    {"id": "ombra_adattiva", "strategia": "ombra", "campo": "ombra.consentita", "etichetta": "Ombra"},
+    {"id": "contorno", "strategia": "contorno", "campo": "contorno.consentito", "etichetta": "Contorno"},
+    {"id": "gradiente_locale", "strategia": "gradiente", "campo": "gradiente.consentito", "etichetta": "Gradiente localizzato"},
+    {"id": "scrim_localizzato", "strategia": "sfondo", "campo": "sfondo.consentito", "etichetta": "Scrim localizzato"},
+    {"id": "sfondo_semitrasparente", "strategia": "sfondo", "campo": "sfondo.consentito", "etichetta": "Sfondo semitrasparente"},
+    {"id": "riposizionamento", "strategia": "riposizionamento", "campo": "consenti_riposizionamento", "etichetta": "Riposizionamento"},
+)
+
+
 def contrasto_predefinito() -> dict[str, Any]:
     """La modalità predefinita: colore scelto e misurato dal motore."""
     return {
@@ -223,6 +310,10 @@ def contrasto_predefinito() -> dict[str, Any]:
         "colore": None,
         "rapporto_minimo": 4.5,
         "consenti_riposizionamento": True,
+        # 3.7.4.2 — in modalità manuale le correzioni automatiche sono SPENTE:
+        # il motore può solo dichiarare il contrasto misurato. Il pannello può
+        # riaccenderle esplicitamente con questo interruttore.
+        "correzioni_automatiche": False,
     }
 
 
@@ -244,8 +335,23 @@ def normalizza_contrasto(
     for strato in (base or {}, richiesta or {}):
         if not isinstance(strato, dict):
             continue
-        for chiave in ("automatico", "consenti_riposizionamento"):
+        for chiave in ("automatico", "consenti_riposizionamento", "correzioni_automatiche"):
             if chiave in strato and strato[chiave] is not None:
+                # 3.7.4.2 — il montaggio copia il contrasto di progetto dentro ogni
+                # testo (`automatico: true`, nessun `colore`): quel «true» è un
+                # default, non una scelta, e cancellava la modalità manuale
+                # impostata nel pannello (il motore tornava a mettere lo scrim).
+                # Una scelta deliberata dichiara `colore` (anche null) o
+                # `correzioni_automatiche`.
+                if (
+                    chiave == "automatico"
+                    and bool(strato[chiave])
+                    and "colore" not in strato
+                    and not strato.get("correzioni_automatiche")
+                    and risultato.get("automatico") is False
+                    and risultato.get("colore")
+                ):
+                    continue
                 risultato[chiave] = bool(strato[chiave])
         if "colore" in strato:
             risultato["colore"] = normalizza_hex(strato.get("colore"))
@@ -257,16 +363,70 @@ def normalizza_contrasto(
             minimo, massimo = RAPPORTO_MINIMO_LIMITI
             risultato["rapporto_minimo"] = round(min(massimo, max(minimo, numero)), 2)
         for chiave in ("ombra", "contorno", "gradiente", "sfondo"):
-            if isinstance(strato.get(chiave), dict):
-                unito = dict(risultato.get(chiave) or {})
-                unito.update({k: v for k, v in strato[chiave].items() if v is not None})
-                risultato[chiave] = unito
+            if strato.get(chiave) is not None:
+                risultato[chiave] = normalizza_rinforzo(chiave, strato[chiave], risultato.get(chiave))
+        # le strategie si accendono e si spengono per nome, dal pannello
+        if isinstance(strato.get("strategie"), dict):
+            for voce in STRATEGIE_CONTROLLI:
+                nome_strategia = voce["id"]
+                if nome_strategia not in strato["strategie"]:
+                    continue
+                abilitata = bool(strato["strategie"][nome_strategia])
+                campo = voce["campo"]
+                if "." in campo:
+                    rinforzo, sotto = campo.split(".", 1)
+                    aggiornato = dict(risultato.get(rinforzo) or {})
+                    aggiornato[sotto] = abilitata
+                    risultato[rinforzo] = aggiornato
+                else:
+                    risultato[campo] = abilitata
     if not risultato["automatico"] and not risultato["colore"]:
         # manuale senza colore valido: non è manuale
         risultato["automatico"] = True
     if risultato["automatico"]:
         risultato["colore"] = None
     return risultato
+
+
+def strategie_controllabili(contrasto: Optional[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Le strategie del motore con lo stato acceso/spento e il campo che le regge.
+
+    3.7.4.2 — prima il pannello mostrava un elenco **informativo** («invasività
+    2») e l'utente non poteva spegnere nulla: lo scrim imposto dal motore restava
+    lì. Qui ogni riga dice anche quale campo dello stile la comanda, così il
+    pannello può offrire un interruttore vero.
+    """
+    contrasto = contrasto or {}
+    from kora_studio.agents import text_contrast
+
+    stato_per_campo: dict[str, bool] = {
+        "ombra.consentita": bool((contrasto.get("ombra") or {}).get("consentita", True)),
+        "contorno.consentito": bool((contrasto.get("contorno") or {}).get("consentito", False)),
+        "gradiente.consentito": bool((contrasto.get("gradiente") or {}).get("consentito", True)),
+        "sfondo.consentito": bool((contrasto.get("sfondo") or {}).get("consentito", True)),
+        "consenti_riposizionamento": bool(contrasto.get("consenti_riposizionamento", True)),
+    }
+    elenco: list[dict[str, Any]] = []
+    for voce in text_contrast.elenco_strategie():
+        controllo = next((c for c in STRATEGIE_CONTROLLI if c["id"] == voce["id"]), None)
+        riga = dict(voce)
+        riga["controllabile"] = controllo is not None
+        if controllo:
+            riga["campo"] = controllo["campo"]
+            riga["abilitata"] = stato_per_campo.get(controllo["campo"], True)
+            riga["attiva_ora"] = False
+        else:
+            riga["campo"] = None
+            riga["abilitata"] = True
+        elenco.append(riga)
+    # il funzionamento reale: «abilitata» vuol dire «il motore può usarla»
+    automatico = bool(contrasto.get("automatico", True))
+    correzioni = bool(contrasto.get("correzioni_automatiche", False))
+    for riga in elenco:
+        riga["usabile_ora"] = bool(riga.get("abilitata")) and (automatico or correzioni)
+        if riga["id"] in ("avorio_su_scuro", "blu_su_chiaro"):
+            riga["usabile_ora"] = automatico
+    return elenco
 
 
 PRESET_BRAND: dict[str, dict[str, Any]] = {
