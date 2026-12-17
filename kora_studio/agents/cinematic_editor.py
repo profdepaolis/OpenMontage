@@ -148,6 +148,29 @@ class CinematicEditor:
                     json.dumps(scene.shot_plan or {}, sort_keys=True, default=str).encode("utf-8")
                 ).hexdigest()[:12],
                 "is_outro": scene.is_outro,
+                # 3.7.3 (C9) — i testi di scena entrano nella chiave: cambiare un
+                # testo e ritrovare la clip vecchia era il modo più silenzioso di
+                # perdere una modifica.
+                "screen_texts": hashlib.sha256(
+                    json.dumps(
+                        getattr(scene, "screen_texts", None) or [],
+                        sort_keys=True,
+                        default=str,
+                    ).encode("utf-8")
+                ).hexdigest()[:12],
+                # la scena finale dipende dalle opzioni di chiusura (payoff, footer,
+                # dissolvenza): senza di esse il logo restava quello di prima
+                "opzioni_outro": (
+                    hashlib.sha256(
+                        json.dumps(
+                            getattr(self, "opzioni_outro", None) or {},
+                            sort_keys=True,
+                            default=str,
+                        ).encode("utf-8")
+                    ).hexdigest()[:12]
+                    if scene.is_outro
+                    else None
+                ),
                 # 3.6.21 — due scene sulla stessa clip ma con intervalli diversi
                 # non possono condividere il file già montato
                 "trim_in": scene.trim_in_sec,

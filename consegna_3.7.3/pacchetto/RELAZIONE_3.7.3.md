@@ -193,6 +193,32 @@ facendo il suo lavoro, non fallendo.
 
 ---
 
+## 2-bis. Tre difetti silenziosi chiusi dopo il primo collaudo
+
+Nessuno di questi produceva un errore: producevano un risultato **credibile e
+sbagliato**, che è peggio.
+
+1. **La chiave della cache del montaggio ignorava i testi di scena** e le opzioni
+   di chiusura della scena finale. Cambiavi il payoff, e la scena finale veniva
+   ripresa dal file `.mp4` già montato della volta prima: la modifica non
+   arrivava al video, senza nessun messaggio. Ora entrano nella chiave i
+   `screen_texts` e le opzioni di chiusura (payoff, footer, durata della
+   dissolvenza).
+2. **L'anteprima di testo scriveva sempre `testo_anteprima.png`.** Due richieste
+   ravvicinate si sovrascrivevano il file a vicenda: la pagina poteva ricevere il
+   testo dell'altra, o un PNG a metà scrittura. Ora il nome è l'impronta di ciò
+   che si disegna, la scrittura è atomica, la risposta è `no-store`, e la
+   cartella tiene solo le 200 anteprime più recenti.
+3. **L'esportazione copiava in `<progetto>_reel_final.mp4` senza dire cosa
+   contenesse.** Il nome è fisso per necessità (lo legge il Mac), quindi accanto
+   nasce `<progetto>_reel_final.revisione.json`: revisione, impronta del
+   progetto, SHA-256 del video, durata, data. Lo stesso dato finisce nel report
+   tecnico e nel resoconto di esportazione.
+
+Cinque test nuovi in `tests/kora_studio/test_v373_cache_revisione.py` tengono
+ferme queste tre cose; il collaudo end-to-end è stato rifatto dopo le correzioni
+(17/17) e i due MP4 nella cartella sono quelli di quest'ultima esecuzione.
+
 ## 3. Test di regressione
 
 `pytest tests/kora_studio` → **569 superati, 32 saltati, 8 falliti**, con questa

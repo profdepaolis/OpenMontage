@@ -41,6 +41,9 @@ una misura, non un'intenzione.
 | 34 | Backup e rollback | **superato** | backup automatico del codice + `--rollback` |
 | 35 | Verifica del backend realmente in esecuzione | **superato** | confronto SHA-256 fra file su disco e moduli caricati nel processo |
 | 36 | Nessuna installazione automatica sul Mac | **rispettato** | nessuna azione remota: il pacchetto è tuo |
+| 37 | La cache del montaggio conosce i testi e la scena finale | **superato** | `_scene_cache_key` include i `screen_texts` e le opzioni di chiusura (payoff, footer, dissolvenza): cambiare il testo non riconsegna la clip vecchia (test dedicato) |
+| 38 | L'anteprima di testo non si sovrascrive da sola | **superato** | nome file = impronta del contenuto, scrittura atomica, `Cache-Control: no-store`; 100 richieste su 100 corrette |
+| 39 | Ogni esportazione dichiara la revisione | **superato** | accanto al video nasce `<progetto>_reel_final.revisione.json` con revisione, impronta, SHA-256 e data; presente anche nel report tecnico |
 | 37 | Firma: parametri del progetto diversi da quelli approvati non fanno sintetizzare | **superato** | con asset approvato presente il riuso è incondizionato: `chiamate_api=0` e `parametri_diversi_dall_approvato` nel manifest. Prima (0.98 contro 0.88) sarebbe partita una chiamata a Cartesia |
 
 ## Cosa fare adesso

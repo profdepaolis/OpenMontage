@@ -1390,10 +1390,42 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             "metodo": "anteprima",
         }
         stile = text_contrast.stile_automatico(testo.get("contrasto") or {}, analisi)
-        uscita = Path(DATA_DIR) / "cache" / "anteprime" / "testo_anteprima.png"
-        uscita.parent.mkdir(parents=True, exist_ok=True)
-        text_overlay.disegna_png(testo, uscita, stile=stile)
-        return FileResponse(_safe_workspace_file(uscita), media_type="image/png")
+
+        # 3.7.3 (C9) — l'anteprima si chiama con l'impronta di ciò che disegna.
+        # Prima era un unico `testo_anteprima.png`: due richieste ravvicinate si
+        # sovrascrivevano il file a vicenda e la pagina poteva mostrare il testo
+        # precedente (o un PNG a metà scrittura) pur avendo chiesto altro.
+        import hashlib
+        import json as _json
+
+        cartella = Path(DATA_DIR) / "cache" / "anteprime"
+        cartella.mkdir(parents=True, exist_ok=True)
+        impronta_richiesta = hashlib.sha256(
+            _json.dumps(
+                {"testo": testo, "stile": stile, "analisi": analisi},
+                sort_keys=True,
+                default=str,
+            ).encode("utf-8")
+        ).hexdigest()[:16]
+        uscita = cartella / f"testo_anteprima_{impronta_richiesta}.png"
+        if not uscita.is_file():
+            provvisorio = uscita.with_suffix(".tmp")
+            text_overlay.disegna_png(testo, provvisorio, stile=stile)
+            provvisorio.replace(uscita)  # scrittura atomica: mai un PNG a metà
+            # la cartella non cresce all'infinito: si tengono le 200 più recenti
+            try:
+                vecchie = sorted(
+                    cartella.glob("testo_anteprima_*.png"), key=lambda f: f.stat().st_mtime
+                )
+                for vecchia in vecchie[:-200]:
+                    vecchia.unlink()
+            except OSError:
+                pass
+        return FileResponse(
+            _safe_workspace_file(uscita),
+            media_type="image/png",
+            headers={"Cache-Control": "no-store", "X-Anteprima-Impronta": impronta_richiesta},
+        )
 
     def _chiave_cartesia() -> str:
         """Chiave Cartesia dal vault provider, con l'ambiente come ultima risorsa."""

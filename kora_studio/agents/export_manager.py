@@ -250,6 +250,18 @@ class ExportManager:
 
             shutil.copy2(main_mp4, final_mp4)
 
+        # 3.7.3 (§5) — ogni esportazione dichiara **quale revisione** contiene.
+        # Il nome del file è sempre lo stesso (`<progetto>_reel_final.mp4`), quindi
+        # senza questa scheda due esportazioni diverse sono indistinguibili a
+        # posteriori. La scheda sta accanto al video e ne riporta l'impronta.
+        revisione_export = _dichiara_revisione(
+            project=project,
+            project_dir=project_dir,
+            final_mp4=final_mp4,
+            origin_mp4=main_mp4,
+            durata_sec=expected_duration,
+        )
+
         # 2. Cover PNG
         cover_png = export_dir / f"{project_id}_copertina.png"
         self.generate_vertical_cover(scenes, project["title"], cover_png)
@@ -373,6 +385,7 @@ class ExportManager:
                 "total_frames": sum(s.duration_frames for s in scenes),
                 "duration_sec": round(expected_duration, 3),
             },
+            "revisione": revisione_export,
             "qc": qc_report.model_dump(),
             "files": {
                 "reel_mp4": str(final_mp4),
@@ -381,6 +394,7 @@ class ExportManager:
                 "no_subtitles_mp4": str(no_sub_mp4) if no_sub_mp4 else None,
                 "no_music_mp4": str(no_music_mp4) if no_music_mp4 else None,
                 "editable_project_json": str(editable_json),
+                "revisione_json": revisione_export.get("scheda"),
                 **sync_files,
             },
         }
@@ -425,4 +439,66 @@ class ExportManager:
             "report_md": str(report_md),
             "qc": qc_report.model_dump(),
             "subtitles": sync_files,
+            "revisione": revisione_export,
         }
+
+
+def _dichiara_revisione(
+    *,
+    project: dict[str, Any],
+    project_dir: Path,
+    final_mp4: Path,
+    origin_mp4: Path,
+    durata_sec: float,
+) -> dict[str, Any]:
+    """Scrive `<progetto>_reel_final.revisione.json` accanto al video esportato.
+
+    Il file dichiara revisione, data, impronta SHA-256 del video e del manifest di
+    render da cui è stato copiato: è il modo per sapere, fra sei mesi, quale
+    revisione contiene un MP4 che si chiama sempre allo stesso modo.
+    """
+    import hashlib
+    from datetime import datetime, timezone
+
+    def _sha(percorso: Path) -> Optional[str]:
+        try:
+            return hashlib.sha256(percorso.read_bytes()).hexdigest()
+        except OSError:
+            return None
+
+    progetto_dir = Path(project_dir)
+    manifest_render = {}
+    try:
+        from kora_studio.agents import render_state
+
+        manifest_render = render_state.leggi(progetto_dir) or {}
+    except Exception:  # la scheda non deve far fallire un export già riuscito
+        manifest_render = {}
+
+    revisione = (
+        manifest_render.get("revisione")
+        or project.get("revisione")
+        or (project.get("render") or {}).get("revisione")
+    )
+    scheda = {
+        "versione_motore": "3.7.3",
+        "progetto": project.get("id"),
+        "titolo": project.get("title"),
+        "revisione": revisione,
+        "revisione_video": manifest_render.get("revisione"),
+        "impronta_progetto": manifest_render.get("impronta"),
+        "esportato_il": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "file": final_mp4.name,
+        "sha256": _sha(final_mp4),
+        "sorgente": str(origin_mp4),
+        "sorgente_sha256": _sha(Path(origin_mp4)) if Path(origin_mp4).is_file() else None,
+        "durata_sec": round(float(durata_sec or 0.0), 3),
+        "nota": (
+            "il nome del video è stabile: è questa scheda a dire quale revisione contiene"
+        ),
+    }
+    scheda_path = final_mp4.with_suffix(".revisione.json")
+    scheda_path.write_text(
+        json.dumps(scheda, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return {**scheda, "scheda": str(scheda_path)}
