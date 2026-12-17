@@ -2267,13 +2267,70 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
 
     @app.delete("/api/projects/{project_id}", dependencies=[Depends(_require_local_trust)])
     def delete_project(project_id: str) -> dict[str, Any]:
-        """Elimina definitivamente il progetto e tutti i file generati (irreversibile)."""
+        """Mette il progetto nel **cestino** (3.7.3, C9): niente viene distrutto.
+
+        L'eliminazione definitiva ha un endpoint separato e chiede la conferma
+        esplicita del titolo: `DELETE .../definitivo?conferma=<titolo>`.
+        """
         if director.has_active_job(project_id):
             raise HTTPException(
                 status_code=409, detail="Job in corso su questo progetto: attendi o annulla prima di eliminarlo."
             )
         try:
-            return director.delete_project(project_id)
+            return director.cestina_progetto(project_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+
+    @app.get("/api/cestino")
+    def elenco_cestino() -> list[dict[str, Any]]:
+        """I progetti eliminati, con quello che resta recuperabile."""
+        return director.elenco_cestino()
+
+    @app.post("/api/cestino/{project_id}/ripristina", dependencies=[Depends(_require_local_trust)])
+    def ripristina_dal_cestino(project_id: str) -> dict[str, Any]:
+        try:
+            return director.ripristina_progetto(project_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        except FileExistsError as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
+
+    @app.delete("/api/cestino/{project_id}", dependencies=[Depends(_require_local_trust)])
+    def svuota_dal_cestino(project_id: str, conferma: str = Query("", description="il titolo esatto del progetto")) -> dict[str, Any]:
+        """Eliminazione definitiva: richiede la conferma esplicita del titolo."""
+        try:
+            return director.svuota_cestino(project_id, conferma=conferma)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        except PermissionError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
+
+    @app.get("/api/projects/{project_id}/render-state")
+    def render_state(project_id: str) -> dict[str, Any]:
+        """Il video del progetto è aggiornato o obsoleto (3.7.3, C8)?"""
+        proj = director.get_project(project_id)
+        if not proj:
+            raise HTTPException(status_code=404, detail="Progetto non trovato")
+        from kora_studio.agents import render_state as _stato
+
+        cartella = Path(PROJECTS_DIR) / project_id
+        return _stato.stato(proj, cartella)
+
+    @app.post("/api/projects/{project_id}/duplica", dependencies=[Depends(_require_local_trust)])
+    def duplica_progetto(project_id: str) -> dict[str, Any]:
+        """Una copia indipendente: stessa timeline, nuova identità, nessun file condiviso."""
+        try:
+            return director.duplica_progetto(project_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+
+    @app.get("/api/projects/{project_id}/versions/{version}/confronto")
+    def confronto_versioni(project_id: str, version: int, con: Optional[int] = Query(None)) -> dict[str, Any]:
+        """Confronto leggibile fra una revisione e un'altra (o con lo stato attuale)."""
+        try:
+            return director.confronta_versioni(project_id, version, con)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc))
 

@@ -14,6 +14,7 @@ from PIL import Image
 from kora_studio.agents.brand_guardian import BrandGuardian
 from kora_studio.config import DEFAULT_FPS, DEFAULT_HEIGHT, DEFAULT_WIDTH
 from kora_studio.db.models import (
+    QC_STATUS_NOT_VERIFIED,
     AuthenticityStatus,
     QualityCheckItem,
     QualityReport,
@@ -948,10 +949,25 @@ class QualityController:
         for check in checks:
             status_counts[check.status] = status_counts.get(check.status, 0) + 1
         metrics["qc_status_counts"] = status_counts
+
+        # 3.7.3 (§E) — il report non può dire «21 superati, 1 non verificato,
+        # needs_human_review: false». Un controllo non verificato o che chiede
+        # espressamente una persona rende la revisione umana **necessaria**.
+        umani = [
+            c
+            for c in checks
+            if c.status == QC_STATUS_NOT_VERIFIED or bool(getattr(c, "requires_human_review", False))
+        ]
+        motivi = list(human_reasons)
+        for controllo in umani:
+            motivo = f"{controllo.name}: {controllo.detail or 'da verificare a vista'}"
+            if motivo not in motivi:
+                motivi.append(motivo)
+        metrics["controlli_non_verificati"] = status_counts.get(QC_STATUS_NOT_VERIFIED, 0)
         return QualityReport(
             passed=(len(hard_failures) == 0),
-            needs_human_review=len(human_reasons) > 0,
-            human_review_reasons=human_reasons,
+            needs_human_review=bool(motivi),
+            human_review_reasons=motivi,
             checks=checks,
             metrics=metrics,
         )

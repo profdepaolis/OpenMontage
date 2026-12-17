@@ -14,12 +14,14 @@ uscire bene non deve consumare dieci minuti di CPU per fallire alla fine.
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import shutil
 from pathlib import Path
 from typing import Any, Optional
 
+from kora_studio.agents import render_state as _render_state
 from kora_studio.agents import sonic_signature, voiceover_auto
 from kora_studio.agents.audio_qc import verifica_audio
 from kora_studio.agents.reel_qc import FAIL, NOT_TESTED, PASS, WARNING, qc_reel
@@ -201,13 +203,77 @@ def _scene_identita(
     )
 
 
+def _opzioni_outro(reel_spec: dict[str, Any], proj: dict[str, Any]) -> dict[str, Any]:
+    """Testi e dissolvenza della chiusura: niente è implicito (3.7.3, C6).
+
+    Il logo KORA contiene già «The Art of Being»: un payoff disegnato sopra è
+    sempre un doppione. `testi_outro` nel reel_spec (o `preferences.outro_testi`)
+    può accendere payoff e footer; senza quel blocco restano spenti.
+    """
+    prefs = proj.get("preferences") or {}
+    dichiarati = {}
+    for fonte in (reel_spec.get("testi_outro"), prefs.get("outro_testi")):
+        if isinstance(fonte, dict):
+            dichiarati.update(fonte)
+    return {
+        "payoff": str(dichiarati.get("payoff") or ""),
+        "footer": str(dichiarati.get("footer") or ""),
+        "dissolvenza_finale_sec": float(
+            dichiarati.get("dissolvenza_finale_sec")
+            or (reel_spec.get("dissolvenza_finale_sec") or 0.5)
+        ),
+    }
+
+
+def _ha_intro(scenes: list[Any]) -> bool:
+    for scena in scenes:
+        if bool(getattr(scena, "is_outro", False)):
+            continue
+        if str(getattr(scena, "asset_mode", "") or "").lower() == "intro":
+            return True
+        if str(getattr(scena, "narrative_goal", "") or "").lower().startswith("apertura"):
+            return True
+    return False
+
+
+def _ha_outro(scenes: list[Any]) -> bool:
+    return any(bool(getattr(scena, "is_outro", False)) for scena in scenes)
+
+
+def _copia(scena: Any) -> Any:
+    """Una copia della scena: la numerazione è un fatto della timeline, non della scena.
+
+    3.7.3 (C3) — prima `_componi_timeline` riscriveva `scene_number` e i tempi
+    **sugli oggetti ricevuti**: chi li aveva in mano (l'editor, l'anteprima, il
+    salvataggio) vedeva i numeri cambiati senza saperlo.
+    """
+    try:
+        return copy.copy(scena)
+    except Exception:
+        return scena
+
+
 def _componi_timeline(
     scenes: list[Any], intro: dict[str, Any], outro: dict[str, Any], *, vault: Any, fps: int
 ) -> tuple[list[Any], dict[str, Any]]:
-    """Intro e outro entrano nella timeline solo se dichiarate; numerazione coerente."""
-    apertura = _scene_identita(intro, numero=0, is_outro=False, vault=vault, fps=fps)
-    chiusura = _scene_identita(outro, numero=0, is_outro=True, vault=vault, fps=fps)
-    elenco = ([apertura] if apertura else []) + list(scenes) + ([chiusura] if chiusura else [])
+    """Intro e outro entrano nella timeline **solo se non ci sono già**.
+
+    3.7.3 (C3) — il JSON è la sorgente *iniziale*: dopo l'import la timeline del
+    progetto è la verità. Prima ogni render ricostruiva intro/outro dal file,
+    aggiungendo una seconda chiusura accanto a quella (eventualmente modificata)
+    del progetto. Una modifica dell'utente spariva, e la durata tornava quella
+    del JSON.
+    """
+    apertura_dal_json = _scene_identita(intro, numero=0, is_outro=False, vault=vault, fps=fps)
+    chiusura_dal_json = _scene_identita(outro, numero=0, is_outro=True, vault=vault, fps=fps)
+    intro_presente = _ha_intro(scenes)
+    outro_presente = _ha_outro(scenes)
+    apertura = None if intro_presente else apertura_dal_json
+    chiusura = None if outro_presente else chiusura_dal_json
+
+    elenco = ([apertura] if apertura else []) + [_copia(scena) for scena in scenes] + (
+        [chiusura] if chiusura else []
+    )
     cursore = 0.0
     for indice, scena in enumerate(elenco, start=1):
         scena.scene_number = indice
@@ -217,6 +283,18 @@ def _componi_timeline(
     return elenco, {
         "intro_montata": bool(apertura),
         "outro_montata": bool(chiusura),
+        "intro_dal_json": bool(apertura),
+        "outro_dal_json": bool(chiusura),
+        "intro_dalla_timeline": intro_presente,
+        "outro_dalla_timeline": outro_presente,
+        "json_ignorato": [
+            etichetta
+            for etichetta, ricostruita, presente in (
+                ("intro", bool(apertura_dal_json), intro_presente),
+                ("outro", bool(chiusura_dal_json), outro_presente),
+            )
+            if ricostruita and presente
+        ],
         "scene_totali": len(elenco),
         "durata_sec": round(cursore, 3),
     }
@@ -603,6 +681,23 @@ def produci_da_json(
             disponibile = max(0.0, durata_totale - inizio)
             firma["fine_sec"] = round(fine_firma, 3)
             firma["oltre_scena_sec"] = round(max(0.0, durata_firma - disponibile), 3)
+        # 3.7.3 (C12) — l'integrità della firma si dichiara nel manifest:
+        # SHA-256 effettivo del file montato, durata reale, impronta dei parametri
+        percorso_firma = str(risoluzione.get("file") or "")
+        controllo = sonic_signature.verifica_integrita(Path(percorso_firma) if percorso_firma else None)
+        firma["sha256"] = controllo.get("sha256")
+        firma["sha256_atteso"] = controllo.get("atteso")
+        firma["integrita"] = bool(controllo.get("integro"))
+        firma["integrita_messaggio"] = controllo.get("messaggio")
+        firma["impronta_parametri"] = sonic_signature.impronta_parametri(firma_cfg)
+        firma["impronta_attesa"] = sonic_signature.IMPRONTA_APPROVATA
+        firma["parametri_approvati"] = firma["impronta_parametri"] == sonic_signature.IMPRONTA_APPROVATA
+        firma["transformations"] = {
+            "volume": firma_cfg.get("volume"),
+            "ducking_musica": firma_cfg.get("ducking_musica"),
+            "dissolvenza_musica_sec": firma_cfg.get("dissolvenza_musica_sec"),
+            "ingresso_secondi": firma_cfg.get("ingresso_secondi"),
+        }
         firma["config"] = firma_cfg
 
     # --- 4. audio: piano con clip originali, musica, ambienti, firma -------- #
@@ -655,6 +750,8 @@ def produci_da_json(
         ),
         # lo stile deciso nello Studio, non un secondo insieme di costanti
         tipografia=_typography.leggi_impianto(proj.get("preferences") or {}),
+        # 3.7.3 (C6) — l'outro non aggiunge testi al logo se non richiesto
+        opzioni_outro=_opzioni_outro(reel_spec, proj),
     )
 
     # --- 6. logo: la chiusura monta SEMPRE il logo originale del Vault ------- #
@@ -748,6 +845,7 @@ def produci_da_json(
         "firma": {k: firma.get(k) for k in (
             "richiesta", "montata", "testo", "durata_sec", "start_sec", "fine_sec", "posizione",
             "riuso", "chiamate_api", "volume", "ducking_musica", "motivo", "profilo",
+            "file", "sha256", "sha256_atteso", "impronta_parametri", "integrita", "transformations",
         )},
         "screen_texts": edit.get("screen_texts"),
         "testi_contrasto": (testi_contrasto or {}).get("riassunto"),
@@ -757,6 +855,36 @@ def produci_da_json(
         "qa_finale": qa,
     }
     (export_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # --- 8b. contrassegno del render: impronta di ciò che è finito nei pixel -- #
+    # 3.7.3 (C8) — senza questo, un video vecchio continuava a passare per
+    # aggiornato dopo qualunque modifica (testi, colori, durate, materiali).
+    progetto_render = director.get_project(project_id) or proj
+    revisione_render = None
+    try:
+        versioni = director.get_project_versions(project_id)
+        revisione_render = int(versioni[0]["version"]) if versioni else None
+    except Exception:
+        revisione_render = None
+    contrassegno = _render_state.scrivi(
+        project_dir,
+        project=progetto_render,
+        impronta_usata=_render_state.impronta_progetto(
+            progetto_render,
+            impianto=_typography.leggi_impianto(progetto_render.get("preferences") or {}),
+            opzioni_outro=_opzioni_outro(reel_spec, progetto_render),
+        ),
+        mp4=esportato,
+        revisione=revisione_render,
+        extra={
+            "firma_sha256": firma.get("sha256"),
+            "firma_integra": firma.get("integrita"),
+            "firma_chiamate_api": firma.get("chiamate_api"),
+            "voiceover_chiamate_api": vo_info.get("chiamate_api"),
+            "durate_modificate": (piano.get("durate_modificate") or []),
+        },
+    )
+    manifest["render"] = contrassegno
 
     risultato.update(
         {
@@ -776,6 +904,8 @@ def produci_da_json(
             "logo": {"originale_usato": logo_originale, "sostituzione": logo_applicato},
             "render_seconds": edit.get("render_seconds"),
             "manifest": str(export_dir / "manifest.json"),
+            "revisione": revisione_render,
+            "impronta_render": contrassegno.get("impronta"),
         }
     )
     return risultato

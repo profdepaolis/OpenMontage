@@ -27,10 +27,23 @@ from typing import Any, Optional
 from kora_studio.config import DATA_DIR
 
 #: testo istituzionale: non si cambia per comodità, si cambia per decisione
-TESTO_FIRMA = "KORA. The Art of Being."
+#:
+#: 3.7.3 (C12) — è scritto come è stato **approvato**: l'impronta ufficiale
+#: `e55e558908a6f07250d065ee52a24dba` corrisponde a «Kora. The Art of Being.»
+#: con Brando / sonic-3 / velocità 0.880. Con «KORA.» l'impronta non torna, e
+#: un'impronta che non torna è un allarme, non un dettaglio.
+TESTO_FIRMA = "Kora. The Art of Being."
 
-#: velocità e interpretazione di partenza (calma, non enfatica)
-VELOCITA_DEFAULT = 0.98
+#: velocità e interpretazione approvate per l'identità sonora KORA
+VELOCITA_DEFAULT = 0.88
+VELOCITA_APPROVATA = 0.88
+
+#: identità approvata: questi valori non si cambiano per comodità (3.7.3, C12)
+VOICE_ID_APPROVATO = "c8403b5c-6465-4396-9065-a440d376528a"
+MODELLO_APPROVATO = "sonic-3"
+DURATA_APPROVATA_SEC = 2.586
+IMPRONTA_APPROVATA = "e55e558908a6f07250d065ee52a24dba"
+SHA256_UFFICIALE = "d7d6ebae185d64c80a28b2bcfa0963357f98cb5e616d3a1e37da6e59a59852b2"
 EMOZIONE_DEFAULT = ""
 
 #: nome del file nella libreria permanente
@@ -124,6 +137,57 @@ def impronta(config: dict[str, Any], *, voice_id: str, modello: str) -> str:
         ]
     )
     return hashlib.sha256(materiale.encode("utf-8")).hexdigest()[:32]
+
+
+def voice_id_approvato(profilo: str = "brando") -> str:
+    """Il Voice ID con cui la firma è stata approvata (oggi: profilo Brando)."""
+    try:
+        from kora_studio.agents import cartesia_tts
+
+        risolto = str(cartesia_tts.voce_per_profilo(profilo) or "").strip()
+    except Exception:
+        risolto = ""
+    return risolto or VOICE_ID_APPROVATO
+
+
+def impronta_parametri(
+    config: dict[str, Any], *, voice_id: Optional[str] = None
+) -> str:
+    """L'impronta dei parametri della firma: deve valere `IMPRONTA_APPROVATA`."""
+    profilo = str(config.get("profilo") or "brando")
+    return impronta(
+        config,
+        voice_id=voice_id or voice_id_approvato(profilo),
+        modello=MODELLO_APPROVATO,
+    )
+
+
+def verifica_integrita(percorso: Optional[Path]) -> dict[str, Any]:
+    """SHA-256 del file montato contro quello approvato: nessun sostituto silenzioso."""
+    if not percorso or not Path(percorso).is_file():
+        return {
+            "presente": False,
+            "sha256": None,
+            "atteso": SHA256_UFFICIALE,
+            "integro": False,
+            "messaggio": "asset della firma non disponibile: nessuna sintesi automatica",
+        }
+    lettore = hashlib.sha256()
+    with open(percorso, "rb") as manico:
+        for blocco in iter(lambda: manico.read(1 << 20), b""):
+            lettore.update(blocco)
+    calcolato = lettore.hexdigest()
+    return {
+        "presente": True,
+        "sha256": calcolato,
+        "atteso": SHA256_UFFICIALE,
+        "integro": calcolato == SHA256_UFFICIALE,
+        "messaggio": (
+            "firma ufficiale verificata"
+            if calcolato == SHA256_UFFICIALE
+            else "il file non corrisponde alla firma ufficiale: verificare prima di montarlo"
+        ),
+    }
 
 
 def leggi_meta(base: Optional[Path] = None) -> dict[str, Any]:

@@ -162,11 +162,20 @@ class CinematicEditor:
         self,
         logo_path: Path,
         out_png: Path,
-        payoff: str = "The Art of Being",
+        payoff: str = "",
         width: int = DEFAULT_WIDTH,
         height: int = DEFAULT_HEIGHT,
+        footer: str = "",
     ) -> Path:
-        """Reusable Logo Outro component: authentic LOGO KORA.PNG on deep dark canvas + payoff."""
+        """Il logo originale su fondo profondo, **senza testo aggiunto per default**.
+
+        3.7.3 (C6) — prima questa funzione disegnava sempre il payoff («The Art
+        of Being», già dentro il logo KORA) e una riga di località scritta in
+        codice («POLICORO · MEDITERRANEAN SEA»), che restava anche passando
+        `payoff=""`. Il risultato era il payoff due volte e un footer che
+        l'utente non aveva chiesto. Ora logo e testi sono indipendenti:
+        entrambi vuoti per default, e si accendono solo se richiesti.
+        """
         if not logo_path.is_file():
             raise ValueError(
                 "Logo originale KORA mancante. Caricare LOGO KORA.PNG prima di generare l'outro."
@@ -203,23 +212,25 @@ class CinematicEditor:
             canvas.paste(logo_resized, (lx, ly), logo_resized)
 
         draw = ImageDraw.Draw(canvas)
-        font = _load_font(44, italic=True)
-        bbox = draw.textbbox((0, 0), payoff, font=font)
-        tw = bbox[2] - bbox[0]
-        tx = (width - tw) // 2
-        ty = int(height * 0.56)
-        draw.text((tx, ty), payoff, fill=(245, 240, 230), font=font)  # Warm Ivory #F5F0E6
+        payoff = str(payoff or "").strip()
+        if payoff:
+            font = _load_font(44, italic=True)
+            bbox = draw.textbbox((0, 0), payoff, font=font)
+            tw = bbox[2] - bbox[0]
+            tx = (width - tw) // 2
+            ty = int(height * 0.56)
+            draw.text((tx, ty), payoff, fill=(245, 240, 230), font=font)  # Warm Ivory #F5F0E6
 
-        # Subtle location footer inside safe zone
-        sub_font = _load_font(22, sans=True)
-        loc_text = "POLICORO · MEDITERRANEAN SEA"
-        lb = draw.textbbox((0, 0), loc_text, font=sub_font)
-        draw.text(
-            ((width - (lb[2] - lb[0])) // 2, int(height * 0.62)),
-            loc_text,
-            fill=(178, 164, 138),
-            font=sub_font,
-        )
+        footer = str(footer or "").strip()
+        if footer:
+            sub_font = _load_font(22, sans=True)
+            lb = draw.textbbox((0, 0), footer, font=sub_font)
+            draw.text(
+                ((width - (lb[2] - lb[0])) // 2, int(height * 0.62)),
+                footer,
+                fill=(178, 164, 138),
+                font=sub_font,
+            )
 
         out_png.parent.mkdir(parents=True, exist_ok=True)
         canvas.save(out_png, "PNG")
@@ -341,9 +352,17 @@ class CinematicEditor:
 
         if scene.is_outro:
             outro_png = scenes_dir / f"outro_{cache_key}.png"
-            self.render_logo_outro_frame(src_path, outro_png)
+            opzioni = dict(getattr(self, "opzioni_outro", None) or {})
+            self.render_logo_outro_frame(
+                src_path,
+                outro_png,
+                payoff=str(opzioni.get("payoff") or ""),
+                footer=str(opzioni.get("footer") or ""),
+            )
             fade_in = min(0.7, dur_sec * 0.3)
-            fade_out_st = max(0.2, dur_sec - 0.5)
+            # 3.7.3 (C6) — la dissolvenza finale è una scelta, non una costante
+            dissolvenza = max(0.2, min(float(opzioni.get("dissolvenza_finale_sec") or 0.5), dur_sec * 0.6))
+            fade_out_st = max(0.05, dur_sec - dissolvenza)
             run_ffmpeg(
                 [
                     "-y",
@@ -354,7 +373,8 @@ class CinematicEditor:
                     "-i",
                     str(outro_png),
                     "-vf",
-                    f"fps={fps},scale={width}:{height},fade=t=in:st=0:d={fade_in:.2f},fade=t=out:st={fade_out_st:.2f}:d=0.5,format=yuv420p",
+                    f"fps={fps},scale={width}:{height},fade=t=in:st=0:d={fade_in:.2f},"
+                    f"fade=t=out:st={fade_out_st:.2f}:d={dissolvenza:.2f},format=yuv420p",
                     "-t",
                     f"{dur_sec:.4f}",
                     "-r",
@@ -502,10 +522,14 @@ class CinematicEditor:
         contrasto_auto: bool = True,
         rapporto_contrasto_minimo: float = 4.5,
         tipografia: Optional[dict[str, Any]] = None,
+        opzioni_outro: Optional[dict[str, Any]] = None,
     ) -> dict[str, Any]:
         """Assemble full 1080x1920 25fps H.264/AAC Rec.709 MP4 with transitions, captions and editorial texts."""
         if not scenes:
             raise ValueError("Impossibile renderizzare: storyboard vuoto.")
+        # 3.7.3 (C6) — logo, payoff, footer e dissolvenza finale si governano
+        # separatamente; senza configurazione non si aggiunge nulla al logo
+        self.opzioni_outro = dict(opzioni_outro or {})
         total_frames = sum(s.duration_frames for s in scenes)
         expected_duration = total_frames / fps
 

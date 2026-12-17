@@ -299,14 +299,26 @@ class KoraDirector:
             row = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
             return self._project_row_to_dict(row) if row else None
 
-    def list_projects(self) -> list[dict[str, Any]]:
+    def list_projects(self, *, includi_cestino: bool = False) -> list[dict[str, Any]]:
         with self.db.session() as conn:
-            rows = conn.execute("SELECT * FROM projects ORDER BY updated_at DESC").fetchall()
+            if includi_cestino:
+                rows = conn.execute("SELECT * FROM projects ORDER BY updated_at DESC").fetchall()
+            else:
+                # 3.7.3 (C9) — i progetti nel cestino non sono progetti attivi
+                rows = conn.execute(
+                    "SELECT * FROM projects WHERE deleted_at IS NULL ORDER BY updated_at DESC"
+                ).fetchall()
             return [self._project_row_to_dict(r) for r in rows]
 
     def _project_row_to_dict(self, row: Any) -> dict[str, Any]:
+        cestinato = None
+        try:
+            cestinato = row["deleted_at"]
+        except (IndexError, KeyError):
+            cestinato = None
         return {
             "id": row["id"],
+            "deleted_at": cestinato,
             "title": row["title"],
             "theme": row["theme"],
             "mode": row["mode"],
@@ -551,7 +563,141 @@ class KoraDirector:
             "updated_at": prefs.get("media_selection_updated_at"),
         }
 
-    def delete_project(self, project_id: str) -> dict[str, Any]:
+    # ------------------------------------------------------------------ #
+    # 3.7.3 (C9) — cestino: eliminazione logica, ripristino, conferma
+    # ------------------------------------------------------------------ #
+    def _cartella_cestino(self, project_id: str) -> Path:
+        from kora_studio.config import DATA_DIR
+
+        cartella = Path(DATA_DIR) / "cestino" / project_id
+        cartella.mkdir(parents=True, exist_ok=True)
+        return cartella
+
+    def cestina_progetto(self, project_id: str, motivo: str = "") -> dict[str, Any]:
+        """Sposta il progetto nel cestino: record, cartelle ed export restano.
+
+        Nessun dato viene distrutto: sparire dall'elenco dei progetti attivi e
+        sparire dal disco sono due cose diverse, e finora erano la stessa.
+        """
+        import shutil
+
+        from kora_studio.config import EXPORTS_DIR, PROJECTS_DIR
+
+        proj = self.get_project(project_id)
+        if not proj:
+            raise KeyError(f"Progetto {project_id} non trovato.")
+        if proj.get("deleted_at"):
+            return {"ok": True, "project_id": project_id, "gia_nel_cestino": True, "quando": proj["deleted_at"]}
+
+        destinazione = self._cartella_cestino(project_id)
+        spostati: list[str] = []
+        for sorgente, nome in ((PROJECTS_DIR / project_id, "progetto"), (EXPORTS_DIR / project_id, "export")):
+            if sorgente.exists():
+                bersaglio = destinazione / nome
+                if bersaglio.exists():
+                    shutil.rmtree(bersaglio, ignore_errors=True)
+                shutil.move(str(sorgente), str(bersaglio))
+                spostati.append(str(bersaglio))
+
+        quando = utcnow_iso()
+        with self.db.session() as conn:
+            conn.execute(
+                "UPDATE projects SET deleted_at = ?, deleted_reason = ?, updated_at = ? WHERE id = ?",
+                (quando, str(motivo or "")[:400], quando, project_id),
+            )
+        return {
+            "ok": True,
+            "project_id": project_id,
+            "titolo": proj.get("title"),
+            "quando": quando,
+            "spostati": spostati,
+            "versioni": len(self.get_project_versions(project_id)),
+            "messaggio": "il progetto è nel cestino: può essere ripristinato",
+        }
+
+    def elenco_cestino(self) -> list[dict[str, Any]]:
+        with self.db.session() as conn:
+            righe = conn.execute(
+                "SELECT id, title, deleted_at, deleted_reason FROM projects "
+                "WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC"
+            ).fetchall()
+        elenco: list[dict[str, Any]] = []
+        for riga in righe:
+            cartella = self._cartella_cestino(riga["id"])
+            elenco.append(
+                {
+                    "id": riga["id"],
+                    "titolo": riga["title"],
+                    "quando": riga["deleted_at"],
+                    "motivo": riga["deleted_reason"],
+                    "cartella_presente": (cartella / "progetto").exists(),
+                    "export_presente": (cartella / "export").exists(),
+                    "versioni": len(self.get_project_versions(riga["id"])),
+                }
+            )
+        return elenco
+
+    def ripristina_progetto(self, project_id: str) -> dict[str, Any]:
+        """Riporta un progetto dal cestino, senza sovrascrivere nulla di esistente."""
+        import shutil
+
+        from kora_studio.config import EXPORTS_DIR, PROJECTS_DIR
+
+        proj = self.get_project(project_id)
+        if not proj:
+            raise KeyError(f"Progetto {project_id} non trovato.")
+        if not proj.get("deleted_at"):
+            return {"ok": True, "project_id": project_id, "era_nel_cestino": False}
+
+        cartella = self._cartella_cestino(project_id)
+        conflitti: list[str] = []
+        for nome, destinazione in (("progetto", PROJECTS_DIR / project_id), ("export", EXPORTS_DIR / project_id)):
+            sorgente = cartella / nome
+            if not sorgente.exists():
+                continue
+            if destinazione.exists():
+                conflitti.append(str(destinazione))
+                continue
+            shutil.move(str(sorgente), str(destinazione))
+        if conflitti:
+            raise FileExistsError(
+                "ripristino interrotto: esistono già cartelle con lo stesso nome — "
+                + ", ".join(conflitti)
+            )
+
+        with self.db.session() as conn:
+            conn.execute(
+                "UPDATE projects SET deleted_at = NULL, deleted_reason = '', updated_at = ? WHERE id = ?",
+                (utcnow_iso(), project_id),
+            )
+        return {
+            "ok": True,
+            "project_id": project_id,
+            "era_nel_cestino": True,
+            "titolo": proj.get("title"),
+            "video": str((EXPORTS_DIR / project_id) / f"{project_id}_reel.mp4"),
+        }
+
+    def svuota_cestino(self, project_id: str, *, conferma: str) -> dict[str, Any]:
+        """Eliminazione definitiva: serve la conferma esplicita del titolo."""
+        proj = self.get_project(project_id)
+        if not proj:
+            raise KeyError(f"Progetto {project_id} non trovato.")
+        if not proj.get("deleted_at"):
+            raise ValueError("il progetto non è nel cestino: prima va cestinato")
+        titolo = str(proj.get("title") or "").strip()
+        if str(conferma or "").strip() != titolo:
+            raise PermissionError(
+                "conferma non valida: per eliminare definitivamente occorre riscrivere il titolo del progetto"
+            )
+        esito = self.delete_project(project_id, definitivo=True)
+        import shutil
+
+        shutil.rmtree(self._cartella_cestino(project_id), ignore_errors=True)
+        esito["definitivo"] = True
+        return esito
+
+    def delete_project(self, project_id: str, *, definitivo: bool = False) -> dict[str, Any]:
         """Elimina definitivamente progetto, versioni, job collegati e file generati."""
         import shutil
 
@@ -560,6 +706,9 @@ class KoraDirector:
         proj = self.get_project(project_id)
         if not proj:
             raise KeyError(f"Progetto {project_id} non trovato.")
+        if not definitivo:
+            # 3.7.3 (C9) — «elimina» non distrugge: mette nel cestino
+            return self.cestina_progetto(project_id)
         removed_paths: list[str] = []
         for folder in (EXPORTS_DIR / project_id, PROJECTS_DIR / project_id):
             if folder.exists():
@@ -1155,6 +1304,140 @@ class KoraDirector:
             project["timeline_note"] = timeline_note
         return project
 
+    # ------------------------------------------------------------------ #
+    # 3.7.3 (C10) — duplicazione e confronto fra revisioni
+    # ------------------------------------------------------------------ #
+    def duplica_progetto(self, project_id: str, titolo: Optional[str] = None) -> dict[str, Any]:
+        """Una copia autonoma del progetto: stessa timeline, nuova identità.
+
+        I materiali del Vault sono **condivisi** (sono patrimonio, non copie del
+        progetto); cartella progetto, export e revisioni sono nuovi, così
+        lavorare sulla copia non tocca l'originale.
+        """
+        import shutil
+
+        from kora_studio.config import PROJECTS_DIR
+
+        proj = self.get_project(project_id)
+        if not proj:
+            raise KeyError(f"Progetto {project_id} non trovato.")
+        nuovo = str(uuid.uuid4().hex)[:10]
+        nuovo_id = f"prj_{nuovo}"
+        while self.get_project(nuovo_id):
+            nuovo = str(uuid.uuid4().hex)[:10]
+            nuovo_id = f"prj_{nuovo}"
+        adesso = utcnow_iso()
+        nuovo_titolo = str(titolo or f"{proj.get('title') or 'Reel'} (copia)")
+
+        sorgente = PROJECTS_DIR / project_id
+        destinazione = PROJECTS_DIR / nuovo_id
+        if sorgente.exists():
+            shutil.copytree(sorgente, destinazione)
+            # le cache e i contrassegni del render non valgono per la copia
+            for residuo in ("render_manifest.json", "audio_mix.json"):
+                (destinazione / residuo).unlink(missing_ok=True)
+        else:
+            destinazione.mkdir(parents=True, exist_ok=True)
+
+        with self.db.session() as conn:
+            riga = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
+            if not riga:
+                raise KeyError(f"Progetto {project_id} non trovato.")
+            colonne = [c for c in riga.keys() if c not in ("id", "title", "created_at", "updated_at")]
+            valori = [riga[c] for c in colonne]
+            campi = ", ".join(["id", "title", "created_at", "updated_at"] + colonne)
+            segnaposti = ", ".join(["?"] * (4 + len(colonne)))
+            conn.execute(
+                f"INSERT INTO projects ({campi}) VALUES ({segnaposti})",
+                [nuovo_id, nuovo_titolo, adesso, adesso] + valori,
+            )
+        self.save_project_snapshot(nuovo_id, f"Duplicato da {project_id}", "KoraDirector")
+        return {
+            "ok": True,
+            "da": project_id,
+            "project_id": nuovo_id,
+            "titolo": nuovo_titolo,
+            "progetto": self.get_project(nuovo_id),
+        }
+
+    def confronta_versioni(
+        self, project_id: str, versione: int, con: Optional[int] = None
+    ) -> dict[str, Any]:
+        """Differenze leggibili fra due revisioni (o fra una revisione e lo stato attuale)."""
+        with self.db.session() as conn:
+            riga = conn.execute(
+                "SELECT snapshot_json, created_at, summary FROM project_versions "
+                "WHERE project_id = ? AND version = ?",
+                (project_id, int(versione)),
+            ).fetchone()
+            if not riga:
+                raise KeyError(f"Versione {versione} non trovata per {project_id}")
+            if con is None:
+                attuale = self.get_project(project_id) or {}
+                altro = {
+                    "storyboard": attuale.get("storyboard") or [],
+                    "preferences": attuale.get("preferences") or {},
+                }
+                etichetta_altro = "stato attuale"
+            else:
+                riga2 = conn.execute(
+                    "SELECT snapshot_json FROM project_versions WHERE project_id = ? AND version = ?",
+                    (project_id, int(con)),
+                ).fetchone()
+                if not riga2:
+                    raise KeyError(f"Versione {con} non trovata per {project_id}")
+                altro = json.loads(riga2["snapshot_json"])
+                etichetta_altro = f"revisione {con}"
+        base = json.loads(riga["snapshot_json"])
+        return {
+            "confronto": self._differenze(base, altro),
+            "revisione": int(versione),
+            "con": etichetta_altro,
+            "quando": riga["created_at"],
+            "sintesi": riga["summary"],
+        }
+
+    @staticmethod
+    def _differenze(base: dict[str, Any], altro: dict[str, Any]) -> list[dict[str, Any]]:
+        """Cosa cambia, scena per scena: testi, durata, materiale, ordine."""
+        def scene(dati: dict[str, Any]) -> list[dict[str, Any]]:
+            elenco = dati.get("storyboard") or (dati.get("scenes") or [])
+            return [s for s in elenco if isinstance(s, dict)]
+
+        prima, dopo = scene(base), scene(altro)
+        cambi: list[dict[str, Any]] = []
+        for indice in range(max(len(prima), len(dopo))):
+            a = prima[indice] if indice < len(prima) else {}
+            b = dopo[indice] if indice < len(dopo) else {}
+            if not a:
+                cambi.append({"scena": indice + 1, "tipo": "aggiunta", "dopo": b.get("scene_number")})
+                continue
+            if not b:
+                cambi.append({"scena": indice + 1, "tipo": "rimozione", "prima": a.get("scene_number")})
+                continue
+            for campo in ("duration_sec", "selected_asset_id", "camera_motion", "transition"):
+                if a.get(campo) != b.get(campo):
+                    cambi.append(
+                        {
+                            "scena": indice + 1,
+                            "tipo": "modifica",
+                            "campo": campo,
+                            "prima": a.get(campo),
+                            "dopo": b.get(campo),
+                        }
+                    )
+            testi_a = [str((t or {}).get("testo") or "") for t in (a.get("screen_texts") or [])]
+            testi_b = [str((t or {}).get("testo") or "") for t in (b.get("screen_texts") or [])]
+            if testi_a != testi_b:
+                cambi.append(
+                    {"scena": indice + 1, "tipo": "testi", "prima": testi_a, "dopo": testi_b}
+                )
+        prefs_a = base.get("preferences") or {}
+        prefs_b = altro.get("preferences") or {}
+        if (prefs_a.get("tipografia") or {}) != (prefs_b.get("tipografia") or {}):
+            cambi.append({"tipo": "tipografia", "prima": "impianto precedente", "dopo": "impianto diverso"})
+        return cambi
+
     def get_project_versions(self, project_id: str) -> list[dict[str, Any]]:
         with self.db.session() as conn:
             rows = conn.execute(
@@ -1471,12 +1754,15 @@ class KoraDirector:
             speech_durs = voice_res.get("speech_durations_by_scene") or {}
             if speech_durs and proj.get("production_mode", "AUTO") == ProductionMode.AUTO.value:
                 target_frames = int(round(proj["target_duration_sec"] * proj["fps"]))
+                registro_sync: dict = {}
                 synced_scenes = self.voice_director.sync_scenes_to_speech_pacing(
                     scenes,
                     fps=proj["fps"],
                     measured_durations=speech_durs,
                     target_total_frames=target_frames,
+                    registro=registro_sync,
                 )
+                voice_res["durate_modificate"] = registro_sync.get("durate_modificate") or []
                 if [s.duration_frames for s in synced_scenes] != [s.duration_frames for s in scenes]:
                     scenes = synced_scenes
                     voice_res = self.voice_director.prepare_voiceover(
@@ -2255,8 +2541,14 @@ class KoraDirector:
             prefs["caption_style"] = existing_hf["caption_style"]
 
         scenes = [StoryboardScene(**s) for s in (proj.get("storyboard") or [])]
+        # 3.7.3 (C5) — le durate si adattano solo in produzione automatica: in
+        # MANUALE/GUIDATA sono una scelta dell'utente e non si riscrivono
+        durate_adattabili = str(proj.get("production_mode") or "").upper() == ProductionMode.AUTO.value
+        registro_durate: dict = {}
         if auto_sync_scenes_to_voice and scenes:
-            scenes = self.voice_director.sync_scenes_to_speech_pacing(scenes, fps=proj["fps"])
+            scenes = self.voice_director.sync_scenes_to_speech_pacing(
+                scenes, fps=proj["fps"], adatta_durate=durate_adattabili, registro=registro_durate
+            )
 
         existing_ap = proj.get("audio_plan") or {}
         resolved_music_id = music_id if music_id is not None else (existing_ap.get("music") or {}).get("id")
@@ -2271,6 +2563,15 @@ class KoraDirector:
         )
         total_frames = sum(s.duration_frames for s in scenes)
         target_dur = round(total_frames / max(1, proj["fps"]), 2)
+        # 3.7.3 (C5) — le durate cambiate si dichiarano nel piano audio, non si
+        # nascondono: chi riapre il progetto vede cosa è stato toccato e perché
+        durate_modificate = registro_durate.get("durate_modificate") or []
+        if durate_modificate:
+            new_ap["durate_modificate"] = durate_modificate
+            new_ap["durate_note"] = (
+                "la sincronizzazione con la voce ha adattato queste durate; "
+                "in produzione MANUALE/GUIDATA le durate scelte dall'utente non vengono toccate"
+            )
 
         with self.db.session() as conn:
             conn.execute(

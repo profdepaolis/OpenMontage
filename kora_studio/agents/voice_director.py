@@ -1246,29 +1246,66 @@ class VoiceDirector:
         fps: int = 25,
         measured_durations: Optional[dict[int, float]] = None,
         target_total_frames: Optional[int] = None,
+        adatta_durate: bool = True,
+        registro: Optional[dict] = None,
     ) -> list[StoryboardScene]:
-        """Adjust each scene's duration cleanly to match real speech durations (or ~2.25 words/sec)
-        while preserving outro timing and exact total frames when `target_total_frames` is given.
+        """Allinea le scene alla voce reale, **senza riscrivere durate decise dall'utente**.
+
+        3.7.3 (C5) — prima la scena finale aveva un tetto fisso:
+
+            target_sec = max(2.2, min(4.0, (measured + 0.6) if measured else sc.duration_sec or 3.0))
+
+        Un outro portato a 5 s tornava a 4 s a ogni passaggio, e con
+        `target_total_frames` tutta la timeline veniva riscalata. Le durate
+        riscritte venivano poi salvate: la modifica dell'utente spariva senza
+        avviso. Ora:
+
+        * l'outro senza parlato **mantiene** la propria durata (nessun tetto);
+        * l'outro con parlato si adatta alla misura, con un tetto ampio (9,5 s);
+        * una scena senza parlato non cambia durata;
+        * `adatta_durate=False` allinea solo i tempi, senza toccare le durate;
+        * ogni modifica viene scritta in `registro`, così l'interfaccia la mostra.
         """
+        registro = registro if registro is not None else {}
+        modifiche: list[dict[str, Any]] = registro.setdefault("durate_modificate", [])
+
         raw_secs: list[float] = []
         for sc in scenes:
             words = len(re.findall(r"\w+", sc.spoken_text or ""))
             measured = (measured_durations or {}).get(sc.scene_number)
-            if sc.is_outro:
-                target_sec = max(2.2, min(4.0, (measured + 0.6) if measured else (sc.duration_sec or 3.0)))
+            durata_attuale = float(sc.duration_sec or 0.0)
+            if not adatta_durate:
+                target_sec = max(1.0 / max(1, fps), durata_attuale)
+            elif sc.is_outro:
+                if measured and measured > 0:
+                    target_sec = max(2.2, min(9.5, measured + 0.6))
+                else:
+                    # la chiusura monta il logo e (se c'è) la firma: la sua
+                    # durata è una scelta creativa, non un calcolo
+                    target_sec = max(1.0, durata_attuale or 3.0)
             elif measured and measured > 0:
                 target_sec = max(2.0, measured + 0.55)
             elif words > 0:
                 target_sec = max(2.0, min(9.5, round((words / 2.25) + 0.65, 2)))
             else:
-                target_sec = max(1.8, sc.duration_sec or 2.8)
+                target_sec = max(1.0, durata_attuale or 1.8)
+            if abs(round(target_sec, 3) - round(durata_attuale, 3)) > 0.01:
+                modifiche.append(
+                    {
+                        "scena": int(sc.scene_number),
+                        "prima_sec": round(durata_attuale, 3),
+                        "dopo_sec": round(target_sec, 3),
+                        "motivo": "voce misurata" if measured else ("parlato stimato" if words else "outro"),
+                    }
+                )
             raw_secs.append(target_sec)
 
         frame_counts = [max(fps, int(round(s * fps))) for s in raw_secs]
+        riscalata = False
         if target_total_frames and target_total_frames >= len(scenes) * fps:
-            # Proportionally scale to match target_total_frames mathematically without starving spoken lines
             cur_sum = sum(frame_counts)
             if cur_sum != target_total_frames:
+                riscalata = True
                 scale = target_total_frames / max(1, cur_sum)
                 frame_counts = [max(fps, int(round(fc * scale))) for fc in frame_counts]
                 diff = target_total_frames - sum(frame_counts)
@@ -1282,6 +1319,7 @@ class VoiceDirector:
                         frame_counts[pos] -= 1
                         diff += 1
                     idx += 1
+        registro["riscalata_al_totale"] = riscalata
 
         cursor = 0
         synced: list[StoryboardScene] = []

@@ -1,0 +1,213 @@
+"""Stato del video di un progetto: aggiornato o obsoleto (3.7.3, C8).
+
+Il difetto che questo modulo chiude è semplice e costoso: dopo aver cambiato un
+testo, un colore o una durata, il vecchio MP4 restava lì e veniva mostrato come
+«il video del progetto». Esistevano impronte per l'**audio** (`audio_mix.json`),
+ma nulla per il video: la tipografia non entrava in nessuna impronta, quindi era
+impossibile accorgersi che il file non corrispondeva più alle scelte salvate.
+
+Qui si calcola una sola impronta di **tutto ciò che finisce nel fotogramma**
+(scene, durate, materiali, trim, movimenti, transizioni, testi con il loro stile
+risolto, impianto tipografico, opzioni dell'outro, preset, fps, parametri di
+contrasto). Al render si scrive `project_dir/render_manifest.json`; aprendo il
+progetto si ricalcola l'impronta attesa e la si confronta: se è diversa, il video
+è **obsoleto** — resta in archivio, non viene cancellato, ma non passa più per
+aggiornato.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+from typing import Any, Optional
+
+MANIFEST_NAME = "render_manifest.json"
+
+
+def _canonico(dati: Any) -> str:
+    return json.dumps(dati, ensure_ascii=False, sort_keys=True, default=str, separators=(",", ":"))
+
+
+def impronta(dati: Any) -> str:
+    return hashlib.sha256(_canonico(dati).encode("utf-8")).hexdigest()
+
+
+def _testi(scene: list[Any], impianto: dict[str, Any]) -> list[dict[str, Any]]:
+    """I testi con lo stile **risolto**: è quello che arriva ai pixel."""
+    from kora_studio.agents import typography
+
+    elenco: list[dict[str, Any]] = []
+    for scena in scene:
+        for indice, testo in enumerate(getattr(scena, "screen_texts", None) or []):
+            if not isinstance(testo, dict):
+                continue
+            risolto = typography.risolvi(
+                impianto,
+                scena=int(getattr(scena, "scene_number", 0) or 0),
+                indice=indice,
+                testo=testo,
+                uid=getattr(scena, "scene_uid", None) or None,
+            )
+            elenco.append(
+                {
+                    "scena": int(getattr(scena, "scene_number", 0) or 0),
+                    "uid": getattr(scena, "scene_uid", None),
+                    "indice": indice,
+                    "inizio": testo.get("inizio"),
+                    "fine": testo.get("fine"),
+                    "contenuto": str(testo.get("testo") or ""),
+                    "stile": risolto.get("stile"),
+                }
+            )
+    return elenco
+
+
+def impronta_progetto(
+    project: dict[str, Any],
+    *,
+    scene: Optional[list[Any]] = None,
+    impianto: Optional[dict[str, Any]] = None,
+    opzioni_outro: Optional[dict[str, Any]] = None,
+) -> str:
+    """L'impronta di ciò che il render userebbe **adesso**."""
+    from kora_studio.agents import typography
+
+    prefs = project.get("preferences") or {}
+    if scene is None:
+        from kora_studio.db.models import StoryboardScene
+
+        scene = [StoryboardScene(**s) for s in (project.get("storyboard") or [])]
+    if impianto is None:
+        impianto = typography.leggi_impianto(prefs)
+    reel_spec = prefs.get("reel_spec") or {}
+
+    timeline = [
+        {
+            "numero": int(getattr(s, "scene_number", 0) or 0),
+            "uid": getattr(s, "scene_uid", None),
+            "durata_sec": round(float(getattr(s, "duration_sec", 0) or 0), 4),
+            "asset": getattr(s, "selected_asset_id", None),
+            "asset_mode": getattr(s, "asset_mode", None),
+            "trim_in": getattr(s, "trim_in_sec", None),
+            "trim_out": getattr(s, "trim_out_sec", None),
+            "movimento": getattr(s, "camera_motion", None),
+            "transizione": getattr(s, "transition", None),
+            "outro": bool(getattr(s, "is_outro", False)),
+            "testi": getattr(s, "screen_texts", None),
+        }
+        for s in scene
+    ]
+    return impronta(
+        {
+            "timeline": timeline,
+            "testi_risolti": _testi(scene, impianto),
+            "impianto": impianto,
+            "outro": opzioni_outro or {},
+            "preset": project.get("preset"),
+            "fps": project.get("fps"),
+            "contrasto": reel_spec.get("testi_contrasto"),
+            "tipografia": {
+                "contrasto": (impianto.get("globale") or {}).get("contrasto"),
+                "preset_attivo": impianto.get("preset_attivo"),
+            },
+        }
+    )
+
+
+def leggi(project_dir: Path) -> dict[str, Any]:
+    percorso = Path(project_dir) / MANIFEST_NAME
+    if not percorso.is_file():
+        return {}
+    try:
+        dati = json.loads(percorso.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return dati if isinstance(dati, dict) else {}
+
+
+def scrivi(
+    project_dir: Path,
+    *,
+    project: dict[str, Any],
+    impronta_usata: str,
+    mp4: Path,
+    revisione: Optional[int],
+    extra: Optional[dict[str, Any]] = None,
+) -> dict[str, Any]:
+    """Scrive il contrassegno del render: impronta, file, revisione, integrità."""
+    project_dir = Path(project_dir)
+    project_dir.mkdir(parents=True, exist_ok=True)
+    mp4 = Path(mp4)
+    dati: dict[str, Any] = {
+        "versione": "3.7.3",
+        "impronta": impronta_usata,
+        "revisione": revisione,
+        "mp4": str(mp4),
+        "mp4_sha256": _sha_file(mp4),
+        "mp4_bytes": mp4.stat().st_size if mp4.is_file() else 0,
+        "progetto": project.get("id"),
+        "titolo": project.get("title"),
+    }
+    if extra:
+        dati.update(extra)
+    (project_dir / MANIFEST_NAME).write_text(
+        json.dumps(dati, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return dati
+
+
+def _sha_file(percorso: Path) -> Optional[str]:
+    try:
+        if not Path(percorso).is_file():
+            return None
+        lettore = hashlib.sha256()
+        with open(percorso, "rb") as manico:
+            for blocco in iter(lambda: manico.read(1 << 20), b""):
+                lettore.update(blocco)
+        return lettore.hexdigest()
+    except OSError:
+        return None
+
+
+def stato(
+    project: dict[str, Any],
+    project_dir: Path,
+    *,
+    scene: Optional[list[Any]] = None,
+    impianto: Optional[dict[str, Any]] = None,
+    opzioni_outro: Optional[dict[str, Any]] = None,
+) -> dict[str, Any]:
+    """`aggiornato`, `obsoleto` o `mai_renderizzato`, con il perché."""
+    attesa = impronta_progetto(
+        project, scene=scene, impianto=impianto, opzioni_outro=opzioni_outro
+    )
+    manifest = leggi(project_dir)
+    if not manifest:
+        return {
+            "stato": "mai_renderizzato",
+            "aggiornato": False,
+            "impronta_attesa": attesa,
+            "impronta_video": None,
+            "revisione_video": None,
+            "mp4": None,
+            "messaggio": "nessun video registrato per questo progetto",
+        }
+    registrata = manifest.get("impronta")
+    aggiornato = bool(registrata) and registrata == attesa
+    return {
+        "stato": "aggiornato" if aggiornato else "obsoleto",
+        "aggiornato": aggiornato,
+        "impronta_attesa": attesa,
+        "impronta_video": registrata,
+        "revisione_video": manifest.get("revisione"),
+        "mp4": manifest.get("mp4"),
+        "mp4_sha256": manifest.get("mp4_sha256"),
+        "quando": manifest.get("quando"),
+        "messaggio": (
+            "il video corrisponde alle impostazioni salvate"
+            if aggiornato
+            else "il video è precedente alle modifiche: resta in archivio, "
+            "va rigenerato per rappresentare il progetto"
+        ),
+    }

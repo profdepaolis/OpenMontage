@@ -307,6 +307,15 @@ MIGRATIONS: list[tuple[int, str, str]] = [
         CREATE INDEX IF NOT EXISTS idx_theme_cache_expiry ON theme_proposal_cache(expires_at);
         """,
     ),
+    (
+        5,
+        "v373_cestino",
+        """
+        ALTER TABLE projects ADD COLUMN deleted_at TEXT;
+        ALTER TABLE projects ADD COLUMN deleted_reason TEXT NOT NULL DEFAULT '';
+        CREATE INDEX IF NOT EXISTS idx_projects_deleted ON projects(deleted_at);
+        """,
+    ),
 ]
 
 
