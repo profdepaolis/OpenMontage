@@ -15,7 +15,7 @@ from typing import Any, Optional
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from kora_studio.agents.ai_media_lab import AIMediaLab
-from kora_studio.agents import text_overlay
+from kora_studio.agents import composizione, piano_composizione, text_overlay
 from kora_studio.agents.colorist import Colorist
 from kora_studio.agents.hyperframes_captions import (
     CAPTION_STYLES,
@@ -129,11 +129,8 @@ class CinematicEditor:
                 "motion_easing": getattr(scene, "motion_easing", "ease_in_out"),
                 "motion_speed": getattr(scene, "motion_speed", 1.0),
                 "composition": getattr(scene, "composition", "regola_terzi"),
-                "caption_style": scene.caption_style,
-                "caption_overrides": hashlib.sha256(
-                    json.dumps(scene.caption_overrides or {}, sort_keys=True, default=str).encode("utf-8")
-                ).hexdigest()[:8],
-                "title_text": scene.title_text,
+                # 3.7.5 — nemmeno stile e override dei sottotitoli stanno qui:
+                # il canale sottotitoli è disegnato al montaggio dal PEC.
                 "crop_focus": scene.crop_focus,
                 "shot_plan": hashlib.sha256(
                     json.dumps(scene.shot_plan or {}, sort_keys=True, default=str).encode("utf-8")
@@ -146,19 +143,9 @@ class CinematicEditor:
                 # sette clip (minuti di lavoro) per un fotogramma identico. La
                 # chiave dice incisa la regola: il clip non contiene testo.
                 "testi_nel_clip": False,
-                # la scena finale dipende dalle opzioni di chiusura (payoff, footer,
-                # dissolvenza): senza di esse il logo restava quello di prima
-                "opzioni_outro": (
-                    hashlib.sha256(
-                        json.dumps(
-                            getattr(self, "opzioni_outro", None) or {},
-                            sort_keys=True,
-                            default=str,
-                        ).encode("utf-8")
-                    ).hexdigest()[:12]
-                    if scene.is_outro
-                    else None
-                ),
+                # 3.7.5 — l'outro incide solo il logo (l'asset è già nella chiave
+                # tramite `asset_sha`): payoff, footer e dissolvenza sono elementi
+                # del piano e non cambiano più il grading della clip.
                 # 3.6.21 — due scene sulla stessa clip ma con intervalli diversi
                 # non possono condividere il file già montato
                 "trim_in": scene.trim_in_sec,
@@ -363,17 +350,11 @@ class CinematicEditor:
 
         if scene.is_outro:
             outro_png = scenes_dir / f"outro_{cache_key}.png"
-            opzioni = dict(getattr(self, "opzioni_outro", None) or {})
-            self.render_logo_outro_frame(
-                src_path,
-                outro_png,
-                payoff=str(opzioni.get("payoff") or ""),
-                footer=str(opzioni.get("footer") or ""),
-            )
-            fade_in = min(0.7, dur_sec * 0.3)
-            # 3.7.3 (C6) — la dissolvenza finale è una scelta, non una costante
-            dissolvenza = max(0.2, min(float(opzioni.get("dissolvenza_finale_sec") or 0.5), dur_sec * 0.6))
-            fade_out_st = max(0.05, dur_sec - dissolvenza)
+            # 3.7.5 — la clip dell'outro contiene **solo il logo originale**:
+            # payoff e footer sono elementi del piano, disegnati al montaggio con
+            # il loro stile, i loro tempi e la loro dissolvenza. Prima erano
+            # incisi nel fotogramma e restavano accesi fino all'ultimo frame.
+            self.render_logo_outro_frame(src_path, outro_png)
             run_ffmpeg(
                 [
                     "-y",
@@ -384,8 +365,9 @@ class CinematicEditor:
                     "-i",
                     str(outro_png),
                     "-vf",
-                    f"fps={fps},scale={width}:{height},fade=t=in:st=0:d={fade_in:.2f},"
-                    f"fade=t=out:st={fade_out_st:.2f}:d={dissolvenza:.2f},format=yuv420p",
+                    # nessuna dissolvenza incisa: il fade finale è uno solo, al
+                    # montaggio, e copre anche i testi sovrapposti
+                    f"fps={fps},scale={width}:{height},format=yuv420p",
                     "-t",
                     f"{dur_sec:.4f}",
                     "-r",
@@ -534,10 +516,36 @@ class CinematicEditor:
         rapporto_contrasto_minimo: float = 4.5,
         tipografia: Optional[dict[str, Any]] = None,
         opzioni_outro: Optional[dict[str, Any]] = None,
+        piano: Optional[dict[str, Any]] = None,
+        piano_audio: Optional[dict[str, Any]] = None,
     ) -> dict[str, Any]:
         """Assemble full 1080x1920 25fps H.264/AAC Rec.709 MP4 with transitions, captions and editorial texts."""
         if not scenes:
             raise ValueError("Impossibile renderizzare: storyboard vuoto.")
+        # 3.7.5 — il montaggio disegna il Piano Effettivo di Composizione. Se il
+        # chiamante non lo fornisce se ne costruisce uno dagli argomenti (percorso
+        # storico, test e strumenti), ma non esiste più un secondo modo di decidere
+        # che cosa si vede.
+        piano_reel: dict[str, Any] = piano or piano_composizione.costruisci(
+            {
+                "preferences": {
+                    "tipografia": tipografia or {},
+                    "outro_testi": opzioni_outro or {},
+                    "hyperframes": hyperframes or {},
+                    **({"caption_style": caption_style} if caption_style else {}),
+                }
+            },
+            scene=list(scenes),
+            risoluzione={"larghezza": DEFAULT_WIDTH, "altezza": DEFAULT_HEIGHT, "fps": fps},
+        )
+        if piano:
+            chiusura_piano = piano.get("chiusura") or {}
+            opzioni_outro = {
+                "payoff": chiusura_piano.get("payoff") or "",
+                "footer": chiusura_piano.get("footer") or "",
+                "dissolvenza_finale_sec": float(chiusura_piano.get("dissolvenza_finale_sec") or 0.0),
+                "payoff_stile": dict(chiusura_piano.get("payoff_stile") or {}),
+            }
         # 3.7.3 (C6) — logo, payoff, footer e dissolvenza finale si governano
         # separatamente; senza configurazione non si aggiunge nulla al logo
         self.opzioni_outro = dict(opzioni_outro or {})
@@ -617,83 +625,37 @@ class CinematicEditor:
             cur_v = "[vtc]"
             next_idx += 1
 
-        if include_subtitles:
-            if active_caption_style.startswith("hyperframes") or hf_cfg.get("title_card_intro") != "none":
-                hyperframes_ws = export_hyperframes_workspace(
-                    scenes=scenes,
-                    caption_style=active_caption_style,
-                    title=title,
-                    out_dir=project_dir / "hyperframes_captions",
-                    fps=fps,
-                )
-            seg_counter = 0
-            for sc in scenes:
-                from kora_studio.agents.caption_designer import engine_style_for
-
-                scene_style = engine_style_for(sc.caption_style) or active_caption_style
-                if scene_style == "none":
-                    continue
-                segs = build_caption_segments_for_scene(
-                    scene=sc,
-                    caption_style=scene_style,
-                    sub_dir=sub_dir,
-                    overrides={**(caption_overrides or {}), **(sc.caption_overrides or {})} or None,
-                    word_timings=(caption_timings or {}).get(sc.scene_number)
-                    or (caption_timings or {}).get(str(sc.scene_number)),
-                )
-                for seg in segs:
-                    st = float(seg["start_sec"])
-                    en = float(seg["end_sec"])
-                    seg_dur = max(0.12, en - st)
-                    # Si decodifica SOLO la durata del sottotitolo e lo si sposta nel
-                    # tempo: prima ogni PNG veniva espanso su tutto il reel (28 s x 8
-                    # sottotitoli) e su un Mac non bastavano 4 minuti.
-                    inputs.extend(
-                        ["-framerate", str(fps), "-loop", "1", "-t", f"{seg_dur:.4f}", "-i", str(seg["png"])]
-                    )
-                    out_lbl = f"[vsub_{seg_counter}]"
-                    src_lbl = f"[vsubsrc_{seg_counter}]"
-                    filter_parts.append(
-                        f"[{next_idx}:v]setpts=PTS+{st:.4f}/TB,format=rgba{src_lbl}"
-                    )
-                    filter_parts.append(
-                        f"{cur_v}{src_lbl}overlay=0:0:eof_action=pass:repeatlast=0{out_lbl}"
-                    )
-                    cur_v = out_lbl
-                    next_idx += 1
-                    seg_counter += 1
-
-        # 3.7.0 — testi_schermo: prima accettati e conservati, ora disegnati davvero.
-        testi_segmenti: list[dict[str, Any]] = []
-        if screen_texts and any(getattr(sc, "screen_texts", None) for sc in scenes):
-            testi_segmenti = text_overlay.segmenti_testo(
-                scenes,
-                sub_dir / "screen_texts",
-                larghezza=DEFAULT_WIDTH,
-                altezza=DEFAULT_HEIGHT,
+        # 3.7.5 — un solo compositore. Sottotitoli (motore dedicato) ed elementi
+        # tipografici arrivano dalla stessa funzione che serve l'anteprima, quindi
+        # lo schermo che l'utente approva e il MP4 consegnato non possono divergere.
+        hyperframes_ws: Optional[dict[str, str]] = None
+        if include_subtitles and (
+            active_caption_style.startswith("hyperframes") or hf_cfg.get("title_card_intro") != "none"
+        ):
+            hyperframes_ws = export_hyperframes_workspace(
+                scenes=scenes,
+                caption_style=active_caption_style,
+                title=title,
+                out_dir=project_dir / "hyperframes_captions",
                 fps=fps,
-                sorgenti=sorgenti_testo,
-                contrasto_auto=contrasto_auto,
-                rapporto_minimo=rapporto_contrasto_minimo,
-                tipografia=tipografia,
             )
-            for indice_testo, segmento in enumerate(testi_segmenti):
-                inputs.extend(
-                    [
-                        "-framerate", str(fps), "-loop", "1",
-                        "-t", f"{max(0.2, segmento['durata_sec']):.4f}",
-                        "-i", str(segmento["png"]),
-                    ]
-                )
-                filtri = text_overlay.filtri_overlay(segmento, next_idx, indice_testo)
-                filter_parts.append(filtri["sorgente"])
-                uscita_testo = f"[vtxtapply{indice_testo}]"
-                filter_parts.append(
-                    f"{cur_v}{filtri['etichetta']}overlay=x=0:y={filtri['y']}:"
-                    f"eof_action=pass:repeatlast=0{uscita_testo}"
-                )
-                cur_v = uscita_testo
-                next_idx += 1
+        segmenti_vista = composizione.segmenti_piano(
+            piano_reel,
+            out_dir=sub_dir / "piano",
+            larghezza=DEFAULT_WIDTH,
+            altezza=DEFAULT_HEIGHT,
+            fps=fps,
+            sorgenti=sorgenti_testo,
+        )
+        testi_segmenti: list[dict[str, Any]] = [
+            segmento
+            for numero in sorted(segmenti_vista)
+            for segmento in segmenti_vista[numero]
+            if include_subtitles or segmento.get("ruolo") != "sottotitolo"
+        ]
+        cur_v, next_idx = composizione.aggiungi_overlay(
+            filter_parts, inputs, cur_v, next_idx, testi_segmenti, etichetta="vtxt"
+        )
 
         # 3.7.3 (C6) — la dissolvenza finale si applica **dopo** i testi: prima
         # il fade stava solo sulla clip dell'outro, e il payoff sovrapposto
@@ -798,6 +760,13 @@ class CinematicEditor:
             "expected_duration_sec": round(expected_duration, 3),
             "scene_render_stats": render_stats,
             "remotion_spec_path": str(remotion_spec_path),
+            "piano_composizione": {
+                "protocollo": piano_reel.get("protocollo"),
+                "impronta": piano_reel.get("impronta"),
+                "impronta_testi": piano_reel.get("impronta_testi"),
+                "audio": piano_audio or piano_reel.get("audio"),
+                "conflitti": piano_reel.get("conflitti"),
+            },
             "caption_style": active_caption_style,
             "caption_engine": CAPTION_STYLES.get(active_caption_style, {}).get("engine", "kora_native"),
             "hyperframes_config": hf_cfg,
@@ -806,11 +775,14 @@ class CinematicEditor:
             "screen_texts_rendered": len(testi_segmenti),
             "screen_texts": [
                 {
-                    "scene_number": seg["scene_number"],
-                    "testo": seg["testo"],
-                    "start_sec": seg["start_sec"],
-                    "end_sec": seg["end_sec"],
-                    "png": str(seg["png"]),
+                    "scene_number": seg.get("scene_number"),
+                    "tipo": "sottotitolo" if seg.get("ruolo") == "sottotitolo" else "elemento",
+                    "elemento_id": seg.get("elemento_id"),
+                    "motore": seg.get("motore"),
+                    "testo": seg.get("testo"),
+                    "start_sec": seg.get("start_sec"),
+                    "end_sec": seg.get("end_sec"),
+                    "png": str(seg.get("png")),
                     # la maschera delle lettere serve al QA sul video finale:
                     # senza di essa si misurerebbe anche il velo, non il testo
                     "maschera": str(seg.get("maschera") or seg["png"]),
@@ -873,15 +845,11 @@ def _preview_scene_hash(scene: StoryboardScene) -> str:
             "framing": scene.shot_framing,
             "motion": scene.camera_motion,
             "transition": scene.transition,
-            "subtitle": scene.subtitle_text,
             "shot_plan": scene.shot_plan or {},
             "intensity": getattr(scene, "motion_intensity", 1.0),
             "easing": getattr(scene, "motion_easing", "ease_in_out"),
             "speed": getattr(scene, "motion_speed", 1.0),
             "composition": getattr(scene, "composition", "regola_terzi"),
-            "caption_style": scene.caption_style,
-            "caption_overrides": scene.caption_overrides or {},
-            "title_text": scene.title_text,
             "is_outro": scene.is_outro,
         },
         sort_keys=True,
@@ -978,6 +946,8 @@ class CinematicPreviewRenderer:
         rapporto_contrasto_minimo: float = 4.5,
         opzioni_outro: Optional[dict[str, Any]] = None,
         screen_texts: bool = True,
+        piano: Optional[dict[str, Any]] = None,
+        piano_audio: Optional[dict[str, Any]] = None,
     ) -> dict[str, Any]:
         if not scenes:
             raise ValueError("Nessuna scena da mostrare in anteprima.")
@@ -986,9 +956,33 @@ class CinematicPreviewRenderer:
         preview_dir = project_dir / "preview"
         preview_dir.mkdir(parents=True, exist_ok=True)
         manifest_path = preview_dir / "preview_manifest.json"
-        impronta_testi = _preferenze.impronta_testi(
-            {"preferences": {"tipografia": tipografia or {}}}, scenes
+        # 3.7.5 — l'impronta è quella del piano, non quella dei campi legacy:
+        # title_text, subtitle_text e gli override contano solo se il piano li usa.
+        piano_anteprima = _preferenze.scala_piano(
+            piano
+            or piano_composizione.costruisci(
+                {
+                    "preferences": {
+                        "tipografia": tipografia or {},
+                        "outro_testi": opzioni_outro or {},
+                    }
+                },
+                scene=list(scenes),
+            ),
+            PREVIEW_HEIGHT / DEFAULT_HEIGHT,
         )
+        if piano is not None:
+            chiusura_anteprima = piano.get("chiusura") or {}
+            if chiusura_anteprima:
+                opzioni_outro = {
+                    "payoff": chiusura_anteprima.get("payoff") or "",
+                    "footer": chiusura_anteprima.get("footer") or "",
+                    "dissolvenza_finale_sec": float(
+                        chiusura_anteprima.get("dissolvenza_finale_sec") or 0.0
+                    ),
+                    "payoff_stile": dict(chiusura_anteprima.get("payoff_stile") or {}),
+                }
+        impronta_testi = piano_composizione.impronta_testi(piano_anteprima)
         audio_sig = ""
         if audio_mix_path and Path(audio_mix_path).is_file():
             st = Path(audio_mix_path).stat()
@@ -1106,78 +1100,35 @@ class CinematicPreviewRenderer:
         ]
         cur = "[vcat]"
         next_idx = len(clips)
-        for scene in scenes:
-            if scene.is_outro:
-                continue
-            if not scene.subtitle_text.strip() and not (scene.title_text or "").strip():
-                continue
-            from kora_studio.agents.caption_designer import engine_style_for
-
-            preset_style = engine_style_for(scene.caption_style) or "serif_ivory"
-            if preset_style == "none":
-                continue
-            png = subs_dir / f"sub_{scene.scene_number:02d}_{_preview_scene_hash(scene)}.png"
-            self.editor._render_subtitle_overlay_png(
-                scene.subtitle_text,
-                png,
-                style=("clean_sans" if preset_style in ("serif_minimal",) else "serif_ivory"),
-                width=PREVIEW_WIDTH,
-                height=PREVIEW_HEIGHT,
-                title=scene.title_text or "",
-            )
-            seg_dur = max(0.12, float(scene.end_sec) - float(scene.start_sec))
-            inputs.extend(
-                ["-framerate", str(fps), "-loop", "1", "-t", f"{seg_dur:.4f}", "-i", str(png)]
-            )
-            out = f"[vsub_{next_idx}]"
-            src = f"[vsubsrc_{next_idx}]"
+        # 3.7.5 — l'anteprima non ha più un motore suo: disegna il piano.
+        segmenti_vista = composizione.segmenti_piano(
+            piano_anteprima,
+            out_dir=subs_dir / "piano",
+            larghezza=PREVIEW_WIDTH,
+            altezza=PREVIEW_HEIGHT,
+            fps=fps,
+            sorgenti=sorgenti_testo,
+        )
+        testi_segmenti: list[dict[str, Any]] = [
+            segmento
+            for numero in sorted(segmenti_vista)
+            for segmento in segmenti_vista[numero]
+            if screen_texts or segmento.get("ruolo") == "sottotitolo"
+        ]
+        cur, next_idx = composizione.aggiungi_overlay(
+            filter_parts, inputs, cur, next_idx, testi_segmenti, etichetta="vptxt"
+        )
+        # la dissolvenza finale dell'anteprima è la stessa del MP4
+        dissolvenza_anteprima = float(
+            (piano_anteprima.get("chiusura") or {}).get("dissolvenza_finale_sec") or 0.0
+        )
+        dissolvenza_anteprima = max(0.0, min(dissolvenza_anteprima, total_sec * 0.5))
+        if dissolvenza_anteprima > 0.02:
             filter_parts.append(
-                f"[{next_idx}:v]setpts=PTS+{float(scene.start_sec):.4f}/TB,format=rgba{src}"
+                f"{cur}fade=t=out:st={max(0.0, total_sec - dissolvenza_anteprima):.3f}:"
+                f"d={dissolvenza_anteprima:.3f}[vpfade]"
             )
-            filter_parts.append(f"{cur}{src}overlay=0:0:eof_action=pass:repeatlast=0{out}")
-            cur = out
-            next_idx += 1
-
-        # 3.7.4.3 — i testi editoriali si disegnano anche qui: prima l'anteprima
-        # mostrava i sottotitoli e ignorava `screen_texts`, quindi il pannello
-        # Tipografia e il video che l'utente guardava raccontavano due cose diverse.
-        testi_segmenti: list[dict[str, Any]] = []
-        if screen_texts and any(getattr(sc, "screen_texts", None) for sc in scenes):
-            fattore = PREVIEW_HEIGHT / DEFAULT_HEIGHT
-            testi_segmenti = text_overlay.segmenti_testo(
-                scenes,
-                subs_dir / "screen_texts",
-                larghezza=PREVIEW_WIDTH,
-                altezza=PREVIEW_HEIGHT,
-                fps=fps,
-                sorgenti=sorgenti_testo,
-                contrasto_auto=contrasto_auto,
-                rapporto_minimo=rapporto_contrasto_minimo,
-                tipografia=_preferenze.scala_impianto(tipografia, fattore),
-                campioni=3,
-            )
-            for indice_testo, segmento in enumerate(testi_segmenti):
-                inputs.extend(
-                    [
-                        "-framerate",
-                        str(fps),
-                        "-loop",
-                        "1",
-                        "-t",
-                        f"{max(0.2, segmento['durata_sec']):.4f}",
-                        "-i",
-                        str(segmento["png"]),
-                    ]
-                )
-                filtri = text_overlay.filtri_overlay(segmento, next_idx, indice_testo)
-                filter_parts.append(filtri["sorgente"])
-                uscita_testo = f"[vptxt{indice_testo}]"
-                filter_parts.append(
-                    f"{cur}{filtri['etichetta']}overlay=x=0:y={filtri['y']}:"
-                    f"eof_action=pass:repeatlast=0{uscita_testo}"
-                )
-                cur = uscita_testo
-                next_idx += 1
+            cur = "[vpfade]"
 
         filter_parts.append(f"{cur}format=yuv420p[vfinal]")
 

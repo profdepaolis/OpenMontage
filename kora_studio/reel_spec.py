@@ -826,8 +826,7 @@ def costruisci_scene(normalizzato: dict[str, Any], fps: Optional[int] = None) ->
         inizio = cursore
         fine = cursore + frame
         testi = scena.get("testi_schermo") or []
-        scene.append(
-            StoryboardScene(
+        nuova = StoryboardScene(
                 scene_number=scena["numero"],
                 start_frame=inizio,
                 end_frame=fine,
@@ -845,7 +844,10 @@ def costruisci_scene(normalizzato: dict[str, Any], fps: Optional[int] = None) ->
                 transition="none" if scena["transition"] == "none" else scena["transition"],
                 sfx_category=scena["sfx"] or None,
                 music_cue="musica_cinematic" if normalizzato["musica"]["brano"] else None,
-                title_text=testi[0]["testo"] if testi else None,
+                # 3.7.5 — il titolo legacy **non** si riscrive: i testi del JSON
+                # diventano elementi con identità stabile (sotto), quindi la stessa
+                # frase non può più essere disegnata due volte da due rami diversi.
+                title_text=None,
                 is_outro=scena["outro"],
                 scene_uid=uuid.uuid4().hex,
                 asset_mode="outro" if scena["outro"] else "original",
@@ -855,8 +857,17 @@ def costruisci_scene(normalizzato: dict[str, Any], fps: Optional[int] = None) ->
                 trim_out_sec=scena["trim_out"],
                 original_audio=bool(scena["audio_originale"]),
                 original_audio_volume=float(scena["volume_originale"] or 0.0),
-            )
         )
+        if testi:
+            from kora_studio.agents import testi as _testi
+
+            _testi.scrivi_elementi(
+                nuova,
+                _testi.da_import(
+                    testi, scene_uid=nuova.scene_uid, durata_scena=float(nuova.duration_sec or 0)
+                ),
+            )
+        scene.append(nuova)
         cursore = fine
     return scene
 

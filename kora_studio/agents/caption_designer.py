@@ -283,8 +283,46 @@ class CaptionDesigner:
                     "Titolo non conforme al brand KORA: "
                     + "; ".join(guard.get("violations") or ["violazione non specificata"])
                 )
-        scene.title_text = clean or None
+        # 3.7.5 — il titolo grafico è un **elemento** con id stabile: riscrive il
+        # suo testo, non un campo legacy parallelo. Svuotarlo non lo cancella.
+        from kora_studio.agents import testi as _testi
+
+        elementi = _testi.elementi_di(scene)
+        esistenti = [e for e in elementi if e.get("ruolo") == "titolo" and e.get("origine", {}).get("fonte") != "import"]
+        if not clean:
+            for elemento in esistenti:
+                elementi = _testi.elimina(elementi, str(elemento["id"]))
+        elif esistenti:
+            elementi = [
+                {**e, "testo": clean} if str(e["id"]) == str(esistenti[0]["id"]) else e
+                for e in elementi
+            ]
+        else:
+            elementi = elementi + [
+                _testi.normalizza_elemento(
+                    {
+                        "testo": clean,
+                        "inizio": 0.0,
+                        "fine": float(scene.duration_sec or 0),
+                        "ruolo": "titolo",
+                        "origine": {"fonte": "titolo_grafico", "campo_originale": "title_text"},
+                    },
+                    scene_uid=getattr(scene, "scene_uid", None),
+                    indice=len(elementi),
+                    durata_scena=float(scene.duration_sec or 0),
+                    usati={str(e.get("id")) for e in elementi},
+                )
+            ]
+        _testi.scrivi_elementi(scene, elementi)
         scene.preview_status = "pending"
         self.director._persist_scenes(project_id, scenes, f"Titolo grafico scena {scene_number}")
         self.director.invalidate_preview(project_id)
-        return {"ok": True, "scene_number": scene_number, "title_text": scene.title_text, "audio_untouched": True}
+        return {
+            "ok": True,
+            "scene_number": scene_number,
+            "title_text": clean or None,
+            "elemento_id": next(
+                (e["id"] for e in _testi.elementi_di(scene) if e.get("ruolo") == "titolo"), None
+            ),
+            "audio_untouched": True,
+        }

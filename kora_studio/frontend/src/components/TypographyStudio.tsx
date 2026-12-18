@@ -342,7 +342,11 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
             ? { scene: { [String(scena)]: { stile: diff } }, motivo: `Tipografia · scena ${scena}` }
             : {
                 scene: {
-                  [String(scena)]: { testi: { [String(testoAttivo?.indice ?? 0)]: diff } },
+                  // 3.7.5 — l'override si aggancia all'id dell'elemento: spostare un
+                  // testo nella scena non deve trasferire lo stile a un altro
+                  [String(scena)]: {
+                    testi: { [String(testoAttivo?.id ?? testoAttivo?.indice ?? 0)]: diff },
+                  },
                 },
                 motivo: `Tipografia · scena ${scena}, testo ${indice}`,
               };
@@ -459,6 +463,7 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
         scena,
         azione,
         indice: testoAttivo?.indice ?? 0,
+        elemento_id: testoAttivo?.id,
         testo: azione === "aggiungi" ? valore || "Nuovo testo" : undefined,
       });
       setStato(nuovo);

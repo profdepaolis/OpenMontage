@@ -253,12 +253,18 @@ def _piano_progetto(director: Any, project_id: str) -> tuple[dict[str, Any], dic
     progetto, scene = director._project_scenes(project_id)
     preferenze = progetto.get("preferences") or {}
     reel_spec = preferenze.get("reel_spec") or {}
-    firma_cfg = reel_spec.get("firma") or {}
+    # 3.7.5 — la firma si legge dal piano audio del progetto: prima si cercava
+    # `reel_spec.firma` (chiave inesistente) e il Mixer dichiarava «nessuna firma»
+    # mentre il montaggio la suonava. Ora i due leggono la stessa decisione.
+    from kora_studio.agents import piano_composizione
+
+    decisioni_audio = piano_composizione.audio_del_progetto(progetto, scene)
+    firma_cfg = (decisioni_audio.get("firma") or {}).get("config") or {}
     firma: dict[str, Any] = {"richiesta": False}
     try:
         from kora_studio.agents import sonic_signature
 
-        if firma_cfg.get("abilitata"):
+        if (decisioni_audio.get("firma") or {}).get("richiesta") and firma_cfg.get("abilitata"):
             risoluzione = sonic_signature.risolvi_per_reel(firma_cfg)
             firma = {"richiesta": True, **(risoluzione or {})}
     except Exception:
@@ -283,6 +289,7 @@ def _piano_progetto(director: Any, project_id: str) -> tuple[dict[str, Any], dic
         firma=firma,
         clip_audio=clip_cues,
     )
+    piano["decisioni_audio"] = decisioni_audio
     return progetto, piano, scene
 
 

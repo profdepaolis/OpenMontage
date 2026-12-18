@@ -1,0 +1,59 @@
+{
+  "preview": "/tmp/collaudo3743_7hx8yy64/kora_data/projects/prj_bde1519652/prj_bde1519652_preview.mp4",
+  "tinta_legacy": [
+    226,
+    208,
+    168
+  ],
+  "tolleranza": 12,
+  "fotogrammi": [
+    {
+      "secondo": 6.0,
+      "banda_px": 0,
+      "righe": [],
+      "y_da": null,
+      "y_a": null,
+      "pixel": 0,
+      "larghezza": 1080,
+      "altezza": 1920,
+      "avorio_px": 3024,
+      "file": "f_06.00.png"
+    },
+    {
+      "secondo": 12.0,
+      "banda_px": 0,
+      "righe": [],
+      "y_da": null,
+      "y_a": null,
+      "pixel": 0,
+      "larghezza": 1080,
+      "altezza": 1920,
+      "avorio_px": 4367,
+      "file": "f_12.00.png"
+    },
+    {
+      "secondo": 17.0,
+      "banda_px": 0,
+      "righe": [],
+      "y_da": null,
+      "y_a": null,
+      "pixel": 0,
+      "larghezza": 1080,
+      "altezza": 1920,
+      "avorio_px": 4653,
+      "file": "f_17.00.png"
+    }
+  ],
+  "ultimo_fotogramma": {
+    "secondo": 24.5,
+    "banda_px": 0,
+    "righe": [],
+    "y_da": null,
+    "y_a": null,
+    "pixel": 0,
+    "larghezza": 1080,
+    "altezza": 1920,
+    "file": "f_ultimo.png"
+  },
+  "scritte_residue": false
+}

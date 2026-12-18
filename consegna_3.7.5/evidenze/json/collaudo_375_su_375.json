@@ -1,0 +1,202 @@
+{
+  "radice": "/home/user/OpenMontage",
+  "prove_totali": 32,
+  "passate": 32,
+  "fallite": 0,
+  "ok": true,
+  "risultati": [
+    {
+      "prova": "T1",
+      "titolo": "dopo la migrazione nessuna scena ha la stessa scrittura in due campi",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T2",
+      "titolo": "il titolo legacy diverso resta un elemento autonomo da verificare",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T3",
+      "titolo": "eliminare marca `attivo: False`, non cancella",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T4",
+      "titolo": "gli id non vengono mai riusati",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T5",
+      "titolo": "lo specchio `screen_texts` porta l'id dell'elemento",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T6",
+      "titolo": "l'uguaglianza dei contenuti è normalizzata",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T7",
+      "titolo": "il `title_text` coperto è archiviato in `testi_legacy`",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T8",
+      "titolo": "lo stile di scena batte quello importato (s3 = 70 px)",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T9",
+      "titolo": "lo stile scelto dopo (Studio, chiusura) batte scena e progetto",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T10",
+      "titolo": "l'override si aggancia all'id dell'elemento",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T11",
+      "titolo": "il pannello elenca gli elementi con id, ruolo e stato",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T12",
+      "titolo": "gli elementi eliminati restano visibili al pannello",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T13",
+      "titolo": "aggiungere un testo crea un elemento con id nuovo",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T14",
+      "titolo": "modificare il testo conserva l'identità",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T15",
+      "titolo": "payoff e nota sono ruoli veri, con stile proprio",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T16",
+      "titolo": "nessun elemento esce dalla propria scena",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T17",
+      "titolo": "l'impronta degli elementi è deterministica",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T18",
+      "titolo": "il piano si costruisce anche senza `screen_texts` (solo elementi)",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "P1",
+      "titolo": "il piano dichiara protocollo, versione, fonti e impronta",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "P2",
+      "titolo": "anteprima e montaggio disegnano con lo stesso motore",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "P3",
+      "titolo": "la geometria scala con la risoluzione, la scelta no",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "P4",
+      "titolo": "l'impronta dei testi ignora i campi che non finiscono nei pixel",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "P5",
+      "titolo": "l'impronta sente un pixel di differenza (dimensione)",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "P6",
+      "titolo": "i sottotitoli sono un canale separato dentro il piano",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "S1",
+      "titolo": "il dry-run è in sola lettura",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "S2",
+      "titolo": "non si scrive senza backup verificato",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "S3",
+      "titolo": "la migrazione è idempotente",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "S4",
+      "titolo": "il ripristino è selettivo e conserva il resto",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "R1",
+      "titolo": "dissolvenza a zero resta zero",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "R2",
+      "titolo": "la dissolvenza finale si applica dopo i testi",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "R3",
+      "titolo": "payoff e footer sono elementi della chiusura, non testo inciso",
+      "esito": "PASS",
+      "dettaglio": ""
+    },
+    {
+      "prova": "R4",
+      "titolo": "voce spenta e firma accesa: zero chiamate alla sintesi",
+      "esito": "PASS",
+      "dettaglio": ""
+    }
+  ],
+  "moduli_assenti": {}
+}

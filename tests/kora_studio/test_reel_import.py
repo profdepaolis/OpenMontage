@@ -258,7 +258,12 @@ def test_teaser_importato_come_progetto(client):
     progetto = client.get(f"/api/projects/{dati['progetto']}").json()
     progetto = progetto.get("project", progetto)
     assert progetto["preferences"]["senza_voce"] is True
-    assert [s["title_text"] for s in progetto["storyboard"]][1] == "Qualcosa sta cambiando."
+    # 3.7.5 — il testo del JSON nasce come **elemento** con identità stabile:
+    # `title_text` non viene più riscritto (era la doppia scrittura della 3.7.4.3)
+    scena2 = progetto["storyboard"][1]
+    assert scena2["title_text"] is None
+    assert [e["testo"] for e in scena2["elementi"]] == ["Qualcosa sta cambiando."]
+    assert scena2["elementi"][0]["id"].startswith("el:")
 
 
 def test_scena_muta_dentro_un_reel_narrato_rifiutata():

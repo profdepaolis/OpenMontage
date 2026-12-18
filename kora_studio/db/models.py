@@ -123,6 +123,13 @@ class StoryboardScene(BaseModel):
     trim_out_sec: Optional[float] = None
     original_audio: bool = False
     original_audio_volume: float = 0.0
+    # 3.7.5 — gli elementi di testo sono la sorgente delle decisioni: identità
+    # stabile, ruolo, tempi, stato e provenienza. `screen_texts` resta come
+    # specchio per compatibilità e per i progetti non ancora migrati.
+    elementi: list[dict[str, Any]] = Field(default_factory=list)
+    # 3.7.5 — i campi legacy, quando sono stati migrati, si conservano qui: il
+    # motore non li legge, servono al ripristino e alla diagnosi.
+    testi_legacy: dict[str, Any] = Field(default_factory=dict)
 
 
 

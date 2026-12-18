@@ -81,12 +81,25 @@ def opzioni_outro(reel_spec: Any, project: dict[str, Any]) -> dict[str, Any]:
     for fonte in (reel_spec.get("testi_outro"), prefs.get("outro_testi")):
         if isinstance(fonte, dict):
             dichiarati.update(fonte)
+    # 3.7.5 — uno `0` è una scelta, non un valore mancante: prima la dissolvenza
+    # «spenta» tornava 0,5 e il finale continuava a spegnersi da solo.
+    def _numero(*valori: Any, default: float = 0.5) -> float:
+        for valore in valori:
+            if valore is None:
+                continue
+            try:
+                return max(0.0, float(valore))
+            except (TypeError, ValueError):
+                continue
+        return default
+
+    stile_payoff = dichiarati.get("payoff_stile")
     return {
         "payoff": str(dichiarati.get("payoff") or ""),
         "footer": str(dichiarati.get("footer") or ""),
-        "dissolvenza_finale_sec": float(
-            dichiarati.get("dissolvenza_finale_sec")
-            or (reel_spec.get("dissolvenza_finale_sec") or 0.5)
+        "payoff_stile": dict(stile_payoff) if isinstance(stile_payoff, dict) else {},
+        "dissolvenza_finale_sec": _numero(
+            dichiarati.get("dissolvenza_finale_sec"), reel_spec.get("dissolvenza_finale_sec")
         ),
     }
 

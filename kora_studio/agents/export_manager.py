@@ -310,6 +310,15 @@ class ExportManager:
         if include_no_music_variant:
             no_music_mp4 = export_dir / f"{project_id}_senza_musica.mp4"
             no_mus_plan = {**audio_plan, "include_music": False, "music": None}
+            # 3.7.5 — anche la variante passa dal piano: la musica è spenta
+            # **nel piano**, non in un secondo insieme di argomenti.
+            import copy as _copy
+
+            piano_variante = _copy.deepcopy(argomenti_testi.get("piano") or {})
+            musica = (piano_variante.get("audio") or {}).get("musica")
+            if isinstance(musica, dict):
+                musica.update({"muto": True, "volume": 0.0})
+            piano_variante["variante"] = "senza_musica"
             no_mus_wav = project_dir / "audio_mix_nomusic.wav"
             self.sound_designer.render_mix(
                 total_duration_sec=expected_duration,
@@ -327,7 +336,7 @@ class ExportManager:
                 output_mp4=no_music_mp4,
                 include_subtitles=True,
                 fps=fps,
-                **argomenti_testi,
+                **{**argomenti_testi, "piano": piano_variante, "piano_audio": piano_variante.get("audio")},
             )
 
         # 5. Editable project JSON

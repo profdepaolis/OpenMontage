@@ -1753,6 +1753,8 @@ export const koraApi = {
       scena: number;
       azione?: "aggiungi" | "modifica" | "elimina";
       indice?: number;
+      // 3.7.5 — l'elemento ha un'identità stabile: si modifica quella, non la posizione
+      elemento_id?: string;
       testo?: string;
       inizio?: number;
       fine?: number;

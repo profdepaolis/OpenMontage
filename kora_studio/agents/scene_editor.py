@@ -87,7 +87,17 @@ MAX_MOTION_INTENSITY = 2.0
 
 
 def _scene_summary(scene: StoryboardScene) -> dict[str, Any]:
+    # 3.7.5 — il riassunto mostra ciò che si vede davvero (gli elementi), non i
+    # campi legacy: `title_text` è la **vista** del titolo, non una seconda verità.
+    from kora_studio.agents import testi as _testi
+
+    elementi = _testi.elementi_di(scene)
+    attivi = _testi.attivi(elementi)
+    titolo = next(
+        (str(e.get("testo") or "") for e in attivi if e.get("ruolo") == "titolo"), None
+    ) or scene.title_text
     return {
+        "elementi": [dict(e) for e in attivi],
         "scene_number": scene.scene_number,
         "start_sec": scene.start_sec,
         "end_sec": scene.end_sec,
@@ -119,7 +129,7 @@ def _scene_summary(scene: StoryboardScene) -> dict[str, Any]:
         "crop_focus": scene.crop_focus,
         "caption_style": scene.caption_style,
         "caption_overrides": dict(scene.caption_overrides or {}),
-        "title_text": scene.title_text,
+        "title_text": titolo,
         "asset_history": list(getattr(scene, "asset_history", []) or []),
         "authenticity_status": scene.authenticity_status,
         "shot_plan": scene.shot_plan,
@@ -298,7 +308,12 @@ class SceneEditor:
                 if voce["fine"] <= voce["inizio"]:
                     raise ValueError("un testo non può finire prima di iniziare")
                 nuovi.append(voce)
-            scene.screen_texts = nuovi
+            # 3.7.5 — il pannello scene non scrive la copia visibile: scrive gli
+            # elementi (id conservati, sparizioni = `attivo: False`), e
+            # `scrivi_elementi` allinea `screen_texts` per il resto del codice.
+            from kora_studio.agents import testi as _testi
+
+            _testi.scrivi_elementi(scene, _testi.da_patch_schermo(scene, nuovi))
         if "caption_style" in patch:
             scene.caption_style = patch["caption_style"] or None
         if "caption_overrides" in patch and patch["caption_overrides"] is not None:

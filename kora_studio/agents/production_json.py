@@ -626,7 +626,12 @@ def produci_da_json(
         return risultato
 
     # --- 3. firma sonora: riuso prima, sintesi solo se serve ---------------- #
-    firma_cfg = sonic_signature.normalizza_config(reel_spec.get("firma_vocale"))
+    # 3.7.5 — la firma è una decisione del progetto (`preferenze.firma`), non una
+    # chiave letta a ogni produzione: la stessa che legge il Mixer.
+    from kora_studio.agents import preferenze as _preferenze
+
+    decisioni_firma = _preferenze.firma(proj.get("preferences") or {})
+    firma_cfg = sonic_signature.normalizza_config(decisioni_firma.get("config"))
     firma = {"richiesta": bool(firma_cfg.get("abilitata"))}
     if firma_cfg.get("abilitata"):
         risoluzione = sonic_signature.risolvi_per_reel(firma_cfg, client=client)
@@ -681,10 +686,16 @@ def produci_da_json(
 
     # --- 4. audio: piano con clip originali, musica, ambienti, firma -------- #
     clip_cues, clip_senza_traccia = _clip_audio(scenes, director.vault)
+    # 3.7.5 — un solo piano audio: la musica che il Mixer mostra è quella montata
+    from kora_studio.agents import piano_composizione as _piano
+
+    decisioni_audio = _piano.audio_del_progetto(proj, scenes)
     music_id = None
     preferenza = reel_spec.get("musica") or {}
     if preferenza.get("brano") or preferenza.get("id"):
         music_id = preferenza.get("id")
+    if (decisioni_audio.get("musica") or {}).get("id"):
+        music_id = decisioni_audio["musica"]["id"]
     piano = director.sound_designer.plan_audio(
         scenes=scenes,
         preset=proj.get("preset") or "cinematic_identity",
@@ -720,7 +731,16 @@ def produci_da_json(
     # --- 5. montaggio ------------------------------------------------------- #
     output_mp4 = project_dir / f"{project_id}_reel.mp4"
     sorgenti = _sorgenti_testo(scenes, director.vault)
-    from kora_studio.agents import typography as _typography
+    # 3.7.5 — il montaggio riceve **il** piano, non una copia di argomenti:
+    # anteprima, export e produzione da JSON passano dallo stesso oggetto.
+    argomenti_testi = _preferenze.argc_render(proj, scenes=scenes)
+    piano_composizione = argomenti_testi.pop("piano")
+    piano_audio = argomenti_testi.pop("piano_audio", None)
+    argomenti_testi.pop("tipografia", None)
+    argomenti_testi.pop("opzioni_outro", None)
+    argomenti_testi.pop("contrasto_auto", None)
+    argomenti_testi.pop("rapporto_contrasto_minimo", None)
+    argomenti_testi.pop("screen_texts", None)
 
     edit = director.editor.render_reel(
         project_id=project_id,
@@ -732,16 +752,10 @@ def produci_da_json(
         output_mp4=output_mp4,
         include_subtitles=include_subtitles,
         fps=fps,
-        screen_texts=True,
         sorgenti_testo=sorgenti,
-        contrasto_auto=bool((reel_spec.get("testi_contrasto") or {}).get("automatico", True)),
-        rapporto_contrasto_minimo=float(
-            (reel_spec.get("testi_contrasto") or {}).get("rapporto_minimo", 4.5)
-        ),
-        # lo stile deciso nello Studio, non un secondo insieme di costanti
-        tipografia=_typography.leggi_impianto(proj.get("preferences") or {}),
-        # 3.7.3 (C6) — l'outro non aggiunge testi al logo se non richiesto
-        opzioni_outro=_opzioni_outro(reel_spec, proj),
+        piano=piano_composizione,
+        piano_audio=piano_audio or (piano_composizione.get("audio") if piano_composizione else None),
+        **argomenti_testi,
     )
 
     # --- 6. logo: la chiusura monta SEMPRE il logo originale del Vault ------- #

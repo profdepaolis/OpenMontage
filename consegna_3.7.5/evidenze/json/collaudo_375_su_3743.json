@@ -1,0 +1,210 @@
+{
+  "radice": "/tmp/base",
+  "prove_totali": 32,
+  "passate": 0,
+  "fallite": 32,
+  "ok": false,
+  "risultati": [
+    {
+      "prova": "T1",
+      "titolo": "dopo la migrazione nessuna scena ha la stessa scrittura in due campi",
+      "esito": "FAIL",
+      "dettaglio": "non esiste una migrazione degli elementi: la stessa frase resta in due campi nelle scene [3, 5, 6, 7]"
+    },
+    {
+      "prova": "T2",
+      "titolo": "il titolo legacy diverso resta un elemento autonomo da verificare",
+      "esito": "FAIL",
+      "dettaglio": "modulo `testi` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.testi')"
+    },
+    {
+      "prova": "T3",
+      "titolo": "eliminare marca `attivo: False`, non cancella",
+      "esito": "FAIL",
+      "dettaglio": "modulo `testi` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.testi')"
+    },
+    {
+      "prova": "T4",
+      "titolo": "gli id non vengono mai riusati",
+      "esito": "FAIL",
+      "dettaglio": "modulo `testi` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.testi')"
+    },
+    {
+      "prova": "T5",
+      "titolo": "lo specchio `screen_texts` porta l'id dell'elemento",
+      "esito": "FAIL",
+      "dettaglio": "modulo `testi` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.testi')"
+    },
+    {
+      "prova": "T6",
+      "titolo": "l'uguaglianza dei contenuti è normalizzata",
+      "esito": "FAIL",
+      "dettaglio": "modulo `testi` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.testi')"
+    },
+    {
+      "prova": "T7",
+      "titolo": "il `title_text` coperto è archiviato in `testi_legacy`",
+      "esito": "FAIL",
+      "dettaglio": "modulo `testi` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.testi')"
+    },
+    {
+      "prova": "T8",
+      "titolo": "lo stile di scena batte quello importato (s3 = 70 px)",
+      "esito": "FAIL",
+      "dettaglio": "modulo `piano_composizione` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.piano_composizione')"
+    },
+    {
+      "prova": "T9",
+      "titolo": "lo stile scelto dopo (Studio, chiusura) batte scena e progetto",
+      "esito": "FAIL",
+      "dettaglio": "TypeError: risolvi() got an unexpected keyword argument 'elemento_stile'",
+      "traccia": "Traceback (most recent call last):\n  File \"/home/user/OpenMontage/tools/audit_375/collaudo_375.py\", line 576, in esegui\n    funzione(ctx)\n  File \"/home/user/OpenMontage/tools/audit_375/collaudo_375.py\", line 234, in t9\n    risolto = typography.risolvi(\n              ^^^^^^^^^^^^^^^^^^^\nTypeError: risolvi() got an unexpected keyword argument 'elemento_stile'\n"
+    },
+    {
+      "prova": "T10",
+      "titolo": "l'override si aggancia all'id dell'elemento",
+      "esito": "FAIL",
+      "dettaglio": "TypeError: risolvi() got an unexpected keyword argument 'elemento_id'",
+      "traccia": " 576, in esegui\n    funzione(ctx)\n  File \"/home/user/OpenMontage/tools/audit_375/collaudo_375.py\", line 251, in t10\n    con_id = typography.risolvi(impianto, scena=7, indice=0, testo={\"testo\": \"x\"}, elemento_id=\"el:zzz:0\")\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: risolvi() got an unexpected keyword argument 'elemento_id'\n"
+    },
+    {
+      "prova": "T11",
+      "titolo": "il pannello elenca gli elementi con id, ruolo e stato",
+      "esito": "FAIL",
+      "dettaglio": "[{'indice': 0, 'testo': 'Qualcosa sta cambiando.', 'inizio': 0, 'fine': 4, 'ruolo': 'editoriale', 'disegnabile': True, 'stile': {'famiglia': 'brand_default', 'dimensione': 70.0, 'peso': 400.0, 'colore': '#F7F3EA', 'opacita': 1.0, 'interlinea': 1.2, 'spaziatura': 0.0, 'allineamento': 'center', 'posizione': 'top', 'larghezza_massima': 0.85, 'gestione_righe': 'automatica', 'animazione_ingresso': 'fad"
+    },
+    {
+      "prova": "T12",
+      "titolo": "gli elementi eliminati restano visibili al pannello",
+      "esito": "FAIL",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T13",
+      "titolo": "aggiungere un testo crea un elemento con id nuovo",
+      "esito": "FAIL",
+      "dettaglio": "modulo `testi` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.testi')"
+    },
+    {
+      "prova": "T14",
+      "titolo": "modificare il testo conserva l'identità",
+      "esito": "FAIL",
+      "dettaglio": "modulo `testi` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.testi')"
+    },
+    {
+      "prova": "T15",
+      "titolo": "payoff e nota sono ruoli veri, con stile proprio",
+      "esito": "FAIL",
+      "dettaglio": ""
+    },
+    {
+      "prova": "T16",
+      "titolo": "nessun elemento esce dalla propria scena",
+      "esito": "FAIL",
+      "dettaglio": "modulo `piano_composizione` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.piano_composizione')"
+    },
+    {
+      "prova": "T17",
+      "titolo": "l'impronta degli elementi è deterministica",
+      "esito": "FAIL",
+      "dettaglio": "modulo `testi` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.testi')"
+    },
+    {
+      "prova": "T18",
+      "titolo": "il piano si costruisce anche senza `screen_texts` (solo elementi)",
+      "esito": "FAIL",
+      "dettaglio": "ValueError: \"StoryboardScene\" object has no field \"elementi\"",
+      "traccia": "Traceback (most recent call last):\n  File \"/home/user/OpenMontage/tools/audit_375/collaudo_375.py\", line 576, in esegui\n    funzione(ctx)\n  File \"/home/user/OpenMontage/tools/audit_375/collaudo_375.py\", line 346, in t18\n    scena.elementi = [\n    ^^^^^^^^^^^^^^\nValueError: \"StoryboardScene\" object has no field \"elementi\"\n"
+    },
+    {
+      "prova": "P1",
+      "titolo": "il piano dichiara protocollo, versione, fonti e impronta",
+      "esito": "FAIL",
+      "dettaglio": "modulo `piano_composizione` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.piano_composizione')"
+    },
+    {
+      "prova": "P2",
+      "titolo": "anteprima e montaggio disegnano con lo stesso motore",
+      "esito": "FAIL",
+      "dettaglio": "l'anteprima disegna con `_render_subtitle_overlay_png` (motore parallelo: 5,2% della larghezza, y=60%, tinta (226,208,168)), il montaggio con `text_overlay.segmenti_testo`"
+    },
+    {
+      "prova": "P3",
+      "titolo": "la geometria scala con la risoluzione, la scelta no",
+      "esito": "FAIL",
+      "dettaglio": "modulo `composizione` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.composizione')"
+    },
+    {
+      "prova": "P4",
+      "titolo": "l'impronta dei testi ignora i campi che non finiscono nei pixel",
+      "esito": "FAIL",
+      "dettaglio": "modulo `piano_composizione` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.piano_composizione')"
+    },
+    {
+      "prova": "P5",
+      "titolo": "l'impronta sente un pixel di differenza (dimensione)",
+      "esito": "FAIL",
+      "dettaglio": "modulo `piano_composizione` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.piano_composizione')"
+    },
+    {
+      "prova": "P6",
+      "titolo": "i sottotitoli sono un canale separato dentro il piano",
+      "esito": "FAIL",
+      "dettaglio": "modulo `piano_composizione` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.piano_composizione')"
+    },
+    {
+      "prova": "S1",
+      "titolo": "il dry-run è in sola lettura",
+      "esito": "FAIL",
+      "dettaglio": "modulo `migrazione_testi` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.migrazione_testi')"
+    },
+    {
+      "prova": "S2",
+      "titolo": "non si scrive senza backup verificato",
+      "esito": "FAIL",
+      "dettaglio": "modulo `migrazione_testi` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.migrazione_testi')"
+    },
+    {
+      "prova": "S3",
+      "titolo": "la migrazione è idempotente",
+      "esito": "FAIL",
+      "dettaglio": "modulo `migrazione_testi` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.migrazione_testi')"
+    },
+    {
+      "prova": "S4",
+      "titolo": "il ripristino è selettivo e conserva il resto",
+      "esito": "FAIL",
+      "dettaglio": "modulo `migrazione_testi` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.migrazione_testi')"
+    },
+    {
+      "prova": "R1",
+      "titolo": "dissolvenza a zero resta zero",
+      "esito": "FAIL",
+      "dettaglio": "{'payoff': '', 'footer': '', 'dissolvenza_finale_sec': 0.5}"
+    },
+    {
+      "prova": "R2",
+      "titolo": "la dissolvenza finale si applica dopo i testi",
+      "esito": "FAIL",
+      "dettaglio": "il montaggio non passa da un compositore unico: la dissolvenza non può essere dopo i testi perché i testi si disegnano in due punti diversi"
+    },
+    {
+      "prova": "R3",
+      "titolo": "payoff e footer sono elementi della chiusura, non testo inciso",
+      "esito": "FAIL",
+      "dettaglio": "modulo `piano_composizione` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.piano_composizione')"
+    },
+    {
+      "prova": "R4",
+      "titolo": "voce spenta e firma accesa: zero chiamate alla sintesi",
+      "esito": "FAIL",
+      "dettaglio": "modulo `piano_composizione` assente in questa versione (ModuleNotFoundError: No module named 'kora_studio.agents.piano_composizione')"
+    }
+  ],
+  "moduli_assenti": {
+    "testi": "ModuleNotFoundError: No module named 'kora_studio.agents.testi'",
+    "piano_composizione": "ModuleNotFoundError: No module named 'kora_studio.agents.piano_composizione'",
+    "composizione": "ModuleNotFoundError: No module named 'kora_studio.agents.composizione'",
+    "migrazione_testi": "ModuleNotFoundError: No module named 'kora_studio.agents.migrazione_testi'"
+  }
+}

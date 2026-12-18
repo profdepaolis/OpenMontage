@@ -1,0 +1,27 @@
+{
+  "progetto": "prj_bde1519652",
+  "con_zero": {
+    "dissolvenza_richiesta": 0.0,
+    "comando_catturato": true,
+    "fade": [],
+    "overlay_nel_grafo": 4,
+    "indice_primo_overlay": 2,
+    "indice_fade": null
+  },
+  "con_mezzo": {
+    "dissolvenza_richiesta": 0.5,
+    "comando_catturato": true,
+    "fade": [
+      {
+        "st": 24.5,
+        "d": 0.5
+      }
+    ],
+    "overlay_nel_grafo": 4,
+    "indice_primo_overlay": 2,
+    "indice_fade": 9
+  },
+  "zero_resta_zero": true,
+  "mezzo_applicato": true,
+  "fade_dopo_i_testi": true
+}

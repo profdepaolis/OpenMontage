@@ -39,10 +39,13 @@ from kora_studio import config
 from kora_studio.config import ASSETS_KORA_DIR
 
 #: ruoli editoriali: ognuno ha una funzione, non solo una dimensione
-RUOLI: tuple[str, ...] = ("editoriale", "sottotitolo", "titolo", "cta", "voiceover")
+# 3.7.5 — `payoff` e `nota` sono ruoli veri: la chiusura si governa campo per
+# campo (posizione, dimensione, colore, durata, ingresso, uscita) e non è più
+# testo inciso nel fotogramma.
+RUOLI: tuple[str, ...] = ("editoriale", "sottotitolo", "titolo", "cta", "payoff", "nota", "voiceover")
 
 #: ruoli che finiscono sullo schermo (il voiceover si pronuncia)
-RUOLI_DISEGNABILI: tuple[str, ...] = ("editoriale", "sottotitolo", "titolo", "cta")
+RUOLI_DISEGNABILI: tuple[str, ...] = ("editoriale", "sottotitolo", "titolo", "cta", "payoff", "nota")
 
 #: limiti per campo: (minimo, massimo). Fuori da qui il valore viene riportato.
 LIMITI: dict[str, tuple[float, float]] = {
@@ -145,6 +148,41 @@ STILI_RUOLO: dict[str, dict[str, Any]] = {
         "animazione_ingresso": "fade_in",
         "animazione_uscita": "fade_out",
         "durata_animazione": 0.35,
+    },
+    "payoff": {
+        # la firma di chiusura: corsivo del brand, sotto il logo, mai sopra
+        "famiglia": "brand_default",
+        "dimensione": 44,
+        "peso": 400,
+        "colore": "#F5F0E6",
+        "opacita": 1.0,
+        "interlinea": 1.18,
+        "spaziatura": 0.6,
+        "allineamento": "center",
+        "posizione": "bottom",
+        "y": -0.22,
+        "larghezza_massima": 0.86,
+        "gestione_righe": "automatica",
+        "animazione_ingresso": "fade_in",
+        "animazione_uscita": "fade_out",
+        "durata_animazione": 0.5,
+    },
+    "nota": {
+        "famiglia": "space_grotesk",
+        "dimensione": 22,
+        "peso": 400,
+        "colore": "#B2A48A",
+        "opacita": 1.0,
+        "interlinea": 1.20,
+        "spaziatura": 1.4,
+        "allineamento": "center",
+        "posizione": "bottom",
+        "y": -0.15,
+        "larghezza_massima": 0.80,
+        "gestione_righe": "automatica",
+        "animazione_ingresso": "fade_in",
+        "animazione_uscita": "fade_out",
+        "durata_animazione": 0.45,
     },
     "cta": {
         "famiglia": "space_grotesk",
@@ -627,7 +665,11 @@ def _campi_testo(testo: Optional[dict[str, Any]]) -> dict[str, Any]:
         "animazione_uscita", "durata_animazione", "gestione_righe", "colore",
         "colore_hex", "ombra", "contorno", "gradiente", "sfondo", "contrasto", "ruolo",
     }
-    campi = {k: v for k, v in testo.items() if k in chiavi}
+    # 3.7.5 — l'elemento canonico tiene lo stile in `stile`: prima si leggevano
+    # solo le chiavi piatte e lo stile scritto nell'elemento si perdeva.
+    annidato = testo.get("stile") if isinstance(testo.get("stile"), dict) else {}
+    campi = {**{k: v for k, v in annidato.items() if k in chiavi},
+             **{k: v for k, v in testo.items() if k in chiavi}}
     if "font" in campi and "famiglia" not in campi:
         campi["famiglia"] = campi.pop("font")
     if "colore" in campi and "colore_hex" not in campi:
@@ -670,6 +712,8 @@ def risolvi(
     testo: Optional[dict[str, Any]] = None,
     ruolo: Optional[str] = None,
     uid: Optional[str] = None,
+    elemento_id: Optional[str] = None,
+    elemento_stile: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """Lo stile **effettivo** di un testo, con la provenienza di ogni livello.
 
@@ -715,11 +759,23 @@ def risolvi(
         for chiave in voce_scena["stile"]:
             provenienza[chiave] = "scena"
     if isinstance(voce_scena, dict) and isinstance(voce_scena.get("testi"), dict):
-        elemento = voce_scena["testi"].get(str(indice))
+        # 3.7.5 — prima l'identità dell'elemento (`el:…`), poi l'indice storico:
+        # un testo nuovo in mezzo alla scena non deve rubare lo stile di un altro.
+        mappa = voce_scena["testi"]
+        elemento = mappa.get(str(elemento_id)) if elemento_id else None
+        if not isinstance(elemento, dict):
+            elemento = mappa.get(str(indice))
         if isinstance(elemento, dict):
             stile = normalizza_stile(elemento, stile)
             for chiave in elemento:
                 provenienza[chiave] = "elemento"
+
+    # 3.7.5 — lo stile scritto **nell'elemento** vince su progetto e scena: è la
+    # scelta più specifica (payoff e footer della chiusura si governano così).
+    if isinstance(elemento_stile, dict) and elemento_stile:
+        stile = normalizza_stile(elemento_stile, stile)
+        for chiave in elemento_stile:
+            provenienza[chiave] = "elemento"
 
     # coerenza finale: il ruolo non si eredita per sbaglio
     stile["ruolo"] = ruolo_scelto

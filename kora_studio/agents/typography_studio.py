@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from kora_studio.agents import text_contrast, text_overlay, typography
+from kora_studio.agents import testi as _testi
 from kora_studio import config
 from kora_studio.media_tools import find_ffmpeg
 
@@ -54,16 +55,21 @@ def _stato_scene(scene: list[Any], impianto: dict[str, Any]) -> list[dict[str, A
     elenco: list[dict[str, Any]] = []
     for scena in scene:
         testi = []
-        for indice, testo in enumerate(getattr(scena, "screen_texts", None) or []):
-            if not isinstance(testo, dict):
-                continue
+        # 3.7.5 — il pannello legge gli **elementi**, non i campi legacy: ogni
+        # scritta ha un id stabile e uno stato, anche quando è nata da un titolo.
+        tutti = _testi.elementi_di(scena)
+        for indice, testo in enumerate(_testi.attivi(tutti)):
             risolto = typography.risolvi(
                 impianto, scena=int(scena.scene_number), indice=indice, testo=testo,
                 uid=getattr(scena, "scene_uid", None) or None,
+                elemento_id=testo.get("id"),
             )
             testi.append(
                 {
                     "indice": indice,
+                    "id": testo.get("id"),
+                    "attivo": bool(testo.get("attivo", True)),
+                    "origine": testo.get("origine"),
                     "testo": testo.get("testo"),
                     "inizio": testo.get("inizio"),
                     "fine": testo.get("fine"),
@@ -91,6 +97,12 @@ def _stato_scene(scene: list[Any], impianto: dict[str, Any]) -> list[dict[str, A
                 "asset_id": getattr(scena, "selected_asset_id", None),
                 "override_scena": (voce_scena or {}).get("stile"),
                 "testi": testi,
+                # 3.7.5 — eliminare non distrugge: l'elemento resta, marcato
+                "testi_eliminati": [
+                    {"id": e.get("id"), "testo": e.get("testo")}
+                    for e in tutti
+                    if not e.get("attivo", True)
+                ],
             }
         )
     return elenco
@@ -338,25 +350,49 @@ def aggiorna_testi(director: Any, project_id: str, payload: dict[str, Any]) -> d
     if (scena.locks or {}).get("caption"):
         raise ValueError(f"la scena {numero} ha il testo bloccato: sblocca prima di modificare")
 
-    testi = [dict(t) for t in (scena.screen_texts or []) if isinstance(t, dict)]
+    # 3.7.5 — si modifica l'elemento con il suo id, non la copia visibile:
+    # `scrivi_elementi` tiene allineato lo specchio `screen_texts`.
+    elementi = _testi.elementi_di(scena)
     indice = int(payload.get("indice") or 0)
+    identificativo = payload.get("elemento_id")
+    usati = {str(e.get("id")) for e in elementi}
+
+    def _posizione() -> int:
+        if identificativo:
+            for posizione, elemento in enumerate(elementi):
+                if str(elemento.get("id")) == str(identificativo):
+                    return posizione
+            raise KeyError(f"elemento {identificativo} inesistente nella scena {numero}")
+        # l'indice storico conta i testi **visibili**: gli eliminati restano
+        # nell'elenco completo ma non spostano la numerazione del pannello
+        visibili = [e for e in elementi if e.get("attivo", True)]
+        if 0 <= indice < len(visibili):
+            return elementi.index(visibili[indice])
+        raise KeyError(f"testo {indice} inesistente nella scena {numero}")
 
     if azione == "aggiungi":
-        nuovo = {
-            "testo": str(payload.get("testo") or "Nuovo testo"),
-            "inizio": float(payload.get("inizio") or 0.0),
-            "fine": float(payload.get("fine") or min(scena.duration_sec, 3.0)),
-            "ruolo": str(payload.get("ruolo") or "editoriale"),
-        }
-        testi.append(nuovo)
+        elementi.append(
+            _testi.normalizza_elemento(
+                {
+                    "testo": str(payload.get("testo") or "Nuovo testo"),
+                    "inizio": float(payload.get("inizio") or 0.0),
+                    "fine": float(payload.get("fine") or min(scena.duration_sec, 3.0)),
+                    "ruolo": str(payload.get("ruolo") or "editoriale"),
+                    "origine": {"fonte": "studio", "campo_originale": "aggiunta"},
+                },
+                scene_uid=getattr(scena, "scene_uid", None),
+                indice=len(elementi),
+                durata_scena=float(scena.duration_sec or 0),
+                usati=usati,
+            )
+        )
     elif azione == "elimina":
-        if indice < 0 or indice >= len(testi):
-            raise KeyError(f"testo {indice} inesistente nella scena {numero}")
-        testi.pop(indice)
+        posizione = _posizione()
+        # nessuna cancellazione: l'elemento resta, marcato `attivo: False`
+        elementi = _testi.elimina(elementi, str(elementi[posizione]["id"]))
     else:
-        if indice < 0 or indice >= len(testi):
-            raise KeyError(f"testo {indice} inesistente nella scena {numero}")
-        voce = dict(testi[indice])
+        posizione = _posizione()
+        voce = dict(elementi[posizione])
         if payload.get("testo") is not None:
             contenuto = str(payload["testo"]).strip()
             if not contenuto:
@@ -371,9 +407,14 @@ def aggiorna_testi(director: Any, project_id: str, payload: dict[str, Any]) -> d
             voce["ruolo"] = str(payload["ruolo"])
         if float(voce.get("fine") or 0) <= float(voce.get("inizio") or 0):
             voce["fine"] = round(min(scena.duration_sec, float(voce.get("inizio") or 0) + 1.0), 3)
-        testi[indice] = voce
-
-    scena.screen_texts = testi
+        elementi[posizione] = _testi.normalizza_elemento(
+            voce,
+            scene_uid=getattr(scena, "scene_uid", None),
+            indice=posizione,
+            durata_scena=float(scena.duration_sec or 0),
+            usati=usati - {str(voce.get("id"))},
+        )
+    _testi.scrivi_elementi(scena, elementi)
     director._persist_scenes(project_id, scene, f"Testi a schermo · scena {numero}")
     risultato = stato(director, project_id)
     voce_scena = next((s for s in risultato["scene"] if int(s["scene_number"]) == numero), {})

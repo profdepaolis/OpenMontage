@@ -1104,6 +1104,11 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
                 "testi_contrasto": (normalizzato.get("testi_contrasto") or {}),
             },
         }
+        # 3.7.5 — i valori del JSON passano **ora** nello stato persistente: dopo
+        # l'importazione nessun percorso rilegge il reel_spec per decidere.
+        from kora_studio.agents import piano_composizione as _piano
+
+        prefs_extra = _piano.materializza_stato_iniziale(prefs_extra, normalizzato)
         creato = director.create_project(
             title=progetto["titolo"],
             theme=progetto["tema"],

@@ -84,20 +84,36 @@ def test_override_di_scena_arrivano_al_disegnatore(progetto, scene, tmp_path):
 def test_il_montaggio_da_interfaccia_riceve_gli_argomenti_dello_studio(
     director, progetto, scene, tmp_path, monkeypatch
 ):
-    """Il montaggio prende la tipografia da un solo posto, non da un default."""
+    """Il montaggio prende la tipografia da un solo posto, non da un default.
+
+    3.7.5 — il «posto» è il Piano Effettivo di Composizione: l'interfaccia passa
+    quel piano, e al disegnatore arrivano gli stili già risolti (70 px sulla
+    scena 3, contrasto manuale). La verifica è sulla catena, non sulla copia dei
+    dizionari: chi disegna riceve **il** piano.
+    """
     argomenti = director.argomenti_testi(progetto, scene)
     assert argomenti["tipografia"]["scene"], "le scene con override devono arrivare"
     assert argomenti["contrasto_auto"] is False, "il progetto ha il contrasto manuale"
     assert set(argomenti["sorgenti_testo"]) == set()  # nessun materiale nell'estratto
 
+    piano = argomenti["piano"]
+    scene_piano = {s["numero"]: s for s in piano["scene"]}
+    elemento3 = next(e for e in scene_piano[3]["elementi"] if e["disegnabile"])
+    assert elemento3["stile"]["dimensione"] == 70.0
+    assert elemento3["provenienza"]["dimensione"] == "scena"
+    # una sola scritta per scena: il titolo legacy identico non è un secondo disegno
+    for numero, scena_piano in scene_piano.items():
+        attivi = [e["testo"] for e in scena_piano["elementi"] if e["disegnabile"]]
+        assert len(attivi) == len(set(attivi)), f"scena {numero}: doppia scrittura {attivi}"
+
     acquisito: dict = {}
 
-    def finto_segmenti(scene_, out_dir, **kwargs):
+    def finto_segmenti(piano_, **kwargs):
         acquisito.update(kwargs)
-        acquisito["scene"] = list(scene_)
-        return []
+        acquisito["piano"] = piano_
+        return {}
 
-    monkeypatch.setattr(cinematic_editor.text_overlay, "segmenti_testo", finto_segmenti)
+    monkeypatch.setattr(cinematic_editor.composizione, "segmenti_piano", finto_segmenti)
     monkeypatch.setattr(
         CinematicEditor, "_render_scene_clip", lambda self, *a, **k: (tmp_path / "finta.mp4", {"cache_hit": True})
     )
@@ -117,9 +133,8 @@ def test_il_montaggio_da_interfaccia_riceve_gli_argomenti_dello_studio(
         **argomenti,
     )
 
-    assert acquisito["tipografia"] == argomenti["tipografia"]
-    assert acquisito["contrasto_auto"] is False
-    assert acquisito["rapporto_minimo"] == 4.5
+    assert acquisito["piano"]["impronta"] == piano["impronta"]
+    assert acquisito["larghezza"] == 1080
 
 
 def test_colore_scritto_senza_cancelletto_non_diventa_avorio(progetto, scene, tmp_path):

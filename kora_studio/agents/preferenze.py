@@ -120,7 +120,13 @@ def firma(preferenze: Optional[dict[str, Any]]) -> dict[str, Any]:
 
     prefs = preferenze or {}
     reel_spec = prefs.get("reel_spec") or {}
-    grezzo = reel_spec.get("firma_vocale")
+    # 3.7.5 — prima lo stato persistente (`firma_vocale` nella preferenza, dove
+    # scrive lo Studio), poi il JSON come valore iniziale dell'importazione.
+    da = "preferences.firma_vocale"
+    grezzo = prefs.get("firma_vocale")
+    if not isinstance(grezzo, dict):
+        grezzo = reel_spec.get("firma_vocale")
+        da = "reel_spec.firma_vocale"
     if not isinstance(grezzo, dict):
         return {
             "abilitata": False,
@@ -142,7 +148,7 @@ def firma(preferenze: Optional[dict[str, Any]]) -> dict[str, Any]:
     return {
         "abilitata": abilitata,
         "config": config,
-        "da": "reel_spec.firma_vocale",
+        "da": da,
         "indipendente_dalla_voce": True,
         "motivo": motivo,
     }
@@ -183,7 +189,9 @@ def testi(
         "da": da,
         "scene": len(impianto.get("scene") or {}),
         "override_scene": sorted(str(k) for k in (impianto.get("scene") or {})),
-        "outro": render_state.opzioni_outro(reel_spec, {"preferences": prefs}),
+        # 3.7.5 — la chiusura è una decisione del progetto: `preferences.outro_testi`
+        # vince sul `reel_spec`, e uno `0` dichiarato resta zero (prima diventava 0,5).
+        "outro": _opzioni_outro_da_chiusura({"preferences": prefs}),
     }
 
 
@@ -232,15 +240,21 @@ def argc_render(
     progetto aveva due video diversi a seconda di come lo si produceva. Da qui in
     poi esiste un solo insieme di argomenti.
     """
+    from kora_studio.agents import piano_composizione
+
     decisioni = risolvi(project)
     testi = decisioni["testi"]
-    return {
+    piano = piano_composizione.costruisci(project, scene=scenes)
+    argomenti = {
         "screen_texts": True,
         "tipografia": testi["impianto"],
         "contrasto_auto": bool(testi["contrasto_automatico"]),
         "rapporto_contrasto_minimo": float(testi["rapporto_minimo"]),
         "opzioni_outro": testi["outro"],
     }
+    argomenti.update(piano_composizione.argomenti_render(piano))
+    argomenti["piano_audio"] = piano.get("audio")
+    return argomenti
 
 
 def scala_impianto(impianto: Optional[dict[str, Any]], fattore: float) -> dict[str, Any]:
@@ -296,36 +310,35 @@ def sorgenti_testo(scenes: list[Any], vault: Any) -> dict[int, dict[str, Any]]:
 
 
 def impronta_testi(project: Optional[dict[str, Any]], scenes: list[Any]) -> str:
-    """L'impronta di **come appariranno** i testi: serve alle cache del video.
+    """L'impronta di **come appariranno** i testi: quella del piano effettivo.
 
     Le clip di scena non contengono testo (si disegna al montaggio), quindi non
     devono invalidarsi quando cambia la tipografia; l'anteprima e il Reel invece
-    sì. Questa impronta è il pezzo che mancava a quest'ultimo caso.
+    sì. Da 3.7.5 l'impronta è quella del Piano Effettivo di Composizione: se un
+    campo legacy non finisce nei pixel (titolo coperto da un elemento identico,
+    `subtitle_text` vuoto), non cambia più nulla — ed è corretto così.
     """
-    from kora_studio.agents import typography
+    from kora_studio.agents import piano_composizione
 
-    progetto = project or {}
-    impianto = (progetto.get("preferences") or {}).get("tipografia") or {}
-    elenco: list[dict[str, Any]] = []
-    for scena in scenes or []:
-        for indice, testo in enumerate(getattr(scena, "screen_texts", None) or []):
-            if not isinstance(testo, dict):
-                continue
-            risolto = typography.risolvi(
-                typography.leggi_impianto({"tipografia": impianto}),
-                scena=int(getattr(scena, "scene_number", 0) or 0),
-                indice=indice,
-                testo=testo,
-                uid=getattr(scena, "scene_uid", None) or None,
-            )
-            elenco.append(
-                {
-                    "scena": int(getattr(scena, "scene_number", 0) or 0),
-                    "indice": indice,
-                    "testo": str(testo.get("testo") or ""),
-                    "inizio": testo.get("inizio"),
-                    "fine": testo.get("fine"),
-                    "stile": risolto.get("stile"),
-                }
-            )
-    return _sha(elenco)
+    piano = piano_composizione.costruisci(project or {}, scene=list(scenes or []))
+    return piano_composizione.impronta_testi(piano)
+
+
+def scala_piano(piano: Optional[dict[str, Any]], fattore: float) -> dict[str, Any]:
+    """Lo stesso piano a un'altra risoluzione (anteprima 540×960)."""
+    from kora_studio.agents import piano_composizione
+
+    return piano_composizione.scala(piano or {}, fattore)
+
+
+def _opzioni_outro_da_chiusura(project: dict[str, Any]) -> dict[str, Any]:
+    """La chiusura del piano nella forma storica `opzioni_outro`."""
+    from kora_studio.agents import piano_composizione
+
+    chiusura = piano_composizione.chiusura_del_progetto(project or {})
+    return {
+        "payoff": chiusura.get("payoff") or "",
+        "footer": chiusura.get("footer") or "",
+        "dissolvenza_finale_sec": float(chiusura.get("dissolvenza_finale_sec") or 0.0),
+        "payoff_stile": dict(chiusura.get("payoff_stile") or {}),
+    }

@@ -1,0 +1,24 @@
+{
+  "comando": "pytest tests/kora_studio -q",
+  "versione_3_7_4_3": {"commit": "b6a78b1", "passati": 665, "falliti": 5, "saltati": 5,
+    "falliti_dettaglio": [
+      "test_ai_engine_v27::test_qc_counts_exact_frames_and_never_estimates",
+      "test_pipeline_and_api::test_api_endpoints_and_full_e2e_reel_production",
+      "test_providers_and_cost::test_provider_manager_registry_and_zero_spend_selection",
+      "test_upgrade_2_acceptance::test_scenario_10_export_and_real_video_verification",
+      "test_v28_cinematic_intelligence::test_preview_manifest_has_all_card_elements_and_cache"
+    ],
+    "nota": "tutti d'ambiente: ffprobe/PyAV assenti, registro provider"},
+  "versione_3_7_5": {"passati": 692, "falliti": 5, "saltati": 5,
+    "falliti_dettaglio": [
+      "test_ai_engine_v27::test_qc_counts_exact_frames_and_never_estimates",
+      "test_pipeline_and_api::test_api_endpoints_and_full_e2e_reel_production",
+      "test_providers_and_cost::test_provider_manager_registry_and_zero_spend_selection",
+      "test_upgrade_2_acceptance::test_scenario_10_export_and_real_video_verification",
+      "test_v28_cinematic_intelligence::test_preview_manifest_has_all_card_elements_and_cache"
+    ],
+    "durata_sec": 1038.4,
+    "nota": "stessi 5 fallimenti d'ambiente del punto di partenza: nessuna regressione"},
+  "collaudo_375": {"su_3_7_5": "32/32", "su_3_7_4_3": "0/32"},
+  "collaudo_3743_rieseguito_su_3_7_5": "13/13"
+}

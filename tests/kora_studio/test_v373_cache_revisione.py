@@ -39,7 +39,16 @@ def test_la_chiave_cambia_se_cambiano_i_testi_di_scena():
     assert chiave_prima != chiave_seconda, "il testo di scena deve entrare nella chiave"
 
 
-def test_la_chiave_della_scena_finale_dipende_dal_payoff():
+def test_la_clip_finale_non_dipende_dal_payoff_ma_il_video_si():
+    """3.7.5 — la clip dell'outro incide **solo il logo**: il payoff è un elemento.
+
+    Prima il payoff era cotto nel fotogramma, quindi cambiarlo invalidava la clip
+    (e la dissolvenza restava incisa). Ora la clip non contiene testi: non si
+    rigenera per una parola, mentre il piano — e quindi l'anteprima e il MP4 —
+    cambia. È la stessa regola già valida per le altre scene.
+    """
+    from kora_studio.agents import piano_composizione
+
     scene = _scene()
     finale = scene[-1]
     finale.is_outro = True
@@ -55,10 +64,16 @@ def test_la_chiave_della_scena_finale_dipende_dal_payoff():
     editor.opzioni_outro = {"payoff": "Un altro payoff.", "footer": "", "dissolvenza_finale_sec": 1.2}
     terza = CinematicEditor._scene_cache_key(editor, finale, "sha_logo", 0.0)
 
-    assert len({prima, seconda, terza}) == 3, (
-        "payoff e durata della dissolvenza cambiano il fotogramma finale: "
-        "non possono riusare il file già montato"
+    assert prima == seconda == terza, "la clip è solo logo: il payoff non la riguarda"
+
+    # ciò che **deve** cambiare è il piano di composizione
+    chiusura_a = piano_composizione.chiusura_del_progetto(
+        {"preferences": {"outro_testi": {"payoff": "The Art of Being.", "dissolvenza_finale_sec": 0.5}}}
     )
+    chiusura_b = piano_composizione.chiusura_del_progetto(
+        {"preferences": {"outro_testi": {"payoff": "Un altro payoff.", "dissolvenza_finale_sec": 1.2}}}
+    )
+    assert chiusura_a != chiusura_b
 
 
 def test_l_anteprima_di_testo_non_usa_piu_un_nome_fisso():
