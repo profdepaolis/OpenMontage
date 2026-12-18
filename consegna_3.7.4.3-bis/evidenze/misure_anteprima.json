@@ -1,0 +1,155 @@
+{
+  "video": "/tmp/collaudo3743_rgqig2sl/kora_data/projects/prj_f1929f8d80/preview/prj_f1929f8d80_cinematic_preview.mp4",
+  "fotogrammi": [
+    {
+      "istante_sec": 6.0,
+      "altezza_px": 960,
+      "tinte": {
+        "titolo_legacy": {
+          "pixel": 364,
+          "bande": 1,
+          "estensioni_y": [
+            [
+              0.613,
+              0.631
+            ]
+          ]
+        },
+        "testo_studio": {
+          "pixel": 1509,
+          "bande": 4,
+          "estensioni_y": [
+            [
+              0.141,
+              0.168
+            ],
+            [
+              0.207,
+              0.232
+            ],
+            [
+              0.611,
+              0.611
+            ],
+            [
+              0.629,
+              0.629
+            ]
+          ]
+        },
+        "testo_oro": {
+          "pixel": 36,
+          "bande": 0,
+          "estensioni_y": []
+        }
+      }
+    },
+    {
+      "istante_sec": 12.0,
+      "altezza_px": 960,
+      "tinte": {
+        "titolo_legacy": {
+          "pixel": 286,
+          "bande": 1,
+          "estensioni_y": [
+            [
+              0.615,
+              0.63
+            ]
+          ]
+        },
+        "testo_studio": {
+          "pixel": 1006,
+          "bande": 4,
+          "estensioni_y": [
+            [
+              0.611,
+              0.611
+            ],
+            [
+              0.625,
+              0.631
+            ],
+            [
+              0.761,
+              0.779
+            ],
+            [
+              0.808,
+              0.824
+            ]
+          ]
+        },
+        "testo_oro": {
+          "pixel": 3,
+          "bande": 0,
+          "estensioni_y": []
+        }
+      }
+    },
+    {
+      "istante_sec": 17.0,
+      "altezza_px": 960,
+      "tinte": {
+        "titolo_legacy": {
+          "pixel": 169,
+          "bande": 1,
+          "estensioni_y": [
+            [
+              0.616,
+              0.63
+            ]
+          ]
+        },
+        "testo_studio": {
+          "pixel": 1067,
+          "bande": 4,
+          "estensioni_y": [
+            [
+              0.611,
+              0.611
+            ],
+            [
+              0.62,
+              0.631
+            ],
+            [
+              0.744,
+              0.772
+            ],
+            [
+              0.808,
+              0.825
+            ]
+          ]
+        },
+        "testo_oro": {
+          "pixel": 0,
+          "bande": 0,
+          "estensioni_y": []
+        }
+      }
+    },
+    {
+      "istante_sec": 21.5,
+      "altezza_px": 960,
+      "tinte": {
+        "titolo_legacy": {
+          "pixel": 0,
+          "bande": 0,
+          "estensioni_y": []
+        },
+        "testo_studio": {
+          "pixel": 0,
+          "bande": 0,
+          "estensioni_y": []
+        },
+        "testo_oro": {
+          "pixel": 19,
+          "bande": 0,
+          "estensioni_y": []
+        }
+      }
+    }
+  ]
+}

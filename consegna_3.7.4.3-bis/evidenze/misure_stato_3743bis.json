@@ -1,0 +1,252 @@
+{
+  "fixture": "tests/kora_studio/fixtures/prj_5a32d5e07a_estratto.json",
+  "A_doppioni": [
+    {
+      "scena": 1,
+      "is_outro": false,
+      "title_text": null,
+      "subtitle_text": "",
+      "screen_texts": [],
+      "titolo_uguale_al_primo_testo": false,
+      "ramo_anteprima_legacy_attivo": false
+    },
+    {
+      "scena": 2,
+      "is_outro": false,
+      "title_text": null,
+      "subtitle_text": "",
+      "screen_texts": [],
+      "titolo_uguale_al_primo_testo": false,
+      "ramo_anteprima_legacy_attivo": false
+    },
+    {
+      "scena": 3,
+      "is_outro": false,
+      "title_text": "Qualcosa sta cambiando.",
+      "subtitle_text": "",
+      "screen_texts": [
+        "Qualcosa sta cambiando."
+      ],
+      "titolo_uguale_al_primo_testo": true,
+      "ramo_anteprima_legacy_attivo": true
+    },
+    {
+      "scena": 4,
+      "is_outro": false,
+      "title_text": null,
+      "subtitle_text": "",
+      "screen_texts": [],
+      "titolo_uguale_al_primo_testo": false,
+      "ramo_anteprima_legacy_attivo": false
+    },
+    {
+      "scena": 5,
+      "is_outro": false,
+      "title_text": "Il vento ha una nuova direzione.",
+      "subtitle_text": "",
+      "screen_texts": [
+        "Il vento ha una nuova direzione."
+      ],
+      "titolo_uguale_al_primo_testo": true,
+      "ramo_anteprima_legacy_attivo": true
+    },
+    {
+      "scena": 6,
+      "is_outro": false,
+      "title_text": "29 · 30 DICEMBRE 2026",
+      "subtitle_text": "",
+      "screen_texts": [
+        "29 · 30 DICEMBRE 2026"
+      ],
+      "titolo_uguale_al_primo_testo": true,
+      "ramo_anteprima_legacy_attivo": true
+    },
+    {
+      "scena": 7,
+      "is_outro": true,
+      "title_text": "The Art of Being.",
+      "subtitle_text": "",
+      "screen_texts": [
+        "The Art of Being."
+      ],
+      "titolo_uguale_al_primo_testo": true,
+      "ramo_anteprima_legacy_attivo": false
+    }
+  ],
+  "A_conteggio_scene_con_doppione": 3,
+  "B_preferenze_testi": {
+    "da": "tipografia.globale.contrasto",
+    "contrasto": {
+      "automatico": false,
+      "colore": "#F7F3EA",
+      "rapporto_minimo": 4.5,
+      "consenti_riposizionamento": true,
+      "correzioni_automatiche": false,
+      "ombra": {
+        "attiva": true,
+        "opacita": 0.45,
+        "raggio": 7.0,
+        "offset": 3.0
+      },
+      "gradiente": {
+        "opacita": 0.28
+      },
+      "sfondo": {
+        "attivo": false
+      }
+    },
+    "contrasto_automatico": false,
+    "rapporto_minimo": 4.5,
+    "spec_automatico": true,
+    "studio_automatico": false
+  },
+  "B_scelta_studio_contro_reel_spec": {
+    "studio_ha_scritto": {
+      "ombra.attiva": false,
+      "rapporto_minimo": 7.0,
+      "automatico": false
+    },
+    "risultato_effettivo": {
+      "ombra": {
+        "attiva": true,
+        "opacita": 0.45,
+        "raggio": 7.0,
+        "offset": 3.0
+      },
+      "rapporto_minimo": 4.5,
+      "automatico": false,
+      "da": "tipografia.globale.contrasto"
+    },
+    "ombra_del_reel_spec_vince": true,
+    "soglia_del_reel_spec_vince": true
+  },
+  "C_argomenti_montaggio": {
+    "percorso_interfaccia_director.argomenti_testi": {
+      "contrasto_auto": false,
+      "rapporto_contrasto_minimo": 4.5,
+      "tipografia_scene": [
+        "uid:8ecfe606557c4c51b22b95a70adbfd96",
+        "uid:b829dfd189654b0f90caa589eefd1720",
+        "uid:e3a1be0b80674ce58e75c32a41b53cf8",
+        "uid:e42445af329e4746ac16366bce5e506d"
+      ],
+      "opzioni_outro": {
+        "payoff": "",
+        "footer": "",
+        "dissolvenza_finale_sec": 0.5
+      }
+    },
+    "percorso_json_production_json.righe_726_746": {
+      "contrasto_auto": true,
+      "rapporto_contrasto_minimo": 4.5,
+      "tipografia": "typography.leggi_impianto(preferences) — nessun argc_render"
+    },
+    "i_due_percorsi_coincidono": false
+  },
+  "D_dissolvenza_finale": {
+    "chiesto": 0,
+    "ottenuto": 0.5,
+    "motivo": "`dichiarati.get(...) or reel_spec.get(...) or 0.5`: uno 0 esplicito cade sul default"
+  },
+  "E_firma": {
+    "render_legge_reel_spec.firma_vocale": {
+      "abilitata": true,
+      "da": "reel_spec.firma_vocale"
+    },
+    "pannello_mixer_legge_reel_spec.firma": null,
+    "mixer_dichiara_richiesta": false,
+    "divergenza": true
+  },
+  "F_cache": {
+    "impronta_testi_cambia_se_cambia_title_text": false,
+    "impronta_testi_cambia_se_cambia_screen_texts": true,
+    "impronta_testi_cambia_se_cambia_subtitle_text": false,
+    "chiave_clip_cambia_se_cambia_title_text": true,
+    "nota": "la clip di scena non contiene testo (commento alle righe 142-148) ma la chiave include title_text, caption_style e caption_overrides (righe 132-136); l'impronta dei testi invece ignora titoli e sottotitoli (preferenze.py:298-340)"
+  },
+  "G_stile_effettivo": [
+    {
+      "scena": 3,
+      "chiave_scena": "uid:8ecfe606557c4c51b22b95a70adbfd96",
+      "dimensione": 70.0,
+      "posizione": "top",
+      "colore": "#F7F3EA",
+      "contrasto_automatico": false,
+      "provenienza": {
+        "dimensione": "scena",
+        "colore": "scena",
+        "posizione": "scena",
+        "contrasto": "scena"
+      }
+    },
+    {
+      "scena": 5,
+      "chiave_scena": "uid:e42445af329e4746ac16366bce5e506d",
+      "dimensione": 68.0,
+      "posizione": "bottom",
+      "colore": "#F7F3EA",
+      "contrasto_automatico": false,
+      "provenienza": {
+        "dimensione": "scena",
+        "colore": "scena",
+        "posizione": "scena",
+        "contrasto": "scena"
+      }
+    },
+    {
+      "scena": 6,
+      "chiave_scena": "uid:e3a1be0b80674ce58e75c32a41b53cf8",
+      "dimensione": 80.0,
+      "posizione": "bottom",
+      "colore": "#F7F3EA",
+      "contrasto_automatico": false,
+      "provenienza": {
+        "dimensione": "scena",
+        "colore": "scena",
+        "posizione": "scena",
+        "contrasto": "scena"
+      }
+    },
+    {
+      "scena": 7,
+      "chiave_scena": "uid:b829dfd189654b0f90caa589eefd1720",
+      "dimensione": 50.0,
+      "posizione": "bottom",
+      "colore": "#B59A62",
+      "contrasto_automatico": false,
+      "provenienza": {
+        "dimensione": "scena",
+        "colore": "scena",
+        "posizione": "scena",
+        "contrasto": "scena"
+      }
+    }
+  ],
+  "G_solo_posizione": {
+    "posizione": "top",
+    "colore": "#F7F3EA",
+    "contrasto": {
+      "automatico": false,
+      "colore": "#F7F3EA",
+      "rapporto_minimo": 4.5,
+      "consenti_riposizionamento": false,
+      "correzioni_automatiche": false,
+      "ombra": {
+        "attiva": true,
+        "opacita": 0.45,
+        "raggio": 7.0,
+        "offset": 3.0,
+        "consentita": false
+      },
+      "gradiente": {
+        "opacita": 0.28,
+        "consentito": false
+      },
+      "sfondo": {
+        "attivo": false,
+        "consentito": false
+      }
+    },
+    "conclusione": "cambiare la posizione non tocca colore e contrasto nello stile risolto: il colore manuale sopravvive finché il livello che lo contiene resta nel giro"
+  }
+}

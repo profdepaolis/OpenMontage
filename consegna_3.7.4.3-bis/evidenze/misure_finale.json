@@ -1,0 +1,133 @@
+{
+  "video": "/tmp/collaudo3743_rgqig2sl/kora_data/exports/prj_f1929f8d80/prj_f1929f8d80_reel_final.mp4",
+  "fotogrammi": [
+    {
+      "istante_sec": 6.0,
+      "altezza_px": 1920,
+      "tinte": {
+        "titolo_legacy": {
+          "pixel": 0,
+          "bande": 0,
+          "estensioni_y": []
+        },
+        "testo_studio": {
+          "pixel": 7319,
+          "bande": 1,
+          "estensioni_y": [
+            [
+              0.168,
+              0.202
+            ]
+          ]
+        },
+        "testo_oro": {
+          "pixel": 0,
+          "bande": 0,
+          "estensioni_y": []
+        }
+      }
+    },
+    {
+      "istante_sec": 12.0,
+      "altezza_px": 1920,
+      "tinte": {
+        "titolo_legacy": {
+          "pixel": 0,
+          "bande": 0,
+          "estensioni_y": []
+        },
+        "testo_studio": {
+          "pixel": 8904,
+          "bande": 3,
+          "estensioni_y": [
+            [
+              0.754,
+              0.781
+            ],
+            [
+              0.799,
+              0.803
+            ],
+            [
+              0.808,
+              0.827
+            ]
+          ]
+        },
+        "testo_oro": {
+          "pixel": 0,
+          "bande": 0,
+          "estensioni_y": []
+        }
+      }
+    },
+    {
+      "istante_sec": 17.0,
+      "altezza_px": 1920,
+      "tinte": {
+        "titolo_legacy": {
+          "pixel": 0,
+          "bande": 0,
+          "estensioni_y": []
+        },
+        "testo_studio": {
+          "pixel": 8548,
+          "bande": 1,
+          "estensioni_y": [
+            [
+              0.796,
+              0.829
+            ]
+          ]
+        },
+        "testo_oro": {
+          "pixel": 0,
+          "bande": 0,
+          "estensioni_y": []
+        }
+      }
+    },
+    {
+      "istante_sec": 21.5,
+      "altezza_px": 1920,
+      "tinte": {
+        "titolo_legacy": {
+          "pixel": 2,
+          "bande": 0,
+          "estensioni_y": []
+        },
+        "testo_studio": {
+          "pixel": 0,
+          "bande": 0,
+          "estensioni_y": []
+        },
+        "testo_oro": {
+          "pixel": 2110,
+          "bande": 5,
+          "estensioni_y": [
+            [
+              0.38,
+              0.38
+            ],
+            [
+              0.384,
+              0.384
+            ],
+            [
+              0.486,
+              0.486
+            ],
+            [
+              0.493,
+              0.493
+            ],
+            [
+              0.808,
+              0.828
+            ]
+          ]
+        }
+      }
+    }
+  ]
+}
