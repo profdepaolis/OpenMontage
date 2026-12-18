@@ -1,0 +1,103 @@
+{
+  "decisioni_teaser01": {
+    "scena3:0": {
+      "colore_hex": "#F7F3EA",
+      "contorno": false,
+      "gradiente": false,
+      "intervento": "ombra",
+      "ombra": true,
+      "posizione_scelta": false,
+      "sfondo": false
+    },
+    "scena5:0": {
+      "colore_hex": "#F7F3EA",
+      "contorno": false,
+      "gradiente": false,
+      "intervento": "ombra",
+      "ombra": true,
+      "posizione_scelta": false,
+      "sfondo": false
+    },
+    "scena6:0": {
+      "colore_hex": "#F7F3EA",
+      "contorno": false,
+      "gradiente": false,
+      "intervento": "ombra",
+      "ombra": true,
+      "posizione_scelta": false,
+      "sfondo": false
+    },
+    "scena7:0": {
+      "colore_hex": "#B59A62",
+      "contorno": false,
+      "gradiente": false,
+      "intervento": "nessuno",
+      "ombra": false,
+      "posizione_scelta": false,
+      "sfondo": false
+    }
+  },
+  "firma": {
+    "firma_vocale": {
+      "abilitata": true,
+      "dissolvenza_musica_sec": 0.8,
+      "ducking_musica": true,
+      "emozione": "",
+      "ingresso_secondi": 0.15,
+      "posizione": "outro",
+      "profilo": "brando",
+      "testo": "KORA.",
+      "usa_asset_approvato": true,
+      "velocita": 0.98,
+      "volume": 0.9
+    },
+    "protocollo": null
+  },
+  "teaser01": {
+    "scena3:0": {
+      "autorizzazione_contrasto": "negata",
+      "colore_hex": "#FAF7F2",
+      "dimensione": 70.0,
+      "famiglia": "brand_default",
+      "opacita": 1.0,
+      "posizione": "top",
+      "ruolo": "editoriale",
+      "spaziatura": 0.0,
+      "testo": "Qualcosa sta cambiando."
+    },
+    "scena5:0": {
+      "autorizzazione_contrasto": "negata",
+      "colore_hex": "#FAF7F2",
+      "dimensione": 68.0,
+      "famiglia": "brand_default",
+      "opacita": 1.0,
+      "posizione": "bottom",
+      "ruolo": "editoriale",
+      "spaziatura": 0.0,
+      "testo": "Il vento ha una nuova direzione."
+    },
+    "scena6:0": {
+      "autorizzazione_contrasto": "negata",
+      "colore_hex": "#FAF7F2",
+      "dimensione": 80.0,
+      "famiglia": "brand_default",
+      "opacita": 1.0,
+      "posizione": "bottom",
+      "ruolo": "editoriale",
+      "spaziatura": 0.0,
+      "testo": "29 · 30 DICEMBRE 2026"
+    },
+    "scena7:0": {
+      "autorizzazione_contrasto": "negata",
+      "colore_hex": "#FAF7F2",
+      "dimensione": 50.0,
+      "famiglia": "brand_default",
+      "opacita": 1.0,
+      "posizione": "bottom",
+      "ruolo": "editoriale",
+      "spaziatura": 1.0,
+      "testo": "The Art of Being."
+    }
+  },
+  "versione": "3.7.5.1"
+}

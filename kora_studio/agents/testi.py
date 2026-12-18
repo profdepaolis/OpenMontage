@@ -389,6 +389,21 @@ CAMPI_STILE_IMPORT: tuple[str, ...] = (
     "ombra", "contorno", "gradiente", "sfondo", "contrasto",
 )
 
+#: 3.7.5.1 — i nomi di famiglia del protocollo `kora-reel/2` e quelli del motore
+#: tipografico. Sono due vocabolari diversi per la stessa cosa: qui si traducono.
+FAMIGLIE_DA_PROTOCOLLO: dict[str, str] = {
+    "kora_sans": "space_grotesk",
+    "sans": "space_grotesk",
+    "grotesk": "space_grotesk",
+    "space_grotesk": "space_grotesk",
+    "kora_serif": "brand_default",
+    "serif": "brand_default",
+    "brand_default": "brand_default",
+    "playfair": "playfair",
+    "kora_serif_italic": "playfair",
+    "serif_italic": "playfair",
+}
+
 #: i campi che appartengono all'elemento, non allo stile: non vanno copiati
 _CAMPI_NON_STILE = frozenset(
     {"testo", "text", "inizio", "fine", "ruolo", "stile", "attivo", "id",
@@ -448,11 +463,21 @@ def stile_da_import(testo: Optional[dict[str, Any]]) -> tuple[dict[str, Any], di
         stile["contrasto"] = unito
 
     # nomi canonici: `font` è `famiglia`, `colore` è `colore_hex` (le stesse
-    # equivalenze che `typography._campi_testo` applica ai campi piatti)
+    # equivalenze che `typography._campi_testo_piatto` applica ai campi piatti)
     if "font" in stile and "famiglia" not in stile:
         stile["famiglia"] = stile.pop("font")
     if "colore" in stile and "colore_hex" not in stile:
         stile["colore_hex"] = stile.pop("colore")
+    # 3.7.5.1 — il protocollo e il motore tipografico usano due vocabolari per
+    # la famiglia: `kora_sans`/`kora_serif` (file) e `space_grotesk`/`playfair`
+    # (pannello e disegnatore). Senza questa traduzione `kora_sans` diventava
+    # «famiglia sconosciuta» e il testo usciva in Playfair: il valore c'era, ma
+    # non arrivava ai pixel.
+    famiglia = stile.get("famiglia")
+    if isinstance(famiglia, str):
+        chiave = famiglia.strip().lower()
+        if chiave in FAMIGLIE_DA_PROTOCOLLO:
+            stile["famiglia"] = FAMIGLIE_DA_PROTOCOLLO[chiave]
 
     return stile, conflitti
 

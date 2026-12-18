@@ -1,0 +1,308 @@
+{
+  "versione": "3.7.5",
+  "data": "2026-12-18T23:28:30",
+  "esiti": [
+    {
+      "id": "import.avvisi",
+      "esito": "FAIL",
+      "dettaglio": "campi ignorati: ['scene[3].testi_schermo[0].contrasto.correzioni_automatiche: campo non riconosciuto, ignorato.', 'scene[3].testi_schermo[0].contrasto.consenti_riposizionamento: campo non riconosciuto, ignorato.']",
+      "misure": {
+        "avvisi": [
+          "scene[3].testi_schermo[0].contrasto.correzioni_automatiche: campo non riconosciuto, ignorato.",
+          "scene[3].testi_schermo[0].contrasto.consenti_riposizionamento: campo non riconosciuto, ignorato."
+        ]
+      }
+    },
+    {
+      "id": "import.scena2.geometria",
+      "esito": "FAIL",
+      "dettaglio": "scena 2: {'posizione': None, 'dimensione': None, 'spaziatura': None, 'opacita': None}",
+      "misure": {
+        "atteso": {
+          "posizione": "bottom",
+          "dimensione": 73.0,
+          "spaziatura": 2.0,
+          "opacita": 1.0
+        },
+        "letto": {
+          "posizione": null,
+          "dimensione": null,
+          "spaziatura": null,
+          "opacita": null
+        }
+      }
+    },
+    {
+      "id": "import.scena2.tempi",
+      "esito": "PASS",
+      "dettaglio": "scena 2: 0.6 → 5.4 s",
+      "misure": {
+        "inizio": 0.6,
+        "fine": 5.4
+      }
+    },
+    {
+      "id": "import.scena2.animazioni",
+      "esito": "FAIL",
+      "dettaglio": "ingresso None, uscita None"
+    },
+    {
+      "id": "import.scena4.geometria",
+      "esito": "FAIL",
+      "dettaglio": "scena 4: {'posizione': None, 'dimensione': None, 'spaziatura': None, 'opacita': None}",
+      "misure": {
+        "atteso": {
+          "posizione": "top",
+          "dimensione": 80.0,
+          "spaziatura": 3.0,
+          "opacita": 0.9
+        },
+        "letto": {
+          "posizione": null,
+          "dimensione": null,
+          "spaziatura": null,
+          "opacita": null
+        }
+      }
+    },
+    {
+      "id": "import.scena4.tempi",
+      "esito": "PASS",
+      "dettaglio": "scena 4: 0.8 → 5.8 s",
+      "misure": {
+        "inizio": 0.8,
+        "fine": 5.8
+      }
+    },
+    {
+      "id": "import.scena4.animazioni",
+      "esito": "FAIL",
+      "dettaglio": "ingresso None, uscita None"
+    },
+    {
+      "id": "import.scena1.colore_font",
+      "esito": "FAIL",
+      "dettaglio": "colore None, famiglia None"
+    },
+    {
+      "id": "import.scena2.colore_font",
+      "esito": "FAIL",
+      "dettaglio": "colore None, famiglia None"
+    },
+    {
+      "id": "import.scena3.colore_font",
+      "esito": "FAIL",
+      "dettaglio": "colore None, famiglia None"
+    },
+    {
+      "id": "import.scena4.colore_font",
+      "esito": "FAIL",
+      "dettaglio": "colore None, famiglia None"
+    },
+    {
+      "id": "import.scena3.sinonimi",
+      "esito": "FAIL",
+      "dettaglio": "color→colore_hex None, peso None, interlinea None"
+    },
+    {
+      "id": "import.doppie_scritte",
+      "esito": "PASS",
+      "dettaglio": "4 scritte nel file, 4 elementi nel progetto"
+    },
+    {
+      "id": "pannello.provenienza",
+      "esito": "FAIL",
+      "dettaglio": "ogni campo importato dichiara livello «import» e l'ambito in cui è stato deciso",
+      "misure": {
+        "provenienze": {
+          "scena1": {},
+          "scena2": {},
+          "scena3": {},
+          "scena4": {}
+        }
+      }
+    },
+    {
+      "id": "precedenze.solo_json",
+      "esito": "FAIL",
+      "dettaglio": "senza pannello: center / 60 px (livello n/d)",
+      "misure": {
+        "livelli": {}
+      }
+    },
+    {
+      "id": "precedenze.preset_non_scavalca_import",
+      "esito": "FAIL",
+      "dettaglio": "preset 40/top → resta 40.0/top (livello n/d)"
+    },
+    {
+      "id": "precedenze.manuale_progetto",
+      "esito": "FAIL",
+      "dettaglio": "manuale di progetto 50 → 50.0 px (n/d)"
+    },
+    {
+      "id": "precedenze.manuale_scena",
+      "esito": "PASS",
+      "dettaglio": "manuale di scena 58/center → 58.0/center"
+    },
+    {
+      "id": "precedenze.persistenza",
+      "esito": "PASS",
+      "dettaglio": "il manuale resta dopo il giro di scrittura/lettura delle preferenze",
+      "misure": {
+        "salvato": {
+          "globale": {
+            "dimensione": 50.0
+          },
+          "scene": {
+            "uid:1812738ada9d48c7835691ad6a941b4d": {
+              "stile": {
+                "dimensione": 58.0,
+                "posizione": "center"
+              }
+            }
+          },
+          "preset_attivo": null
+        }
+      }
+    },
+    {
+      "id": "precedenze.campi_non_toccati",
+      "esito": "FAIL",
+      "dettaglio": "colore None, spaziatura 0.0 restano dal JSON"
+    },
+    {
+      "id": "contrasto.autorizzazione_negata",
+      "esito": "FAIL",
+      "dettaglio": "scena 4: autorizzazione «None» (correzioni_automatiche=None)"
+    },
+    {
+      "id": "contrasto.nessun_intervento",
+      "esito": "FAIL",
+      "dettaglio": "su fondo chiaro (p98 0,95): velo True, gradiente False, spostamento None, intervento «velo», correzioni applicate []",
+      "misure": {
+        "rapporto": 7.44,
+        "sotto_soglia": false
+      }
+    },
+    {
+      "id": "contrasto.ombra_dichiarata",
+      "esito": "PASS",
+      "dettaglio": "«ombra: attiva: false» nel file → il fotogramma resta senza ombra"
+    },
+    {
+      "id": "contrasto.misura_presente",
+      "esito": "PASS",
+      "dettaglio": "rapporto misurato 7.44 su soglia 6.08, colore rispettato #F7F3EA"
+    },
+    {
+      "id": "contrasto.colore_non_cambiato",
+      "esito": "PASS",
+      "dettaglio": "il motore non ha scelto al posto dell'utente: #F7F3EA"
+    },
+    {
+      "id": "contrasto.autorizzazione_esplicita",
+      "esito": "FAIL",
+      "dettaglio": "con correzioni autorizzate: None (intervento «velo»)"
+    },
+    {
+      "id": "evidenza.scena4_png",
+      "esito": "PASS",
+      "dettaglio": "disegnata scena4_top80.png: {'x': 206, 'y': 938, 'larghezza': 670, 'altezza': 59}",
+      "misure": {
+        "bbox": {
+          "x": 206,
+          "y": 938,
+          "larghezza": 670,
+          "altezza": 59
+        }
+      }
+    },
+    {
+      "id": "piano.scene",
+      "esito": "PASS",
+      "dettaglio": "5 scene nel piano"
+    },
+    {
+      "id": "piano.contrasto_dichiarato",
+      "esito": "FAIL",
+      "dettaglio": "0 testi con correzioni negate nel piano: []",
+      "misure": {
+        "elementi": [
+          {
+            "scena": 1,
+            "autorizzazione": null,
+            "correzioni_permesse": null,
+            "livello_dimensione": null
+          },
+          {
+            "scena": 2,
+            "autorizzazione": null,
+            "correzioni_permesse": null,
+            "livello_dimensione": null
+          },
+          {
+            "scena": 3,
+            "autorizzazione": null,
+            "correzioni_permesse": null,
+            "livello_dimensione": null
+          },
+          {
+            "scena": 4,
+            "autorizzazione": null,
+            "correzioni_permesse": null,
+            "livello_dimensione": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "piano.transizioni_non_applicate",
+      "esito": "FAIL",
+      "dettaglio": "transizioni: None, None, None, None, None",
+      "misure": {
+        "transizioni": [
+          {},
+          {},
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "id": "piano.fonti",
+      "esito": "FAIL",
+      "dettaglio": "fonti.transizioni: None"
+    },
+    {
+      "id": "evidenza.il_carattere_arriva_ai_pixel",
+      "esito": "FAIL",
+      "dettaglio": "73 px → 58 px di lettere; 60 px → 58 px",
+      "misure": {
+        "bbox73": {
+          "x": 339,
+          "y": 939,
+          "larghezza": 401,
+          "altezza": 58
+        },
+        "bbox60": {
+          "x": 339,
+          "y": 939,
+          "larghezza": 401,
+          "altezza": 58
+        }
+      }
+    }
+  ],
+  "conteggi": {
+    "PASS": 10,
+    "FAIL": 22,
+    "NOT TESTED": 0
+  },
+  "non_eseguite_qui": [
+    "render MP4 e misure sui fotogrammi del video (ffmpeg non disponibile in questo ambiente)",
+    "confronto Typography Studio / anteprima cinematic / MP4 sui fotogrammi reali",
+    "firma sonora in riproduzione (l'asset vive sul Mac: qui si confronta solo il piano)"
+  ]
+}

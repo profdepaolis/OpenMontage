@@ -77,6 +77,13 @@ def _stato_scene(scene: list[Any], impianto: dict[str, Any]) -> list[dict[str, A
                     "disegnabile": risolto["disegnabile"],
                     "stile": risolto["stile"],
                     "provenienza": risolto["provenienza"],
+                    # 3.7.5.1 — per ogni campo: da dove viene (manuale, import,
+                    # preset, ruolo) e in che ambito è stato deciso (progetto,
+                    # scena, testo, elemento). Il pannello lo mostra, non lo deduce.
+                    "livelli": risolto.get("livelli") or {},
+                    "autorizzazione_contrasto": (
+                        (risolto["stile"].get("contrasto") or {}).get("autorizzazione") or "ereditata"
+                    ),
                     "chiave_scena": risolto.get("chiave_scena"),
                 }
             )

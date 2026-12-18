@@ -294,6 +294,10 @@ export type TipografiaTesto = {
   disegnabile: boolean;
   stile: StileTesto & Record<string, unknown>;
   provenienza: Record<string, string>;
+  /** 3.7.5.1 — per ogni campo: livello che ha vinto e ambito in cui è stato deciso. */
+  livelli?: Record<string, { livello: string; ambito: string }>;
+  /** 3.7.5.1 — `esplicita` | `negata` | `ereditata`: il motore può toccare il visual? */
+  autorizzazione_contrasto?: string;
 };
 
 export type TipografiaScena = {
@@ -367,6 +371,9 @@ export type TipografiaStato = {
     rapporto_minimo: [number, number];
     modalita: string[];
     hex_accettati: string[];
+    /** 3.7.5.1 — chi ha deciso: nessuna scelta registrata (`ereditata`) non cambia nulla. */
+    autorizzazione?: string;
+    correzioni_dichiarate?: boolean;
   };
   palette_manuale?: Array<{ nome: string; hex: string }>;
 };

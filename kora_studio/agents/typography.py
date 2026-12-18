@@ -726,6 +726,34 @@ def _campi_testo_piatto(testo: Optional[dict[str, Any]]) -> dict[str, Any]:
     return campi
 
 
+#: forza dei livelli: serve a decidere fra `colore` e `colore_hex`
+_FORZA_LIVELLO = {"ruolo": 1, "preset": 2, "import": 3, "manuale": 4}
+
+
+def _allinea_colore(stile: dict[str, Any], livelli: dict[str, Any]) -> None:
+    """Tiene allineati `colore` e `colore_hex`, con la forza del livello.
+
+    Nel protocollo il colore del testo si chiama `colore`; nel pannello e nel
+    disegnatore si chiama `colore_hex`. Sono lo stesso campo: si decide una volta
+    sola, al livello più forte che lo dichiara.
+    """
+    colore = stile.get("colore")
+    esa = stile.get("colore_hex")
+    if not colore and not esa:
+        return
+    forza_colore = _FORZA_LIVELLO.get((livelli.get("colore") or {}).get("livello"), 0)
+    forza_esa = _FORZA_LIVELLO.get((livelli.get("colore_hex") or {}).get("livello"), 0)
+    if esa and (not colore or forza_esa >= forza_colore):
+        stile["colore"] = esa
+        if "colore_hex" in livelli:
+            livelli["colore"] = dict(livelli["colore_hex"])
+            livelli["colore"]["ambito"] = livelli["colore_hex"].get("ambito", "testo")
+    elif colore and (not esa or forza_colore > forza_esa):
+        stile["colore_hex"] = colore
+        if "colore" in livelli:
+            livelli["colore_hex"] = dict(livelli["colore"])
+
+
 def _ruolo_di(testo: Optional[dict[str, Any]], indice: int) -> str:
     """Il ruolo dell'elemento: dichiarato, oppure dedotto dalla posizione."""
     if isinstance(testo, dict):
@@ -859,6 +887,13 @@ def risolvi(
     # tranne quando è quello importato (già applicato al gradino 3)
     if annidato and not origine_elemento.startswith("import"):
         _applica(annidato, livello="manuale", ambito="elemento")
+
+    # 3.7.5.1 — `colore` e `colore_hex` sono lo stesso colore: se i due campi
+    # arrivano da livelli diversi vince quello più forte, e il valore si allinea.
+    # Senza questo, il colore importato restava in `colore_hex` mentre il
+    # disegnatore legge `colore` (e usciva l'avorio di ruolo al posto dell'oro
+    # dichiarato nel file).
+    _allinea_colore(stile, livelli)
 
     # coerenza finale: il ruolo non si eredita per sbaglio
     stile["ruolo"] = ruolo_scelto

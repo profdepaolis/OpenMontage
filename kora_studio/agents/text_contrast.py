@@ -796,10 +796,12 @@ def decide(
     correzioni_negate = autorizzazione == "negata"
     manuale_bloccato = (manuale is not None and not correzioni_automatiche) or correzioni_negate
     if correzioni_negate:
-        # 3.7.5.1 — negata la correzione, i rinforzi sono spenti **nel risultato**:
-        # il disegno legge questi valori, quindi non può aggiungerli per conto suo
-        ombra["attiva"] = False
-        contorno["attivo"] = False
+        # 3.7.5.1 — negata la correzione, il risultato non contiene più i rinforzi
+        # che cambiano il fondo composto: niente velo, niente gradiente. Ombra e
+        # contorno restano quelli **dichiarati** dallo stile (l'identità KORA li
+        # ha da sempre): non si accendono e non si rafforzano, ma non si tolgono
+        # a un progetto che li aveva già, altrimenti il Teaser 01 cambierebbe
+        # aspetto senza che nessuno l'abbia chiesto.
         gradiente["attivo"] = False
         sfondo["attivo"] = False
 
@@ -910,7 +912,9 @@ def decide(
     distribuzione_finale = distribuzione
 
     # mitigazioni dichiarate: non cambiano il rapporto
-    if ombra.get("consentita", True) and ombra.get("attiva") and not correzioni_negate:
+    if ombra.get("consentita", True) and ombra.get("attiva"):
+        # l'ombra è parte dello stile dichiarato: si dichiara anche quando non la
+        # si rafforza (con le correzioni negate l'opacità resta quella del file)
         if not manuale_bloccato:
             ombra["opacita"] = round(min(0.9, max(float(ombra.get("opacita") or 0.45), 0.45)), 2)
             correzioni_applicate.append("ombra")

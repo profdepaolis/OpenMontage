@@ -318,14 +318,38 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
   }, [scena, testoAttivo?.indice, JSON.stringify(bozza)]);
 
   // ---------------------------------------------------------------- salvataggi
+  /**
+   * 3.7.5.1 — `autorizzazione` e `_correzioni_dichiarate` sono la memoria del
+   * motore su CHI ha deciso, non controlli del pannello: rispedirli a ogni
+   * salvataggio li renderebbe “scelte” dell'utente e congelerebbe il visual.
+   * `correzioni_automatiche` parte solo se il pannello la cambia davvero.
+   */
+  const contrastoDaSalvare = useCallback(
+    (contrasto: unknown): TipografiaContrasto => {
+      const copia: Record<string, unknown> = { ...((contrasto || {}) as Record<string, unknown>) };
+      delete copia.autorizzazione;
+      delete copia._correzioni_dichiarate;
+      const salvato = stato?.contrasto;
+      const dichiarato = Boolean(stato?.contrasto_limiti?.correzioni_dichiarate);
+      if (
+        !dichiarato &&
+        Boolean(copia.correzioni_automatiche) === Boolean(salvato?.correzioni_automatiche)
+      ) {
+        delete copia.correzioni_automatiche;
+      }
+      return copia as TipografiaContrasto;
+    },
+    [stato]
+  );
+
   const differenza = useCallback((): Bozza => {
     const diff: Bozza = {};
     for (const chiave of modificati) {
-      if (chiave === "contrasto") diff.contrasto = bozza.contrasto;
+      if (chiave === "contrasto") diff.contrasto = contrastoDaSalvare(bozza.contrasto);
       else diff[chiave] = bozza[chiave];
     }
     return diff;
-  }, [modificati, bozza]);
+  }, [modificati, bozza, contrastoDaSalvare]);
 
   const salva = async (dove: "progetto" | "scena" | "testo") => {
     const diff = differenza();
@@ -624,6 +648,21 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
 
   const decisione = anteprima?.contrasto;
   const provenienza = testoAttivo?.provenienza || {};
+  // 3.7.5.1 — la provenienza nuova: «campo ← livello (ambito)». Il livello dice
+  // chi ha vinto (manuale, import, preset, ruolo), l'ambito dove è stato deciso.
+  const livelli = testoAttivo?.livelli || {};
+  const etichetteLivello: Record<string, string> = {
+    manuale: "scelto",
+    import: "dal JSON",
+    preset: "preset",
+    ruolo: "ruolo",
+  };
+  const righeProvenienza = Object.entries(livelli).map(([campo, voce]) => {
+    const livello = etichetteLivello[voce.livello] || voce.livello;
+    const ambito = voce.ambito && voce.ambito !== "default" ? `, ${voce.ambito}` : "";
+    return `${campo} ← ${livello}${ambito}`;
+  });
+  const autorizzazione = testoAttivo?.autorizzazione_contrasto || "ereditata";
   const modificheAperte = modificati.size;
   const strategie = stato.strategie_interattive || [];
 
@@ -798,10 +837,12 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
 
             <p className="mt-3 text-[10px] text-[#9C9488]">
               Provenienza dei valori:{" "}
-              {Object.entries(provenienza)
-                .slice(0, 10)
-                .map(([chiave, livello]) => `${chiave} ← ${livello}`)
-                .join(" · ") || "—"}
+              {(righeProvenienza.length
+                ? righeProvenienza.slice(0, 10)
+                : Object.entries(provenienza)
+                    .slice(0, 10)
+                    .map(([chiave, livello]) => `${chiave} ← ${livello}`)
+              ).join(" · ") || "—"}
             </p>
           </div>
 
@@ -971,6 +1012,21 @@ export function TypographyStudio({ projectId, projectTitle }: Props) {
                       ? "Manuale con correzioni accese: il motore può aggiungere un velo per raggiungere la soglia, senza cambiare il tuo colore."
                       : "Manuale: il colore è tuo e resta tuo. Nessuno scrim, nessun gradiente, nessuno spostamento. Se il contrasto non basta, il pannello lo dichiara."
                     : "Automatico: il motore misura il fondo e sceglie fra i colori di marca, con i rinforzi che hai lasciato consentiti."}
+                </p>
+                {/* 3.7.5.1 — l'autorizzazione è una decisione, non un dettaglio:
+                    se è negata il motore misura e segnala, ma non tocca il visual */}
+                <p
+                  className={`mt-1 rounded-lg px-2 py-1 text-[10px] leading-relaxed ${
+                    autorizzazione === "negata"
+                      ? "bg-[#F6F1E7] text-[#6C6459]"
+                      : "text-[#9C9488]"
+                  }`}
+                >
+                  {autorizzazione === "negata"
+                    ? "Correzioni automatiche SPENTE: il motore misura il contrasto del tuo colore e lo dichiara nel report QC. Nessun velo, gradiente, ombra, contorno o spostamento."
+                    : autorizzazione === "esplicita"
+                      ? "Correzioni automatiche autorizzate: per raggiungere la soglia il motore può aggiungere velo o gradiente, senza cambiare il colore che hai scelto."
+                      : "Nessuna scelta registrata su questo testo: si comporta come nelle versioni precedenti (nessun aspetto cambia senza una tua decisione)."}
                 </p>
               </div>
               <div className="col-span-2 flex flex-wrap gap-1 md:col-span-3">

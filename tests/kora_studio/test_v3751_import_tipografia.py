@@ -16,7 +16,13 @@ import copy
 import pytest
 
 from kora_studio import reel_spec
-from kora_studio.agents import piano_composizione, testi, text_contrast, typography
+from kora_studio.agents import (
+    piano_composizione,
+    testi,
+    text_contrast,
+    text_overlay,
+    typography,
+)
 from kora_studio.db.models import StoryboardScene
 
 PROGETTO_MINIMO = {
@@ -316,8 +322,14 @@ def test_correzioni_negate_non_toccano_il_visual_ma_misurano():
         },
         _misura_scura(),
     )
-    assert esito["correzioni_applicate"] == []
-    assert esito["intervento"] == "nessuno"
+    assert esito["correzioni_applicate"] == []          # nessuna correzione applicata
+    # il velo e il gradiente non esistono proprio nel risultato
+    assert esito["sfondo"]["attivo"] is False
+    assert esito["gradiente"]["attivo"] is False
+    assert esito["posizione_scelta"] is None
+    # l'ombra morbida è stile dichiarato: resta quella del file, non rafforzata
+    assert esito["ombra"]["attiva"] is True
+    assert esito["intervento"] == "ombra"
     assert esito["manuale"] is True                     # il colore dichiarato è rispettato
     assert esito["colore_hex"] == "#F7F3EA"
     assert esito["posizione_scelta"] is None            # nessun riposizionamento
@@ -359,3 +371,49 @@ def test_la_provenienza_distingue_manuale_e_automatica():
     assert livelli["dimensione"]["livello"] == "import"
     assert livelli["posizione"]["livello"] == "manuale"
     assert livelli["peso"]["livello"] == "ruolo"
+
+
+# --------------------------------------------------------------------------- #
+# 5. le due traduzioni che servono perché il valore arrivi ai pixel
+# --------------------------------------------------------------------------- #
+def test_la_famiglia_del_protocollo_arriva_al_disegnatore():
+    """`kora_sans` e `kora_serif` sono i nomi del file; il motore ne usa altri.
+
+    Senza traduzione `kora_sans` diventava «famiglia sconosciuta» → brand_default,
+    e il testo usciva in Playfair benché il file chiedesse Space Grotesk.
+    """
+    reel = _reel_testi(
+        [
+            {"testo": "Sans", "inizio": 0, "fine": 3, "font": "kora_sans"},
+            {"testo": "Serif", "inizio": 0, "fine": 3, "font": "kora_serif"},
+        ]
+    )
+    elementi = _elementi(reel_spec.normalizza(reel))[0]
+    assert _risolto(elementi[0])["stile"]["famiglia"] == "space_grotesk"
+    assert _risolto(elementi[1])["stile"]["famiglia"] == "brand_default"
+
+
+def test_il_colore_importato_non_diventa_avorio(tmp_path):
+    """`colore` del file e `colore_hex` del motore sono lo stesso campo.
+
+    Prima il colore importato restava in `colore_hex` mentre il disegnatore legge
+    `colore` — che era ancora l'avorio di ruolo. Il difetto si vedeva solo nei
+    pixel, non nei dizionari.
+    """
+    from PIL import Image
+
+    reel = _reel_testi(
+        [{"testo": "Oro", "inizio": 0, "fine": 3, "colore": "#B59A62", "dimensione": 73}]
+    )
+    elemento = _elementi(reel_spec.normalizza(reel))[0][0]
+    risolto = _risolto(elemento)["stile"]
+    assert risolto["colore"] == "#B59A62"
+    assert risolto["colore_hex"] == "#B59A62"
+
+    png = tmp_path / "oro.png"
+    text_overlay.disegna_png(elemento, png, stile=risolto)
+    with Image.open(png) as immagine:
+        pixel = [p[:3] for p in immagine.convert("RGBA").getdata() if p[3] > 240]
+    assert pixel, "il PNG non contiene lettere"
+    vicini = [p for p in pixel if abs(p[0] - 0xB5) < 24 and abs(p[1] - 0x9A) < 24 and abs(p[2] - 0x62) < 24]
+    assert len(vicini) > len(pixel) // 2, "il testo non è oro: il colore non è arrivato ai pixel"

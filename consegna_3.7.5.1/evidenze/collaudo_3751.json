@@ -1,0 +1,446 @@
+{
+  "versione": "3.7.5.1",
+  "data": "2026-12-18T23:28:31",
+  "esiti": [
+    {
+      "id": "import.avvisi",
+      "esito": "PASS",
+      "dettaglio": "nessun campo dichiarato è stato ignorato",
+      "misure": {
+        "avvisi": []
+      }
+    },
+    {
+      "id": "import.scena2.geometria",
+      "esito": "PASS",
+      "dettaglio": "scena 2: {'posizione': 'bottom', 'dimensione': 73, 'spaziatura': 2, 'opacita': 1.0}",
+      "misure": {
+        "atteso": {
+          "posizione": "bottom",
+          "dimensione": 73.0,
+          "spaziatura": 2.0,
+          "opacita": 1.0
+        },
+        "letto": {
+          "posizione": "bottom",
+          "dimensione": 73,
+          "spaziatura": 2,
+          "opacita": 1.0
+        }
+      }
+    },
+    {
+      "id": "import.scena2.tempi",
+      "esito": "PASS",
+      "dettaglio": "scena 2: 0.6 → 5.4 s",
+      "misure": {
+        "inizio": 0.6,
+        "fine": 5.4
+      }
+    },
+    {
+      "id": "import.scena2.animazioni",
+      "esito": "PASS",
+      "dettaglio": "ingresso slide_up, uscita fade_out"
+    },
+    {
+      "id": "import.scena4.geometria",
+      "esito": "PASS",
+      "dettaglio": "scena 4: {'posizione': 'top', 'dimensione': 80, 'spaziatura': 3, 'opacita': 0.9}",
+      "misure": {
+        "atteso": {
+          "posizione": "top",
+          "dimensione": 80.0,
+          "spaziatura": 3.0,
+          "opacita": 0.9
+        },
+        "letto": {
+          "posizione": "top",
+          "dimensione": 80,
+          "spaziatura": 3,
+          "opacita": 0.9
+        }
+      }
+    },
+    {
+      "id": "import.scena4.tempi",
+      "esito": "PASS",
+      "dettaglio": "scena 4: 0.8 → 5.8 s",
+      "misure": {
+        "inizio": 0.8,
+        "fine": 5.8
+      }
+    },
+    {
+      "id": "import.scena4.animazioni",
+      "esito": "PASS",
+      "dettaglio": "ingresso fade_in, uscita fade_out"
+    },
+    {
+      "id": "import.scena1.colore_font",
+      "esito": "PASS",
+      "dettaglio": "colore #F7F3EA, famiglia kora_serif"
+    },
+    {
+      "id": "import.scena2.colore_font",
+      "esito": "PASS",
+      "dettaglio": "colore #B59A62, famiglia kora_sans"
+    },
+    {
+      "id": "import.scena3.colore_font",
+      "esito": "PASS",
+      "dettaglio": "colore #F7F3EA, famiglia brand_default"
+    },
+    {
+      "id": "import.scena4.colore_font",
+      "esito": "PASS",
+      "dettaglio": "colore #F7F3EA, famiglia kora_serif"
+    },
+    {
+      "id": "import.scena3.sinonimi",
+      "esito": "PASS",
+      "dettaglio": "color→colore_hex #F7F3EA, peso 500, interlinea 1.15"
+    },
+    {
+      "id": "import.doppie_scritte",
+      "esito": "PASS",
+      "dettaglio": "4 scritte nel file, 4 elementi nel progetto"
+    },
+    {
+      "id": "pannello.provenienza",
+      "esito": "PASS",
+      "dettaglio": "ogni campo importato dichiara livello «import» e l'ambito in cui è stato deciso",
+      "misure": {
+        "provenienze": {
+          "scena1": {
+            "posizione": {
+              "livello": "import",
+              "ambito": "testo"
+            },
+            "dimensione": {
+              "livello": "import",
+              "ambito": "testo"
+            },
+            "colore_hex": {
+              "livello": "import",
+              "ambito": "testo"
+            }
+          },
+          "scena2": {
+            "posizione": {
+              "livello": "import",
+              "ambito": "testo"
+            },
+            "dimensione": {
+              "livello": "import",
+              "ambito": "testo"
+            },
+            "colore_hex": {
+              "livello": "import",
+              "ambito": "testo"
+            }
+          },
+          "scena3": {
+            "posizione": {
+              "livello": "import",
+              "ambito": "testo"
+            },
+            "dimensione": {
+              "livello": "import",
+              "ambito": "testo"
+            },
+            "colore_hex": {
+              "livello": "import",
+              "ambito": "testo"
+            }
+          },
+          "scena4": {
+            "posizione": {
+              "livello": "import",
+              "ambito": "testo"
+            },
+            "dimensione": {
+              "livello": "import",
+              "ambito": "testo"
+            },
+            "colore_hex": {
+              "livello": "import",
+              "ambito": "testo"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "precedenze.solo_json",
+      "esito": "PASS",
+      "dettaglio": "senza pannello: bottom / 73.0 px (livello import)",
+      "misure": {
+        "livelli": {
+          "famiglia": {
+            "livello": "import",
+            "ambito": "testo"
+          },
+          "dimensione": {
+            "livello": "import",
+            "ambito": "testo"
+          },
+          "peso": {
+            "livello": "ruolo",
+            "ambito": "default"
+          },
+          "colore": {
+            "livello": "ruolo",
+            "ambito": "default"
+          },
+          "opacita": {
+            "livello": "import",
+            "ambito": "testo"
+          },
+          "interlinea": {
+            "livello": "ruolo",
+            "ambito": "default"
+          },
+          "spaziatura": {
+            "livello": "import",
+            "ambito": "testo"
+          },
+          "allineamento": {
+            "livello": "ruolo",
+            "ambito": "default"
+          },
+          "posizione": {
+            "livello": "import",
+            "ambito": "testo"
+          },
+          "larghezza_massima": {
+            "livello": "ruolo",
+            "ambito": "default"
+          },
+          "gestione_righe": {
+            "livello": "ruolo",
+            "ambito": "default"
+          },
+          "animazione_ingresso": {
+            "livello": "import",
+            "ambito": "testo"
+          },
+          "animazione_uscita": {
+            "livello": "import",
+            "ambito": "testo"
+          },
+          "durata_animazione": {
+            "livello": "ruolo",
+            "ambito": "default"
+          },
+          "ruolo": {
+            "livello": "import",
+            "ambito": "testo"
+          },
+          "contrasto": {
+            "livello": "import",
+            "ambito": "testo"
+          },
+          "colore_hex": {
+            "livello": "import",
+            "ambito": "testo"
+          }
+        }
+      }
+    },
+    {
+      "id": "precedenze.preset_non_scavalca_import",
+      "esito": "PASS",
+      "dettaglio": "preset 40/top → resta 73.0/bottom (livello import)"
+    },
+    {
+      "id": "precedenze.manuale_progetto",
+      "esito": "PASS",
+      "dettaglio": "manuale di progetto 50 → 50.0 px ({'livello': 'manuale', 'ambito': 'progetto'})"
+    },
+    {
+      "id": "precedenze.manuale_scena",
+      "esito": "PASS",
+      "dettaglio": "manuale di scena 58/center → 58.0/center"
+    },
+    {
+      "id": "precedenze.persistenza",
+      "esito": "PASS",
+      "dettaglio": "il manuale resta dopo il giro di scrittura/lettura delle preferenze",
+      "misure": {
+        "salvato": {
+          "globale": {
+            "dimensione": 50.0
+          },
+          "scene": {
+            "uid:9cdcf313143343eca21754d3cff26471": {
+              "stile": {
+                "dimensione": 58.0,
+                "posizione": "center"
+              }
+            }
+          },
+          "preset_attivo": null
+        }
+      }
+    },
+    {
+      "id": "precedenze.campi_non_toccati",
+      "esito": "PASS",
+      "dettaglio": "colore #B59A62, spaziatura 2.0 restano dal JSON"
+    },
+    {
+      "id": "contrasto.autorizzazione_negata",
+      "esito": "PASS",
+      "dettaglio": "scena 4: autorizzazione «negata» (correzioni_automatiche=False)"
+    },
+    {
+      "id": "contrasto.nessun_intervento",
+      "esito": "PASS",
+      "dettaglio": "su fondo chiaro (p98 0,95): velo False, gradiente False, spostamento None, intervento «ombra», correzioni applicate []",
+      "misure": {
+        "rapporto": 1.07,
+        "sotto_soglia": true
+      }
+    },
+    {
+      "id": "contrasto.ombra_dichiarata",
+      "esito": "PASS",
+      "dettaglio": "«ombra: attiva: false» nel file → il fotogramma resta senza ombra"
+    },
+    {
+      "id": "contrasto.misura_presente",
+      "esito": "PASS",
+      "dettaglio": "rapporto misurato 1.07 su soglia 6.08, colore rispettato #F7F3EA"
+    },
+    {
+      "id": "contrasto.colore_non_cambiato",
+      "esito": "PASS",
+      "dettaglio": "il motore non ha scelto al posto dell'utente: #F7F3EA"
+    },
+    {
+      "id": "contrasto.autorizzazione_esplicita",
+      "esito": "PASS",
+      "dettaglio": "con correzioni autorizzate: ['ombra', 'scrim_localizzato'] (intervento «velo»)"
+    },
+    {
+      "id": "evidenza.scena4_png",
+      "esito": "PASS",
+      "dettaglio": "disegnata scena4_top80.png: {'x': 214, 'y': 268, 'larghezza': 653, 'altezza': 178}",
+      "misure": {
+        "bbox": {
+          "x": 214,
+          "y": 268,
+          "larghezza": 653,
+          "altezza": 178
+        }
+      }
+    },
+    {
+      "id": "piano.scene",
+      "esito": "PASS",
+      "dettaglio": "5 scene nel piano"
+    },
+    {
+      "id": "piano.contrasto_dichiarato",
+      "esito": "PASS",
+      "dettaglio": "1 testi con correzioni negate nel piano: [{'scena': 4, 'autorizzazione': 'negata', 'correzioni_permesse': False, 'livello_dimensione': 'import'}]",
+      "misure": {
+        "elementi": [
+          {
+            "scena": 1,
+            "autorizzazione": "ereditata",
+            "correzioni_permesse": true,
+            "livello_dimensione": "import"
+          },
+          {
+            "scena": 2,
+            "autorizzazione": "ereditata",
+            "correzioni_permesse": true,
+            "livello_dimensione": "import"
+          },
+          {
+            "scena": 3,
+            "autorizzazione": "ereditata",
+            "correzioni_permesse": true,
+            "livello_dimensione": "import"
+          },
+          {
+            "scena": 4,
+            "autorizzazione": "negata",
+            "correzioni_permesse": false,
+            "livello_dimensione": "import"
+          }
+        ]
+      }
+    },
+    {
+      "id": "piano.transizioni_non_applicate",
+      "esito": "PASS",
+      "dettaglio": "transizioni: none, cross_dissolve, warm_fade, cross_dissolve, fade_black",
+      "misure": {
+        "transizioni": [
+          {
+            "dichiarata": "none",
+            "applicata_dal_montaggio": false,
+            "nota": "registrata nel progetto e mostrata nel pannello; in questa versione il montaggio non applica transizioni fra le scene"
+          },
+          {
+            "dichiarata": "cross_dissolve",
+            "applicata_dal_montaggio": false,
+            "nota": "registrata nel progetto e mostrata nel pannello; in questa versione il montaggio non applica transizioni fra le scene"
+          },
+          {
+            "dichiarata": "warm_fade",
+            "applicata_dal_montaggio": false,
+            "nota": "registrata nel progetto e mostrata nel pannello; in questa versione il montaggio non applica transizioni fra le scene"
+          },
+          {
+            "dichiarata": "cross_dissolve",
+            "applicata_dal_montaggio": false,
+            "nota": "registrata nel progetto e mostrata nel pannello; in questa versione il montaggio non applica transizioni fra le scene"
+          },
+          {
+            "dichiarata": "fade_black",
+            "applicata_dal_montaggio": false,
+            "nota": "registrata nel progetto e mostrata nel pannello; in questa versione il montaggio non applica transizioni fra le scene"
+          }
+        ]
+      }
+    },
+    {
+      "id": "piano.fonti",
+      "esito": "PASS",
+      "dettaglio": "fonti.transizioni: registrate, non applicate dal montaggio (3.7.5.1)"
+    },
+    {
+      "id": "evidenza.il_carattere_arriva_ai_pixel",
+      "esito": "PASS",
+      "dettaglio": "73 px → 72 px di lettere; 60 px → 58 px",
+      "misure": {
+        "bbox73": {
+          "x": 283,
+          "y": 1527,
+          "larghezza": 512,
+          "altezza": 72
+        },
+        "bbox60": {
+          "x": 324,
+          "y": 1541,
+          "larghezza": 431,
+          "altezza": 58
+        }
+      }
+    }
+  ],
+  "conteggi": {
+    "PASS": 32,
+    "FAIL": 0,
+    "NOT TESTED": 0
+  },
+  "non_eseguite_qui": [
+    "render MP4 e misure sui fotogrammi del video (ffmpeg non disponibile in questo ambiente)",
+    "confronto Typography Studio / anteprima cinematic / MP4 sui fotogrammi reali",
+    "firma sonora in riproduzione (l'asset vive sul Mac: qui si confronta solo il piano)"
+  ]
+}

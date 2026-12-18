@@ -219,6 +219,88 @@ Il rapporto misurato finisce nel report e nel controllo qualità («Contrasto te
 PASS sopra soglia, WARNING se un testo resta sotto, NOT TESTED se la sorgente non è
 misurabile. `false` esplicito su un rinforzo = divieto, non «scegli tu».
 
+### 5.2 Cosa l'importatore conserva (3.7.5.1) — verificato
+
+Fino alla 3.7.5 l'importatore leggeva **solo** il blocco `stile` annidato e scartava i
+campi piatti: un file con `posizione: "bottom"` e `dimensione: 73` arrivava al video con
+`center` e 60 px. Dal 3.7.5.1 ogni campo dichiarato arriva all'elemento, e ciò che non
+viene capito **si dice**: nessun parametro sparisce in silenzio.
+
+**Campi letti (piatti).** `testo`, `text`, `inizio`, `fine`, `posizione`, `font`,
+`famiglia`, `dimensione`, `colore`, `colore_hex`, `allineamento`, `spaziatura`,
+`opacita`, `peso`, `interlinea`, `larghezza_massima`, `gestione_righe`,
+`animazione_ingresso`, `animazione_uscita`, `durata_animazione`, `ruolo`,
+`ombra`, `contorno`, `gradiente`, `sfondo`, `contrasto`, `stile`.
+
+**Blocco annidato.** Gli stessi campi valgono anche dentro `stile` (o il suo sinonimo
+`tipografia`). Forma consigliata: i campi piatti per ciò che l'occhio vede subito, il
+blocco `stile` quando il file è generato da un sistema che ragiona per oggetti.
+
+```json
+{
+  "testo": "Il vento cambia.",
+  "inizio": 1.0,
+  "fine": 6.5,
+  "posizione": "bottom",
+  "dimensione": 73,
+  "colore": "#F7F3EA",
+  "stile": {"peso": 500, "interlinea": 1.15, "animazione_ingresso": "slide_up"},
+  "contrasto": {"automatico": true, "correzioni_automatiche": false}
+}
+```
+
+**Sinonimi accettati** (ricondotti al campo canonico, con avviso se il vocabolario è
+ambigua): `dimensione_px`, `size_px`, `font_size`, `dimension` → `dimensione`;
+`position` → `posizione`; `align` → `allineamento`; `color` → `colore`;
+`style`, `tipografia` → `stile`.
+
+**Conflitto piatto/annidato.** Vince il campo piatto (è la forma validata dal
+protocollo) e il conflitto **non** è silenzioso: finisce in `origine.conflitti` con i
+due valori (`piatto`, `annidato`). Solo i valori realmente diversi sono conflitti: un
+default scritto dall'importatore non conta come dichiarazione.
+
+**`false` e `0` sono valori.** `opacita: 0`, `spaziatura: 0`,
+`correzioni_automatiche: false`, `sfondo.attivo: false` restano quelli che sono: non
+vengono sostituiti dal default perché «falsi».
+
+**Precedenza, campo per campo.** Dal più forte al più debole:
+
+| Livello | Chi lo esprime |
+|---|---|
+| `manuale` | modifica nel pannello: progetto, scena, testo |
+| `import` | valore esplicito del file (piatto o annidato) |
+| `preset` | preset di progetto applicato dal pannello |
+| `ruolo` | default del ruolo (`editoriale`, `cinematico`, …) |
+
+La decisione è **per singolo campo**, non per blocco: una scena può avere `dimensione`
+dal JSON e `posizione` manuale. Il pannello mostra per ogni campo il livello che ha
+vinto e l'ambito in cui è stato deciso (progetto, scena, testo, elemento). Un valore
+importato non viene scavalcato da un preset; lo scavalca solo una scelta manuale
+successiva.
+
+**Campi sconosciuti.** Un campo non riconosciuto non blocca l'importazione e non
+sparisce: compare negli `avvisi` della risposta (`…: campo non riconosciuto,
+ignorato`). Vale per i testi, per le scene (comprese `movimento` e `inquadratura`) e
+per il progetto.
+
+**Contrasto: misurare ≠ poter cambiare il visual.** `correzioni_automatiche` e
+`consenti_riposizionamento` sono ora letti e conservati. Con
+`correzioni_automatiche: false` il motore **misura** il contrasto del colore
+dichiarato e lo riporta nel QC, ma non aggiunge velo, gradiente, ombra, contorno né
+sposta il testo; il piano di composizione lo dichiara campo per campo
+(`contrasto.autorizzazione`: `negata` | `esplicita` | `ereditata`) e
+`correzioni_applicate` resta vuoto. `ereditata` = nessuno ha mai scelto (progetti
+3.7.5): comportamento identico a prima, così nessun progetto esistente cambia aspetto
+senza una decisione.
+
+**Transizioni: registrate, non applicate.** `transizione` di scena accetta `none`,
+`cross_dissolve`, `warm_fade`, `cut_on_motion`, `fade_black`. Il valore viene
+registrato, mostrato nel pannello e **non** usato dal montaggio: in questa versione il
+montaggio concatena le scene e applica solo la dissolvenza finale. Il piano di
+composizione lo dichiara (`transizione.applicata_dal_montaggio: false`) e il manifest
+del render porta `transition_applied: false`. Scrivere `cross_dissolve` è lecito, ma
+non produce un cross-fade nel video.
+
 ---
 
 ## 6. Clip video: uso non distruttivo
@@ -424,6 +506,7 @@ Il caso di collaudo reale: `docs/KORA_Teaser_01_Il_Vento_v2.json` — 5 scene, 2
 - I progetti già importati non cambiano: le nuove informazioni (trim, testi, voiceover, formato) sono campi facoltativi con valori predefiniti innocui.
 - Il vecchio `modalita: "AUTO"|"GUIDATA"` continua a essere la modalità di produzione; la modalità creativa si chiama `modalita_creativa`.
 - **3.7.0** — i Reel importati possono essere prodotti in modalità «motore» (`POST /api/reel/{id}/produzione`): nessun agente creativo, nessuna rigenerazione di testi, materiali, durata o CTA.
+- **3.7.5.1** — i file già importati con la 3.7.5 restano validi e **non cambiano aspetto**: il contrasto senza dichiarazione (`autorizzazione: ereditata`) si comporta come prima. Cambia solo ciò che il file dichiara esplicitamente (campi piatti conservati, `correzioni_automatiche: false` rispettato, `false`/`0` non sostituiti).
 
 ---
 
@@ -459,7 +542,10 @@ Il caso di collaudo reale: `docs/KORA_Teaser_01_Il_Vento_v2.json` — 5 scene, 2
 - **`scale_in`** è reso come dissolvenza con micro-slide;
 - i testi vanno a capo automaticamente ma restano **massimo 4 righe** per segmento;
 - il **voiceover** viene generato automaticamente se il JSON lo chiede e il profilo ha un Voice ID (3.7.1); se non c'è né file né Voice ID, il preflight blocca con il motivo;
-- i **sottotitoli editoriali** sono disattivati per impostazione predefinita nella produzione da JSON (si attivano con `include_subtitles`).
+- i **sottotitoli editoriali** sono disattivati per impostazione predefinita nella produzione da JSON (si attivano con `include_subtitles`);
+- le **transizioni fra scene** (`cross_dissolve`, `warm_fade`, `cut_on_motion`, `fade_black`) sono registrate e dichiarate nel piano, ma il montaggio **non le applica**: l'unica dissolvenza è quella finale del Reel (3.7.5.1);
+- `movimento` e `inquadratura` di scena sono conservati come indicazioni editoriali ma **non muovono il fotogramma**: il montaggio non rifà il movimento (Ken Burns) in questa versione;
+- con `correzioni_automatiche: false` il contrasto è **misurato e dichiarato**, non corretto: un testo sotto soglia resta sotto soglia, e il QC lo dice (3.7.5.1).
 
 ---
 
