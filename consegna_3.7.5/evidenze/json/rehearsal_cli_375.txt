@@ -1,0 +1,109 @@
+### prova della procedura operativa — 2026-12-18T18:18:50Z
+
+$ manutenzione versione
+{
+  "versione": "3.7.5",
+  "protocollo": "kora-manutenzione/1"
+}
+
+$ manutenzione dry-run --progetto prj_prova
+{
+  "protocollo": "kora-manutenzione/1",
+  "progetto": "prj_prova",
+  "titolo": "Prova CLI",
+  "revisione": 61,
+  "impronta": "d55e7dd5acfd4369556d0bb2bc77146f487a804bb612cdb402052a67d384dcfd",
+  "scrive": false,
+  "piano": {
+    "protocollo": "kora-migrazione-testi/1",
+    "revisione": 61,
+    "dry_run": true,
+    "applicato": false,
+    "scene_da_migrare": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+
+$ manutenzione backup --destinazione /tmp/prova_cli/backup
+verificato: True database: 48943238c7bd5c39… integrity: ok cartelle: {'projects': 1, 'exports': 0, 'vault': 0, 'sound_library': 0, 'brand': 0}
+
+$ manutenzione verifica --backup /tmp/prova_cli/backup
+{
+  "directory": "/tmp/prova_cli/backup",
+  "ok": true,
+  "problemi": [],
+  "creato": "2026-12-18T18:18:51+00:00",
+  "versione": "3.7.5"
+}
+
+$ manutenzione migra --progetto prj_prova --revisione 61 --impronta d55e7dd5acfd4369… --backup /tmp/prova_cli/backup
+{
+  "protocollo": "kora-manutenzione/1",
+  "applicato": true,
+  "progetto": "prj_prova",
+  "revisione_partenza": 61,
+  "revisione_nuova": 62,
+  "eventi": 13,
+  "verifica": {
+    "prima": 4,
+    "dopo": 4,
+    "conservati": true
+  },
+  "stato_iniziale": {
+    "protocollo": "kora-stato-iniziale/1",
+
+$ manutenzione revisioni --progetto prj_prova
+{
+  "progetto": "prj_prova",
+  "revisioni": [
+    {
+      "version": 62,
+      "summary": "3.7.5 migrazione testi",
+      "created_at": "2026-12-18 18:18:51"
+    }
+  ]
+}
+
+$ manutenzione rollback --progetto prj_prova --backup /tmp/prova_cli/backup
+{
+  "protocollo": "kora-manutenzione/1",
+  "progetto": "prj_prova",
+  "backup": "/tmp/prova_cli/backup",
+  "revisione_prima": 62,
+  "revisione_dopo": 63,
+  "revisioni_conservate": true,
+  "ripristinato": true
+}
+
+$ manutenzione revisioni (dopo il rollback)
+{
+  "progetto": "prj_prova",
+  "revisioni": [
+    {
+      "version": 63,
+      "summary": "rollback a 61 (backup backup)",
+      "created_at": "2026-12-18 18:18:52"
+    },
+    {
+      "version": 62,
+      "summary": "3.7.5 migrazione testi",
+      "created_at": "2026-12-18 18:18:51"
+    }
+  ]
+}
+
+### il progetto cambia dopo il dry-run: la migrazione deve rifiutarsi
+revisione portata a 64
+
+$ manutenzione migra --revisione 61 (vecchia) → rifiuto
+{
+  "applicato": false,
+  "progetto": "prj_prova",
+  "motivo": "il progetto è cambiato dopo il dry-run: rifare il dry-run",
+  "dettaglio": "revisione 64 ≠ attesa 61: rifare il dry-run"
+}
+codice di uscita: 3

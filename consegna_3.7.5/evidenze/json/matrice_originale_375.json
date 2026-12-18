@@ -1,0 +1,398 @@
+{
+  "protocollo": "kora-collaudo-originale/1",
+  "versione_motore": "3.7.5",
+  "iniziato_il": "2026-12-18T18:41:35+00:00",
+  "concluso_il": "2026-12-18T18:43:38+00:00",
+  "progetto": "prj_eb791a4ded",
+  "cartella_lavoro": "/tmp/collaudo3743_x8soac0q",
+  "prove": [
+    {
+      "prova": "T1",
+      "stato": "PASS",
+      "criterio": "pixel_titolo_legacy == 0 in anteprima e MP4",
+      "misurato": {
+        "anteprima": [
+          {
+            "secondo": 6.0,
+            "pixel_legacy": 0
+          },
+          {
+            "secondo": 12.0,
+            "pixel_legacy": 0
+          },
+          {
+            "secondo": 17.0,
+            "pixel_legacy": 0
+          }
+        ],
+        "totale": 0,
+        "finale": 0
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "T2",
+      "stato": "PASS",
+      "criterio": "numero di blocchi == numero di elementi disegnabili (scena 3)",
+      "misurato": {
+        "blocchi": 1,
+        "elementi": 1
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "T3",
+      "stato": "PASS",
+      "criterio": "titolo diverso + testo editoriale = due elementi distinti",
+      "misurato": {
+        "elementi": [
+          "Qualcosa sta cambiando.",
+          "Un titolo diverso"
+        ]
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "T4",
+      "stato": "PASS",
+      "criterio": "un titolo senza testi editoriali arriva al disegno",
+      "misurato": {
+        "elementi": [
+          "Solo il titolo"
+        ]
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "T5",
+      "stato": "PASS",
+      "criterio": "centro del blocco entro ±8% dall'ancora dichiarata",
+      "misurato": {
+        "centro": 0.187,
+        "ancora": 0.18,
+        "posizione": "top"
+      },
+      "dettaglio": "tolleranza ampia: l'ancora del testo è il blocco, non il pixel"
+    },
+    {
+      "prova": "T6",
+      "stato": "PASS",
+      "criterio": "altezza del blocco coerente con la dimensione risolta",
+      "misurato": {
+        "altezza_px": 99,
+        "attesa_px": 70.0,
+        "rapporto": 1.41
+      },
+      "dettaglio": "la dimensione è il corpo del carattere: il blocco include ascendenti, discendenti e ombra (0,6–2,2)"
+    },
+    {
+      "prova": "T12",
+      "stato": "PASS",
+      "criterio": "nessun pixel di testo oltre il 4% dai bordi",
+      "misurato": {
+        "sinistra": 142,
+        "destra": 137,
+        "alto": 309,
+        "basso": 1512
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "T7",
+      "stato": "PASS",
+      "criterio": "il colore del PNG è quello risolto (oro #B59A62 sulla scena 7)",
+      "misurato": {
+        "pixel_oro": 2552,
+        "colore_risolto": "#B59A62"
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "T8",
+      "stato": "PASS",
+      "criterio": "cambiare la posizione non cambia contrasto né colore (pixel d'oro prima/dopo)",
+      "misurato": {
+        "pixel_prima": 2552,
+        "pixel_dopo": 2552
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "T9",
+      "stato": "PASS",
+      "criterio": "l'elemento eliminato non produce nessun segmento di disegno",
+      "misurato": {
+        "segmenti": 0
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "T10",
+      "stato": "PASS",
+      "criterio": "la dissolvenza finale è coerente con il piano",
+      "misurato": {
+        "dissolvenza_piano": 0.5,
+        "avorio_24.2": 0,
+        "avorio_24.8": 0
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "T11",
+      "stato": "PASS",
+      "criterio": "il testo è visibile dentro la finestra dichiarata e assente dopo",
+      "misurato": {
+        "blocchi_dentro": 1,
+        "blocchi_dopo": 0,
+        "inizio": 5.0,
+        "fine": 9.0
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "T13",
+      "stato": "PASS",
+      "criterio": "sottotitoli e testi editoriali convivono senza sovrapporsi",
+      "misurato": {
+        "editoriale": [
+          0.131,
+          0.161,
+          0.873,
+          0.212
+        ],
+        "sottotitolo": [
+          0.227,
+          0.735,
+          0.773,
+          0.811
+        ],
+        "motori": [
+          "hyperframes_captions",
+          "tipografia"
+        ]
+      },
+      "dettaglio": "canale del parlato acceso sulla scena 3 per la prova: la fixture non ha sottotitoli"
+    },
+    {
+      "prova": "T14",
+      "stato": "PASS",
+      "criterio": "anteprima (540×960) e produzione (1080×1920) ridisegnate dallo stesso piano danno gli stessi livelli, nella stessa geometria normalizzata (±2%)",
+      "misurato": {
+        "livelli": 4,
+        "scarto_massimo": 0.02
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "T15",
+      "stato": "PASS",
+      "criterio": "geometria unica per elemento, identica nei due percorsi (stesso piano)",
+      "misurato": {
+        "elementi": 4
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "T16",
+      "stato": "PASS",
+      "criterio": "ogni elemento ha un colore risolto",
+      "misurato": {
+        "senza_colore": []
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "T17",
+      "stato": "PASS",
+      "criterio": "l'ordine di sovrapposizione è esplicito (posizione nella lista) e stabile fra due costruzioni",
+      "misurato": {
+        "elementi": 4,
+        "ordine": [
+          "el:2c0abe85:0",
+          "el:8e501877:0",
+          "el:bc3c7228:0",
+          "el:40d10cf5:0"
+        ]
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "T18",
+      "stato": "PASS",
+      "criterio": "nessun elemento con due disegnatori",
+      "misurato": {
+        "doppi": [],
+        "motori": [
+          "tipografia"
+        ]
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "P1",
+      "stato": "PASS",
+      "criterio": "`0` e `\"\"` espliciti restano tali",
+      "misurato": {
+        "payoff": "",
+        "footer": "",
+        "payoff_stile": {},
+        "dissolvenza_finale_sec": 0.0
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "P2",
+      "stato": "PASS",
+      "criterio": "mutando solo il reel_spec archiviato, il piano non cambia",
+      "misurato": {
+        "impronta": "2318e941471b86a0",
+        "dopo": "2318e941471b86a0"
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "P3",
+      "stato": "PASS",
+      "criterio": "materializzazione dal JSON == stato del progetto importato",
+      "misurato": {
+        "mancanti": [],
+        "disponibili": [
+          "firma_vocale",
+          "musica",
+          "outro_testi",
+          "tipografia.globale.contrasto",
+          "voce"
+        ]
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "P4",
+      "stato": "PASS",
+      "criterio": "cambiare il testo invalida l'impronta del video, non la chiusura",
+      "misurato": {
+        "chiusura_invariata": true,
+        "impronta_cambiata": true
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "P5",
+      "stato": "PASS",
+      "criterio": "revisioni conservate dopo export e ripristino",
+      "misurato": {
+        "revisioni": [
+          7,
+          6,
+          5,
+          4,
+          3,
+          2
+        ]
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "P6",
+      "stato": "PASS",
+      "criterio": "ogni elemento dichiara la provenienza di ogni campo",
+      "misurato": {
+        "elementi": 4,
+        "campi_controllati": [
+          "dimensione",
+          "posizione",
+          "colore",
+          "famiglia"
+        ]
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "S1",
+      "stato": "NOT_TESTED",
+      "criterio": "firma ufficiale intatta",
+      "misurato": {
+        "approvato": true,
+        "sha_asset": "",
+        "durata_sec": 2.586,
+        "sha_atteso": "d7d6ebae185d64c8",
+        "durata_attesa_sec": 2.586,
+        "impronta_attesa": "e55e558908a6f07250d065ee52a24dba",
+        "asset_fittizio": false
+      },
+      "dettaglio": "in sandbox è montato un tono di prova (asset_fittizio): la firma ufficiale non è stata né letta né rigenerata. SHA atteso d7d6ebae185d64c80a28b2bcfa0963357f98cb5e616d3a1e37da6e59a59852b2"
+    },
+    {
+      "prova": "S2",
+      "stato": "PASS",
+      "criterio": "firma montata anche con voiceover spento",
+      "misurato": {
+        "richiesta": true,
+        "muto": false,
+        "voce": null
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "S3",
+      "stato": "PASS",
+      "criterio": "zero chiamate alla sintesi",
+      "misurato": {
+        "chiamate_api": 0
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "S4",
+      "stato": "PASS",
+      "criterio": "il logo del video è l'asset originale del Vault (impronta ricalcolata sul file)",
+      "misurato": {
+        "sha_calcolato": "50053c1d5019c4fe",
+        "sha_dichiarato": "50053c1d5019c4fe",
+        "outro": "outro.png"
+      },
+      "dettaglio": "il fotogramma dell'outro è generato dall'asset (render_logo_outro_frame); il confronto è sull'asset, non sul frame riscalato"
+    },
+    {
+      "prova": "R1",
+      "stato": "PASS",
+      "criterio": "lo strumento parte da una cartella diversa dalla propria",
+      "misurato": {
+        "codice": 0
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "R2",
+      "stato": "PASS",
+      "criterio": "due costruzioni consecutive danno la stessa impronta",
+      "misurato": {
+        "impronta": "2318e941471b86a0"
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "R3",
+      "stato": "PASS",
+      "criterio": "collaudo end-to-end 3.7.4.3 rieseguito",
+      "misurato": {
+        "passi": "13/13"
+      },
+      "dettaglio": ""
+    },
+    {
+      "prova": "R4",
+      "stato": "PASS",
+      "criterio": "suite: nessuna regressione oltre i fallimenti d'ambiente noti",
+      "misurato": {
+        "riga": "5 failed, 706 passed, 5 skipped, 4 warnings in 1106.19s (0:18:26)"
+      },
+      "dettaglio": ""
+    }
+  ],
+  "conteggi": {
+    "PASS": 31,
+    "NOT_TESTED": 1
+  },
+  "prove_totali": 32
+}

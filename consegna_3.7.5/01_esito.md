@@ -52,3 +52,24 @@ Modificati: `db/models.py` (`elementi`, `testi_legacy`), `reel_spec.py`,
 `caption_designer.py`, `preferenze.py`, `mixer.py`, `production_json.py`,
 `export_manager.py`, `render_state.py`, `api/app.py`,
 `frontend/src/components/TypographyStudio.tsx`, `frontend/src/lib/api.ts`.
+
+## Consolidamento 3.7.5 (prima dell'autorizzazione all'installazione)
+
+Sette punti concordati, e a che punto sono.
+
+| # | punto | stato | prova |
+| --- | --- | --- | --- |
+| 1 | **niente più dipendenza dal JSON originale** | fatto | otto gruppi di impostazioni materializzati nelle preferenze all'import (`CHIAVI_INIZIALI`, `valori_iniziali`, `materializza_stato_iniziale`, `stato_iniziale`): chiusura (payoff, footer, dissolvenza), firma, musica, ambienti, mixer, voce, contrasto, sottotitoli. `preferenze`, `mixer`, `render_state`, `production_json`, `piano_composizione` non leggono più `reel_spec` per decidere. Prove **P2, P3, P4** + `test_v375_consolidamento.py` |
+| 2 | **versione: una sola fonte** | fatto | `kora_studio/versione.py` (`VERSIONE = "3.7.5"`, protocolli, `versione()`, `etichetta()`); `__version__`, `FastAPI(version=…)`, piano, export, `package.json` e `VERSIONE` dell'installer la seguono. `test_la_versione_e_una_sola_in_tutto_il_progetto` fallisce se un punto diverge |
+| 3 | **migrazione e backup: procedura operativa provata** | fatto | `kora_studio/manutenzione.py` + i sei comandi del pacchetto. Trascrizione in `evidenze/json/rehearsal_cli_375.txt`: backup verificato (`integrity_check: ok`), dry-run in sola lettura, migrazione 61→62 con revisioni conservate, rollback 62→63 **senza perdere la storia**, rifiuto (codice `3`) se il progetto cambia dopo il dry-run |
+| 4 | **collaudo: 32 prove + criteri originali** | fatto | `collaudo_375.py` **32/32**; `collaudo_3743.py` **13/13**; criteri originali della 3.7.4.3-bis **31 PASS / 0 FAIL / 1 NOT_TESTED** (resta solo S1, firma ufficiale non presente in questo repository; R4 è chiusa dal log della suite: 706 passati, 5 falliti d'ambiente, 5 saltati). Due difetti del motore trovati proprio da questa rimisura e corretti (margine del testo in pixel assoluti; musica letta ancora dal `reel_spec` nell'impronta) |
+| 5 | **frontend compilato e servito** | fatto | `npx tsc --noEmit` pulito (`TipografiaTesto` esteso con `id`, `attivo`, `origine`) e `next build` riuscito; `out/` rigenerato e tracciato, servito dal backend. Nessuna build richiesta all'utente |
+| 6 | **firma sonora ufficiale intatta** | invariata | SHA-256 `d7d6ebae185d64c80a28b2bcfa0963357f98cb5e616d3a1e37da6e59a59852b2`, 2,586 s, impronta `e55e558908a6f07250d065ee52a24dba`, `VOICE_ID_APPROVATO` invariato. Nessuna rigenerazione, nessuna chiamata a Cartesia. L'asset ufficiale non è in questo repository: nei collaudi si usa un tono **dichiarato fittizio**, e S1 resta NOT_TESTED invece di essere dichiarato PASS |
+| 7 | **pacchetto di consegna** | fatto | `pacchetto_3.7.5/`: `app/` con interfaccia compilata, installer macOS Intel, comandi `verifica`/`backup`/`dry-run`/`migra`/`rollback`, collaudo autonomo con fixture e logo, documenti, `SHA256SUMS`, `verifica_pacchetto.sh` |
+
+### Regola rispettata, e come si vede
+
+Nessuna prova di comportamento è stata sostituita da un controllo di presenza.
+Dove la misura non è possibile è dichiarato il motivo e **che cosa servirebbe**.
+Tutte le altre prove leggono pixel, PNG dei livelli, righe del database o
+impronte SHA-256.

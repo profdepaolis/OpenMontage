@@ -23,10 +23,13 @@ varianti, pannello Tipografia e Mixer leggono quello.
 | `04_collaudo_32_prove.md` | le 32 prove (T1–T18, P1–P6, S1–S4, R1–R4), esito su 3.7.5 e su 3.7.4.3 |
 | `05_misure.md` | fotogrammi, dissolvenza, confronto con le misure della 3.7.4.3-bis |
 | `06_suite_e_limiti.md` | suite completa, regressioni, limiti dichiarati |
+| `pacchetto_3.7.5.zip` | il pacchetto installabile: applicazione, `VERSIONE`, i 6 comandi `.command`, il collaudo, i documenti, `SHA256SUMS` e `verifica_pacchetto.sh` |
 
 ## Evidenze
 
-`evidenze/json/` — i rapporti prodotti dagli strumenti (JSON, nessuna sintesi).
+`evidenze/json/` — i rapporti prodotti dagli strumenti (JSON, nessuna sintesi),
+il log della suite completa (`suite_375.log`) e la trascrizione della prova di
+migrazione da riga di comando (`rehearsal_cli_375.txt`).
 `evidenze/fotogrammi/` — tre fotogrammi dell'anteprima e della produzione.
 `evidenze/strumenti/` — i tre strumenti eseguibili:
 
@@ -45,4 +48,10 @@ lavorano su file temporanei e su un progetto di collaudo.
 - sviluppo: **completo** su questo ramo (`arena/36db4987-openmontage`);
 - collaudo: **32/32** sul motore 3.7.5, **0/32** sulla 3.7.4.3 (le prove nuove
   vedono il difetto: non è una suite compiacente);
+- criteri originali della 3.7.4.3-bis rimisurati: **31 PASS / 0 FAIL /
+  1 NOT_TESTED** (solo S1, la firma ufficiale che non è nel repository);
+- suite del repository: **706 passati, 5 falliti d'ambiente, 5 saltati** — gli
+  stessi 5 del punto di partenza, uno per uno;
+- pacchetto: costruito, `SHA256SUMS` verificato («pacchetto integro»), 14 MB,
+  zip da 5,9 MB;
 - installazione sul Mac: **non eseguita**, in attesa di autorizzazione esplicita.

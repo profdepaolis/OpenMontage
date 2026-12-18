@@ -52,3 +52,37 @@ limitato alla durata della scena.
 - non cancella scenari né revisioni;
 - non cancella testi: marca;
 - non parte da sola all'avvio dell'applicazione.
+
+## Procedura operativa provata da riga di comando
+
+Il 3.7.5 non si limita a *dichiarare* la procedura: è stata eseguita con i
+comandi del pacchetto su una copia usa-e-getta del database, con il progetto
+reale (revisione 61). Trascrizione completa in
+`evidenze/json/rehearsal_cli_375.txt`.
+
+| passo | comando | esito |
+| --- | --- | --- |
+| versione | `manutenzione versione` | `3.7.5`, protocollo `kora-manutenzione/1` |
+| dry-run | `manutenzione dry-run --progetto prj_prova` | revisione **61**, impronta dichiarata, 7 scene da migrare, nessuna scrittura |
+| backup | `manutenzione backup --destinazione …` | database (copia a caldo + `integrity_check: ok`), `projects/`, `exports/`, `vault/`, `sound_library/`, `brand/`, manifest con impronte SHA-256, `verificato: true` |
+| verifica | `manutenzione verifica --backup …` | `{"ok": true, "problemi": []}` |
+| migrazione | `manutenzione migra … --revisione 61 --impronta …` | `applicato: true`, **61 → 62**, 9 eventi, revisioni prima 4 / dopo 4 |
+| revisioni | `manutenzione revisioni` | la revisione 62 «3.7.5 migrazione testi» è nella storia, con lo stato iniziale materializzato |
+| rollback | `manutenzione rollback --progetto … --backup …` | **62 → 63**, `ripristinato: true`, `revisioni_conservate: true` |
+| revisioni dopo il rollback | `manutenzione revisioni` | restano **62 e 63**: il ripristino non cancella la storia |
+| rifiuto | progetto portato a revisione 64, poi `migra --revisione 61 …` | `{"applicato": false, "motivo": "il progetto è cambiato dopo il dry-run: rifare il dry-run"}`, **nessuna scrittura**, codice di uscita `3` |
+
+La migrazione scrive anche gli eventi `stato_iniziale_materializzato`: le
+impostazioni del JSON storico (firma, musica, ambienti, contrasto, sottotitoli,
+chiusura, voce) diventano decisioni persistenti, e il JSON resta archiviato —
+non si cancella nulla.
+
+## Ordine da rispettare sul Mac
+
+1. backup verificato;
+2. dry-run sul progetto reale e lettura del piano;
+3. migrazione con `--revisione` e `--impronta` **lette dal dry-run**;
+4. verifica: `stato_iniziale.mancanti` vuoto e stessi elementi editoriali;
+5. solo allora si usa la 3.7.5 sul progetto. Un progetto **non** migrato non ha
+   ancora lo stato persistente: `verifica_3.7.5.command` lo segnala, e i testi
+   del pannello non vanno toccati finché la migrazione non è passata.

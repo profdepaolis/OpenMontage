@@ -1,0 +1,350 @@
+...............................F....ss.................................. [ 10%]
+....................................................F..F................ [ 20%]
+.......................................................F................ [ 30%]
+................F....s.................................................. [ 40%]
+.......................................s................................ [ 50%]
+........................................................................ [ 60%]
+........................................................................ [ 70%]
+........................................................................ [ 80%]
+.............................................s.......................... [ 90%]
+....................................................................     [100%]
+=================================== FAILURES ===================================
+_______________ test_qc_counts_exact_frames_and_never_estimates ________________
+
+env = {'db': <kora_studio.db.database.Database object at 0x7fd5186ca110>, 'providers': <kora_studio.providers.registry.ProviderManager object at 0x7fd5186c9810>, 'tmp': PosixPath('/tmp/pytest-of-user/pytest-6/test_qc_counts_exact_frames_an0')}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd5186ca810>
+
+    def test_qc_counts_exact_frames_and_never_estimates(env, monkeypatch):
+        ffmpeg = _ffmpeg()
+        if not ffmpeg:
+            pytest.skip("ffmpeg non disponibile in questo ambiente: conteggio frame non eseguibile")
+        from kora_studio.config import DEFAULT_FPS, DEFAULT_HEIGHT, DEFAULT_WIDTH
+    
+        clip = env["tmp"] / "clip.mp4"
+        subprocess.run(
+            [
+                ffmpeg, "-y", "-f", "lavfi", "-i", f"color=c=0x1D1B18:s={DEFAULT_WIDTH}x{DEFAULT_HEIGHT}:r={DEFAULT_FPS}",
+                "-t", "2", "-pix_fmt", "yuv420p", str(clip),
+            ],
+            check=True,
+            capture_output=True,
+        )
+        count, detail = QualityController.count_frames(clip)
+>       assert count == 2 * DEFAULT_FPS, f"2 s @ {DEFAULT_FPS} fps devono essere esattamente {2 * DEFAULT_FPS} frame ({detail})"
+E       AssertionError: 2 s @ 25 fps devono essere esattamente 50 frame (ffprobe non disponibile e PyAV non utilizzabile (ModuleNotFoundError))
+E       assert None == (2 * 25)
+
+tests/kora_studio/test_ai_engine_v27.py:322: AssertionError
+_______________ test_api_endpoints_and_full_e2e_reel_production ________________
+
+isolated_env = {'tmp_path': PosixPath('/tmp/pytest-of-user/pytest-6/test_api_endpoints_and_full_e20'), 'data_dir': PosixPath('/tmp/py...io.db'), 'master_key_path': PosixPath('/tmp/pytest-of-user/pytest-6/test_api_endpoints_and_full_e20/.kora_master.key')}
+
+    def test_api_endpoints_and_full_e2e_reel_production(isolated_env):
+        app = create_app(db_path=isolated_env["db_path"], auto_seed=True)
+        client = TestClient(app)
+    
+        # 1. Health & Brand
+        r_health = client.get("/api/health")
+        assert r_health.status_code == 200
+        health = r_health.json()
+        assert health["ok"] is True
+        assert health["ffmpeg"] is not None
+>       assert health["ffprobe"] is not None
+E       assert None is not None
+
+tests/kora_studio/test_pipeline_and_api.py:23: AssertionError
+___________ test_provider_manager_registry_and_zero_spend_selection ____________
+
+isolated_env = {'tmp_path': PosixPath('/tmp/pytest-of-user/pytest-6/test_provider_manager_registry0'), 'data_dir': PosixPath('/tmp/py...io.db'), 'master_key_path': PosixPath('/tmp/pytest-of-user/pytest-6/test_provider_manager_registry0/.kora_master.key')}
+
+    def test_provider_manager_registry_and_zero_spend_selection(isolated_env):
+        db = Database(isolated_env["db_path"])
+        pm = ProviderManager(db)
+    
+        providers = pm.list_providers()
+        assert len(providers) >= 7
+        # No fake balances: unconfigured/unverified providers report Non verificabile
+        openai_p = next(p for p in providers if p["id"] == "openai_api")
+        assert openai_p["quota_status"] == "Non verificabile"
+        assert openai_p["operational_status"] == "non_configurato"
+    
+        # Local FFmpeg/Pillow is free & operational
+        local_p = next(p for p in providers if p["id"] == "local_ffmpeg_pillow")
+>       assert local_p["operational_status"] == "operativo"
+E       AssertionError: assert 'non_disponibile' == 'operativo'
+E         
+E         - operativo
+E         + non_disponibile
+
+tests/kora_studio/test_providers_and_cost.py:65: AssertionError
+_____________ test_scenario_10_export_and_real_video_verification ______________
+
+isolated_env = {'tmp_path': PosixPath('/tmp/pytest-of-user/pytest-6/test_scenario_10_export_and_re0'), 'data_dir': PosixPath('/tmp/py...io.db'), 'master_key_path': PosixPath('/tmp/pytest-of-user/pytest-6/test_scenario_10_export_and_re0/.kora_master.key')}
+
+    def test_scenario_10_export_and_real_video_verification(isolated_env):
+        """Scenario 10: Full production pipeline renders a real 9:16 25fps MP4 Reel and passes QC."""
+        director = _build_director(isolated_env)
+        concept = director.creative.surprise_me(duration_sec=12)[0]
+        project = director.create_project(
+            title="Real Render QC Test",
+            theme="Luce sul mare Ionio",
+            mode="theme",
+            preset=concept.preset,
+            production_mode=ProductionMode.AUTO.value,
+            voice_id="brando",
+            target_duration_sec=12,
+            concept=concept,
+        )
+        pid = project["id"]
+        job = director.create_job(pid, "full_production")
+        result = director.run_production_pipeline(pid, job["id"])
+    
+        proj_done = result["project"]
+        output_mp4 = Path(proj_done["output_video_path"])
+        assert output_mp4.is_file()
+        assert output_mp4.stat().st_size > 200_000
+    
+        qc: dict = proj_done["qc_report"]
+        assert qc["passed"] is True, qc
+        by_name = {c["name"]: c["passed"] for c in qc["checks"]}
+        assert by_name["Decodifica completa del video (zero pacchetti corrotti)"] is True
+>       assert by_name["Verifica esatta dei fotogrammi"] is True
+E       assert False is True
+
+tests/kora_studio/test_upgrade_2_acceptance.py:321: AssertionError
+____________ test_preview_manifest_has_all_card_elements_and_cache _____________
+
+preview_director = (<kora_studio.agents.director.KoraDirector object at 0x7fd5186d0a50>, 'prj_9e329d1487')
+env = {'db': <kora_studio.db.database.Database object at 0x7fd5186d3d50>, 'providers': <kora_studio.providers.registry.Provi...manifest_has_all_0'), 'data': PosixPath('/tmp/pytest-of-user/pytest-6/test_preview_manifest_has_all_0/kora_data'), ...}
+
+    def test_preview_manifest_has_all_card_elements_and_cache(preview_director, env):
+        director, project_id = preview_director
+        manifest = director.render_preview(project_id)
+        required = {
+            "scene_number", "duration_frames", "duration_sec", "original_photo", "derived_shot",
+            "camera_move", "voiceover", "subtitle_text", "transition", "sound_design",
+            "thumbnail_source", "thumbnail_derived",
+        }
+        assert manifest["cards"] and all(required.issubset(card) for card in manifest["cards"])
+        assert manifest["total_frames"] == sum(c["duration_frames"] for c in manifest["cards"])
+        assert Path(manifest["preview_mp4"]).is_file()
+        video_cards = [c for c in manifest["cards"] if not c["is_outro"]]
+        assert any(c["derived_shot"]["trajectory"] for c in video_cards)
+    
+        second = director.render_preview(project_id)
+        assert second["cache_hit"] is True, "la seconda anteprima deve riusare la cache"
+    
+>       probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_frames",
+             "-show_entries", "stream=nb_read_frames,width,height", "-of", "json", manifest["preview_mp4"]],
+            capture_output=True, text=True, check=True,
+        )
+
+tests/kora_studio/test_v28_cinematic_intelligence.py:461: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.11/subprocess.py:548: in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.11/subprocess.py:1024: in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Popen: returncode: 255 args: ['ffprobe', '-v', 'error', '-select_streams', ...>
+args = ['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_frames', ...]
+executable = b'ffprobe', preexec_fn = None, close_fds = True, pass_fds = ()
+cwd = None, env = None, startupinfo = None, creationflags = 0, shell = False
+p2cread = -1, p2cwrite = -1, c2pread = 14, c2pwrite = 15, errread = 16
+errwrite = 17, restore_signals = True, gid = None, gids = None, uid = None
+umask = -1, start_new_session = False, process_group = -1
+
+    def _execute_child(self, args, executable, preexec_fn, close_fds,
+                       pass_fds, cwd, env,
+                       startupinfo, creationflags, shell,
+                       p2cread, p2cwrite,
+                       c2pread, c2pwrite,
+                       errread, errwrite,
+                       restore_signals,
+                       gid, gids, uid, umask,
+                       start_new_session, process_group):
+        """Execute program (POSIX version)"""
+    
+        if isinstance(args, (str, bytes)):
+            args = [args]
+        elif isinstance(args, os.PathLike):
+            if shell:
+                raise TypeError('path-like args is not allowed when '
+                                'shell is true')
+            args = [args]
+        else:
+            args = list(args)
+    
+        if shell:
+            # On Android the default shell is at '/system/bin/sh'.
+            unix_shell = ('/system/bin/sh' if
+                      hasattr(sys, 'getandroidapilevel') else '/bin/sh')
+            args = [unix_shell, "-c"] + args
+            if executable:
+                args[0] = executable
+    
+        if executable is None:
+            executable = args[0]
+    
+        sys.audit("subprocess.Popen", executable, args, cwd, env)
+    
+        if (_USE_POSIX_SPAWN
+                and os.path.dirname(executable)
+                and preexec_fn is None
+                and not close_fds
+                and not pass_fds
+                and cwd is None
+                and (p2cread == -1 or p2cread > 2)
+                and (c2pwrite == -1 or c2pwrite > 2)
+                and (errwrite == -1 or errwrite > 2)
+                and not start_new_session
+                and process_group == -1
+                and gid is None
+                and gids is None
+                and uid is None
+                and umask < 0):
+            self._posix_spawn(args, executable, env, restore_signals,
+                              p2cread, p2cwrite,
+                              c2pread, c2pwrite,
+                              errread, errwrite)
+            return
+    
+        orig_executable = executable
+    
+        # For transferring possible exec failure from child to parent.
+        # Data format: "exception name:hex errno:description"
+        # Pickle is not used; it is complex and involves memory allocation.
+        errpipe_read, errpipe_write = os.pipe()
+        # errpipe_write must not be in the standard io 0, 1, or 2 fd range.
+        low_fds_to_close = []
+        while errpipe_write < 3:
+            low_fds_to_close.append(errpipe_write)
+            errpipe_write = os.dup(errpipe_write)
+        for low_fd in low_fds_to_close:
+            os.close(low_fd)
+        try:
+            try:
+                # We must avoid complex work that could involve
+                # malloc or free in the child process to avoid
+                # potential deadlocks, thus we do all this here.
+                # and pass it to fork_exec()
+    
+                if env is not None:
+                    env_list = []
+                    for k, v in env.items():
+                        k = os.fsencode(k)
+                        if b'=' in k:
+                            raise ValueError("illegal environment variable name")
+                        env_list.append(k + b'=' + os.fsencode(v))
+                else:
+                    env_list = None  # Use execv instead of execve.
+                executable = os.fsencode(executable)
+                if os.path.dirname(executable):
+                    executable_list = (executable,)
+                else:
+                    # This matches the behavior of os._execvpe().
+                    executable_list = tuple(
+                        os.path.join(os.fsencode(dir), executable)
+                        for dir in os.get_exec_path(env))
+                fds_to_keep = set(pass_fds)
+                fds_to_keep.add(errpipe_write)
+                self.pid = _fork_exec(
+                        args, executable_list,
+                        close_fds, tuple(sorted(map(int, fds_to_keep))),
+                        cwd, env_list,
+                        p2cread, p2cwrite, c2pread, c2pwrite,
+                        errread, errwrite,
+                        errpipe_read, errpipe_write,
+                        restore_signals, start_new_session,
+                        process_group, gid, gids, uid, umask,
+                        preexec_fn, _USE_VFORK)
+                self._child_created = True
+            finally:
+                # be sure the FD is closed no matter what
+                os.close(errpipe_write)
+    
+            self._close_pipe_fds(p2cread, p2cwrite,
+                                 c2pread, c2pwrite,
+                                 errread, errwrite)
+    
+            # Wait for exec to fail or succeed; possibly raising an
+            # exception (limited in size)
+            errpipe_data = bytearray()
+            while True:
+                part = os.read(errpipe_read, 50000)
+                errpipe_data += part
+                if not part or len(errpipe_data) > 50000:
+                    break
+        finally:
+            # be sure the FD is closed no matter what
+            os.close(errpipe_read)
+    
+        if errpipe_data:
+            try:
+                pid, sts = os.waitpid(self.pid, 0)
+                if pid == self.pid:
+                    self._handle_exitstatus(sts)
+                else:
+                    self.returncode = sys.maxsize
+            except ChildProcessError:
+                pass
+    
+            try:
+                exception_name, hex_errno, err_msg = (
+                        errpipe_data.split(b':', 2))
+                # The encoding here should match the encoding
+                # written in by the subprocess implementations
+                # like _posixsubprocess
+                err_msg = err_msg.decode()
+            except ValueError:
+                exception_name = b'SubprocessError'
+                hex_errno = b'0'
+                err_msg = 'Bad exception data from child: {!r}'.format(
+                              bytes(errpipe_data))
+            child_exception_type = getattr(
+                    builtins, exception_name.decode('ascii'),
+                    SubprocessError)
+            if issubclass(child_exception_type, OSError) and hex_errno:
+                errno_num = int(hex_errno, 16)
+                child_exec_never_called = (err_msg == "noexec")
+                if child_exec_never_called:
+                    err_msg = ""
+                    # The error must be from chdir(cwd).
+                    err_filename = cwd
+                else:
+                    err_filename = orig_executable
+                if errno_num != 0:
+                    err_msg = os.strerror(errno_num)
+>               raise child_exception_type(errno_num, err_msg, err_filename)
+E               FileNotFoundError: [Errno 2] No such file or directory: 'ffprobe'
+
+/usr/lib/python3.11/subprocess.py:1901: FileNotFoundError
+=============================== warnings summary ===============================
+tests/kora_studio/test_v370_screen_texts.py::test_colore_e_opacita_arrivano_al_pixel
+  /home/user/OpenMontage/tests/kora_studio/test_v370_screen_texts.py:70: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    colori = [px for px in immagine.getdata() if px[3] > 0]
+
+tests/kora_studio/test_v370_screen_texts.py::test_il_testo_finisce_nel_video_renderizzato
+  /home/user/OpenMontage/tests/kora_studio/test_v370_screen_texts.py:204: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    assert max(immagine.getdata()) > 150
+
+tests/kora_studio/test_v371_contrast_signature.py::test_un_solo_colore_per_tutto_il_testo
+  /home/user/OpenMontage/tests/kora_studio/test_v371_contrast_signature.py:139: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    pixel = [p[:3] for p in immagine.getdata() if p[3] > 240]
+
+tests/kora_studio/test_v371_contrast_signature.py::test_il_colore_deciso_finisce_davvero_nel_png
+  /home/user/OpenMontage/tests/kora_studio/test_v371_contrast_signature.py:604: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    pixel = [p[:3] for p in immagine.getdata() if p[3] > 240]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/kora_studio/test_ai_engine_v27.py::test_qc_counts_exact_frames_and_never_estimates
+FAILED tests/kora_studio/test_pipeline_and_api.py::test_api_endpoints_and_full_e2e_reel_production
+FAILED tests/kora_studio/test_providers_and_cost.py::test_provider_manager_registry_and_zero_spend_selection
+FAILED tests/kora_studio/test_upgrade_2_acceptance.py::test_scenario_10_export_and_real_video_verification
+FAILED tests/kora_studio/test_v28_cinematic_intelligence.py::test_preview_manifest_has_all_card_elements_and_cache
+5 failed, 706 passed, 5 skipped, 4 warnings in 1106.19s (0:18:26)
+EXIT=1
