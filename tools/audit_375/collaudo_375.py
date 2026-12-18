@@ -503,8 +503,10 @@ def s4(ctx):
 @prova("R1", "dissolvenza a zero resta zero")
 def r1(ctx):
     render_state = modulo(ctx, "render_state")
+    # 3.7.5 — la chiusura si decide in `preferences.outro_testi`: il `reel_spec`
+    # non partecipa più (i suoi valori sono materializzati all'importazione)
     opzioni = render_state.opzioni_outro(
-        {"testi_outro": {"dissolvenza_finale_sec": 0}}, {"preferences": {}}
+        {}, {"preferences": {"outro_testi": {"dissolvenza_finale_sec": 0}}}
     )
     assert opzioni["dissolvenza_finale_sec"] == 0.0, opzioni
     piano = modulo(ctx, "piano_composizione").costruisci(
@@ -553,10 +555,11 @@ def r3(ctx):
 @prova("R4", "voce spenta e firma accesa: zero chiamate alla sintesi")
 def r4(ctx):
     piano_composizione = modulo(ctx, "piano_composizione")
+    # 3.7.5 — la firma è una decisione persistente (`preferences.firma_vocale`)
     progetto = {
         "preferences": {
             "voiceover_abilitato": False,
-            "reel_spec": {"firma_vocale": {"abilitata": True, "usa_asset_approvato": True}},
+            "firma_vocale": {"abilitata": True, "usa_asset_approvato": True},
         }
     }
     audio = piano_composizione.audio_del_progetto(progetto)

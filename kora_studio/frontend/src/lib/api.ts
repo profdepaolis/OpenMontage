@@ -282,10 +282,15 @@ export type StileTesto = {
 
 export type TipografiaTesto = {
   indice: number;
+  /** 3.7.5 — l'identità dell'elemento: l'override si aggancia a questo, non all'indice. */
+  id?: string;
+  /** 3.7.5 — «eliminato» è `attivo: false`: il testo resta, non si disegna. */
+  attivo?: boolean;
   testo: string | null;
   inizio: number;
   fine: number;
   ruolo: string;
+  origine?: Record<string, unknown> | string | null;
   disegnabile: boolean;
   stile: StileTesto & Record<string, unknown>;
   provenienza: Record<string, string>;

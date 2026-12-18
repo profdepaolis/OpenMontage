@@ -220,7 +220,7 @@ def audio_del_progetto(project: dict[str, Any], scene: Optional[list[Any]] = Non
     if master_muto and f["abilitata"]:
         conflitti.append(
             {
-                "chiavi": ["senza_audio", "reel_spec.firma_vocale"],
+                "chiavi": ["senza_audio", "firma_vocale"],
                 "risoluzione": "senza_audio",
                 "nota": "silenziamento totale richiesto: la firma resta nel piano a guadagno 0",
             }
@@ -258,8 +258,9 @@ def audio_del_progetto(project: dict[str, Any], scene: Optional[list[Any]] = Non
     if not f["abilitata"]:
         firma.update({"muto": True, "volume": 0.0})
 
-    reel_spec = prefs.get("reel_spec") or {}
-    musica_pref = reel_spec.get("musica") or {}
+    # 3.7.5 — la musica è una decisione persistente: il valore del reel_spec è
+    # materializzato in `preferences.musica` all'importazione (o dalla migrazione)
+    musica_pref = prefs.get("musica") or {}
     if not isinstance(musica_pref, dict):
         musica_pref = {}
     return {
@@ -285,21 +286,16 @@ def audio_del_progetto(project: dict[str, Any], scene: Optional[list[Any]] = Non
 def chiusura_del_progetto(project: dict[str, Any]) -> dict[str, Any]:
     """Payoff e dissolvenza dal **progetto**, non dal JSON.
 
-    `preferences.outro_testi` è la fonte; `reel_spec.testi_outro` vale solo finché
-    l'importazione non ha materializzato il valore (vedi `materializza_stato_iniziale`).
-    Uno `0` esplicito resta zero.
+    `preferences.outro_testi` è la fonte unica: il `reel_spec` è materializzato
+    all'importazione (o dalla migrazione) e non partecipa più. Uno `0` esplicito
+    resta zero.
     """
     prefs = project.get("preferences") or {}
     dichiarati = prefs.get("outro_testi")
-    if not isinstance(dichiarati, dict):
-        reel_spec = prefs.get("reel_spec") or {}
-        dichiarati = reel_spec.get("testi_outro") if isinstance(reel_spec.get("testi_outro"), dict) else {}
+    dichiarati = dichiarati if isinstance(dichiarati, dict) else {}
 
     def _numero(chiave: str, default: float) -> float:
         valore = dichiarati.get(chiave)
-        if valore is None:
-            reel_spec = prefs.get("reel_spec") or {}
-            valore = reel_spec.get(chiave)
         if valore is None:
             return float(default)
         try:
@@ -314,7 +310,7 @@ def chiusura_del_progetto(project: dict[str, Any]) -> dict[str, Any]:
         "footer": str(dichiarati.get("footer") or ""),
         "payoff_stile": dict(stile_payoff),
         "dissolvenza_finale_sec": _numero("dissolvenza_finale_sec", 0.5),
-        "da": "preferences.outro_testi" if prefs.get("outro_testi") else "import (reel_spec.testi_outro)",
+        "da": "preferences.outro_testi" if prefs.get("outro_testi") else "assente",
     }
 
 
