@@ -1,0 +1,28 @@
+# MANIFEST SHA-256 — consegna 3.7.5
+
+Commit del motore: `593d1ad` · ramo `arena/36db4987-openmontage`.
+Per verificare: `sha256sum -c` sul file qui sotto (righe: hash, due spazi, percorso).
+
+```
+48ec3cf3d4f8664c603908b1e2a4430cf519934777ba2d7972d6b3923b74edd4  ./00_LEGGIMI.md
+9df7864e0af9ed00198fd9e4ee4d3e25cdebfce9e07adff3972777aa5fec2066  ./01_esito.md
+772f5d6796307d453fc6298bcb0ea524d022bfa029915741b6569269f76c827b  ./02_piano.md
+647dd632c32e38cd4de1859cbcf4d559447aa186fd554d8d9843c7d69d4481b7  ./03_migrazione.md
+d6760eb13c5af2da261e10a3b190b9bcc9c0510d46dfca415a09d503dd6c32cb  ./04_collaudo_32_prove.md
+83118aac7e20cd7d3e87baa88a459eda927560552c29d2b860e4c8c622ca9939  ./05_misure.md
+b035450c49d4774124bb1bddf491bea3605432f505a10d80892dd07299a99541  ./06_suite_e_limiti.md
+a21cb113d56743c5463017ae0feedf605a5d8aa3688f80b21eae9fbc1992532e  ./evidenze/fotogrammi/anteprima_540_t06.png
+1b6e68862b330a74f1782938ed6f87a7c03da32a7f9fb68c2c23649ef7bbb406  ./evidenze/fotogrammi/produzione_t12.png
+61f6298ce653a3a1fd2750fdf237021b2b59fa6ee670b5ca0f49c7ae05df1f57  ./evidenze/fotogrammi/produzione_ultimo.png
+b29b6a61e5452c1ef1beefc78b939ccb87e0940d65f2b920e6a7216ff233adfb  ./evidenze/json/collaudo_3743_su_375.json
+ec517b57f90f29afb966912ee1620fc25dd8ffaa6c540a181e979ba26ea61420  ./evidenze/json/collaudo_375_su_3743.json
+6c3c07432bede655103bf2fdf7fc9cc14743a099e408519361ba0ec0daecfb6f  ./evidenze/json/collaudo_375_su_375.json
+cf191693091110f7561aa7955e9ba47708b20d6a3c97e2e714531a4ad9131970  ./evidenze/json/misure_anteprima_375.json
+fa1f2155f18e4dc459b8b6568d5b788dc8e49989eb12a33427cea226952091f3  ./evidenze/json/misure_anteprima_540_375.json
+39450eff5316266b23f21d301d7a7418172978a18fffa50ed9b3536ced76f11c  ./evidenze/json/misure_dissolvenza_375.json
+0f9fe36dc33cf585f5ab53307c1abbeb8d0b3719353d4c836b24f6cdab953f97  ./evidenze/json/suite_confronto.json
+7e2bf687204ce8c14e142729d3d52aaa53f36e4370078558a1475f12a86f3032  ./evidenze/strumenti/collaudo_375.py
+d85afccfed5c212fcab1f44c162aed0e71ba5c7ee95be72f43937ce93d8a73f2  ./evidenze/strumenti/misura_dissolvenza_375.py
+c1fa3601978e87d22931bf2cdcb19989026968ecc33e1845c89a7dcf7c832a88  ./evidenze/strumenti/misura_fotogrammi_375.py
+8464691783be21628ac2a09331baa528add52145b5db18eedde50fb826cec780  evidenze_375.zip
+```
