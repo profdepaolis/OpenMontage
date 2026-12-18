@@ -23,6 +23,7 @@ varianti, pannello Tipografia e Mixer leggono quello.
 | `04_collaudo_32_prove.md` | le 32 prove (T1–T18, P1–P6, S1–S4, R1–R4), esito su 3.7.5 e su 3.7.4.3 |
 | `05_misure.md` | fotogrammi, dissolvenza, confronto con le misure della 3.7.4.3-bis |
 | `06_suite_e_limiti.md` | suite completa, regressioni, limiti dichiarati |
+| `07_AGGIORNAMENTO_MAC_INTEL.md` | l'aggiornamento della tua installazione (`~/Documents/Kora Studio Light`) con `aggiorna_kora_3.7.5.sh`: verifica, backup, sostituzione sul posto, dry-run, migrazione approvata, rollback |
 | `pacchetto_3.7.5.zip` | il pacchetto installabile: applicazione, `VERSIONE`, i 6 comandi `.command`, il collaudo, i documenti, `SHA256SUMS` e `verifica_pacchetto.sh` |
 
 ## Evidenze
@@ -54,4 +55,4 @@ lavorano su file temporanei e su un progetto di collaudo.
   stessi 5 del punto di partenza, uno per uno;
 - pacchetto: costruito, `SHA256SUMS` verificato («pacchetto integro»), 14 MB,
   zip da 5,9 MB;
-- installazione sul Mac: **non eseguita**, in attesa di autorizzazione esplicita.
+- aggiornamento della tua installazione: **script pronto e provato su un'installazione finta** (verifica · applica · migra · rollback, trascrizione in `evidenze/json/rehearsal_aggiornamento_375.txt`); sul tuo Mac non è stato eseguito nulla.

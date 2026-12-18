@@ -1,0 +1,281 @@
+# Prova completa dell'aggiornamento 3.7.5 su un'installazione finta (macOS simulato)
+# data: 2026-12-18 19:37 UTC · sistema: Linux 6.1.158+ · python .venv: Python 3.11.2
+# installazione: /tmp/mac/Kora Studio Light
+
+########## 1. bash aggiorna_kora_3.7.5.sh --verifica
+
+[1m1[0m Installazione
+   [32mPASS[0m Presente: kora_studio
+   [32mPASS[0m Presente: kora_data
+   [32mPASS[0m Presente: assets
+   [32mPASS[0m Presente: .venv
+   [32mPASS[0m Presente: start.sh
+   ·  ~/Kora Studio Light
+   [33mWARN[0m Sistema non macOS · Linux 6.1.158+: ambiente di collaudo
+
+[1m2[0m Ambiente Python esistente (.venv riusata)
+   [32mPASS[0m Python della .venv · 3.11.2 · ~/Kora Studio Light/.venv/bin/python
+   [32mPASS[0m pip della .venv disponibile · 26.3.1
+
+[1m3[0m Dipendenze (verificate, NON aggiornate)
+   [32mPASS[0m Import: pyyaml
+   [32mPASS[0m Import: pydantic
+   [32mPASS[0m Import: jsonschema
+   [32mPASS[0m Import: python-dotenv
+   [32mPASS[0m Import: Pillow
+   [32mPASS[0m Import: numpy
+   [32mPASS[0m Import: requests
+   [32mPASS[0m Import: fastapi
+   [32mPASS[0m Import: uvicorn
+   [33mWARN[0m ffmpeg assente · brew install ffmpeg
+   [33mWARN[0m ffprobe assente · brew install ffmpeg
+   [32mPASS[0m Spazio libero · 18984 MB
+
+[1m4[0m Versione installata
+   [33mWARN[0m Versione non leggibile · nessun kora_studio/versione.py: aggiornamento conservativo
+
+[1m5[0m Dati, credenziali e firma sonora (sola lettura)
+   ·  progetti 1 · vault 0 file · database si
+   [33mWARN[0m Firma ufficiale non trovata in questa cartella · nessun file con SHA-256 d7d6ebae…52b2: non sarà toccata
+   ·  .env presente (contenuto mai letto né stampato) · Cartesia: chiave presente
+   [32mPASS[0m config.yaml presente · sarà conservato com'è
+   [32mPASS[0m Database integro (integrity_check) · ~/Kora Studio Light/kora_data/kora_studio.db
+   ·  progetti nel database: 1
+   [32mPASS[0m Progetto prj_5a32d5e07a presente · revisione 61
+
+[1m6[0m Processo in esecuzione sulla porta 8020
+   ·  processi in ascolto: 4540
+   ·  pid 4540 · cwd /tmp/mac/Kora Studio Light (deleted) · eseguibile /usr/bin/python3.11
+   [33mWARN[0m Sulla porta 8020 c'è un processo che non risulta di questa cartella · pid 4540
+   [32mPASS[0m Backend risponde su /api/health
+   [32mPASS[0m Versione del processo in esecuzione · 3.7.5
+   [32mPASS[0m Il processo usa il codice che è su disco · dc7cbe51476b…
+
+[1m7[0m Interfaccia già compilata
+   [32mPASS[0m Interfaccia presente · kora_studio/frontend/out/index.html · 22975 byte
+   [32mPASS[0m Risorse _next presenti · 33 file
+
+[1mRapporto[0m verifica non distruttiva
+   rapporto: /tmp/mac/KORA_verifica_3.7.5_20261218-193724.json
+
+[1mRIEPILOGO[0m  KORA Studio Light 3.7.5 · ~/Kora Studio Light
+   PASS 25 · FAIL 0 · WARN 6
+   Dati:     kora_data non è mai stata sostituita
+   Esito: PASS con 6 avvisi.
+[exit 2]
+
+########## 2. bash aggiorna_kora_3.7.5.sh --applica --da-zip KORA_3.7.5_aggiornamento_macOS_Intel.zip
+
+[1m1[0m Installazione
+   [32mPASS[0m Presente: kora_studio
+   [32mPASS[0m Presente: kora_data
+   [32mPASS[0m Presente: assets
+   [32mPASS[0m Presente: .venv
+   [32mPASS[0m Presente: start.sh
+   ·  ~/Kora Studio Light
+   [33mWARN[0m Sistema non macOS · Linux 6.1.158+: ambiente di collaudo
+
+[1m2[0m Ambiente Python esistente (.venv riusata)
+   [32mPASS[0m Python della .venv · 3.11.2 · ~/Kora Studio Light/.venv/bin/python
+   [32mPASS[0m pip della .venv disponibile · 26.3.1
+
+[1m3[0m Dipendenze (verificate, NON aggiornate)
+   [32mPASS[0m Import: pyyaml
+   [32mPASS[0m Import: pydantic
+   [32mPASS[0m Import: jsonschema
+   [32mPASS[0m Import: python-dotenv
+   [32mPASS[0m Import: Pillow
+   [32mPASS[0m Import: numpy
+   [32mPASS[0m Import: requests
+   [32mPASS[0m Import: fastapi
+   [32mPASS[0m Import: uvicorn
+   [33mWARN[0m ffmpeg assente · brew install ffmpeg
+   [33mWARN[0m ffprobe assente · brew install ffmpeg
+   [32mPASS[0m Spazio libero · 18984 MB
+
+[1m4[0m Versione installata
+   [33mWARN[0m Versione non leggibile · nessun kora_studio/versione.py: aggiornamento conservativo
+
+[1m5[0m Dati, credenziali e firma sonora (sola lettura)
+   ·  progetti 1 · vault 0 file · database si
+   [33mWARN[0m Firma ufficiale non trovata in questa cartella · nessun file con SHA-256 d7d6ebae…52b2: non sarà toccata
+   ·  .env presente (contenuto mai letto né stampato) · Cartesia: chiave presente
+   [32mPASS[0m config.yaml presente · sarà conservato com'è
+   [32mPASS[0m Database integro (integrity_check) · ~/Kora Studio Light/kora_data/kora_studio.db
+   ·  progetti nel database: 1
+   [32mPASS[0m Progetto prj_5a32d5e07a presente · revisione 61
+
+[1m6[0m Processo in esecuzione sulla porta 8020
+   ·  processi in ascolto: 4540
+   ·  pid 4540 · cwd /tmp/mac/Kora Studio Light (deleted) · eseguibile /usr/bin/python3.11
+   [33mWARN[0m Sulla porta 8020 c'è un processo che non risulta di questa cartella · pid 4540
+   [32mPASS[0m Backend risponde su /api/health
+   [32mPASS[0m Versione del processo in esecuzione · 3.7.5
+   [32mPASS[0m Il processo usa il codice che è su disco · dc7cbe51476b…
+
+[1m7[0m Interfaccia già compilata
+   [32mPASS[0m Interfaccia presente · kora_studio/frontend/out/index.html · 22975 byte
+   [32mPASS[0m Risorse _next presenti · 33 file
+
+[1m8[0m Pacchetto ufficiale
+   [32mPASS[0m Archivio leggibile · KORA_3.7.5_aggiornamento_macOS_Intel.zip · 2697 KB
+   [32mPASS[0m Pacchetto estratto · KORA_3.7.5_aggiornamento_macOS_Intel.zip
+
+[1m9[0m Contenuto del pacchetto
+   [32mPASS[0m Impronte SHA-256 del pacchetto · 679 file verificati
+   [32mPASS[0m Il pacchetto dichiara la versione · 3.7.5
+   [32mPASS[0m Interfaccia compilata inclusa nel pacchetto · 47 file
+   [32mPASS[0m Collaudo e fixture inclusi · 4 file
+
+[1m10[0m Chiusura controllata del backend
+   ·  chiudo: 4540 
+   [32mPASS[0m Processi chiusi
+
+[1m11[0m Backup completo (bloccante)
+   [32mPASS[0m Dati e materiali copiati · dati.tar.gz · 9485 byte
+   [32mPASS[0m Copia calda del database verificata · integrity_check=ok progetti=1 
+   [32mPASS[0m Backup completo e verificato · ~/KORA_backup_3.7.5_20261218-193725 · codice 2183918 byte
+
+[1m12[0m Sostituzione del codice sul posto
+   ·  kora_studio sostituita
+   ·  lib sostituita
+   ·  tools sostituita
+   ·  pipeline_defs sostituita
+   ·  schemas sostituita
+   ·  skills sostituita
+   ·  styles sostituita
+   [32mPASS[0m Codice sostituito sul posto · kora_data, assets, .env, config.yaml e .venv non toccati
+
+[1m13[0m Verifica del codice nuovo (con la .venv esistente)
+   [32mPASS[0m Versione in cartella · 3.7.5
+   [32mPASS[0m Interfaccia compilata in cartella · 47 file
+   [32mPASS[0m Tutti i moduli richiesti importabili con la .venv · nessuna dipendenza aggiornata
+
+[1m14[0m Backup dei dati nel formato di manutenzione (serve alla migrazione)
+   [32mPASS[0m Backup dei dati nel formato di manutenzione · database, progetti, materiali, configurazioni, firma
+
+[1m15[0m Conservazione di dati, credenziali e firma
+   [33mWARN[0m Firma ufficiale non presente in questa installazione · niente da confrontare
+   [32mPASS[0m Voice ID e parametri (meta.json) intatti
+   [32mPASS[0m identita_sonora.json intatto
+   [32mPASS[0m .env e credenziali intatti
+   [32mPASS[0m config.yaml intatto
+   [32mPASS[0m Materiali conservati · 0 file
+   [32mPASS[0m Progetti conservati · 1
+   [32mPASS[0m Nessuna chiamata a Cartesia · in tutto l'aggiornamento: chiave rimossa dai sottoprocessi
+
+[1m16[0m Avvio e verifica del processo sulla porta 8020
+   ·  avviato (pid 5268) · log ~/Kora Studio Light/kora_data/logs/aggiornamento_20261218-193725.log
+   [32mPASS[0m Backend risponde su /api/health · 2s
+   [32mPASS[0m Processo in ascolto sulla porta 8020 · pid 5268
+   [32mPASS[0m Il processo gira dentro l'installazione · ~/Kora Studio Light
+   [33mWARN[0m Il processo non usa .venv/bin/python · /usr/bin/python3.11
+   [32mPASS[0m Il processo dichiara la versione · 3.7.5
+   [32mPASS[0m Il processo in esecuzione usa il codice nuovo · b98232e95e8e…
+
+[1m17[0m Collaudo con .venv/bin/python
+   [32mPASS[0m Collaudo e fixture copiati nell'installazione · 4 file
+   ·  interprete: ~/Kora Studio Light/.venv/bin/python (esplicito)
+   [32mPASS[0m Collaudo dell'installazione · PASS 15 · FAIL 0 · /tmp/kora_375.9DMjbk/collaudo_installazione.json
+
+[1m18[0m Dry-run della migrazione (prj_5a32d5e07a) — NESSUNA SCRITTURA
+   ·  comando: .venv/bin/python -m kora_studio.manutenzione dry-run --progetto prj_5a32d5e07a
+   [32mPASS[0m Dry-run eseguito (nessuna scrittura) · ~/Kora Studio Light/kora_data/logs/aggiornamento_3.7.5/dry_run_prj_5a32d5e07a_20261218-193725.json
+   ·  progetto   : prj_5a32d5e07a — KORA — Teaser 01 — Il vento — 25 s (outro esteso per la firma vocale)
+   ·  revisione  : 61
+   ·  impronta   : c9d16d1f22b4587f
+   ·  scene_da_migrare   : 7
+   ·  scene_gia_migrate  : 0
+   ·  elementi_da_creare : 4
+   ·  ambigue            : 0
+   ·  stato da materializzare: 5
+   ·  scrive    : False
+
+[1mRIEPILOGO[0m  KORA Studio Light 3.7.5 · ~/Kora Studio Light
+   PASS 55 · FAIL 0 · WARN 8
+   Backup:   /tmp/mac/KORA_backup_3.7.5_20261218-193725/MANIFEST.txt
+   Rollback: bash "/tmp/consegna_test/aggiorna_kora_3.7.5.sh" --rollback "/tmp/mac/KORA_backup_3.7.5_20261218-193725" --cartella "/tmp/mac/Kora Studio Light"
+   Dati:     kora_data non è mai stata sostituita
+   Esito: PASS con 8 avvisi.
+
+  Il progetto NON è stato migrato. Per applicare, dopo aver letto il rapporto:
+     bash "/tmp/consegna_test/aggiorna_kora_3.7.5.sh" --migra --rapporto "/tmp/mac/Kora Studio Light/kora_data/logs/aggiornamento_3.7.5/dry_run_prj_5a32d5e07a_20261218-193725.json" --cartella "/tmp/mac/Kora Studio Light"
+  e, se il rapporto va bene:
+     bash "/tmp/consegna_test/aggiorna_kora_3.7.5.sh" --migra --approva --rapporto "/tmp/mac/Kora Studio Light/kora_data/logs/aggiornamento_3.7.5/dry_run_prj_5a32d5e07a_20261218-193725.json" --cartella "/tmp/mac/Kora Studio Light"
+[exit 0]
+
+########## 3. bash aggiorna_kora_3.7.5.sh --migra   (solo rapporto, nessuna scrittura)
+   [32mPASS[0m Backend risponde su /api/health
+   [32mPASS[0m Versione del processo in esecuzione · 3.7.5
+   [32mPASS[0m Il processo usa il codice che è su disco · b98232e95e8e…
+
+[1m7[0m Interfaccia già compilata
+   [32mPASS[0m Interfaccia presente · kora_studio/frontend/out/index.html · 22975 byte
+   [32mPASS[0m Risorse _next presenti · 33 file
+
+[1mMIGRAZIONE[0m prj_5a32d5e07a — solo dopo approvazione del rapporto
+   [32mPASS[0m Rapporto del dry-run · ~/Kora Studio Light/kora_data/logs/aggiornamento_3.7.5/dry_run_prj_5a32d5e07a_20261218-193725.json
+   ·  rapporto: revisione 61 · impronta c9d16d1f22b4587f…
+   [32mPASS[0m Backup dei dati verificato · KORA_backup_3.7.5_20261218-193725
+   [32mPASS[0m Il progetto è ancora quello del dry-run · impronta identica
+
+  Nessuna scrittura eseguita. Il rapporto resta qui:
+     ~/Kora Studio Light/kora_data/logs/aggiornamento_3.7.5/dry_run_prj_5a32d5e07a_20261218-193725.json
+  Quando il rapporto ti convince:  --migra --approva --rapporto "/tmp/mac/Kora Studio Light/kora_data/logs/aggiornamento_3.7.5/dry_run_prj_5a32d5e07a_20261218-193725.json"
+
+[1mRIEPILOGO[0m  KORA Studio Light 3.7.5 · ~/Kora Studio Light
+   PASS 30 · FAIL 0 · WARN 4
+   Dati:     kora_data non è mai stata sostituita
+   Esito: PASS con 4 avvisi.
+[exit 0]
+
+########## 4. bash aggiorna_kora_3.7.5.sh --migra --approva
+   [32mPASS[0m Il progetto è ancora quello del dry-run · impronta identica
+
+[1mApplicazione[0m manutenzione migra (con giornale su file)
+   [32mPASS[0m Migrazione applicata · nuova revisione 62
+   [32mPASS[0m Giornale degli eventi scritto · ~/Kora Studio Light/kora_data/logs/aggiornamento_3.7.5/migrazione_20261218-193734.jsonl
+
+[1mControllo dopo la migrazione[0m 
+   [32mPASS[0m Storia delle revisioni conservata · 1 revisioni nel database
+   [32mPASS[0m Rollback possibile · bash /tmp/consegna_test/aggiorna_kora_3.7.5.sh --rollback "/tmp/mac/KORA_backup_3.7.5_20261218-193725" --ripristina-dati
+
+[1mRIEPILOGO[0m  KORA Studio Light 3.7.5 · ~/Kora Studio Light
+   PASS 34 · FAIL 0 · WARN 4
+   Dati:     kora_data non è mai stata sostituita
+   Esito: PASS con 4 avvisi.
+[exit 2]
+
+########## 5. revisioni nel database dopo la migrazione
+current_version: 62
+revisioni: [62]
+
+########## 6. bash aggiorna_kora_3.7.5.sh --migra --approva con lo stesso rapporto (stantio)
+   ·  rapporto: revisione 61 · impronta c9d16d1f22b4587f…
+   [32mPASS[0m Backup dei dati verificato · KORA_backup_3.7.5_20261218-193725
+   [31mFAIL[0m Il progetto è cambiato dopo il dry-run · rifai il dry-run
+
+[1mRIEPILOGO[0m  KORA Studio Light 3.7.5 · ~/Kora Studio Light
+   PASS 29 · FAIL 1 · WARN 4
+   Dati:     kora_data non è mai stata sostituita
+   Esito: FAIL — le righe FAIL qui sopra dicono cosa non è andato.
+[exit 3]
+
+########## 7. bash aggiorna_kora_3.7.5.sh --rollback --ripristina-dati
+[1mROLLBACK[0m ripristino dell'installazione precedente
+   ·  uso: ~/KORA_backup_3.7.5_20261218-193725
+   [32mPASS[0m Codice ripristinato dal backup · KORA_backup_3.7.5_20261218-193725
+   ·  kora_data attuale conservata in ~/Kora Studio Light/kora_data.prima_del_ripristino_20261218-193737 (niente è stato cancellato)
+   [32mPASS[0m Dati ripristinati · database, progetti, materiali e firma
+
+[1mRIEPILOGO[0m  KORA Studio Light 3.7.5 · ~/Kora Studio Light
+   PASS 31 · FAIL 0 · WARN 4
+   Dati:     ripristinati dal backup; la versione precedente di kora_data è conservata
+   Esito: PASS con 4 avvisi.
+[exit 2]
+
+########## 8. stato finale
+revisione del progetto: 61
+codice in cartella: 3.7.4.3 (versione.py assente)
+firma di prova (file non ufficiale) sha256: cd697e8fe0fa1c0d
+env sha256: f389f09fb4705aed
