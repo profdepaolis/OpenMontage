@@ -106,8 +106,14 @@ def _allineamento(posizione: str, dichiarato: Optional[str]) -> str:
     return "center"
 
 
-def _margine_orizzontale(align: str) -> int:
-    return 96
+def _margine_orizzontale(align: str, larghezza: int = 1080) -> int:
+    """Il margine laterale, **proporzionale** alla larghezza.
+
+    3.7.5 — era 96 px fissi: a 1080 erano l'8,9% (giusto), a 540 erano il 17,8%,
+    quindi l'anteprima mandava a capo il testo dove il video non lo mandava,
+    e la stessa frase appariva su due righe in anteprima e su una nel MP4.
+    """
+    return max(24, int(round(float(larghezza) * 96 / 1080)))
 
 
 #: i campi dello stile che decidono **dove e quanto grande** è il testo.
@@ -169,7 +175,7 @@ def _impaginazione(
     interlinea_fattore = max(0.9, min(2.4, float(testo.get("interlinea") or 1.28)))
     posizione = str(testo.get("posizione") or "center").lower()
     align = _allineamento(posizione, testo.get("allineamento"))
-    margine = _margine_orizzontale(align)
+    margine = _margine_orizzontale(align, larghezza)
 
     larghezza_massima = max(0.30, min(1.0, float(testo.get("larghezza_massima") or 0.86)))
     utile = min(larghezza - 2 * margine, int(larghezza * larghezza_massima))

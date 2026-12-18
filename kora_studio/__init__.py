@@ -1,3 +1,4 @@
 """KORA STUDIO package."""
 
-__version__ = "3.7.4.3"
+# 3.7.5 — una sola fonte: `kora_studio/versione.py`
+from kora_studio.versione import VERSIONE as __version__  # noqa: F401

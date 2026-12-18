@@ -34,6 +34,15 @@ from kora_studio.db.models import StoryboardScene
 PROTOCOLLO = "kora-migrazione-testi/1"
 
 
+class ConflittoRevisione(RuntimeError):
+    """Il progetto è cambiato dopo il dry-run: la migrazione non si applica.
+
+    Serve un tipo proprio perché il chiamante (comando `migra`, strumento di
+    collaudo) deve distinguere «rifiutato per sicurezza» da «rotto»: il primo
+    caso è un esito, il secondo è un difetto.
+    """
+
+
 # --------------------------------------------------------------------------- #
 # lettura e conteggi
 # --------------------------------------------------------------------------- #
@@ -153,6 +162,11 @@ def analizza(project: dict[str, Any], *, revisione: Optional[int] = None) -> dic
         scena.testi_legacy = legacy
         proiettato.append(scena)
     dopo = conteggio(_con_scene(project, proiettato), deriva=False)
+    # 3.7.5 — la migrazione materializza anche le impostazioni iniziali: dopo di
+    # lei nessun consumatore rilegge il `reel_spec` archiviato per decidere.
+    from kora_studio.agents import piano_composizione as _piano
+
+    stato = _piano.stato_iniziale(project.get("preferences"))
     return {
         "protocollo": PROTOCOLLO,
         "revisione": revisione,
@@ -164,8 +178,9 @@ def analizza(project: dict[str, Any], *, revisione: Optional[int] = None) -> dic
         "ambigue": ambigue,
         "conteggio_prima": prima,
         "conteggio_dopo": dopo,
-        "idempotente": not da_migrare,
+        "idempotente": not da_migrare and not stato["mancanti"],
         "richiede_verifica": bool(ambigue),
+        "stato_iniziale": {**stato, "da_materializzare": stato["mancanti"]},
     }
 
 
@@ -335,6 +350,34 @@ def migra(
 
     nuovo_progetto = _con_scene(project, scene_nuove)
 
+    # --- stato iniziale: i valori del JSON diventano decisioni persistenti ---- #
+    from kora_studio.agents import piano_composizione as _piano
+
+    preferenze_prima = dict(nuovo_progetto.get("preferences") or {})
+    archiviato = preferenze_prima.get("reel_spec")
+    archiviato = archiviato if isinstance(archiviato, dict) else {}
+    preferenze_dopo = _piano.materializza_stato_iniziale(preferenze_prima, archiviato)
+    nuovo_progetto = {**nuovo_progetto, "preferences": preferenze_dopo}
+    materializzate = [
+        chiave
+        for chiave in (_piano.stato_iniziale(preferenze_dopo)["chiavi"])
+        if chiave not in set(_piano.stato_iniziale(preferenze_prima)["chiavi"])
+    ]
+    for chiave in materializzate:
+        evento = {
+            "azione": "stato_iniziale_materializzato",
+            "scena": None,
+            "scene_uid": None,
+            "elemento_id": None,
+            "chiave": chiave,
+            "revisione": revisione,
+            "quando": quando,
+            "protocollo": PROTOCOLLO,
+        }
+        eventi.append(evento)
+        if giornale:
+            giornale(evento)
+
     # verifica: gli elementi editoriali distinti non diminuiscono
     prima = piano["conteggio_prima"]["totale"]
     dopo = conteggio(nuovo_progetto, deriva=False)["totale"]
@@ -346,6 +389,7 @@ def migra(
         "progetto": nuovo_progetto,
         "eventi": eventi,
         "verifica": {"prima": prima, "dopo": dopo, "conservati": dopo >= prima},
+        "stato_iniziale": _piano.stato_iniziale(nuovo_progetto.get("preferences")),
         "backup": backup,
     }
 

@@ -28,8 +28,8 @@ from typing import Any, Optional
 
 from kora_studio.agents import testi as _testi
 
-PROTOCOLLO = "kora-piano-composizione/1"
-VERSIONE = "3.7.5"
+from kora_studio.versione import PROTOCOLLO_PEC as PROTOCOLLO
+from kora_studio.versione import VERSIONE
 
 #: campi numerici che cambiano quando cambia la risoluzione
 _CAMPI_SCALA = ("dimensione", "spaziatura", "x", "y", "y_scostamento", "larghezza_massima_px")
@@ -524,74 +524,155 @@ def elenco_disegnati(piano: Optional[dict[str, Any]]) -> list[dict[str, Any]]:
 # --------------------------------------------------------------------------- #
 # importazione: i valori del JSON passano nello stato persistente
 # --------------------------------------------------------------------------- #
-def materializza_stato_iniziale(
-    preferenze: Optional[dict[str, Any]],
-    normalizzato: Optional[dict[str, Any]],
-) -> dict[str, Any]:
-    """Trasferisce i valori iniziali del reel_spec nelle preferenze del progetto.
+#: le impostazioni che il JSON portava e che ora vivono nello stato persistente.
+#: Elenco unico: chi materializza e chi controlla leggono **questo**.
+CHIAVI_INIZIALI: tuple[str, ...] = (
+    "outro_testi",
+    "firma_vocale",
+    "musica",
+    "ambienti",
+    "mixer",
+    "voce",
+    "tipografia.globale.contrasto",
+    "caption_style",
+)
 
-    Da 3.7.5 il JSON si consulta **all'inizializzazione** e mai più durante il
-    lavoro: chi legge le decisioni (pannello, anteprima, montaggio, Mixer) legge
-    lo stato persistente. Questo è l'unico punto in cui i due mondi si toccano.
+
+def valori_iniziali(normalizzato: Optional[dict[str, Any]]) -> dict[str, Any]:
+    """I valori del `reel_spec` normalizzato, già nella forma delle preferenze.
+
+    Nessuna decisione: è una traduzione di nomi e di struttura. Chi decide è
+    `materializza_stato_iniziale`, che scrive solo dove lo stato non ha ancora
+    una scelta.
     """
-    import copy
-
     from kora_studio.agents import typography
 
-    prefs = copy.deepcopy(preferenze or {})
     normalizzato = normalizzato or {}
-    materializzate: list[str] = []
+    valori: dict[str, Any] = {}
 
-    # --- chiusura: payoff, footer, dissolvenza (anche 0) -------------------- #
     testi_outro = normalizzato.get("testi_outro")
     testi_outro = testi_outro if isinstance(testi_outro, dict) else {}
 
-    def _numero(*valori: Any, default: float = 0.5) -> float:
-        for valore in valori:
-            if valore is None:
+    def _numero(*candidati: Any, default: float = 0.5) -> float:
+        for candidato in candidati:
+            if candidato is None:
                 continue
             try:
-                return max(0.0, float(valore))
+                return max(0.0, float(candidato))
             except (TypeError, ValueError):
                 continue
         return default
 
-    if not isinstance(prefs.get("outro_testi"), dict):
-        prefs["outro_testi"] = {
-            "payoff": str(testi_outro.get("payoff") or ""),
-            "footer": str(testi_outro.get("footer") or ""),
-            "payoff_stile": dict(testi_outro.get("payoff_stile") or {}),
-            "dissolvenza_finale_sec": _numero(
-                testi_outro.get("dissolvenza_finale_sec"),
-                normalizzato.get("dissolvenza_finale_sec"),
-            ),
-        }
-        materializzate.append("outro_testi")
+    valori["outro_testi"] = {
+        "payoff": str(testi_outro.get("payoff") or ""),
+        "footer": str(testi_outro.get("footer") or ""),
+        "payoff_stile": dict(testi_outro.get("payoff_stile") or {}),
+        # uno `0` dichiarato è una scelta: non deve diventare 0,5
+        "dissolvenza_finale_sec": _numero(
+            testi_outro.get("dissolvenza_finale_sec"),
+            normalizzato.get("dissolvenza_finale_sec"),
+        ),
+    }
 
-    # --- contrasto dei testi: diventa la scelta iniziale dello Studio ------- #
+    firma = normalizzato.get("firma_vocale")
+    if isinstance(firma, dict) and firma:
+        valori["firma_vocale"] = dict(firma)
+    voce = normalizzato.get("voce")
+    if isinstance(voce, dict) and voce:
+        valori["voce"] = dict(voce)
+    elif isinstance(voce, str) and voce.strip():
+        # il JSON dichiarava anche solo il nome del profilo
+        valori["voce"] = {"profilo": voce.strip()}
+    musica = normalizzato.get("musica")
+    if isinstance(musica, dict) and musica:
+        valori["musica"] = dict(musica)
+    ambienti = normalizzato.get("ambienti")
+    if isinstance(ambienti, dict) and ambienti:
+        valori["ambienti"] = dict(ambienti)
+    mixer = normalizzato.get("mixer")
+    if isinstance(mixer, dict) and mixer:
+        valori["mixer"] = dict(mixer)
     contrasto = normalizzato.get("testi_contrasto")
     if isinstance(contrasto, dict) and contrasto:
-        impianto = typography.leggi_impianto(prefs)
-        globale = dict(impianto.get("globale") or {})
-        if not isinstance(globale.get("contrasto"), dict) or not globale["contrasto"]:
-            globale["contrasto"] = typography.normalizza_contrasto(contrasto)
+        valori["tipografia.globale.contrasto"] = typography.normalizza_contrasto(contrasto)
+    caption = normalizzato.get("caption_style")
+    if caption:
+        valori["caption_style"] = str(caption)
+    return valori
+
+
+def stato_iniziale(preferenze: Optional[dict[str, Any]]) -> dict[str, Any]:
+    """Che cosa dello stato iniziale è già materializzato, e con quale impronta."""
+    from kora_studio.versione import PROTOCOLLO_STATO
+
+    prefs = preferenze or {}
+    registrato = prefs.get("stato_iniziale")
+    registrato = registrato if isinstance(registrato, dict) else {}
+    chiavi = list(registrato.get("chiavi") or [])
+    return {
+        "protocollo": registrato.get("protocollo") or PROTOCOLLO_STATO,
+        "da": registrato.get("da") or "reel_spec",
+        "chiavi": chiavi,
+        "impronta": registrato.get("impronta") or _sha({k: prefs.get(k) for k in chiavi}),
+        "mancanti": [
+            chiave
+            for chiave in CHIAVI_INIZIALI
+            if chiave not in chiavi and not _valore_presente(prefs, chiave)
+        ],
+    }
+
+
+def _valore_presente(preferenze: dict[str, Any], chiave: str) -> bool:
+    """La preferenza ha già una scelta? (`False`, `0` e `""` sono scelte)."""
+    if chiave == "tipografia.globale.contrasto":
+        from kora_studio.agents import typography
+
+        globale = (typography.leggi_impianto(preferenze).get("globale") or {})
+        return isinstance(globale.get("contrasto"), dict) and bool(globale["contrasto"])
+    valore = preferenze.get(chiave)
+    if isinstance(valore, dict):
+        return bool(valore)
+    return valore not in (None, "")
+
+
+def materializza_stato_iniziale(
+    preferenze: Optional[dict[str, Any]],
+    normalizzato: Optional[dict[str, Any]],
+) -> dict[str, Any]:
+    """Trasferisce i valori iniziali del `reel_spec` nelle preferenze del progetto.
+
+    Da 3.7.5 il JSON si consulta **all'inizializzazione** e mai più durante il
+    lavoro: chi legge le decisioni (pannello, anteprima, montaggio, Mixer) legge
+    lo stato persistente. Questo è l'unico punto in cui i due mondi si toccano,
+    e non sovrascrive mai una scelta già presa: una preferenza presente vince.
+    """
+    import copy
+
+    from kora_studio.agents import typography
+    from kora_studio.versione import PROTOCOLLO_STATO
+
+    prefs = copy.deepcopy(preferenze or {})
+    valori = valori_iniziali(normalizzato)
+    materializzate: list[str] = []
+    for chiave, valore in valori.items():
+        if _valore_presente(prefs, chiave):
+            continue
+        if chiave == "tipografia.globale.contrasto":
+            impianto = typography.leggi_impianto(prefs)
+            globale = dict(impianto.get("globale") or {})
+            globale["contrasto"] = typography.normalizza_contrasto(valore)
             impianto["globale"] = typography.normalizza_stile(globale)
             prefs["tipografia"] = typography.scrivi_impianto(impianto)
-            materializzate.append("tipografia.globale.contrasto")
+        else:
+            prefs[chiave] = valore
+        materializzate.append(chiave)
 
-    # --- mixer e stile dei sottotitoli ------------------------------------- #
-    if isinstance(normalizzato.get("mixer"), dict) and normalizzato["mixer"]:
-        if not isinstance(prefs.get("mixer"), dict) or not prefs["mixer"]:
-            prefs["mixer"] = dict(normalizzato["mixer"])
-            materializzate.append("mixer")
-    if normalizzato.get("caption_style") and not prefs.get("caption_style"):
-        prefs["caption_style"] = str(normalizzato["caption_style"])
-        materializzate.append("caption_style")
-
+    registrato = stato_iniziale(prefs)
+    chiavi = sorted(set(registrato["chiavi"]) | set(materializzate))
     prefs["stato_iniziale"] = {
-        "protocollo": PROTOCOLLO,
+        "protocollo": PROTOCOLLO_STATO,
         "da": "reel_spec",
-        "chiavi": materializzate,
-        "impronta": _sha({k: prefs.get(k) for k in materializzate}),
+        "chiavi": chiavi,
+        "impronta": _sha({k: prefs.get(k) for k in chiavi}),
     }
     return prefs

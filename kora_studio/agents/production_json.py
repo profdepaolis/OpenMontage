@@ -55,7 +55,17 @@ def _client_cartesia(director: Any) -> tuple[Any, str]:
 
 
 def _voce_del_progetto(reel_spec: dict[str, Any], proj: dict[str, Any]) -> str:
-    profilo = str((reel_spec or {}).get("voce") or proj.get("voice_id") or "brando").strip().lower()
+    # 3.7.5 — la voce è una decisione persistente (`preferences.voce`), con il
+    # profilo del progetto come ripiego: il `reel_spec` non decide più.
+    from kora_studio.agents import preferenze as _preferenze
+
+    preferenze = proj.get("preferences") or {}
+    dichiarata = preferenze.get("voce")
+    profilo = str(
+        (dichiarata.get("profilo") if isinstance(dichiarata, dict) else dichiarata)
+        or proj.get("voice_id")
+        or "brando"
+    ).strip().lower()
     if not profilo or len(profilo) > 24:
         return "brando"
     return profilo

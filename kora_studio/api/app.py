@@ -18,6 +18,7 @@ from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from kora_studio.versione import VERSIONE as _VERSIONE
 from kora_studio.agents.cinematic_editor import PRESET_DEFINITIONS
 from kora_studio.ai_engine.agents import AGENTS
 from kora_studio.ai_engine.manager import PROVIDER_ORDER as PROVIDER_IDS
@@ -646,7 +647,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except Exception as exc:  # pragma: no cover
             _log_error(exc, "refresh_palette_from_vault")
 
-    app = FastAPI(title="KORA STUDIO", version="3.7.4.3")
+    app = FastAPI(title="KORA STUDIO", version=_VERSIONE)
 
     def _v35(fn: Any) -> Any:
         """Errori v3.5 tradotti in risposte parlanti: 404 scena, 400 richiesta, 409 blocco."""

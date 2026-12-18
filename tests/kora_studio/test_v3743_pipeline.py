@@ -211,6 +211,17 @@ def test_firma_montata_anche_senza_voce(director, progetto, scene, isolated_env,
         }
     )
 
+    # 3.7.5 — le decisioni si leggono dallo stato persistente: si materializza il
+    # `reel_spec` archiviato come fa la migrazione, e poi si verifica il comportamento
+    from kora_studio.agents import piano_composizione as _piano
+
+    progetto = {
+        **progetto,
+        "preferences": _piano.materializza_stato_iniziale(
+            progetto.get("preferences") or {},
+            (progetto.get("preferences") or {}).get("reel_spec") or {},
+        ),
+    }
     decisioni = preferenze.risolvi(progetto)
     assert decisioni["voce"]["abilitata"] is False, "il progetto reale ha la narrazione spenta"
     assert decisioni["firma"]["abilitata"] is True, "ma la firma è chiesta lo stesso"

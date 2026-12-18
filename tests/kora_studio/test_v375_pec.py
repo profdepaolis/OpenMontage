@@ -310,7 +310,9 @@ def test_S5_il_giornale_sopravvive_al_rollback(progetto, tmp_path):
     eventi = migrazione_testi.leggi_giornale(percorso)
     assert eventi and all("protocollo" in e for e in eventi)
     # il giornale è indipendente dalla scrittura: contiene anche i tentativi
-    assert {e["azione"] for e in eventi} == {"elemento_creato", "titolo_archiviato"}
+    # 3.7.5 — la migrazione scrive anche la materializzazione dello stato iniziale
+    assert {"elemento_creato", "titolo_archiviato"} <= {e["azione"] for e in eventi}
+    assert "stato_iniziale_materializzato" in {e["azione"] for e in eventi}
 
 
 def test_S6_la_migrazione_non_perde_scritture(progetto, tmp_path):
@@ -330,7 +332,7 @@ def test_R1_dissolvenza_zero_resta_zero():
     from kora_studio.agents import render_state
 
     opzioni = render_state.opzioni_outro(
-        {"testi_outro": {"dissolvenza_finale_sec": 0}}, {"preferences": {}}
+        {}, {"preferences": {"outro_testi": {"dissolvenza_finale_sec": 0}}}
     )
     assert opzioni["dissolvenza_finale_sec"] == 0.0
     piano = piano_composizione.costruisci(
@@ -373,7 +375,7 @@ def test_R4_firma_indipendente_dalla_voce_e_zero_chiamate():
     progetto = {
         "preferences": {
             "voiceover_abilitato": False,
-            "reel_spec": {"firma_vocale": {"abilitata": True, "usa_asset_approvato": True}},
+            "firma_vocale": {"abilitata": True, "usa_asset_approvato": True},
         }
     }
     audio = piano_composizione.audio_del_progetto(progetto)
@@ -389,7 +391,7 @@ def test_R5_silenziamento_master_non_spegne_la_firma_dal_piano():
     progetto = {
         "preferences": {
             "senza_audio": True,
-            "reel_spec": {"firma_vocale": {"abilitata": True, "usa_asset_approvato": True}},
+            "firma_vocale": {"abilitata": True, "usa_asset_approvato": True},
         }
     }
     audio = piano_composizione.audio_del_progetto(progetto)

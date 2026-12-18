@@ -252,7 +252,6 @@ def _piano_progetto(director: Any, project_id: str) -> tuple[dict[str, Any], dic
     """
     progetto, scene = director._project_scenes(project_id)
     preferenze = progetto.get("preferences") or {}
-    reel_spec = preferenze.get("reel_spec") or {}
     # 3.7.5 — la firma si legge dal piano audio del progetto: prima si cercava
     # `reel_spec.firma` (chiave inesistente) e il Mixer dichiarava «nessuna firma»
     # mentre il montaggio la suonava. Ora i due leggono la stessa decisione.
@@ -276,7 +275,9 @@ def _piano_progetto(director: Any, project_id: str) -> tuple[dict[str, Any], dic
         clip_cues, _senza = _clip_audio(scene, director.vault)
     except Exception:
         clip_cues = []
-    preferenza_musica = reel_spec.get("musica") or {}
+    # 3.7.5 — musica e ambienti sono decisioni persistenti (`preferences.musica`,
+    # `preferences.ambienti`), materializzate dal JSON all'importazione
+    preferenza_musica = preferenze.get("musica") or {}
     piano = director.sound_designer.plan_audio(
         scenes=scene,
         preset=progetto.get("preset") or "cinematic_identity",
@@ -285,7 +286,7 @@ def _piano_progetto(director: Any, project_id: str) -> tuple[dict[str, Any], dic
         music_start_sec=float(preferenza_musica.get("inizio_secondi") or 0.0),
         music_volume=preferenza_musica.get("volume"),
         voice_volume=float(preferenza_musica.get("volume_voce") or 1.05),
-        ambienti=(reel_spec.get("ambienti") or {}),
+        ambienti=(preferenze.get("ambienti") or {}),
         firma=firma,
         clip_audio=clip_cues,
     )

@@ -119,14 +119,11 @@ def firma(preferenze: Optional[dict[str, Any]]) -> dict[str, Any]:
     from kora_studio.agents import sonic_signature
 
     prefs = preferenze or {}
-    reel_spec = prefs.get("reel_spec") or {}
-    # 3.7.5 — prima lo stato persistente (`firma_vocale` nella preferenza, dove
-    # scrive lo Studio), poi il JSON come valore iniziale dell'importazione.
+    # 3.7.5 — la firma è una decisione persistente: il valore del reel_spec è
+    # materializzato in `preferences.firma_vocale` all'importazione (o dalla
+    # migrazione). Nessun consumatore rilegge il JSON per decidere.
     da = "preferences.firma_vocale"
     grezzo = prefs.get("firma_vocale")
-    if not isinstance(grezzo, dict):
-        grezzo = reel_spec.get("firma_vocale")
-        da = "reel_spec.firma_vocale"
     if not isinstance(grezzo, dict):
         return {
             "abilitata": False,
@@ -144,7 +141,7 @@ def firma(preferenze: Optional[dict[str, Any]]) -> dict[str, Any]:
             else "firma richiesta dai parametri del progetto"
         )
     else:
-        motivo = "firma disattivata nel reel_spec"
+        motivo = "firma disattivata nello stato del progetto"
     return {
         "abilitata": abilitata,
         "config": config,
@@ -163,18 +160,18 @@ def testi(
     from kora_studio.agents import render_state, typography
 
     prefs = preferenze or {}
-    reel_spec = prefs.get("reel_spec") or {}
-    contrasto_spec = reel_spec.get("testi_contrasto") or {}
     impianto = typography.leggi_impianto(prefs)
     globale = impianto.get("globale") or {}
     contrasto_globale = globale.get("contrasto") if isinstance(globale, dict) else None
 
+    # 3.7.5 — il contrasto iniziale del JSON è materializzato nell'impianto
+    # (`tipografia.globale.contrasto`): qui si legge solo lo stato persistente.
     if isinstance(contrasto_globale, dict) and contrasto_globale:
-        contrasto = typography.normalizza_contrasto(contrasto_spec, contrasto_globale)
+        contrasto = typography.normalizza_contrasto(None, contrasto_globale)
         da = "tipografia.globale.contrasto"
     else:
-        contrasto = typography.normalizza_contrasto(contrasto_spec)
-        da = "reel_spec.testi_contrasto"
+        contrasto = typography.normalizza_contrasto(None)
+        da = "assente"
 
     automatico = bool(contrasto.get("automatico", True))
     correzioni = bool(contrasto.get("correzioni_automatiche", False))

@@ -64,8 +64,7 @@ def _testi(scene: list[Any], impianto: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def opzioni_outro_da_progetto(project: dict[str, Any]) -> dict[str, Any]:
-    prefs = project.get("preferences") or {}
-    return opzioni_outro(prefs.get("reel_spec") or {}, project)
+    return opzioni_outro({}, project)
 
 
 def opzioni_outro(reel_spec: Any, project: dict[str, Any]) -> dict[str, Any]:
@@ -75,12 +74,13 @@ def opzioni_outro(reel_spec: Any, project: dict[str, Any]) -> dict[str, Any]:
     sempre un doppione. `testi_outro` nel reel_spec (o `preferences.outro_testi`)
     può accendere payoff e footer; senza quel blocco restano spenti.
     """
-    reel_spec = reel_spec if isinstance(reel_spec, dict) else {}
+    # 3.7.5 — la chiusura è una decisione persistente (`preferences.outro_testi`).
+    # Il primo argomento resta per compatibilità di firma, ma il `reel_spec` non
+    # partecipa più: i suoi valori sono materializzati nello stato.
     prefs = project.get("preferences") or {}
     dichiarati: dict[str, Any] = {}
-    for fonte in (reel_spec.get("testi_outro"), prefs.get("outro_testi")):
-        if isinstance(fonte, dict):
-            dichiarati.update(fonte)
+    if isinstance(prefs.get("outro_testi"), dict):
+        dichiarati.update(prefs["outro_testi"])
     # 3.7.5 — uno `0` è una scelta, non un valore mancante: prima la dissolvenza
     # «spenta» tornava 0,5 e il finale continuava a spegnersi da solo.
     def _numero(*valori: Any, default: float = 0.5) -> float:
@@ -98,9 +98,7 @@ def opzioni_outro(reel_spec: Any, project: dict[str, Any]) -> dict[str, Any]:
         "payoff": str(dichiarati.get("payoff") or ""),
         "footer": str(dichiarati.get("footer") or ""),
         "payoff_stile": dict(stile_payoff) if isinstance(stile_payoff, dict) else {},
-        "dissolvenza_finale_sec": _numero(
-            dichiarati.get("dissolvenza_finale_sec"), reel_spec.get("dissolvenza_finale_sec")
-        ),
+        "dissolvenza_finale_sec": _numero(dichiarati.get("dissolvenza_finale_sec")),
     }
 
 
@@ -121,7 +119,6 @@ def impronta_progetto(
         scene = [StoryboardScene(**s) for s in (project.get("storyboard") or [])]
     if impianto is None:
         impianto = typography.leggi_impianto(prefs)
-    reel_spec = prefs.get("reel_spec") or {}
     if opzioni_outro is None:
         # 3.7.3 — l'impronta deve usare **la stessa** configurazione del render,
         # altrimenti ogni render nasce già «obsoleto»
@@ -151,7 +148,6 @@ def impronta_progetto(
             "outro": opzioni_outro or {},
             "preset": project.get("preset"),
             "fps": project.get("fps"),
-            "contrasto": reel_spec.get("testi_contrasto"),
             "tipografia": {
                 "contrasto": (impianto.get("globale") or {}).get("contrasto"),
                 "preset_attivo": impianto.get("preset_attivo"),
@@ -177,7 +173,6 @@ def componenti(
         scene = [StoryboardScene(**s) for s in (project.get("storyboard") or [])]
     if impianto is None:
         impianto = typography.leggi_impianto(prefs)
-    reel_spec = prefs.get("reel_spec") or {}
     return {
         "timeline": impronta(
             [
@@ -198,7 +193,8 @@ def componenti(
         "testi_risolti": impronta(_testi(scene, impianto)),
         "impianto": impronta(impianto),
         "outro": impronta(opzioni_outro or {}),
-        "contrasto": impronta(reel_spec.get("testi_contrasto")),
+        # 3.7.5 — l'impronta del contrasto è quella dell'impianto persistente
+        "contrasto": impronta((impianto.get("globale") or {}).get("contrasto")),
     }
 
 
