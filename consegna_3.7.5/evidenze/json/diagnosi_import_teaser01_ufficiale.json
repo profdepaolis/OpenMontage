@@ -1,0 +1,292 @@
+{
+  "file": "docs/KORA_Teaser_01_Il_Vento_v2.json",
+  "strumento": "diagnosi_import_tipografia",
+  "modalita": "sola lettura: nessun progetto creato, nessun database toccato",
+  "formato": "kora-reel/2",
+  "titolo": "KORA — Teaser 01 — Il vento (v2)",
+  "avvisi_protocollo": [],
+  "note_protocollo": [
+    "Audio originale delle clip: dal 3.7.1 entra nel mix con trim, volume e dissolvenze; se la clip non ha traccia audio il QC lo segnala.",
+    "Testi a schermo: dal 3.7.1 il colore è scelto misurando la luminanza dell'area sotto le lettere (avorio su fondo scuro, blu KORA su fondo chiaro) con ombra morbida e, se serve, gradiente locale. Il contrasto misurato finisce nel report QC."
+  ],
+  "scene": [
+    {
+      "numero": 1,
+      "transizione": {
+        "dichiarata_nel_file": "none",
+        "nel_modello": "none",
+        "usata_dal_montaggio": false,
+        "nota": "kora_studio/agents/cinematic_editor.py non legge scene.transition: fra le scene non esiste alcuna transizione applicata; il campo è salvato, esportato nel manifest e modificabile nel pannello, ma nessun filtro xfade/fade lo usa"
+      },
+      "campi_scena_ignorati": {},
+      "testi": []
+    },
+    {
+      "numero": 2,
+      "transizione": {
+        "dichiarata_nel_file": "cross_dissolve",
+        "nel_modello": "cross_dissolve",
+        "usata_dal_montaggio": false,
+        "nota": "kora_studio/agents/cinematic_editor.py non legge scene.transition: fra le scene non esiste alcuna transizione applicata; il campo è salvato, esportato nel manifest e modificabile nel pannello, ma nessun filtro xfade/fade lo usa"
+      },
+      "campi_scena_ignorati": {},
+      "testi": [
+        {
+          "id": "el:e9df0eaf:0",
+          "testo": "Qualcosa sta cambiando.",
+          "ruolo": "editoriale",
+          "stile_origine": "import",
+          "dichiarato_nel_file": {
+            "dichiarato": {
+              "posizione": "center",
+              "dimensione": 64,
+              "allineamento": "center",
+              "opacita": 1.0
+            },
+            "ignorato_dal_protocollo": {},
+            "annidato": {}
+          },
+          "nel_protocollo": {
+            "posizione": "center",
+            "dimensione": 64,
+            "allineamento": "center",
+            "opacita": 1.0
+          },
+          "nell_elemento_canonico": {},
+          "nel_piano_effettivo": {
+            "posizione": "center",
+            "dimensione": 60
+          },
+          "provenienza": {
+            "posizione": "ruolo",
+            "dimensione": "ruolo"
+          },
+          "perdite": [
+            {
+              "campo": "posizione",
+              "valore": "center",
+              "stadio": "protocollo → elemento canonico",
+              "motivo": "il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)"
+            },
+            {
+              "campo": "dimensione",
+              "valore": 64,
+              "stadio": "protocollo → elemento canonico",
+              "motivo": "il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)"
+            },
+            {
+              "campo": "allineamento",
+              "valore": "center",
+              "stadio": "protocollo → elemento canonico",
+              "motivo": "il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)"
+            },
+            {
+              "campo": "opacita",
+              "valore": 1.0,
+              "stadio": "protocollo → elemento canonico",
+              "motivo": "il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 3,
+      "transizione": {
+        "dichiarata_nel_file": "cross_dissolve",
+        "nel_modello": "cross_dissolve",
+        "usata_dal_montaggio": false,
+        "nota": "kora_studio/agents/cinematic_editor.py non legge scene.transition: fra le scene non esiste alcuna transizione applicata; il campo è salvato, esportato nel manifest e modificabile nel pannello, ma nessun filtro xfade/fade lo usa"
+      },
+      "campi_scena_ignorati": {},
+      "testi": [
+        {
+          "id": "el:490e25ee:0",
+          "testo": "Il vento ha una nuova direzione.",
+          "ruolo": "editoriale",
+          "stile_origine": "import",
+          "dichiarato_nel_file": {
+            "dichiarato": {
+              "posizione": "center"
+            },
+            "ignorato_dal_protocollo": {},
+            "annidato": {}
+          },
+          "nel_protocollo": {
+            "posizione": "center"
+          },
+          "nell_elemento_canonico": {},
+          "nel_piano_effettivo": {
+            "posizione": "center",
+            "dimensione": 60
+          },
+          "provenienza": {
+            "posizione": "ruolo",
+            "dimensione": "ruolo"
+          },
+          "perdite": [
+            {
+              "campo": "posizione",
+              "valore": "center",
+              "stadio": "protocollo → elemento canonico",
+              "motivo": "il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 4,
+      "transizione": {
+        "dichiarata_nel_file": "fade_black",
+        "nel_modello": "fade_black",
+        "usata_dal_montaggio": false,
+        "nota": "kora_studio/agents/cinematic_editor.py non legge scene.transition: fra le scene non esiste alcuna transizione applicata; il campo è salvato, esportato nel manifest e modificabile nel pannello, ma nessun filtro xfade/fade lo usa"
+      },
+      "campi_scena_ignorati": {},
+      "testi": [
+        {
+          "id": "el:efbffecf:0",
+          "testo": "29 · 30 DICEMBRE 2026",
+          "ruolo": "editoriale",
+          "stile_origine": "import",
+          "dichiarato_nel_file": {
+            "dichiarato": {
+              "posizione": "center",
+              "dimensione": 72
+            },
+            "ignorato_dal_protocollo": {},
+            "annidato": {}
+          },
+          "nel_protocollo": {
+            "posizione": "center",
+            "dimensione": 72
+          },
+          "nell_elemento_canonico": {},
+          "nel_piano_effettivo": {
+            "posizione": "center",
+            "dimensione": 60
+          },
+          "provenienza": {
+            "posizione": "ruolo",
+            "dimensione": "ruolo"
+          },
+          "perdite": [
+            {
+              "campo": "posizione",
+              "valore": "center",
+              "stadio": "protocollo → elemento canonico",
+              "motivo": "il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)"
+            },
+            {
+              "campo": "dimensione",
+              "valore": 72,
+              "stadio": "protocollo → elemento canonico",
+              "motivo": "il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 5,
+      "transizione": {
+        "dichiarata_nel_file": "fade_black",
+        "nel_modello": "fade_black",
+        "usata_dal_montaggio": false,
+        "nota": "kora_studio/agents/cinematic_editor.py non legge scene.transition: fra le scene non esiste alcuna transizione applicata; il campo è salvato, esportato nel manifest e modificabile nel pannello, ma nessun filtro xfade/fade lo usa"
+      },
+      "campi_scena_ignorati": {},
+      "testi": [
+        {
+          "id": "el:2047586b:0",
+          "testo": "The Art of Being.",
+          "ruolo": "editoriale",
+          "stile_origine": "import",
+          "dichiarato_nel_file": {
+            "dichiarato": {
+              "posizione": "center"
+            },
+            "ignorato_dal_protocollo": {},
+            "annidato": {}
+          },
+          "nel_protocollo": {
+            "posizione": "center"
+          },
+          "nell_elemento_canonico": {},
+          "nel_piano_effettivo": {
+            "posizione": "center",
+            "dimensione": 60
+          },
+          "provenienza": {
+            "posizione": "ruolo",
+            "dimensione": "ruolo"
+          },
+          "perdite": [
+            {
+              "campo": "posizione",
+              "valore": "center",
+              "stadio": "protocollo → elemento canonico",
+              "motivo": "il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "contrasto_dichiarato": [
+    {
+      "scena": 2,
+      "testo": "Qualcosa sta cambiando.",
+      "contrasto": {
+        "automatico": true,
+        "colore": null,
+        "rapporto_minimo": 4.5,
+        "consenti_riposizionamento": true,
+        "correzioni_automatiche": false
+      }
+    },
+    {
+      "scena": 3,
+      "testo": "Il vento ha una nuova direzione.",
+      "contrasto": {
+        "automatico": true,
+        "colore": null,
+        "rapporto_minimo": 4.5,
+        "consenti_riposizionamento": true,
+        "correzioni_automatiche": false
+      }
+    },
+    {
+      "scena": 4,
+      "testo": "29 · 30 DICEMBRE 2026",
+      "contrasto": {
+        "automatico": true,
+        "colore": null,
+        "rapporto_minimo": 4.5,
+        "consenti_riposizionamento": true,
+        "correzioni_automatiche": false
+      }
+    },
+    {
+      "scena": 5,
+      "testo": "The Art of Being.",
+      "contrasto": {
+        "automatico": true,
+        "colore": null,
+        "rapporto_minimo": 4.5,
+        "consenti_riposizionamento": true,
+        "correzioni_automatiche": false
+      }
+    }
+  ],
+  "sintesi": {
+    "testi": 4,
+    "testi_con_stile_dichiarato": 4,
+    "stili_persi_all_import": 8,
+    "scene_con_campi_ignorati": [],
+    "provenienze": [
+      "ruolo"
+    ]
+  }
+}

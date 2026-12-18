@@ -1,0 +1,132 @@
+# Diagnosi importazione tipografia 3.7.5 — trascrizione
+
+## A. teaser02_contratto.json (campi di stile piatti, come vuole il protocollo)
+rapporto scritto in consegna_3.7.5/evidenze/json/diagnosi_import_teaser02_contratto.json
+file     /tmp/diagnosi/teaser02_contratto.json
+formato  kora-reel/2 · progetto «KORA — Teaser 02 — Il mare si impara»
+
+scena 1 · transizione dichiarata 'none' → nel modello 'none' → applicata dal montaggio: no
+  testo el:68344cf7:0 «Il mare si impara.»
+    dichiarato nel file : {'posizione': 'center', 'dimensione': 68}
+    nel protocollo      : {'posizione': 'center', 'dimensione': 68}
+    nell'elemento       : —
+    nel piano effettivo : {'posizione': 'center', 'dimensione': 92} (provenienza: {'posizione': 'ruolo', 'dimensione': 'ruolo'})
+    PERSA posizione='center' [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+    PERSA dimensione=68 [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+
+scena 2 · transizione dichiarata 'cross_dissolve' → nel modello 'cross_dissolve' → applicata dal montaggio: no
+  testo el:72e3d7a2:0 «Si impara restando.»
+    dichiarato nel file : {'posizione': 'bottom', 'dimensione': 73}
+    nel protocollo      : {'posizione': 'bottom', 'dimensione': 73}
+    nell'elemento       : —
+    nel piano effettivo : {'posizione': 'center', 'dimensione': 60} (provenienza: {'posizione': 'ruolo', 'dimensione': 'ruolo'})
+    PERSA posizione='bottom' [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+    PERSA dimensione=73 [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+
+scena 3 · transizione dichiarata 'cross_dissolve' → nel modello 'cross_dissolve' → applicata dal montaggio: no
+  testo el:ec0b08ce:0 «Senza fretta.»
+    dichiarato nel file : {'posizione': 'center', 'dimensione': 62}
+    nel protocollo      : {'posizione': 'center', 'dimensione': 62}
+    nell'elemento       : —
+    nel piano effettivo : {'posizione': 'center', 'dimensione': 60} (provenienza: {'posizione': 'ruolo', 'dimensione': 'ruolo'})
+    PERSA posizione='center' [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+    PERSA dimensione=62 [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+
+scena 4 · transizione dichiarata 'cross_dissolve' → nel modello 'cross_dissolve' → applicata dal montaggio: no
+  testo el:f76b73b0:0 «KORA · Il mare si impara»
+    dichiarato nel file : {'posizione': 'top', 'dimensione': 80}
+    nel protocollo      : {'posizione': 'top', 'dimensione': 80}
+    nell'elemento       : —
+    nel piano effettivo : {'posizione': 'center', 'dimensione': 60} (provenienza: {'posizione': 'ruolo', 'dimensione': 'ruolo'})
+    PERSA posizione='top' [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+    PERSA dimensione=80 [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+
+testi: 4 · con stile dichiarato: 4 · stili persi fra protocollo ed elemento: 8 · provenienze viste: ruolo
+
+## B. teaser02_blocco_scena.json (stessi valori in un blocco `tipografia` di scena)
+rapporto scritto in consegna_3.7.5/evidenze/json/diagnosi_import_teaser02_blocco_scena.json
+file     /tmp/diagnosi/teaser02_blocco_scena.json
+formato  kora-reel/2 · progetto «KORA — Teaser 02 — Il mare si impara»
+
+scena 1 · transizione dichiarata 'none' → nel modello 'none' → applicata dal montaggio: no
+  testo el:ac01e2e1:0 «Il mare si impara.»
+    dichiarato nel file : {'posizione': 'center', 'dimensione': 68}
+    nel protocollo      : {'posizione': 'center', 'dimensione': 68}
+    nell'elemento       : —
+    nel piano effettivo : {'posizione': 'center', 'dimensione': 92} (provenienza: {'posizione': 'ruolo', 'dimensione': 'ruolo'})
+    PERSA posizione='center' [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+    PERSA dimensione=68 [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+
+scena 2 · transizione dichiarata 'cross_dissolve' → nel modello 'cross_dissolve' → applicata dal montaggio: no
+  campi di scena ignorati: tipografia
+  testo el:46b4382d:0 «Si impara restando.»
+    dichiarato nel file : —
+    nel protocollo      : {'posizione': 'center'}
+    nell'elemento       : —
+    nel piano effettivo : {'posizione': 'center', 'dimensione': 60} (provenienza: {'posizione': 'ruolo', 'dimensione': 'ruolo'})
+    PERSA posizione='center' [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+
+scena 3 · transizione dichiarata 'cross_dissolve' → nel modello 'cross_dissolve' → applicata dal montaggio: no
+  testo el:504a8fd3:0 «Senza fretta.»
+    dichiarato nel file : {'posizione': 'center', 'dimensione': 62}
+    nel protocollo      : {'posizione': 'center', 'dimensione': 62}
+    nell'elemento       : —
+    nel piano effettivo : {'posizione': 'center', 'dimensione': 60} (provenienza: {'posizione': 'ruolo', 'dimensione': 'ruolo'})
+    PERSA posizione='center' [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+    PERSA dimensione=62 [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+
+scena 4 · transizione dichiarata 'cross_dissolve' → nel modello 'cross_dissolve' → applicata dal montaggio: no
+  campi di scena ignorati: tipografia
+  testo el:3c9df995:0 «KORA · Il mare si impara»
+    dichiarato nel file : —
+    nel protocollo      : {'posizione': 'center'}
+    nell'elemento       : —
+    nel piano effettivo : {'posizione': 'center', 'dimensione': 60} (provenienza: {'posizione': 'ruolo', 'dimensione': 'ruolo'})
+    PERSA posizione='center' [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+
+testi: 4 · con stile dichiarato: 2 · stili persi fra protocollo ed elemento: 6 · provenienze viste: ruolo
+
+## C. docs/KORA_Teaser_01_Il_Vento_v2.json (file di riferimento già nel repository)
+rapporto scritto in consegna_3.7.5/evidenze/json/diagnosi_import_teaser01_ufficiale.json
+file     docs/KORA_Teaser_01_Il_Vento_v2.json
+formato  kora-reel/2 · progetto «KORA — Teaser 01 — Il vento (v2)»
+
+scena 1 · transizione dichiarata 'none' → nel modello 'none' → applicata dal montaggio: no
+
+scena 2 · transizione dichiarata 'cross_dissolve' → nel modello 'cross_dissolve' → applicata dal montaggio: no
+  testo el:e9df0eaf:0 «Qualcosa sta cambiando.»
+    dichiarato nel file : {'posizione': 'center', 'dimensione': 64, 'allineamento': 'center', 'opacita': 1.0}
+    nel protocollo      : {'posizione': 'center', 'dimensione': 64, 'allineamento': 'center', 'opacita': 1.0}
+    nell'elemento       : —
+    nel piano effettivo : {'posizione': 'center', 'dimensione': 60} (provenienza: {'posizione': 'ruolo', 'dimensione': 'ruolo'})
+    PERSA posizione='center' [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+    PERSA dimensione=64 [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+    PERSA allineamento='center' [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+    PERSA opacita=1.0 [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+
+scena 3 · transizione dichiarata 'cross_dissolve' → nel modello 'cross_dissolve' → applicata dal montaggio: no
+  testo el:490e25ee:0 «Il vento ha una nuova direzione.»
+    dichiarato nel file : {'posizione': 'center'}
+    nel protocollo      : {'posizione': 'center'}
+    nell'elemento       : —
+    nel piano effettivo : {'posizione': 'center', 'dimensione': 60} (provenienza: {'posizione': 'ruolo', 'dimensione': 'ruolo'})
+    PERSA posizione='center' [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+
+scena 4 · transizione dichiarata 'fade_black' → nel modello 'fade_black' → applicata dal montaggio: no
+  testo el:efbffecf:0 «29 · 30 DICEMBRE 2026»
+    dichiarato nel file : {'posizione': 'center', 'dimensione': 72}
+    nel protocollo      : {'posizione': 'center', 'dimensione': 72}
+    nell'elemento       : —
+    nel piano effettivo : {'posizione': 'center', 'dimensione': 60} (provenienza: {'posizione': 'ruolo', 'dimensione': 'ruolo'})
+    PERSA posizione='center' [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+    PERSA dimensione=72 [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+
+scena 5 · transizione dichiarata 'fade_black' → nel modello 'fade_black' → applicata dal montaggio: no
+  testo el:2047586b:0 «The Art of Being.»
+    dichiarato nel file : {'posizione': 'center'}
+    nel protocollo      : {'posizione': 'center'}
+    nell'elemento       : —
+    nel piano effettivo : {'posizione': 'center', 'dimensione': 60} (provenienza: {'posizione': 'ruolo', 'dimensione': 'ruolo'})
+    PERSA posizione='center' [protocollo → elemento canonico] il campo arriva nel protocollo normalizzato ma non viene copiato nell'elemento: kora_studio/agents/testi.py:da_import legge solo testo['stile'] (annidato), mentre reel_spec scrive i campi piatti (posizione, dimensione, colore, …)
+
+testi: 4 · con stile dichiarato: 4 · stili persi fra protocollo ed elemento: 8 · provenienze viste: ruolo

@@ -21,6 +21,7 @@ Cartella ufficiale: `1UGouN_MqZrrIvlEj_SBnqnUu9PHjHe76`
 | `07_AGGIORNAMENTO_MAC_INTEL.md` | `1w5zVrrz39ma_Zn8LFV97u--1XA_v_t-I` |
 | `08_COLLAUDO_REALE_MAC_INTEL.md` | `1GRYIHoU1aSl2AQmOuObwAsGJ1LJemlLy` |
 | `09_BASELINE_3.7.5_MAC_INTEL.md` | `1Pq70rnFm9gOmIMOFvf5QY0w5jR-DwFFO` |
+| `10_AUDIT_IMPORTAZIONE_TIPOGRAFIA.md` | `1QcZb1qUjvPXkciKzvIFUuL5eKR6aWhuC` |
 | `MANIFEST_SHA256.md` | `1DtywSyarn3fh_EHm4ZTlVI8iuuY4G35p` |
 | `pacchetto_3.7.5.zip` | `1fuW8_Rxi2Sx-lMHwTgIgejygRuR6sNTV` |
 | `evidenze_375.zip` | `1_bzzZGCm74xMDHzdtboou8TFNi-Prh3l` |
@@ -36,6 +37,13 @@ Il collaudo reale sul Mac Intel è **approvato** (19 novembre 2026):
 
 Tag git: `v3.7.5-mac-intel-baseline` (annotato) — motore al commit `96ab6d5`.
 
+## Audit dell'importazione (19 novembre 2026)
+
+Diagnosi di sola lettura sull'importazione tipografica di un progetto nuovo:
+`10_AUDIT_IMPORTAZIONE_TIPOGRAFIA.md` —
+<https://drive.google.com/file/d/1QcZb1qUjvPXkciKzvIFUuL5eKR6aWhuC/view>.
+Motore non modificato; baseline `v3.7.5-mac-intel-baseline` intatta.
+
 ## Aggiornamento per il Mac Intel
 
 | file | id Drive | contenuto |
@@ -46,6 +54,7 @@ Tag git: `v3.7.5-mac-intel-baseline` (annotato) — motore al commit `96ab6d5`.
 | `07_AGGIORNAMENTO_MAC_INTEL.md` | `1w5zVrrz39ma_Zn8LFV97u--1XA_v_t-I` |
 | `08_COLLAUDO_REALE_MAC_INTEL.md` | `1GRYIHoU1aSl2AQmOuObwAsGJ1LJemlLy` |
 | `09_BASELINE_3.7.5_MAC_INTEL.md` | `1Pq70rnFm9gOmIMOFvf5QY0w5jR-DwFFO` |
+| `10_AUDIT_IMPORTAZIONE_TIPOGRAFIA.md` | `1QcZb1qUjvPXkciKzvIFUuL5eKR6aWhuC` |
 | `MANIFEST_SHA256.md` | `1DtywSyarn3fh_EHm4ZTlVI8iuuY4G35p` | come si aggiorna il tuo Mac |
 | `LINK_DRIVE.md` | `15vbvrFigPLoCjj9zcJg3Z9hNd3rQb3fA` | questo indice |
 

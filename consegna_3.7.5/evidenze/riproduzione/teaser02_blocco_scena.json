@@ -1,0 +1,103 @@
+{
+  "formato": "kora-reel/2",
+  "progetto": {
+    "titolo": "KORA — Teaser 02 — Il mare si impara",
+    "tema": "Il mare come maestro silenzioso",
+    "obiettivo": "Presentare il Teaser 02",
+    "pubblico": "chi impara dal mare",
+    "call_to_action": "Scopri KORA Studio",
+    "preset": "KORA Cinematic Identity",
+    "modalita_creativa": "VISUAL_ONLY",
+    "fps": 25,
+    "formato_video": "9:16",
+    "durata_secondi": 25,
+    "voce": "brando",
+    "senza_audio": false,
+    "voiceover_abilitato": false,
+    "senza_voce": true
+  },
+  "musica": {
+    "brano": null,
+    "volume": 0.35
+  },
+  "scene": [
+    {
+      "numero": 1,
+      "durata_secondi": 6,
+      "materiale": "mare_01.mp4",
+      "inquadratura": "campo_ampio",
+      "movimento": "static_breathe",
+      "transizione": "none",
+      "perche": "apertura",
+      "testi_schermo": [
+        {
+          "testo": "Il mare si impara.",
+          "inizio": 0.5,
+          "fine": 5.5,
+          "posizione": "center",
+          "dimensione": 68,
+          "ruolo": "titolo"
+        }
+      ]
+    },
+    {
+      "numero": 2,
+      "durata_secondi": 7,
+      "materiale": "mare_02.mp4",
+      "inquadratura": "piano_medio",
+      "movimento": "static_breathe",
+      "transizione": "cross_dissolve",
+      "perche": "seconda scena",
+      "testi_schermo": [
+        {
+          "testo": "Si impara restando.",
+          "inizio": 0.6,
+          "fine": 6.4
+        }
+      ],
+      "tipografia": {
+        "posizione": "bottom",
+        "dimensione_px": 73
+      }
+    },
+    {
+      "numero": 3,
+      "durata_secondi": 6,
+      "materiale": "mare_03.mp4",
+      "inquadratura": "piano_medio",
+      "movimento": "static_breathe",
+      "transizione": "cross_dissolve",
+      "perche": "terza scena",
+      "testi_schermo": [
+        {
+          "testo": "Senza fretta.",
+          "inizio": 0.5,
+          "fine": 5.5,
+          "posizione": "center",
+          "dimensione": 62
+        }
+      ]
+    },
+    {
+      "numero": 4,
+      "durata_secondi": 6,
+      "materiale": "mare_04.mp4",
+      "inquadratura": "campo_ampio",
+      "movimento": "static_breathe",
+      "transizione": "cross_dissolve",
+      "perche": "chiusura",
+      "outro": true,
+      "testi_schermo": [
+        {
+          "testo": "KORA · Il mare si impara",
+          "inizio": 0.8,
+          "fine": 5.8
+        }
+      ],
+      "tipografia": {
+        "posizione": "top",
+        "dimensione_px": 80
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+# Precedenza dei livelli in typography.risolvi (3.7.5, sola lettura)
+# elemento con posizione=bottom, dimensione=73 (ciò che un giorno l'importazione dovrà conservare)
+solo elemento (valore importato)                           dimensione=73.0 posizione=bottom  provenienza(dimensione)=testo
+elemento + globale del progetto (60/center)                dimensione=60.0 posizione=center  provenienza(dimensione)=progetto
+elemento + override di scena (66)                          dimensione=66.0 posizione=bottom  provenienza(dimensione)=scena
+elemento + globale + scena                                 dimensione=66.0 posizione=bottom  provenienza(dimensione)=scena
+elemento + globale + scelta manuale sull'elemento (80)     dimensione=80.0 posizione=bottom  provenienza(dimensione)=elemento
+
+# ordine applicato dal codice (l'ultimo vince):
+#   1 ruolo (STILI_RUOLO)          → kora_studio/agents/typography.py:727
+#   2 campi del testo importato    → :732-735
+#   3 impianto globale del progetto→ :737-741
+#   4 stile di scena               → :757-760
+#   5 stile per indice nella scena → :761-771
+#   6 stile scritto nell'elemento  → :775-778
+# Richiesta dall'audit: manuale > JSON importato > preset/ruolo > default.

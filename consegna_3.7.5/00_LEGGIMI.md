@@ -26,6 +26,7 @@ varianti, pannello Tipografia e Mixer leggono quello.
 | `07_AGGIORNAMENTO_MAC_INTEL.md` | l'aggiornamento della tua installazione (`~/Documents/Kora Studio Light`) con `aggiorna_kora_3.7.5.sh`: verifica, backup, sostituzione sul posto, dry-run, migrazione approvata, rollback |
 | `08_COLLAUDO_REALE_MAC_INTEL.md` | **l'esito del collaudo sulla tua macchina**: approvato per l'utilizzo operativo, punto per punto, e l'anomalia residua dell'anteprima (firma assente) con la sua causa nel codice |
 | `09_BASELINE_3.7.5_MAC_INTEL.md` | la **baseline**: tag, pacchetto, punto di ripristino, comandi di rollback, regole per lo sviluppo successivo |
+| `10_AUDIT_IMPORTAZIONE_TIPOGRAFIA.md` | **audit del progetto nuovo**: dove si perdono davvero le impostazioni tipografiche del JSON (riprodotto, non ipotizzato), precedenze misurate, riquadro scuro, transizioni inerti e proposta di correzione non applicata |
 | `pacchetto_3.7.5.zip` | il pacchetto installabile: applicazione, `VERSIONE`, i 6 comandi `.command`, il collaudo, i documenti, `SHA256SUMS` e `verifica_pacchetto.sh` |
 
 ## Evidenze
@@ -55,6 +56,16 @@ MP4 1080×1920 · 25 fps · 25 s, firma vocale udibile nell'MP4. Anomalia residu
 dichiarata: firma vocale assente nell'anteprima cinematografica
 (`08_COLLAUDO_REALE_MAC_INTEL.md`). Motore non modificato dopo il collaudo:
 `kora_studio/` è il commit `96ab6d5`; tag `v3.7.5-mac-intel-baseline`.
+
+## Audit aperto (sola lettura, nessuna patch)
+
+Il collaudo di un progetto nuovo (Teaser 02) ha mostrato che gli stili espliciti
+del JSON arrivano al protocollo e si perdono nella costruzione dell'elemento:
+l'elemento nasce con `stile: {}` e si applicano i default di ruolo (60 px,
+`center`). Riprodotto in sandbox, anche con il file `Teaser_01` già nel
+repository. Diagnosi e proposta in `10_AUDIT_IMPORTAZIONE_TIPOGRAFIA.md`;
+strumento di sola lettura: `tools/audit_375/diagnosi_import_tipografia.py`.
+Motore non modificato.
 
 ## Stato dello sviluppo
 
