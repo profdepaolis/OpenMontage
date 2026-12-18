@@ -73,20 +73,15 @@ def _voice_id_profilo(profilo: str) -> str:
 
 
 def _sorgenti_testo(scenes: list[Any], vault: Any) -> dict[int, dict[str, Any]]:
-    """Per ogni scena: il file che sta sotto al testo (per misurare la luminanza)."""
-    sorgenti: dict[int, dict[str, Any]] = {}
-    for scena in scenes:
-        asset_id = getattr(scena, "selected_asset_id", None)
-        if not asset_id:
-            continue
-        try:
-            asset = vault.get_asset(asset_id) or {}
-        except Exception:
-            continue
-        percorso = asset.get("original_path") or asset.get("working_path")
-        if percorso and Path(str(percorso)).is_file():
-            sorgenti[scena.scene_number] = {"percorso": str(percorso), "asset_id": asset_id}
-    return sorgenti
+    """Per ogni scena: il file che sta sotto al testo (per misurare la luminanza).
+
+    3.7.4.3 — la definizione vive in `preferenze`: il percorso di produzione da
+    interfaccia e questo devono vedere la stessa sorgente, altrimenti il
+    contrasto viene misurato su due fotogrammi diversi.
+    """
+    from kora_studio.agents import preferenze as _preferenze
+
+    return _preferenze.sorgenti_testo(scenes, vault)
 
 
 def _asset_con_audio(percorso: Path) -> Optional[bool]:
@@ -826,7 +821,7 @@ def produci_da_json(
         "project_id": project_id,
         "titolo": proj.get("title"),
         "modalita": "produzione_da_json",
-        "versione_motore": "3.7.4.2",
+        "versione_motore": "3.7.4.3",
         "fps": fps,
         "durata_sec": round(durata_totale, 3),
         "timeline": timeline,

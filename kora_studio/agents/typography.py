@@ -209,6 +209,29 @@ def hex_valido(valore: Any) -> bool:
     return isinstance(valore, str) and bool(_HEX_RE.match(valore.strip()))
 
 
+_HEX_SENZA_GRIDO = re.compile(r"^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+
+
+def normalizza_colore_libero(valore: Any) -> Optional[str]:
+    """Il colore scritto a mano, anche senza `#`.
+
+    3.7.4.3 — nel progetto reale la scena 7 dichiarava `colore: "B59A62"` (l'oro
+    KORA, senza cancelletto) e `colore_hex: "#FAF7F2"`. Il motore non riconosceva
+    «B59A62» come colore e ripiegava sull'avorio: l'oro scelto dall'utente non è
+    mai arrivato ai pixel, e nessuno lo diceva. Qui il `#` mancante si aggiunge
+    (la forma è inequivocabile), mentre una stringa che non è un colore resta
+    scartata: il motore non inventa tinte.
+    """
+    if not isinstance(valore, str):
+        return None
+    testo = valore.strip()
+    if not testo:
+        return None
+    if _HEX_SENZA_GRIDO.match(testo):
+        testo = "#" + testo
+    return normalizza_hex(testo)
+
+
 def normalizza_hex(valore: Any) -> Optional[str]:
     """`#abc` → `#AABBCC`. Qualunque altra cosa → None (nessun colore inventato)."""
     if not hex_valido(valore):
@@ -568,6 +591,15 @@ def normalizza_stile(stile: Optional[dict[str, Any]], base: Optional[dict[str, A
         if chiave == "allineamento":
             testo = str(valore)
             risultato["allineamento"] = testo if testo in ALLINEAMENTI else "center"
+            continue
+        if chiave in ("colore", "colore_hex"):
+            colore = normalizza_colore_libero(valore)
+            if colore:
+                risultato[chiave] = colore
+            else:
+                # un colore illeggibile non si conserva: meglio il livello
+                # superiore che una tinta inventata
+                risultato.pop(chiave, None)
             continue
         if chiave in ("animazione_ingresso", "animazione_uscita"):
             testo = str(valore)

@@ -146,6 +146,8 @@ ReelFactoryAI_*.zip
 # pacchetto scompattato della consegna (rigenerabile con tools/pack_374.py)
 consegna_3.7.4.1/pacchetto/
 consegna_3.7.4.2/pacchetto/
+consegna_3.7.4.3/pacchetto/
+consegna_3.7.4.3/KORA_Studio_3.7.4.3.zip
 
 # artefatti di collaudo 3.7.0 (grandi, consegnati via Drive)
 consegna_3.7.0/

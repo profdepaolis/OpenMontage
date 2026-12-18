@@ -146,6 +146,14 @@ def stato(director: Any, project_id: str) -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 # scrittura
 # --------------------------------------------------------------------------- #
+def _numero_intero(valore: Any) -> int:
+    """Il numero di scena, senza far esplodere il salvataggio se non è un numero."""
+    try:
+        return int(valore or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def chiave_di_scena(scene: Any, numero: Any, uid: Optional[str] = None) -> str:
     """La chiave dell'impianto per una scena: `uid:…` se c'è, altrimenti il numero.
 
@@ -153,15 +161,21 @@ def chiave_di_scena(scene: Any, numero: Any, uid: Optional[str] = None) -> str:
     la timeline; l'identità della scena no. Il numero resta come ripiego per i
     progetti salvati prima di questa versione.
     """
+    # 3.7.4.3 — il pannello può mandare già la chiave stabile (`uid:…`): va
+    # accettata così com'è. Prima ci si provava un `int()` e il salvataggio
+    # dell'override di scena finiva in 400: il pannello scriveva, la produzione
+    # no.
+    if not uid and str(numero or "").strip().lower().startswith("uid:"):
+        return str(numero).strip()
     if uid:
-        return typography.chiave_scena(int(numero or 0), str(uid))
+        return typography.chiave_scena(_numero_intero(numero), str(uid))
     for scena in scene or []:
-        if int(getattr(scena, "scene_number", 0) or 0) == int(numero or 0):
+        if int(getattr(scena, "scene_number", 0) or 0) == _numero_intero(numero):
             identificativo = getattr(scena, "scene_uid", None)
             if identificativo:
                 return typography.chiave_scena(int(numero or 0), str(identificativo))
             break
-    return str(numero)
+    return str(numero).strip() or "0"
 
 
 def _salva_impianto(director: Any, project_id: str, impianto: dict[str, Any], motivo: str) -> None:

@@ -139,16 +139,13 @@ class CinematicEditor:
                     json.dumps(scene.shot_plan or {}, sort_keys=True, default=str).encode("utf-8")
                 ).hexdigest()[:12],
                 "is_outro": scene.is_outro,
-                # 3.7.3 (C9) — i testi di scena entrano nella chiave: cambiare un
-                # testo e ritrovare la clip vecchia era il modo più silenzioso di
-                # perdere una modifica.
-                "screen_texts": hashlib.sha256(
-                    json.dumps(
-                        getattr(scene, "screen_texts", None) or [],
-                        sort_keys=True,
-                        default=str,
-                    ).encode("utf-8")
-                ).hexdigest()[:12],
+                # 3.7.4.3 — qui **non** entrano i testi di scena.
+                # La clip è solo immagine in movimento: i testi editoriali si
+                # disegnano al montaggio (`render_reel` e anteprima), quindi una
+                # correzione di testo o di tipografia non deve rifare il grading di
+                # sette clip (minuti di lavoro) per un fotogramma identico. La
+                # chiave dice incisa la regola: il clip non contiene testo.
+                "testi_nel_clip": False,
                 # la scena finale dipende dalle opzioni di chiusura (payoff, footer,
                 # dissolvenza): senza di esse il logo restava quello di prima
                 "opzioni_outro": (
@@ -893,6 +890,38 @@ def _preview_scene_hash(scene: StoryboardScene) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:12]
 
 
+def impronta_anteprima(
+    scenes: list[StoryboardScene],
+    *,
+    testi: str = "",
+    tipografia: Optional[dict[str, Any]] = None,
+    opzioni_outro: Optional[dict[str, Any]] = None,
+    audio_sig: str = "",
+    fps: int = PREVIEW_FPS,
+) -> str:
+    """Cosa contiene l'anteprima: scene, **testi**, impianto tipografico, chiusura.
+
+    3.7.4.3 — prima questa impronta guardava solo le scene: cambiare la
+    tipografia nel pannello e premere «Anteprima» restituiva la cache, cioè il
+    video di prima. Il difetto era invisibile perché la risposta diceva
+    «anteprima aggiornata». Ora tutto ciò che finisce nei pixel entra qui, e la
+    clip di scena (che non contiene testo) resta fuori.
+    """
+    payload = json.dumps(
+        {
+            "scene": [_preview_scene_hash(sc) for sc in scenes],
+            "testi": testi,
+            "tipografia": tipografia or {},
+            "outro": opzioni_outro or {},
+            "audio": audio_sig,
+            "fps": fps,
+        },
+        sort_keys=True,
+        default=str,
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+
 class CinematicPreviewRenderer:
     """Builds a low-resolution review reel + one card per scene, with caching."""
 
@@ -943,44 +972,35 @@ class CinematicPreviewRenderer:
         audio_mix_path: Optional[Path] = None,
         fps: int = PREVIEW_FPS,
         force: bool = False,
+        tipografia: Optional[dict[str, Any]] = None,
+        sorgenti_testo: Optional[dict[int, Any]] = None,
+        contrasto_auto: bool = True,
+        rapporto_contrasto_minimo: float = 4.5,
+        opzioni_outro: Optional[dict[str, Any]] = None,
+        screen_texts: bool = True,
     ) -> dict[str, Any]:
         if not scenes:
             raise ValueError("Nessuna scena da mostrare in anteprima.")
+        from kora_studio.agents import preferenze as _preferenze
+
         preview_dir = project_dir / "preview"
         preview_dir.mkdir(parents=True, exist_ok=True)
         manifest_path = preview_dir / "preview_manifest.json"
-        storyboard_hash = hashlib.sha256(
-            json.dumps(
-                [
-                    {
-                        "n": sc.scene_number,
-                        "asset": sc.selected_asset_id,
-                        "frames": sc.duration_frames,
-                        "framing": sc.shot_framing,
-                        "motion": sc.camera_motion,
-                        "transition": sc.transition,
-                        "subtitle": sc.subtitle_text,
-                        "spoken": sc.spoken_text,
-                        "plan": sc.shot_plan or {},
-                        "intensity": getattr(sc, "motion_intensity", 1.0),
-                        "easing": getattr(sc, "motion_easing", "ease_in_out"),
-                        "speed": getattr(sc, "motion_speed", 1.0),
-                        "composition": getattr(sc, "composition", "regola_terzi"),
-                        "caption": sc.caption_style,
-                        "caption_overrides": sc.caption_overrides or {},
-                        "title": sc.title_text,
-                        "outro": sc.is_outro,
-                    }
-                    for sc in scenes
-                ],
-                sort_keys=True,
-                default=str,
-            ).encode("utf-8")
-        ).hexdigest()[:16]
+        impronta_testi = _preferenze.impronta_testi(
+            {"preferences": {"tipografia": tipografia or {}}}, scenes
+        )
         audio_sig = ""
         if audio_mix_path and Path(audio_mix_path).is_file():
             st = Path(audio_mix_path).stat()
             audio_sig = f"{st.st_size}:{int(st.st_mtime)}"
+        storyboard_hash = impronta_anteprima(
+            scenes,
+            testi=impronta_testi,
+            tipografia=tipografia or {},
+            opzioni_outro=opzioni_outro or {},
+            audio_sig=audio_sig,
+            fps=fps,
+        )
 
         if manifest_path.is_file() and not force:
             try:
@@ -1117,6 +1137,48 @@ class CinematicPreviewRenderer:
             filter_parts.append(f"{cur}{src}overlay=0:0:eof_action=pass:repeatlast=0{out}")
             cur = out
             next_idx += 1
+
+        # 3.7.4.3 — i testi editoriali si disegnano anche qui: prima l'anteprima
+        # mostrava i sottotitoli e ignorava `screen_texts`, quindi il pannello
+        # Tipografia e il video che l'utente guardava raccontavano due cose diverse.
+        testi_segmenti: list[dict[str, Any]] = []
+        if screen_texts and any(getattr(sc, "screen_texts", None) for sc in scenes):
+            fattore = PREVIEW_HEIGHT / DEFAULT_HEIGHT
+            testi_segmenti = text_overlay.segmenti_testo(
+                scenes,
+                subs_dir / "screen_texts",
+                larghezza=PREVIEW_WIDTH,
+                altezza=PREVIEW_HEIGHT,
+                fps=fps,
+                sorgenti=sorgenti_testo,
+                contrasto_auto=contrasto_auto,
+                rapporto_minimo=rapporto_contrasto_minimo,
+                tipografia=_preferenze.scala_impianto(tipografia, fattore),
+                campioni=3,
+            )
+            for indice_testo, segmento in enumerate(testi_segmenti):
+                inputs.extend(
+                    [
+                        "-framerate",
+                        str(fps),
+                        "-loop",
+                        "1",
+                        "-t",
+                        f"{max(0.2, segmento['durata_sec']):.4f}",
+                        "-i",
+                        str(segmento["png"]),
+                    ]
+                )
+                filtri = text_overlay.filtri_overlay(segmento, next_idx, indice_testo)
+                filter_parts.append(filtri["sorgente"])
+                uscita_testo = f"[vptxt{indice_testo}]"
+                filter_parts.append(
+                    f"{cur}{filtri['etichetta']}overlay=x=0:y={filtri['y']}:"
+                    f"eof_action=pass:repeatlast=0{uscita_testo}"
+                )
+                cur = uscita_testo
+                next_idx += 1
+
         filter_parts.append(f"{cur}format=yuv420p[vfinal]")
 
         if audio_mix_path and Path(audio_mix_path).is_file():
@@ -1176,6 +1238,24 @@ class CinematicPreviewRenderer:
             "total_frames": total_frames,
             "duration_sec": round(total_sec, 3),
             "preview_mp4": str(preview_mp4),
+            "impronta_testi": impronta_testi,
+            "tipografia": {
+                "globale": (tipografia or {}).get("globale"),
+                "scene": sorted(str(k) for k in ((tipografia or {}).get("scene") or {})),
+            },
+            "screen_texts_rendered": len(testi_segmenti),
+            "screen_texts": [
+                {
+                    "scene_number": seg.get("scene_number"),
+                    "testo": seg.get("testo"),
+                    "start_sec": seg.get("start_sec"),
+                    "end_sec": seg.get("end_sec"),
+                    "dimensione": (seg.get("stile") or {}).get("dimensione"),
+                    "colore": (seg.get("stile") or {}).get("colore"),
+                    "chiave_scena": seg.get("chiave_scena"),
+                }
+                for seg in testi_segmenti
+            ],
             "cards": cards,
             "scene_clips_cached": cache_hits,
             "created_at": datetime.now(timezone.utc).isoformat(),

@@ -784,6 +784,10 @@ def segmenti_testo(
                     "testo": str(testo.get("testo")),
                     "testo_normalizzato": text_contrast.normalizza_testo(str(testo.get("testo"))),
                     "ruolo": risolto["ruolo"],
+                    # 3.7.4.3 — la chiave con cui questo testo è stato risolto
+                    # (`uid:…` o numero): senza, il manifest non diceva a quale
+                    # override di scena corrispondeva il fotogramma.
+                    "chiave_scena": risolto.get("chiave_scena"),
                     "scene_number": scena.scene_number,
                     "box": box,
                     "safe_area": safe,

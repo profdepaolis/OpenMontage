@@ -1,0 +1,62 @@
+
+KORA Studio 3.7.4.3 · pipeline di produzione allineata al pannello
+        installazione: /tmp/kora_finta
+        pacchetto:     /home/user/OpenMontage/consegna_3.7.4.3/pacchetto
+
+0/6 · integrità del pacchetto
+  ✓ MANIFEST.sha256 verificato: ogni file è quello distribuito
+
+1/6 · stop del backend
+  ✓ porta 8020 libera
+
+2/6 · backup del codice attuale
+  ✓ 3 font del Marchio nel pacchetto
+  ✓ codice salvato in /tmp/kora_home_finta/KORA_backup_3.7.4.3_20261218-002513
+        (progetti e materiali non entrano nel backup perché non vengono toccati)
+
+3/6 · installazione del codice 3.7.4.3 e dei font
+  ✓ codice sostituito
+  ✓ font del Marchio in /tmp/kora_finta/assets/kora
+
+4/6 · dipendenze e interfaccia
+        .venv assente: uso python3 di sistema
+  ✓ interfaccia compilata inclusa nel pacchetto
+
+5/6 · riavvio e verifica
+        avviato: bash /tmp/kora_finta/start.sh
+  ✓ backend attivo
+
+Preferenze: la firma resta, la cache cambia quando deve
+        ✓ firma con la voce spenta: voce False · firma True
+        ✓ colore «B59A62» → #B59A62
+        ✓ argomenti del montaggio: ['contrasto_auto', 'opzioni_outro', 'rapporto_contrasto_minimo', 'screen_texts', 'tipografia']
+        ✓ anteprima: 90 px → 45.0 px
+  ✓ preferenze risolte in un punto solo, firma indipendente dalla voce
+
+Tracciabilità: la scheda dice revisione, versione e cue
+        ✓ revisione dichiarata: 61
+        ✓ versione del motore: 3.7.4.3
+        ✓ sottotitoli spiegati: {'cues': None, 'fonte': None, 'nota': 'nessuna timeline del progetto: nessuna cue da dichiarare'}
+        ✓ versione nel manifest di render: 3.7.4.3
+  ✓ schede e manifest dichiarano la revisione giusta
+
+6/6 · collaudo di avvio
+        versione dichiarata: 3.7.4.3 · PID 30004 · avviato 2026-12-18T00:25:14+00:00
+        ✓ kora_studio.agents.preferenze: il processo usa il file su disco
+        ✓ kora_studio.agents.cinematic_editor: il processo usa il file su disco
+        ✓ kora_studio.agents.director: il processo usa il file su disco
+        ✓ kora_studio.agents.export_manager: il processo usa il file su disco
+        ✓ kora_studio.agents.render_state: il processo usa il file su disco
+        ✓ kora_studio.agents.typography: il processo usa il file su disco
+        ✓ kora_studio.agents.text_overlay: il processo usa il file su disco
+        ✓ kora_studio.agents.sonic_signature: il processo usa il file su disco
+        · kora_studio.api.app: non dichiarato dal processo
+        schema 5 · progetti 0 (dati intatti)
+  ✓ collaudo di avvio superato
+
+KORA Studio 3.7.4.3 installato.
+  · progetti, materiali, database: intatti
+  · firma sonora, Voice ID, Cartesia: non toccati (zero chiamate nuove)
+  · la tipografia del pannello arriva al video; la firma si monta anche senza voce
+  · backup del codice: /tmp/kora_home_finta/KORA_backup_3.7.4.3_20261218-002513
+  · collaudo completo da rifare sul Mac: vedi COLLAUDO_3.7.4.3.md

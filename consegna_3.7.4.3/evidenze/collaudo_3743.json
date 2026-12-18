@@ -1,0 +1,268 @@
+{
+  "versione_motore": "3.7.4.3",
+  "iniziato_il": "2026-12-17T23:56:08+00:00",
+  "concluso_il": "2026-12-17T23:57:48+00:00",
+  "durata_sec": 100.1,
+  "progetto": "prj_2412ed92e0",
+  "cartella_lavoro": "/tmp/collaudo3743_3o9c3ejr",
+  "data_dir": "/tmp/collaudo3743_3o9c3ejr/kora_data",
+  "firma_di_collaudo": "/tmp/collaudo3743_3o9c3ejr/kora_data/brand/sonic_signature/kora_sonic_signature.mp3",
+  "ok": true,
+  "passi": [
+    {
+      "passo": "import del Reel",
+      "ok": true,
+      "dettaglio": {
+        "progetto": "prj_2412ed92e0",
+        "scene": 7,
+        "media_importati": 7
+      }
+    },
+    {
+      "passo": "override tipografici salvati e riletti dal pannello",
+      "ok": true,
+      "dettaglio": {
+        "risposta": 200,
+        "dimensioni": {
+          "3": 70.0,
+          "5": 68.0,
+          "6": 80.0,
+          "7": 50.0
+        }
+      }
+    },
+    {
+      "passo": "anteprima: i testi editoriali sono disegnati con gli override",
+      "ok": true,
+      "dettaglio": {
+        "misure": [
+          {
+            "scene_number": 3,
+            "dimensione": 35.0,
+            "colore": "#F7F3EA",
+            "chiave_scena": "uid:9cb9716dd20543ff93d1889b8e4ae062"
+          },
+          {
+            "scene_number": 5,
+            "dimensione": 34.0,
+            "colore": "#F7F3EA",
+            "chiave_scena": "uid:e546c800ea1b411d8192a99282390f1b"
+          },
+          {
+            "scene_number": 6,
+            "dimensione": 40.0,
+            "colore": "#F7F3EA",
+            "chiave_scena": "uid:2251802d059b473fbc4834112b98becb"
+          },
+          {
+            "scene_number": 7,
+            "dimensione": 25.0,
+            "colore": "#B59A62",
+            "chiave_scena": "uid:818331c0b1504641985131ce15d7fb2b"
+          }
+        ],
+        "attese": {
+          "3": 35.0,
+          "5": 34.0,
+          "6": 40.0,
+          "7": 25.0
+        }
+      }
+    },
+    {
+      "passo": "anteprima: senza modifiche la cache regge",
+      "ok": true,
+      "dettaglio": {
+        "cache_hit": true
+      }
+    },
+    {
+      "passo": "anteprima: cambiando la tipografia la cache cade e il testo cambia",
+      "ok": true,
+      "dettaglio": {
+        "cache_hit": false,
+        "scena3": 48.0
+      }
+    },
+    {
+      "passo": "produzione: la pipeline arriva in fondo",
+      "ok": true,
+      "dettaglio": {
+        "state": "Completato",
+        "passi": "9/9",
+        "errore": null,
+        "progetto_status": "Completato",
+        "revisione": 7,
+        "ultimo_log": "Esportazione verificata pronta: /tmp/collaudo3743_3o9c3ejr/kora_data/exports/prj_2412ed92e0/prj_2412ed92e0_reel_final.mp4"
+      }
+    },
+    {
+      "passo": "render-state: stato del video, preferenze e conflitti dichiarati",
+      "ok": true,
+      "dettaglio": {
+        "stato": "aggiornato",
+        "aggiornato": true,
+        "revisione_video": 7,
+        "impronta_video": "63e2822a9bb2a3f92c865166ef51cba90d8edc8ce0debaabc4de05dc893aef89",
+        "preferenze": {
+          "voce": false,
+          "firma": true,
+          "testi_da": "reel_spec.testi_contrasto",
+          "scene_con_override": [
+            "uid:2251802d059b473fbc4834112b98becb",
+            "uid:818331c0b1504641985131ce15d7fb2b",
+            "uid:9cb9716dd20543ff93d1889b8e4ae062",
+            "uid:e546c800ea1b411d8192a99282390f1b"
+          ],
+          "impronta": "8e0646a7f0af364af754b28e91648e093c7b22db37209f7d2b65bc6b1f560deb",
+          "conflitti": [
+            {
+              "chiavi": [
+                "firma_vocale",
+                "voiceover_abilitato"
+              ],
+              "risoluzione": "firma_vocale",
+              "nota": "la firma sonora si monta anche con la narrazione spenta"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "passo": "revisioni: il pannello vede revisione, impronta e firma",
+      "ok": true,
+      "dettaglio": {
+        "versioni": [
+          7,
+          6,
+          5,
+          4,
+          3
+        ],
+        "video": {
+          "revisione": 7,
+          "revisione_progetto": 7,
+          "aggiornato": true,
+          "impronta": "63e2822a9bb2a3f92c865166ef51cba90d8edc8ce0debaabc4de05dc893aef89",
+          "impronta_attesa": "63e2822a9bb2a3f92c865166ef51cba90d8edc8ce0debaabc4de05dc893aef89",
+          "mp4_sha256": "93c05c106738c0a94cc3d1260b427e264c7052686cd5cac931c2530837e98c5e",
+          "stato": "aggiornato",
+          "messaggio": "il video corrisponde alle impostazioni salvate"
+        }
+      }
+    },
+    {
+      "passo": "esportazione: la scheda dichiara revisione, versione e impronta",
+      "ok": true,
+      "dettaglio": {
+        "revisione": 6,
+        "versione_motore": "3.7.4.3",
+        "impronta_progetto": "63e2822a9bb2a3f92c865166ef51cba90d8edc8ce0debaabc4de05dc893aef89",
+        "sha256": "93c05c106738c0a94cc3d1260b427e264c7052686cd5cac931c2530837e98c5e",
+        "esportato_il": "2026-12-17T23:57:47+00:00",
+        "esportato_il_utc": "2026-12-17T23:57:47+00:00",
+        "sottotitoli": {
+          "cues": null,
+          "fonte": null,
+          "nota": "nessuna timeline del progetto: nessuna cue da dichiarare"
+        }
+      }
+    },
+    {
+      "passo": "audio: la firma è nel piano anche con la narrazione spenta",
+      "ok": true,
+      "dettaglio": {
+        "firma": {
+          "file_path": "/tmp/collaudo3743_3o9c3ejr/kora_data/brand/sonic_signature/kora_sonic_signature.mp3",
+          "start_sec": 20.2,
+          "volume": 0.9,
+          "sha256": null,
+          "durata_sec": 2.586
+        }
+      }
+    },
+    {
+      "passo": "render: il manifest dichiara revisione, impronta, tipografia e firma",
+      "ok": true,
+      "dettaglio": {
+        "revisione": 7,
+        "impronta": "63e2822a9bb2a3f92c865166ef51cba90d8edc8ce0debaabc4de05dc893aef89",
+        "versione": "3.7.4.3",
+        "scene_con_override": [
+          "uid:2251802d059b473fbc4834112b98becb",
+          "uid:818331c0b1504641985131ce15d7fb2b",
+          "uid:9cb9716dd20543ff93d1889b8e4ae062",
+          "uid:e546c800ea1b411d8192a99282390f1b"
+        ],
+        "firma": {
+          "richiesta": true,
+          "indipendente_dalla_voce": true,
+          "motivo": "asset approvato riusato: la firma si monta anche senza narrazione",
+          "chiamate_api": 0,
+          "montabile": true,
+          "file": "/tmp/collaudo3743_3o9c3ejr/kora_data/brand/sonic_signature/kora_sonic_signature.mp3",
+          "durata_sec": 2.586,
+          "start_sec": 20.2,
+          "volume": 0.9,
+          "ducking_musica": true,
+          "dissolvenza_musica_sec": 0.8,
+          "testo": "Kora. The Art of Being.",
+          "posizione": "outro",
+          "riuso": true,
+          "profilo": "brando",
+          "sha256": "0160420db85ee48e3f086eada45bb5cd1ecd2edbf2f1c79923eb8ce34e22032b",
+          "sha256_atteso": "d7d6ebae185d64c80a28b2bcfa0963357f98cb5e616d3a1e37da6e59a59852b2",
+          "integrita": false,
+          "integrita_messaggio": "il file non corrisponde alla firma ufficiale: verificare prima di montarlo",
+          "parametri_diversi_dall_approvato": true,
+          "config": {
+            "abilitata": true,
+            "profilo": "brando",
+            "testo": "KORA. The Art of Being.",
+            "usa_asset_approvato": true,
+            "posizione": "outro",
+            "volume": 0.9,
+            "ducking_musica": true,
+            "ingresso_secondi": 0.2,
+            "dissolvenza_musica_sec": 0.8,
+            "velocita": 0.98,
+            "emozione": ""
+          }
+        },
+        "audio": {
+          "firma": true,
+          "firma_sha256": "0160420db85ee48e3f086eada45bb5cd1ecd2edbf2f1c79923eb8ce34e22032b",
+          "voce": false
+        }
+      }
+    },
+    {
+      "passo": "firma: l'asset di collaudo è dichiarato non integro (non è quello ufficiale)",
+      "ok": true,
+      "dettaglio": {
+        "sha256_calcolato": "0160420db85ee48e3f086eada45bb5cd1ecd2edbf2f1c79923eb8ce34e22032b",
+        "sha256_atteso": "d7d6ebae185d64c80a28b2bcfa0963357f98cb5e616d3a1e37da6e59a59852b2",
+        "messaggio": "il file non corrisponde alla firma ufficiale: verificare prima di montarlo"
+      }
+    },
+    {
+      "passo": "video finale: l'oro dell'outro è nei pixel, non solo nel manifest",
+      "ok": true,
+      "dettaglio": {
+        "ok": true,
+        "pixel_oro": 325,
+        "risoluzione": [
+          1080,
+          1920
+        ],
+        "atteso_rgb": [
+          181,
+          154,
+          98
+        ],
+        "nota": "conteggio su una maglia di 1 pixel ogni 2, tolleranza ±12"
+      }
+    }
+  ],
+  "nota": "collaudo in sandbox: la verifica sul Mac dell'utente resta da fare, e la firma montata qui è un tono di prova, non l'asset approvato"
+}

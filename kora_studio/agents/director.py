@@ -1606,6 +1606,71 @@ class KoraDirector:
                 rows = conn.execute("SELECT id FROM jobs ORDER BY created_at DESC LIMIT 30").fetchall()
         return [self.get_job(r["id"]) for r in rows if self.get_job(r["id"])]  # type: ignore
 
+    # ---- 3.7.4.3 — gli stessi argomenti per ogni percorso di montaggio -----
+
+    def firma_per_piano(self, proj: dict[str, Any], scenes: list[Any], durata_sec: float) -> dict[str, Any]:
+        """La firma sonora istituzionale, montata **indipendentemente dalla voce**.
+
+        Nel progetto reale (`prj_5a32d5e07a`) il `reel_spec` chiedeva la firma e
+        la narrazione era spenta: la firma era legata al ramo del voiceover e
+        spariva dal mix (`audio_plan["firma"]` era `null`). Qui la decisione
+        arriva da `preferenze`, che la tratta come elemento di brand: si monta
+        con la voce spenta, e riusa l'asset approvato senza chiamare Cartesia.
+        """
+        from kora_studio.agents import preferenze as _preferenze
+        from kora_studio.agents import sonic_signature
+
+        decisione = _preferenze.firma((proj or {}).get("preferences") or {})
+        config = decisione.get("config") or {}
+        firma: dict[str, Any] = {
+            "richiesta": bool(decisione.get("abilitata")),
+            "indipendente_dalla_voce": True,
+            "motivo": decisione.get("motivo"),
+            "chiamate_api": 0,
+        }
+        if not decisione.get("abilitata"):
+            return firma
+        risoluzione = sonic_signature.risolvi_per_reel(config, client=None)
+        durata_firma = float(risoluzione.get("durata_sec") or 0.0)
+        ultima = scenes[-1] if scenes else None
+        if ultima is not None and getattr(ultima, "is_outro", False):
+            inizio = round(float(ultima.start_sec) + float(config.get("ingresso_secondi") or 0.0), 3)
+        else:
+            inizio = round(max(0.0, float(durata_sec) - durata_firma - 0.15), 3)
+        percorso = str(risoluzione.get("file") or "")
+        controllo = sonic_signature.verifica_integrita(Path(percorso) if percorso else None)
+        firma.update(
+            {
+                "montabile": bool(risoluzione.get("montabile")),
+                "file": risoluzione.get("file"),
+                "durata_sec": durata_firma,
+                "start_sec": inizio,
+                "volume": config.get("volume"),
+                "ducking_musica": config.get("ducking_musica"),
+                "dissolvenza_musica_sec": config.get("dissolvenza_musica_sec"),
+                "testo": risoluzione.get("testo") or config.get("testo"),
+                "posizione": config.get("posizione"),
+                "riuso": bool(risoluzione.get("riuso")),
+                "profilo": config.get("profilo"),
+                "chiamate_api": int(risoluzione.get("chiamate_api") or 0),
+                "sha256": controllo.get("sha256"),
+                "sha256_atteso": controllo.get("atteso") or sonic_signature.SHA256_UFFICIALE,
+                "integrita": bool(controllo.get("integro")),
+                "integrita_messaggio": controllo.get("messaggio"),
+                "parametri_diversi_dall_approvato": bool(risoluzione.get("parametri_diversi")),
+                "config": config,
+            }
+        )
+        return firma
+
+    def argomenti_testi(self, proj: dict[str, Any], scenes: list[Any]) -> dict[str, Any]:
+        """Ciò che serve al montaggio per disegnare i testi come nel pannello."""
+        from kora_studio.agents import preferenze as _preferenze
+
+        argomenti = _preferenze.argc_render(proj, scenes=scenes)
+        argomenti["sorgenti_testo"] = _preferenze.sorgenti_testo(scenes, self.vault)
+        return argomenti
+
     # ---- Full Autonomous Production Pipeline -----------------------------
 
     def run_production_pipeline(
@@ -1882,6 +1947,43 @@ class KoraDirector:
             self._update_job(job_id, JobState.SOUND_DESIGN, "Sound design e mix audio", completed)
             existing_ap = proj.get("audio_plan") or {}
             pref_music_id = (existing_ap.get("music") or {}).get("id")
+            # 3.7.4.3 — tutte le preferenze lette una volta sola, con la loro
+            # provenienza: voce, firma, testi. Il manifest le riporta.
+            from kora_studio.agents import preferenze as _preferenze
+
+            preferenze_progetto = _preferenze.risolvi(proj)
+            for conflitto in preferenze_progetto.get("conflitti") or []:
+                self.log_job(
+                    job_id,
+                    "INFO",
+                    "Preferenze",
+                    f"{' vs '.join(conflitto['chiavi'])} → vince «{conflitto['risoluzione']}»: "
+                    f"{conflitto['nota']}",
+                )
+            # 3.7.4.3 — la firma sonora non dipende dalla narrazione: entra nel
+            # piano anche quando la voce è spenta (`senza_voce: true`).
+            firma_piano = self.firma_per_piano(proj, scenes, total_sec)
+            if firma_piano.get("richiesta"):
+                self.log_job(
+                    job_id,
+                    "INFO",
+                    "SoundDesigner",
+                    "Firma sonora: "
+                    + (
+                        f"montata a {firma_piano.get('start_sec')} s, "
+                        f"{float(firma_piano.get('durata_sec') or 0):.2f} s, "
+                        f"integrità {'ok' if firma_piano.get('integrita') else 'da verificare'}"
+                        if firma_piano.get("montabile")
+                        else f"non montabile ({firma_piano.get('motivo')})"
+                    ),
+                )
+            else:
+                self.log_job(
+                    job_id,
+                    "INFO",
+                    "SoundDesigner",
+                    f"Firma sonora: {firma_piano.get('motivo') or 'non richiesta'}",
+                )
             audio_plan = self.sound_designer.plan_audio(
                 scenes=scenes,
                 preset=proj["preset"],
@@ -1890,6 +1992,8 @@ class KoraDirector:
                 music_start_sec=float(existing_ap.get("music_start_sec") or 0.0),
                 music_volume=existing_ap.get("music_volume"),
                 voice_volume=float(existing_ap.get("voice_volume") or 1.05),
+                firma=firma_piano,
+                clip_audio=(existing_ap.get("clip_audio") or []),
             )
             mix_wav = project_dir / "audio_mix.wav"
             if voice_res.get("voice_manifest"):
@@ -1941,6 +2045,30 @@ class KoraDirector:
                 caption_style = caption_style.get("preset")
             caption_overrides = prefs.get("caption_overrides")
             hyperframes_cfg = prefs.get("hyperframes")
+            # 3.7.4.3 — il difetto misurato sul progetto reale: qui il montaggio
+            # veniva chiamato **senza** la tipografia salvata nello Studio, quindi
+            # gli override di scena non arrivavano mai a FFmpeg (scena 3: 70 px nel
+            # pannello, 60 px nel video). Ora gli argomenti arrivano da un solo
+            # posto (`preferenze`), gli stessi che usa la produzione da JSON.
+            argomenti_testi = self.argomenti_testi(proj, scenes)
+            from kora_studio.agents import render_state as _render_state
+
+            progetto_per_impronta = {
+                **proj,
+                "storyboard": [scena.model_dump() for scena in scenes],
+            }
+            impronta_render = _render_state.impronta_progetto(
+                progetto_per_impronta, scene=scenes, impianto=argomenti_testi["tipografia"]
+            )
+            self.log_job(
+                job_id,
+                "INFO",
+                "TypographyStudio",
+                "Tipografia al montaggio: "
+                f"{len(argomenti_testi['tipografia'].get('scene') or {})} scene con override, "
+                f"contrasto {'automatico' if argomenti_testi['contrasto_auto'] else 'manuale'}, "
+                f"soglia {argomenti_testi['rapporto_contrasto_minimo']}:1.",
+            )
             edit_res = self.editor.render_reel(
                 caption_timings=self._caption_timings(timeline, scenes, fps_now),
                 project_id=project_id,
@@ -1955,6 +2083,7 @@ class KoraDirector:
                 caption_style=caption_style,
                 hyperframes=hyperframes_cfg,
                 caption_overrides=caption_overrides,
+                **argomenti_testi,
             )
             completed.append("Rendering")
             self.log_job(
@@ -2025,7 +2154,44 @@ class KoraDirector:
                         project_id,
                     ),
                 )
-            self.save_project_snapshot(project_id, "Produzione completata e verificata QC", "ExportManager")
+            revisione_render = self.save_project_snapshot(
+                project_id, "Produzione completata e verificata QC", "ExportManager"
+            )
+            # 3.7.4.3 — il contrassegno del render: senza di esso «il video è
+            # aggiornato?» non aveva risposta e ogni scheda di esportazione
+            # dichiarava `revisione: null`.
+            try:
+                _render_state.scrivi(
+                    project_dir,
+                    project=progetto_per_impronta,
+                    impronta_usata=impronta_render,
+                    mp4=rendered_mp4,
+                    revisione=revisione_render,
+                    extra={
+                        "preferenze": preferenze_progetto,
+                        "firma": firma_piano,
+                        "tipografia": {
+                            "scene_con_override": sorted(
+                                str(k) for k in (argomenti_testi["tipografia"].get("scene") or {})
+                            ),
+                            "contrasto_automatico": argomenti_testi["contrasto_auto"],
+                            "rapporto_minimo": argomenti_testi["rapporto_contrasto_minimo"],
+                        },
+                        "audio": {
+                            "firma": bool((audio_plan.get("firma") or {}).get("file_path")),
+                            "firma_sha256": (audio_plan.get("firma") or {}).get("sha256")
+                            or firma_piano.get("sha256"),
+                            "voce": bool(voice_path),
+                        },
+                    },
+                )
+            except Exception as exc:  # il contrassegno non deve far fallire un render riuscito
+                self.log_job(
+                    job_id,
+                    "WARN",
+                    "RenderState",
+                    f"Contrassegno del render non scritto: {exc}",
+                )
             self._update_job(
                 job_id,
                 JobState.COMPLETATO,
@@ -2322,6 +2488,7 @@ class KoraDirector:
         audio_state = self.audio_state(project_id)
         # mai audio vecchio con sottotitoli nuovi: se il mix non è coerente, anteprima muta
         audio_path = Path(audio_state["path"]) if audio_state.get("valid") and audio_state.get("path") else None
+        argomenti_testi = self.argomenti_testi(proj, scenes)
         manifest = self.preview_renderer.render(
             project_id=project_id,
             title=proj["title"],
@@ -2330,6 +2497,7 @@ class KoraDirector:
             project_dir=project_dir,
             audio_mix_path=audio_path,
             force=force,
+            **argomenti_testi,
         )
         manifest["audio_status"] = audio_state["state"]
         manifest["audio_detail"] = audio_state["detail"]

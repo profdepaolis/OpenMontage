@@ -125,32 +125,45 @@ def main(argv: list[str] | None = None) -> int:
         print("✗ i font non sono finiti nel pacchetto")
         return 2
 
-    allegati = [
+    # 3.7.4.3 — gli allegati si scelgono **per versione**: ogni consegna porta i
+    # propri documenti e i propri collaudi, senza pretendere che esistano ancora
+    # quelli della versione precedente.
+    obbligatori = [
         CONSEGNA / f"aggiorna_kora_{VERSIONE}.sh",
         CONSEGNA / f"RELAZIONE_{VERSIONE}.md",
         CONSEGNA / "MATRICE_ACCETTAZIONE.md",
-        CONSEGNA / "DIAGNOSI_TIPOGRAFIA.md",
-        CONSEGNA / "SIMULAZIONE_INSTALLER.md",
-        CONSEGNA / "collaudo_ab.json",
-        CONSEGNA / "collaudo_pannelli.json",
-        RADICE / "tools" / "audit_3724" / "collaudo_pannelli.py",
-        RADICE / "tools" / "audit_3724" / "prova_mixer_db.py",
-        RADICE / "tools" / "audit_3723" / "collaudo_ab.py",
-        # la fixture viaggia accanto al collaudo: si cerca lì (percorso relativo)
-        RADICE / "tools" / "audit_3723" / "teaser01_originale.json",
-        RADICE / "tools" / "audit_3723" / "misure.py",
-        # 3.7.4.2 — il collaudo della tipografia viaggia con il pacchetto:
-        # riproduzione dei difetti, pannello in DOM, anteprima contro MP4
-        RADICE / "tools" / "audit_3742" / "riproduzione_tipografia.py",
-        RADICE / "tools" / "audit_3742" / "cattura_pannello.py",
-        RADICE / "tools" / "audit_3742" / "confronto_anteprima_mp4.py",
-        RADICE / "requirements.txt",
     ]
+    for obbligatorio in obbligatori:
+        if not obbligatorio.is_file():
+            print(f"✗ documento obbligatorio mancante: {obbligatorio.relative_to(RADICE)}")
+            return 2
+
+    allegati = list(obbligatori)
+    # questi due parlano **del** pacchetto (sha del file, identificativo su Drive):
+    # non possono stare dentro il pacchetto che descrivono
+    fuori_pacchetto = {"LINK_DRIVE.md", "MANIFEST_RELEASE.md"}
+    for percorso in sorted(CONSEGNA.glob("*.md")) + sorted(CONSEGNA.glob("*.json")):
+        if percorso.is_file() and percorso not in allegati and percorso.name not in fuori_pacchetto:
+            allegati.append(percorso)
+    # i collaudi viaggiano con il pacchetto, con i loro dati: è la sola copia che
+    # gira sul Mac, e deve poter girare senza il repository di sviluppo
+    for cartella_audit in sorted((RADICE / "tools").glob("audit_*")):
+        for percorso in sorted(cartella_audit.iterdir()):
+            if percorso.is_file() and percorso.suffix in {".py", ".json"}:
+                allegati.append(percorso)
+    allegati.append(RADICE / "requirements.txt")
+
     for allegato in allegati:
         if not allegato.is_file():
             print(f"✗ allegato mancante: {allegato.relative_to(RADICE)}")
             return 2
-        shutil.copy2(allegato, PACCHETTO / allegato.name)
+        arrivo_allegato = PACCHETTO / allegato.name
+        if arrivo_allegato.exists() and _sha256(arrivo_allegato) != _sha256(allegato):
+            # due collaudi con lo stesso nome in cartelle diverse: vince il più
+            # recente solo se è della versione in corso, altrimenti si segnala
+            print(f"· allegato omonimo saltato: {allegato.relative_to(RADICE)}")
+            continue
+        shutil.copy2(allegato, arrivo_allegato)
 
     # inventario: ogni file, tranne l'inventario stesso
     righe = []

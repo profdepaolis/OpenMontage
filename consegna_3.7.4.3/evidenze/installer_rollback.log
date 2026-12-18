@@ -1,0 +1,18 @@
+
+KORA Studio 3.7.4.3 · pipeline di produzione allineata al pannello
+        installazione: /tmp/kora_finta
+        pacchetto:     /home/user/OpenMontage/consegna_3.7.4.3/pacchetto
+
+0/6 · integrità del pacchetto
+  ✓ MANIFEST.sha256 verificato: ogni file è quello distribuito
+
+Ripristino del codice precedente
+        fermo il backend (PID 30004)…
+  ✓ backend fermato
+  ✓ codice ripristinato da /tmp/kora_home_finta/KORA_backup_3.7.4.3_20261218-002513
+
+Riavvio
+        avviato: bash /tmp/kora_finta/start.sh
+  ✓ backend riavviato · {"ok":true,"versione":"3.7.4.2","etichetta":"Arena 3.7.4.2","canale":"Arena","pid":30041,"avviato_il":"2026-12-18T00:25:18+00:00","moduli":{
+
+Progetti, materiali, impostazioni e firma sonora non sono stati toccati.

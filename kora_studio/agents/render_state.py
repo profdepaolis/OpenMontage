@@ -213,8 +213,14 @@ def scrivi(
     project_dir = Path(project_dir)
     project_dir.mkdir(parents=True, exist_ok=True)
     mp4 = Path(mp4)
+    # 3.7.4.3 — era una stringa ferma alla 3.7.3: il manifest di un render fatto
+    # con la 3.7.4.3 dichiarava una versione che non esisteva più.
+    try:
+        from kora_studio import __version__ as _versione_motore
+    except Exception:  # pragma: no cover — solo se il pacchetto è incompleto
+        _versione_motore = ""
     dati: dict[str, Any] = {
-        "versione": "3.7.3",
+        "versione": _versione_motore,
         "impronta": impronta_usata,
         "revisione": revisione,
         "mp4": str(mp4),

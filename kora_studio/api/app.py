@@ -646,7 +646,7 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except Exception as exc:  # pragma: no cover
             _log_error(exc, "refresh_palette_from_vault")
 
-    app = FastAPI(title="KORA STUDIO", version="3.7.4.2")
+    app = FastAPI(title="KORA STUDIO", version="3.7.4.3")
 
     def _v35(fn: Any) -> Any:
         """Errori v3.5 tradotti in risposte parlanti: 404 scena, 400 richiesta, 409 blocco."""
@@ -815,6 +815,11 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             # 3.7.4.1 — la risoluzione dei font: è il modulo che spiega perché sul
             # Mac i testi uscivano di 8 px, e va verificato **nel processo**.
             "kora_studio.agents.fonts",
+            # 3.7.4.3 — il punto unico delle preferenze e il pannello delle
+            # revisioni: se il processo ne usa una copia vecchia, il collaudo sul
+            # Mac deve poterlo vedere da `/api/versione`
+            "kora_studio.agents.preferenze",
+            "kora_studio.agents.export_manager",
         ):
             # 3.7.4 — i moduli caricati a richiesta (mixer, voce_diretta) non
             # sarebbero ancora in `sys.modules` alla prima domanda: si importano
@@ -2487,10 +2492,21 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         proj = director.get_project(project_id)
         if not proj:
             raise HTTPException(status_code=404, detail="Progetto non trovato")
+        from kora_studio.agents import preferenze as _preferenze
         from kora_studio.agents import render_state as _stato
 
         cartella = Path(PROJECTS_DIR) / project_id
-        return _stato.stato(proj, cartella)
+        stato_render = _stato.stato(proj, cartella)
+        decisioni = _preferenze.risolvi(proj)
+        stato_render["preferenze"] = {
+            "voce": decisioni["voce"]["abilitata"],
+            "firma": decisioni["firma"]["abilitata"],
+            "testi_da": decisioni["testi"]["da"],
+            "scene_con_override": decisioni["testi"]["override_scene"],
+            "impronta": decisioni["impronta"],
+            "conflitti": decisioni["conflitti"],
+        }
+        return stato_render
 
     @app.post("/api/projects/{project_id}/duplica", dependencies=[Depends(_require_local_trust)])
     def duplica_progetto(project_id: str) -> dict[str, Any]:
@@ -2559,12 +2575,29 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             for vecchio in sorted((cartella_export / "storico").glob("*_reel_final*"), reverse=True):
                 if vecchio.suffix.lower() != ".mp4":
                     continue
+                # 3.7.4.3 — ogni copia in archivio porta con sé la sua scheda:
+                # prima il pannello mostrava solo il nome del file, e `_revnd_…`
+                # non diceva né quale revisione né quando fosse stata archiviata.
+                scheda_vecchia = vecchio.with_suffix(".revisione.json")
+                dichiarata_vecchia: dict[str, Any] = {}
+                if scheda_vecchia.is_file():
+                    try:
+                        dichiarata_vecchia = json.loads(
+                            scheda_vecchia.read_text(encoding="utf-8")
+                        )
+                    except Exception:
+                        dichiarata_vecchia = {}
                 storico.append(
                     {
                         "file": str(vecchio),
                         "nome": vecchio.name,
                         "bytes": vecchio.stat().st_size,
                         "quando": vecchio.stat().st_mtime,
+                        "revisione": dichiarata_vecchia.get("revisione"),
+                        "esportato_il": dichiarata_vecchia.get("esportato_il"),
+                        "archiviato_il": dichiarata_vecchia.get("archiviato_il"),
+                        "sha256": dichiarata_vecchia.get("sha256"),
+                        "scheda": str(scheda_vecchia) if scheda_vecchia.is_file() else None,
                     }
                 )
             esportazioni.append(
@@ -2583,10 +2616,48 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             )
 
         puo_rigenerare = bool(proj.get("storyboard"))
+        # 3.7.4.3 — le preferenze che hanno prodotto il video, con la loro
+        # provenienza: voce, firma, testi. Il pannello le mostra accanto allo stato
+        # del render, così «perché la firma non c'è?» ha una risposta leggibile.
+        from kora_studio.agents import preferenze as _preferenze
+
+        decisioni = _preferenze.risolvi(proj)
         return {
             "ok": True,
             "project_id": project_id,
             "render": stato_render,
+            "preferenze": {
+                "voce": {
+                    "abilitata": decisioni["voce"]["abilitata"],
+                    "da": decisioni["voce"]["da"],
+                },
+                "firma": {
+                    "abilitata": decisioni["firma"]["abilitata"],
+                    "da": decisioni["firma"]["da"],
+                    "motivo": decisioni["firma"]["motivo"],
+                    "indipendente_dalla_voce": decisioni["firma"]["indipendente_dalla_voce"],
+                },
+                "testi": {
+                    "da": decisioni["testi"]["da"],
+                    "contrasto_automatico": decisioni["testi"]["contrasto_automatico"],
+                    "rapporto_minimo": decisioni["testi"]["rapporto_minimo"],
+                    "scene_con_override": decisioni["testi"]["override_scene"],
+                },
+                "conflitti": decisioni["conflitti"],
+                "impronta": decisioni["impronta"],
+            },
+            "video": {
+                "revisione": stato_render.get("revisione_video"),
+                "revisione_progetto": proj.get("current_version"),
+                "aggiornato": stato_render.get("aggiornato"),
+                # 3.7.4.3 — senza l'impronta il pannello non poteva dire *quale*
+                # configurazione contiene il video che sta mostrando
+                "impronta": stato_render.get("impronta_video"),
+                "impronta_attesa": stato_render.get("impronta_attesa"),
+                "mp4_sha256": stato_render.get("mp4_sha256"),
+                "stato": stato_render.get("stato"),
+                "messaggio": stato_render.get("messaggio"),
+            },
             "versione_corrente": proj.get("current_version"),
             "versioni": versioni,
             "esportazioni": esportazioni,

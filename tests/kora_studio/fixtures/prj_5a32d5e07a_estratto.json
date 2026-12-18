@@ -1,0 +1,1922 @@
+{
+ "nota": "estratto fedele del progetto reale prj_5a32d5e07a (revisione 61) dall'archivio diagnostico KORA_AUDIT_3742; solo i campi che servono a riprodurre i difetti",
+ "project": {
+  "id": "prj_5a32d5e07a",
+  "title": "KORA — Teaser 01 — Il vento — 25 s (outro esteso per la firma vocale)",
+  "preset": "KORA Cinematic Identity",
+  "fps": 25,
+  "current_version": 61,
+  "target_duration_sec": 25.0,
+  "total_frames": 625,
+  "production_mode": "GUIDATA",
+  "voice_id": "brando",
+  "preferences": {
+   "origine": "chatgpt_reel_spec",
+   "senza_voce": true,
+   "voiceover_abilitato": false,
+   "modalita_creativa": "TEASER",
+   "formato_video": "9:16",
+   "protocollo": "kora-reel/2",
+   "intro": {
+    "tipo": "nessuna",
+    "durata_secondi": 0.0,
+    "materiale": "",
+    "testo": ""
+   },
+   "outro": {
+    "tipo": "nessuna",
+    "durata_secondi": 0.0,
+    "materiale": "",
+    "testo": ""
+   },
+   "senza_audio": false,
+   "limiti_render": [],
+   "materiali": {
+    "cartella": "",
+    "ricerca_automatica": true,
+    "ricerca_ricorsiva": true,
+    "associazione_automatica": true
+   },
+   "materiali_scene": {
+    "1": "master_01_vela.mp4",
+    "3": "master_01_vela.mp4",
+    "2": "VELA 6.jpeg",
+    "4": "VELA 10.jpeg",
+    "5": "master_02_mare.mp4",
+    "6": "master_02_mare.mp4",
+    "7": "logo_kora.png"
+   },
+   "materiali_report": {
+    "cartella_usata": "/Users/rapace/Desktop/KORA_CAMPAGNA_VELA_2026",
+    "cartelle_consultate": [
+     "/Users/rapace/Desktop/KORA_CAMPAGNA_VELA_2026"
+    ],
+    "individuati": 5,
+    "mancanti": [],
+    "ambigui": []
+   },
+   "reel_spec": {
+    "obiettivo": "Creare curiosità senza svelare la scuola di vela.",
+    "pubblico": "Famiglie, giovani, clienti KORA e pubblico del territorio.",
+    "call_to_action": "29 · 30 DICEMBRE 2026",
+    "musica": {
+     "brano": "Minimal Cinematic Ambient",
+     "volume": 0.22,
+     "entrata": "dopo 1 s",
+     "uscita": "dissolvenza finale 2 s",
+     "ducking": false,
+     "note": "Strumentale minimalista, senza canto."
+    },
+    "ambienti": {
+     "vento": 0.5,
+     "mare": 0.35
+    },
+    "firma_vocale": {
+     "abilitata": true,
+     "profilo": "brando",
+     "testo": "KORA. The Art of Being.",
+     "usa_asset_approvato": true,
+     "posizione": "outro",
+     "volume": 0.9,
+     "ducking_musica": true,
+     "ingresso_secondi": 0.2,
+     "dissolvenza_musica_sec": 0.8,
+     "velocita": 0.98,
+     "emozione": ""
+    },
+    "voce": "brando",
+    "durata_secondi": 25.0,
+    "testi_contrasto": {
+     "automatico": true,
+     "rapporto_minimo": 4.5,
+     "ombra": {
+      "attiva": true,
+      "opacita": 0.45,
+      "raggio": 7,
+      "offset": 3
+     },
+     "gradiente": {
+      "opacita": 0.28
+     },
+     "sfondo": {
+      "attivo": false
+     }
+    }
+   },
+   "tipografia_undo": {
+    "impianto": {
+     "globale": {
+      "famiglia": "brand_default",
+      "dimensione": 60.0,
+      "peso": 400.0,
+      "colore": "#F7F3EA",
+      "opacita": 1.0,
+      "interlinea": 1.28,
+      "spaziatura": 0.0,
+      "allineamento": "center",
+      "posizione": "bottom",
+      "larghezza_massima": 0.84,
+      "gestione_righe": "automatica",
+      "animazione_ingresso": "fade_in",
+      "animazione_uscita": "fade_in",
+      "durata_animazione": 0.45,
+      "ruolo": "editoriale",
+      "contrasto": {
+       "automatico": false,
+       "colore": "#F7F3EA",
+       "rapporto_minimo": 4.5,
+       "consenti_riposizionamento": true,
+       "correzioni_automatiche": false,
+       "ombra": {
+        "attiva": true,
+        "opacita": 0.45,
+        "raggio": 7.0,
+        "offset": 3.0
+       },
+       "gradiente": {
+        "opacita": 0.28
+       },
+       "sfondo": {
+        "attivo": false
+       }
+      },
+      "colore_hex": "#FAF7F2"
+     },
+     "scene": {
+      "uid:8ecfe606557c4c51b22b95a70adbfd96": {
+       "stile": {
+        "famiglia": "brand_default",
+        "dimensione": 70.0,
+        "peso": 400.0,
+        "colore": "#F7F3EA",
+        "opacita": 1.0,
+        "interlinea": 1.2,
+        "spaziatura": 0.0,
+        "allineamento": "center",
+        "posizione": "top",
+        "larghezza_massima": 0.85,
+        "gestione_righe": "automatica",
+        "animazione_ingresso": "fade_in",
+        "animazione_uscita": "dissolvenza_lenta",
+        "durata_animazione": 0.45,
+        "ruolo": "editoriale",
+        "contrasto": {
+         "automatico": false,
+         "colore": "#F7F3EA",
+         "rapporto_minimo": 4.5,
+         "consenti_riposizionamento": false,
+         "correzioni_automatiche": false,
+         "ombra": {
+          "attiva": true,
+          "opacita": 0.4,
+          "raggio": 6.0,
+          "offset": 2.0,
+          "colore": "#000000"
+         },
+         "gradiente": {
+          "opacita": 0.28,
+          "consentito": false
+         },
+         "sfondo": {
+          "attivo": false,
+          "consentito": false
+         }
+        },
+        "colore_hex": "#FAF7F2",
+        "x": 0.0,
+        "y": -240.0
+       }
+      },
+      "uid:e42445af329e4746ac16366bce5e506d": {
+       "stile": {
+        "famiglia": "brand_default",
+        "dimensione": 68.0,
+        "peso": 400.0,
+        "colore": "#F7F3EA",
+        "opacita": 1.0,
+        "interlinea": 1.28,
+        "spaziatura": 0.0,
+        "allineamento": "center",
+        "posizione": "bottom",
+        "larghezza_massima": 0.84,
+        "gestione_righe": "automatica",
+        "animazione_ingresso": "fade_in",
+        "animazione_uscita": "dissolvenza_lenta",
+        "durata_animazione": 0.45,
+        "ruolo": "editoriale",
+        "contrasto": {
+         "automatico": false,
+         "colore": "#F7F3EA",
+         "rapporto_minimo": 4.5,
+         "consenti_riposizionamento": false,
+         "correzioni_automatiche": false,
+         "ombra": {
+          "attiva": true,
+          "opacita": 0.45,
+          "raggio": 7.0,
+          "offset": 3.0,
+          "consentita": false
+         },
+         "gradiente": {
+          "opacita": 0.28,
+          "consentito": false
+         },
+         "sfondo": {
+          "attivo": false,
+          "consentito": false
+         }
+        },
+        "colore_hex": "#FAF7F2"
+       }
+      },
+      "uid:e3a1be0b80674ce58e75c32a41b53cf8": {
+       "stile": {
+        "famiglia": "brand_default",
+        "dimensione": 80.0,
+        "peso": 400.0,
+        "colore": "#F7F3EA",
+        "opacita": 1.0,
+        "interlinea": 1.2,
+        "spaziatura": 0.0,
+        "allineamento": "center",
+        "posizione": "bottom",
+        "larghezza_massima": 0.9,
+        "gestione_righe": "automatica",
+        "animazione_ingresso": "fade_in",
+        "animazione_uscita": "dissolvenza_lenta",
+        "durata_animazione": 0.45,
+        "ruolo": "editoriale",
+        "contrasto": {
+         "automatico": false,
+         "colore": "#F7F3EA",
+         "rapporto_minimo": 4.5,
+         "consenti_riposizionamento": false,
+         "correzioni_automatiche": false,
+         "ombra": {
+          "attiva": true,
+          "opacita": 0.45,
+          "raggio": 7.0,
+          "offset": 3.0,
+          "consentita": false
+         },
+         "gradiente": {
+          "opacita": 0.28,
+          "consentito": false
+         },
+         "sfondo": {
+          "attivo": false,
+          "consentito": false
+         }
+        },
+        "colore_hex": "#FAF7F2",
+        "y": -60.0
+       }
+      },
+      "uid:b829dfd189654b0f90caa589eefd1720": {
+       "stile": {
+        "famiglia": "brand_default",
+        "dimensione": 50.0,
+        "peso": 400.0,
+        "colore": "B59A62",
+        "opacita": 1.0,
+        "interlinea": 1.2,
+        "spaziatura": 1.0,
+        "allineamento": "center",
+        "posizione": "bottom",
+        "larghezza_massima": 0.85,
+        "gestione_righe": "automatica",
+        "animazione_ingresso": "fade_in",
+        "animazione_uscita": "dissolvenza_lenta",
+        "durata_animazione": 0.45,
+        "ruolo": "editoriale",
+        "contrasto": {
+         "automatico": true,
+         "colore": null,
+         "rapporto_minimo": 4.5,
+         "consenti_riposizionamento": false,
+         "correzioni_automatiche": false,
+         "ombra": {
+          "attiva": false,
+          "opacita": 0.45,
+          "raggio": 7.0,
+          "offset": 3.0,
+          "colore": "#B59A62",
+          "consentita": false
+         },
+         "gradiente": {
+          "opacita": 0.28,
+          "consentito": false
+         },
+         "sfondo": {
+          "attivo": false,
+          "consentito": false
+         }
+        },
+        "colore_hex": "#FAF7F2"
+       }
+      }
+     },
+     "preset_attivo": null
+    },
+    "quando": "Tipografia · scena 7"
+   },
+   "tipografia": {
+    "globale": {
+     "famiglia": "brand_default",
+     "dimensione": 60.0,
+     "peso": 400.0,
+     "colore": "#F7F3EA",
+     "opacita": 1.0,
+     "interlinea": 1.28,
+     "spaziatura": 0.0,
+     "allineamento": "center",
+     "posizione": "bottom",
+     "larghezza_massima": 0.84,
+     "gestione_righe": "automatica",
+     "animazione_ingresso": "fade_in",
+     "animazione_uscita": "fade_in",
+     "durata_animazione": 0.45,
+     "ruolo": "editoriale",
+     "contrasto": {
+      "automatico": false,
+      "colore": "#F7F3EA",
+      "rapporto_minimo": 4.5,
+      "consenti_riposizionamento": true,
+      "correzioni_automatiche": false,
+      "ombra": {
+       "attiva": true,
+       "opacita": 0.45,
+       "raggio": 7.0,
+       "offset": 3.0
+      },
+      "gradiente": {
+       "opacita": 0.28
+      },
+      "sfondo": {
+       "attivo": false
+      }
+     },
+     "colore_hex": "#FAF7F2"
+    },
+    "scene": {
+     "uid:8ecfe606557c4c51b22b95a70adbfd96": {
+      "stile": {
+       "famiglia": "brand_default",
+       "dimensione": 70.0,
+       "peso": 400.0,
+       "colore": "#F7F3EA",
+       "opacita": 1.0,
+       "interlinea": 1.2,
+       "spaziatura": 0.0,
+       "allineamento": "center",
+       "posizione": "top",
+       "larghezza_massima": 0.85,
+       "gestione_righe": "automatica",
+       "animazione_ingresso": "fade_in",
+       "animazione_uscita": "dissolvenza_lenta",
+       "durata_animazione": 0.45,
+       "ruolo": "editoriale",
+       "contrasto": {
+        "automatico": false,
+        "colore": "#F7F3EA",
+        "rapporto_minimo": 4.5,
+        "consenti_riposizionamento": false,
+        "correzioni_automatiche": false,
+        "ombra": {
+         "attiva": true,
+         "opacita": 0.4,
+         "raggio": 6.0,
+         "offset": 2.0,
+         "colore": "#000000"
+        },
+        "gradiente": {
+         "opacita": 0.28,
+         "consentito": false
+        },
+        "sfondo": {
+         "attivo": false,
+         "consentito": false
+        }
+       },
+       "colore_hex": "#FAF7F2",
+       "x": 0.0,
+       "y": -240.0
+      }
+     },
+     "uid:e42445af329e4746ac16366bce5e506d": {
+      "stile": {
+       "famiglia": "brand_default",
+       "dimensione": 68.0,
+       "peso": 400.0,
+       "colore": "#F7F3EA",
+       "opacita": 1.0,
+       "interlinea": 1.28,
+       "spaziatura": 0.0,
+       "allineamento": "center",
+       "posizione": "bottom",
+       "larghezza_massima": 0.84,
+       "gestione_righe": "automatica",
+       "animazione_ingresso": "fade_in",
+       "animazione_uscita": "dissolvenza_lenta",
+       "durata_animazione": 0.45,
+       "ruolo": "editoriale",
+       "contrasto": {
+        "automatico": false,
+        "colore": "#F7F3EA",
+        "rapporto_minimo": 4.5,
+        "consenti_riposizionamento": false,
+        "correzioni_automatiche": false,
+        "ombra": {
+         "attiva": true,
+         "opacita": 0.45,
+         "raggio": 7.0,
+         "offset": 3.0,
+         "consentita": false
+        },
+        "gradiente": {
+         "opacita": 0.28,
+         "consentito": false
+        },
+        "sfondo": {
+         "attivo": false,
+         "consentito": false
+        }
+       },
+       "colore_hex": "#FAF7F2"
+      }
+     },
+     "uid:e3a1be0b80674ce58e75c32a41b53cf8": {
+      "stile": {
+       "famiglia": "brand_default",
+       "dimensione": 80.0,
+       "peso": 400.0,
+       "colore": "#F7F3EA",
+       "opacita": 1.0,
+       "interlinea": 1.2,
+       "spaziatura": 0.0,
+       "allineamento": "center",
+       "posizione": "bottom",
+       "larghezza_massima": 0.9,
+       "gestione_righe": "automatica",
+       "animazione_ingresso": "fade_in",
+       "animazione_uscita": "dissolvenza_lenta",
+       "durata_animazione": 0.45,
+       "ruolo": "editoriale",
+       "contrasto": {
+        "automatico": false,
+        "colore": "#F7F3EA",
+        "rapporto_minimo": 4.5,
+        "consenti_riposizionamento": false,
+        "correzioni_automatiche": false,
+        "ombra": {
+         "attiva": true,
+         "opacita": 0.45,
+         "raggio": 7.0,
+         "offset": 3.0,
+         "consentita": false
+        },
+        "gradiente": {
+         "opacita": 0.28,
+         "consentito": false
+        },
+        "sfondo": {
+         "attivo": false,
+         "consentito": false
+        }
+       },
+       "colore_hex": "#FAF7F2",
+       "y": -60.0
+      }
+     },
+     "uid:b829dfd189654b0f90caa589eefd1720": {
+      "stile": {
+       "famiglia": "brand_default",
+       "dimensione": 50.0,
+       "peso": 400.0,
+       "colore": "B59A62",
+       "opacita": 1.0,
+       "interlinea": 1.2,
+       "spaziatura": 1.0,
+       "allineamento": "center",
+       "posizione": "bottom",
+       "larghezza_massima": 0.85,
+       "gestione_righe": "automatica",
+       "animazione_ingresso": "fade_in",
+       "animazione_uscita": "dissolvenza_lenta",
+       "durata_animazione": 0.45,
+       "ruolo": "editoriale",
+       "contrasto": {
+        "automatico": false,
+        "colore": "#B59A62",
+        "rapporto_minimo": 4.5,
+        "consenti_riposizionamento": false,
+        "correzioni_automatiche": false,
+        "ombra": {
+         "attiva": false,
+         "opacita": 0.45,
+         "raggio": 7.0,
+         "offset": 3.0,
+         "colore": "#B59A62",
+         "consentita": false
+        },
+        "gradiente": {
+         "opacita": 0.28,
+         "consentito": false
+        },
+        "sfondo": {
+         "attivo": false,
+         "consentito": false
+        }
+       },
+       "colore_hex": "#FAF7F2",
+       "y": -60.0
+      }
+     }
+    },
+    "preset_attivo": null
+   },
+   "hyperframes": {
+    "caption_style": "serif_ivory",
+    "title_card_intro": "none",
+    "grain_overlay": "none",
+    "vignette": "soft_luxury",
+    "letterbox": "none",
+    "motion_pace": "balanced"
+   },
+   "caption_style": "serif_ivory",
+   "voce_diretta": {
+    "profilo": "brando",
+    "velocita": 0.98,
+    "emozione": "",
+    "pausa_prima_scena_sec": 0.0,
+    "pausa_dopo_scena_sec": 0.0,
+    "pronuncia": {}
+   },
+   "mixer_undo": {
+    "tracce": {
+     "voce": {
+      "id": "voce",
+      "volume": 1.05,
+      "muto": false,
+      "fade_in_sec": 0.0,
+      "fade_out_sec": 0.0,
+      "ducking": false
+     },
+     "firma": {
+      "id": "firma",
+      "volume": 0.9,
+      "muto": false,
+      "fade_in_sec": 0.06,
+      "fade_out_sec": 0.2,
+      "ducking": false
+     },
+     "musica": {
+      "id": "musica",
+      "volume": 0.17,
+      "muto": false,
+      "fade_in_sec": 1.0,
+      "fade_out_sec": 1.8,
+      "ducking": true
+     },
+     "effetti": {
+      "id": "effetti",
+      "volume": 0.22,
+      "muto": false,
+      "fade_in_sec": 0.15,
+      "fade_out_sec": 0.35,
+      "ducking": false
+     },
+     "clip": {
+      "id": "clip",
+      "volume": 0.6,
+      "muto": false,
+      "fade_in_sec": 0.12,
+      "fade_out_sec": 0.25,
+      "ducking": false
+     }
+    },
+    "nota": ""
+   },
+   "mixer": {
+    "tracce": {
+     "voce": {
+      "id": "voce",
+      "volume": 1.05,
+      "muto": true,
+      "fade_in_sec": 0.0,
+      "fade_out_sec": 0.0,
+      "ducking": false
+     },
+     "firma": {
+      "id": "firma",
+      "volume": 0.9,
+      "muto": false,
+      "fade_in_sec": 0.06,
+      "fade_out_sec": 0.2,
+      "ducking": false
+     },
+     "musica": {
+      "id": "musica",
+      "volume": 0.17,
+      "muto": false,
+      "fade_in_sec": 1.0,
+      "fade_out_sec": 1.8,
+      "ducking": true
+     },
+     "effetti": {
+      "id": "effetti",
+      "volume": 0.22,
+      "muto": false,
+      "fade_in_sec": 0.15,
+      "fade_out_sec": 0.35,
+      "ducking": false
+     },
+     "clip": {
+      "id": "clip",
+      "volume": 0.6,
+      "muto": true,
+      "fade_in_sec": 0.12,
+      "fade_out_sec": 0.25,
+      "ducking": false
+     }
+    },
+    "nota": ""
+   },
+   "voce_diretta_undo": {
+    "profilo": "brando",
+    "velocita": 0.98,
+    "emozione": "",
+    "pausa_prima_scena_sec": 0.0,
+    "pausa_dopo_scena_sec": 0.0,
+    "pronuncia": {}
+   }
+  },
+  "storyboard": [
+   {
+    "scene_number": 1,
+    "start_frame": 0,
+    "end_frame": 75,
+    "duration_frames": 75,
+    "start_sec": 0.0,
+    "end_sec": 3.0,
+    "duration_sec": 3.0,
+    "narrative_goal": "scena",
+    "spoken_text": "",
+    "voice_id": "brando",
+    "selected_asset_id": null,
+    "alternative_asset_id": null,
+    "visual_rationale": "",
+    "shot_framing": "primissimo_piano",
+    "asset_mode": "original",
+    "camera_motion": "none",
+    "transition": "none",
+    "sfx_category": "vento",
+    "sfx_asset_id": null,
+    "music_cue": "musica_cinematic",
+    "subtitle_text": "",
+    "generative_prompt": null,
+    "authenticity_status": "autentico",
+    "production_status": "asset_pronto",
+    "approval_status": "approvata",
+    "is_outro": false,
+    "crop_focus": null,
+    "scene_uid": "8affe6b745b84e73aff7b9ec377077b9",
+    "locks": {},
+    "motion_intensity": 1.0,
+    "motion_easing": "ease_in_out",
+    "caption_style": null,
+    "caption_overrides": {},
+    "title_text": null,
+    "motion_speed": 1.0,
+    "composition": "regola_terzi",
+    "shot_plan": null,
+    "shot_source": "video_clip",
+    "preview_status": "previewed",
+    "voiceover_enabled": false,
+    "screen_texts": [],
+    "trim_in_sec": 0.0,
+    "trim_out_sec": 3.0,
+    "original_audio": false,
+    "original_audio_volume": 0.0
+   },
+   {
+    "scene_number": 2,
+    "start_frame": 75,
+    "end_frame": 125,
+    "duration_frames": 50,
+    "start_sec": 3.0,
+    "end_sec": 5.0,
+    "duration_sec": 2.0,
+    "narrative_goal": "scena",
+    "spoken_text": "",
+    "voice_id": "brando",
+    "selected_asset_id": null,
+    "alternative_asset_id": null,
+    "visual_rationale": "«scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 6%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 6%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 6%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 6%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 6%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 6%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia.",
+    "shot_framing": "primissimo_piano",
+    "asset_mode": "original",
+    "camera_motion": "slow_push_in",
+    "transition": "none",
+    "sfx_category": null,
+    "sfx_asset_id": null,
+    "music_cue": "musica_cinematic",
+    "subtitle_text": "",
+    "generative_prompt": null,
+    "authenticity_status": "autentico",
+    "production_status": "asset_pronto",
+    "approval_status": "approvata",
+    "is_outro": false,
+    "crop_focus": {
+     "x": 0.4985,
+     "y": 0.5,
+     "zoom": 1.08
+    },
+    "scene_uid": "c341408b5a1244b6aa081277e1e9d5d4",
+    "locks": {},
+    "motion_intensity": 1.0,
+    "motion_easing": "ease_in_out",
+    "caption_style": null,
+    "caption_overrides": {},
+    "title_text": null,
+    "motion_speed": 1.0,
+    "composition": "regola_terzi",
+    "shot_plan": {
+     "version": 1,
+     "asset_id": "ast_d4ffa45e58fa",
+     "asset_sha256": "b1a344059ecbfc022aa2e1ead782284d74ff97ad77f4ad69ad6c0b6506e2601c",
+     "source_size": {
+      "width": 1366,
+      "height": 2048
+     },
+     "aspect_ratio": "9:16",
+     "crop": {
+      "x": 0.0769,
+      "y": 0.0,
+      "w": 0.8433,
+      "h": 1.0
+     },
+     "crop_px": {
+      "x": 105,
+      "y": 0,
+      "w": 1152,
+      "h": 2048
+     },
+     "focal_point": {
+      "x": 0.4985,
+      "y": 0.5
+     },
+     "residual_resolution": {
+      "width": 1067,
+      "height": 1896
+     },
+     "zoom_start": 1.0,
+     "zoom_end": 1.08,
+     "trajectory": "push_in",
+     "keyframes": [
+      {
+       "t": 0.0,
+       "x": 0.5,
+       "y": 0.5,
+       "zoom": 1.0
+      },
+      {
+       "t": 0.3333,
+       "x": 0.5,
+       "y": 0.5,
+       "zoom": 1.02
+      },
+      {
+       "t": 0.6667,
+       "x": 0.5,
+       "y": 0.5,
+       "zoom": 1.06
+      },
+      {
+       "t": 1.0,
+       "x": 0.5,
+       "y": 0.5,
+       "zoom": 1.08
+      }
+     ],
+     "easing": "ease_in_out",
+     "motion_intensity": 0.45,
+     "depth_simulation": {
+      "enabled": false,
+      "mode": "none",
+      "note": "parallasse simulata con micro-zoom e deriva verticale sui pixel originali (nessuna ricostruzione 3D)"
+     },
+     "analysis": {
+      "brightness": 0.6959,
+      "contrast": 0.0564,
+      "detail": 0.0155,
+      "texture": "superficie liscia",
+      "horizon_norm": 0.0612,
+      "perspective": {
+       "dominant": "verticale",
+       "strength": 0.162,
+       "note": "stime su gradiente, nessuna ricostruzione 3D"
+      },
+      "saliency_score": 0.0
+     },
+     "duration_frames": 50,
+     "motivation": "«scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 6%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia.",
+     "generator": "smart_shot_generator_v1"
+    },
+    "shot_source": "smart_shot",
+    "preview_status": "previewed",
+    "voiceover_enabled": false,
+    "screen_texts": [],
+    "trim_in_sec": null,
+    "trim_out_sec": null,
+    "original_audio": false,
+    "original_audio_volume": 0.0
+   },
+   {
+    "scene_number": 3,
+    "start_frame": 125,
+    "end_frame": 225,
+    "duration_frames": 100,
+    "start_sec": 5.0,
+    "end_sec": 9.0,
+    "duration_sec": 4.0,
+    "narrative_goal": "scena",
+    "spoken_text": "",
+    "voice_id": "brando",
+    "selected_asset_id": null,
+    "alternative_asset_id": null,
+    "visual_rationale": "",
+    "shot_framing": "dettaglio_ravvicinato",
+    "asset_mode": "original",
+    "camera_motion": "none",
+    "transition": "none",
+    "sfx_category": "vento",
+    "sfx_asset_id": null,
+    "music_cue": "musica_cinematic",
+    "subtitle_text": "",
+    "generative_prompt": null,
+    "authenticity_status": "autentico",
+    "production_status": "asset_pronto",
+    "approval_status": "approvata",
+    "is_outro": false,
+    "crop_focus": null,
+    "scene_uid": "8ecfe606557c4c51b22b95a70adbfd96",
+    "locks": {},
+    "motion_intensity": 1.0,
+    "motion_easing": "ease_in_out",
+    "caption_style": null,
+    "caption_overrides": {},
+    "title_text": "Qualcosa sta cambiando.",
+    "motion_speed": 1.0,
+    "composition": "regola_terzi",
+    "shot_plan": null,
+    "shot_source": "video_clip",
+    "preview_status": "previewed",
+    "voiceover_enabled": false,
+    "screen_texts": [
+     {
+      "testo": "Qualcosa sta cambiando.",
+      "inizio": 0,
+      "fine": 4,
+      "posizione": "center",
+      "font": "brand_default",
+      "animazione_ingresso": "fade_in",
+      "animazione_uscita": "fade_out",
+      "dimensione": 60,
+      "colore": "#FAF7F2",
+      "allineamento": "center",
+      "opacita": 1,
+      "contrasto": {
+       "automatico": true,
+       "rapporto_minimo": 4.5,
+       "ombra": {
+        "attiva": true,
+        "opacita": 0.45,
+        "raggio": 7,
+        "offset": 3
+       },
+       "gradiente": {
+        "opacita": 0.28
+       },
+       "sfondo": {
+        "attivo": false
+       }
+      }
+     }
+    ],
+    "trim_in_sec": 3.0,
+    "trim_out_sec": 7.0,
+    "original_audio": false,
+    "original_audio_volume": 0.0
+   },
+   {
+    "scene_number": 4,
+    "start_frame": 225,
+    "end_frame": 275,
+    "duration_frames": 50,
+    "start_sec": 9.0,
+    "end_sec": 11.0,
+    "duration_sec": 2.0,
+    "narrative_goal": "scena",
+    "spoken_text": "",
+    "voice_id": "brando",
+    "selected_asset_id": null,
+    "alternative_asset_id": null,
+    "visual_rationale": "«scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 40%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 40%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 40%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 40%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 40%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 40%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia.",
+    "shot_framing": "dettaglio_ravvicinato",
+    "asset_mode": "original",
+    "camera_motion": "slow_push_in",
+    "transition": "none",
+    "sfx_category": null,
+    "sfx_asset_id": null,
+    "music_cue": "musica_cinematic",
+    "subtitle_text": "",
+    "generative_prompt": null,
+    "authenticity_status": "autentico",
+    "production_status": "asset_pronto",
+    "approval_status": "approvata",
+    "is_outro": false,
+    "crop_focus": {
+     "x": 0.4995,
+     "y": 0.5,
+     "zoom": 1.08
+    },
+    "scene_uid": "5b5371beb8434f988f69c5df0deb102e",
+    "locks": {},
+    "motion_intensity": 1.0,
+    "motion_easing": "ease_in_out",
+    "caption_style": null,
+    "caption_overrides": {},
+    "title_text": null,
+    "motion_speed": 1.0,
+    "composition": "regola_terzi",
+    "shot_plan": {
+     "version": 1,
+     "asset_id": "ast_a948b71fa56e",
+     "asset_sha256": "e055d80dd639068c8c26e277a7f89135c725424c6053f5c5e0d0f189ca7bd685",
+     "source_size": {
+      "width": 2048,
+      "height": 1550
+     },
+     "aspect_ratio": "9:16",
+     "crop": {
+      "x": 0.2871,
+      "y": 0.0,
+      "w": 0.4248,
+      "h": 1.0
+     },
+     "crop_px": {
+      "x": 588,
+      "y": 0,
+      "w": 870,
+      "h": 1550
+     },
+     "focal_point": {
+      "x": 0.4995,
+      "y": 0.5
+     },
+     "residual_resolution": {
+      "width": 806,
+      "height": 1435
+     },
+     "zoom_start": 1.0,
+     "zoom_end": 1.08,
+     "trajectory": "push_in",
+     "keyframes": [
+      {
+       "t": 0.0,
+       "x": 0.5,
+       "y": 0.5,
+       "zoom": 1.0
+      },
+      {
+       "t": 0.3333,
+       "x": 0.5,
+       "y": 0.5,
+       "zoom": 1.02
+      },
+      {
+       "t": 0.6667,
+       "x": 0.5,
+       "y": 0.5,
+       "zoom": 1.06
+      },
+      {
+       "t": 1.0,
+       "x": 0.5,
+       "y": 0.5,
+       "zoom": 1.08
+      }
+     ],
+     "easing": "ease_in_out",
+     "motion_intensity": 0.45,
+     "depth_simulation": {
+      "enabled": false,
+      "mode": "none",
+      "note": "parallasse simulata con micro-zoom e deriva verticale sui pixel originali (nessuna ricostruzione 3D)"
+     },
+     "analysis": {
+      "brightness": 0.7914,
+      "contrast": 0.1104,
+      "detail": 0.0089,
+      "texture": "superficie liscia",
+      "horizon_norm": 0.4062,
+      "perspective": {
+       "dominant": "orizzontale",
+       "strength": 0.035,
+       "note": "stime su gradiente, nessuna ricostruzione 3D"
+      },
+      "saliency_score": 0.0
+     },
+     "duration_frames": 50,
+     "motivation": "«scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 40%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia.",
+     "generator": "smart_shot_generator_v1"
+    },
+    "shot_source": "smart_shot",
+    "preview_status": "previewed",
+    "voiceover_enabled": false,
+    "screen_texts": [],
+    "trim_in_sec": null,
+    "trim_out_sec": null,
+    "original_audio": false,
+    "original_audio_volume": 0.0
+   },
+   {
+    "scene_number": 5,
+    "start_frame": 275,
+    "end_frame": 400,
+    "duration_frames": 125,
+    "start_sec": 11.0,
+    "end_sec": 16.0,
+    "duration_sec": 5.0,
+    "narrative_goal": "scena",
+    "spoken_text": "",
+    "voice_id": "brando",
+    "selected_asset_id": null,
+    "alternative_asset_id": null,
+    "visual_rationale": "",
+    "shot_framing": "campo_ampio",
+    "asset_mode": "original",
+    "camera_motion": "none",
+    "transition": "none",
+    "sfx_category": "mare",
+    "sfx_asset_id": null,
+    "music_cue": "musica_cinematic",
+    "subtitle_text": "",
+    "generative_prompt": null,
+    "authenticity_status": "autentico",
+    "production_status": "asset_pronto",
+    "approval_status": "approvata",
+    "is_outro": false,
+    "crop_focus": null,
+    "scene_uid": "e42445af329e4746ac16366bce5e506d",
+    "locks": {},
+    "motion_intensity": 1.0,
+    "motion_easing": "ease_in_out",
+    "caption_style": null,
+    "caption_overrides": {},
+    "title_text": "Il vento ha una nuova direzione.",
+    "motion_speed": 1.0,
+    "composition": "regola_terzi",
+    "shot_plan": null,
+    "shot_source": "video_clip",
+    "preview_status": "previewed",
+    "voiceover_enabled": false,
+    "screen_texts": [
+     {
+      "testo": "Il vento ha una nuova direzione.",
+      "inizio": 0,
+      "fine": 5,
+      "posizione": "center",
+      "font": "brand_default",
+      "animazione_ingresso": "fade_in",
+      "animazione_uscita": "fade_out",
+      "dimensione": 52,
+      "colore": "#FAF7F2",
+      "allineamento": "center",
+      "opacita": 1,
+      "contrasto": {
+       "automatico": true,
+       "rapporto_minimo": 4.5,
+       "ombra": {
+        "attiva": true,
+        "opacita": 0.45,
+        "raggio": 7,
+        "offset": 3
+       },
+       "gradiente": {
+        "opacita": 0.28
+       },
+       "sfondo": {
+        "attivo": false
+       }
+      }
+     }
+    ],
+    "trim_in_sec": 0.0,
+    "trim_out_sec": 5.0,
+    "original_audio": false,
+    "original_audio_volume": 0.0
+   },
+   {
+    "scene_number": 6,
+    "start_frame": 400,
+    "end_frame": 500,
+    "duration_frames": 100,
+    "start_sec": 16.0,
+    "end_sec": 20.0,
+    "duration_sec": 4.0,
+    "narrative_goal": "scena",
+    "spoken_text": "",
+    "voice_id": "brando",
+    "selected_asset_id": null,
+    "alternative_asset_id": null,
+    "visual_rationale": "",
+    "shot_framing": "campo_ampio",
+    "asset_mode": "original",
+    "camera_motion": "none",
+    "transition": "none",
+    "sfx_category": "mare",
+    "sfx_asset_id": null,
+    "music_cue": "musica_cinematic",
+    "subtitle_text": "",
+    "generative_prompt": null,
+    "authenticity_status": "autentico",
+    "production_status": "asset_pronto",
+    "approval_status": "approvata",
+    "is_outro": false,
+    "crop_focus": null,
+    "scene_uid": "e3a1be0b80674ce58e75c32a41b53cf8",
+    "locks": {},
+    "motion_intensity": 1.0,
+    "motion_easing": "ease_in_out",
+    "caption_style": null,
+    "caption_overrides": {},
+    "title_text": "29 · 30 DICEMBRE 2026",
+    "motion_speed": 1.0,
+    "composition": "regola_terzi",
+    "shot_plan": null,
+    "shot_source": "video_clip",
+    "preview_status": "previewed",
+    "voiceover_enabled": false,
+    "screen_texts": [
+     {
+      "testo": "29 · 30 DICEMBRE 2026",
+      "inizio": 0,
+      "fine": 4,
+      "posizione": "center",
+      "font": "brand_default",
+      "animazione_ingresso": "fade_in",
+      "animazione_uscita": "fade_out",
+      "dimensione": 60,
+      "colore": "#FAF7F2",
+      "allineamento": "center",
+      "opacita": 1,
+      "contrasto": {
+       "automatico": true,
+       "rapporto_minimo": 4.5,
+       "ombra": {
+        "attiva": true,
+        "opacita": 0.45,
+        "raggio": 7,
+        "offset": 3
+       },
+       "gradiente": {
+        "opacita": 0.28
+       },
+       "sfondo": {
+        "attivo": false
+       }
+      }
+     }
+    ],
+    "trim_in_sec": 6.0,
+    "trim_out_sec": 10.0,
+    "original_audio": false,
+    "original_audio_volume": 0.0
+   },
+   {
+    "scene_number": 7,
+    "start_frame": 500,
+    "end_frame": 625,
+    "duration_frames": 125,
+    "start_sec": 20.0,
+    "end_sec": 25.0,
+    "duration_sec": 5.0,
+    "narrative_goal": "scena",
+    "spoken_text": "",
+    "voice_id": "brando",
+    "selected_asset_id": null,
+    "alternative_asset_id": null,
+    "visual_rationale": "",
+    "shot_framing": "outro_logo",
+    "asset_mode": "outro",
+    "camera_motion": "none",
+    "transition": "fade_black",
+    "sfx_category": null,
+    "sfx_asset_id": null,
+    "music_cue": "musica_cinematic",
+    "subtitle_text": "",
+    "generative_prompt": null,
+    "authenticity_status": "autentico",
+    "production_status": "asset_pronto",
+    "approval_status": "approvata",
+    "is_outro": true,
+    "crop_focus": null,
+    "scene_uid": "b829dfd189654b0f90caa589eefd1720",
+    "locks": {},
+    "motion_intensity": 1.0,
+    "motion_easing": "ease_in_out",
+    "caption_style": null,
+    "caption_overrides": {},
+    "title_text": "The Art of Being.",
+    "motion_speed": 1.0,
+    "composition": "regola_terzi",
+    "shot_plan": null,
+    "shot_source": "logo_component",
+    "preview_status": "previewed",
+    "voiceover_enabled": false,
+    "screen_texts": [
+     {
+      "testo": "The Art of Being.",
+      "inizio": 0,
+      "fine": 5,
+      "posizione": "bottom",
+      "font": "brand_default",
+      "animazione_ingresso": "fade_in",
+      "animazione_uscita": "fade_out",
+      "dimensione": 60,
+      "colore": "#FAF7F2",
+      "allineamento": "center",
+      "opacita": 1,
+      "contrasto": {
+       "automatico": true,
+       "rapporto_minimo": 4.5,
+       "ombra": {
+        "attiva": true,
+        "opacita": 0.45,
+        "raggio": 7,
+        "offset": 3
+       },
+       "gradiente": {
+        "opacita": 0.28
+       },
+       "sfondo": {
+        "attivo": false
+       }
+      }
+     }
+    ],
+    "trim_in_sec": null,
+    "trim_out_sec": null,
+    "original_audio": false,
+    "original_audio_volume": 0.0
+   }
+  ]
+ },
+ "scenes": [
+  {
+   "scene_number": 1,
+   "start_frame": 0,
+   "end_frame": 75,
+   "duration_frames": 75,
+   "start_sec": 0.0,
+   "end_sec": 3.0,
+   "duration_sec": 3.0,
+   "narrative_goal": "scena",
+   "spoken_text": "",
+   "voice_id": "brando",
+   "selected_asset_id": null,
+   "alternative_asset_id": null,
+   "visual_rationale": "",
+   "shot_framing": "primissimo_piano",
+   "asset_mode": "original",
+   "camera_motion": "none",
+   "transition": "none",
+   "sfx_category": "vento",
+   "sfx_asset_id": null,
+   "music_cue": "musica_cinematic",
+   "subtitle_text": "",
+   "generative_prompt": null,
+   "authenticity_status": "autentico",
+   "production_status": "asset_pronto",
+   "approval_status": "approvata",
+   "is_outro": false,
+   "crop_focus": null,
+   "scene_uid": "8affe6b745b84e73aff7b9ec377077b9",
+   "locks": {},
+   "motion_intensity": 1.0,
+   "motion_easing": "ease_in_out",
+   "caption_style": null,
+   "caption_overrides": {},
+   "title_text": null,
+   "motion_speed": 1.0,
+   "composition": "regola_terzi",
+   "shot_plan": null,
+   "shot_source": "video_clip",
+   "preview_status": "previewed",
+   "voiceover_enabled": false,
+   "screen_texts": [],
+   "trim_in_sec": 0.0,
+   "trim_out_sec": 3.0,
+   "original_audio": false,
+   "original_audio_volume": 0.0
+  },
+  {
+   "scene_number": 2,
+   "start_frame": 75,
+   "end_frame": 125,
+   "duration_frames": 50,
+   "start_sec": 3.0,
+   "end_sec": 5.0,
+   "duration_sec": 2.0,
+   "narrative_goal": "scena",
+   "spoken_text": "",
+   "voice_id": "brando",
+   "selected_asset_id": null,
+   "alternative_asset_id": null,
+   "visual_rationale": "«scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 6%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 6%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 6%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 6%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 6%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 6%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia.",
+   "shot_framing": "primissimo_piano",
+   "asset_mode": "original",
+   "camera_motion": "slow_push_in",
+   "transition": "none",
+   "sfx_category": null,
+   "sfx_asset_id": null,
+   "music_cue": "musica_cinematic",
+   "subtitle_text": "",
+   "generative_prompt": null,
+   "authenticity_status": "autentico",
+   "production_status": "asset_pronto",
+   "approval_status": "approvata",
+   "is_outro": false,
+   "crop_focus": {
+    "x": 0.4985,
+    "y": 0.5,
+    "zoom": 1.08
+   },
+   "scene_uid": "c341408b5a1244b6aa081277e1e9d5d4",
+   "locks": {},
+   "motion_intensity": 1.0,
+   "motion_easing": "ease_in_out",
+   "caption_style": null,
+   "caption_overrides": {},
+   "title_text": null,
+   "motion_speed": 1.0,
+   "composition": "regola_terzi",
+   "shot_plan": {
+    "version": 1,
+    "asset_id": "ast_d4ffa45e58fa",
+    "asset_sha256": "b1a344059ecbfc022aa2e1ead782284d74ff97ad77f4ad69ad6c0b6506e2601c",
+    "source_size": {
+     "width": 1366,
+     "height": 2048
+    },
+    "aspect_ratio": "9:16",
+    "crop": {
+     "x": 0.0769,
+     "y": 0.0,
+     "w": 0.8433,
+     "h": 1.0
+    },
+    "crop_px": {
+     "x": 105,
+     "y": 0,
+     "w": 1152,
+     "h": 2048
+    },
+    "focal_point": {
+     "x": 0.4985,
+     "y": 0.5
+    },
+    "residual_resolution": {
+     "width": 1067,
+     "height": 1896
+    },
+    "zoom_start": 1.0,
+    "zoom_end": 1.08,
+    "trajectory": "push_in",
+    "keyframes": [
+     {
+      "t": 0.0,
+      "x": 0.5,
+      "y": 0.5,
+      "zoom": 1.0
+     },
+     {
+      "t": 0.3333,
+      "x": 0.5,
+      "y": 0.5,
+      "zoom": 1.02
+     },
+     {
+      "t": 0.6667,
+      "x": 0.5,
+      "y": 0.5,
+      "zoom": 1.06
+     },
+     {
+      "t": 1.0,
+      "x": 0.5,
+      "y": 0.5,
+      "zoom": 1.08
+     }
+    ],
+    "easing": "ease_in_out",
+    "motion_intensity": 0.45,
+    "depth_simulation": {
+     "enabled": false,
+     "mode": "none",
+     "note": "parallasse simulata con micro-zoom e deriva verticale sui pixel originali (nessuna ricostruzione 3D)"
+    },
+    "analysis": {
+     "brightness": 0.6959,
+     "contrast": 0.0564,
+     "detail": 0.0155,
+     "texture": "superficie liscia",
+     "horizon_norm": 0.0612,
+     "perspective": {
+      "dominant": "verticale",
+      "strength": 0.162,
+      "note": "stime su gradiente, nessuna ricostruzione 3D"
+     },
+     "saliency_score": 0.0
+    },
+    "duration_frames": 50,
+    "motivation": "«scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 6%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia.",
+    "generator": "smart_shot_generator_v1"
+   },
+   "shot_source": "smart_shot",
+   "preview_status": "previewed",
+   "voiceover_enabled": false,
+   "screen_texts": [],
+   "trim_in_sec": null,
+   "trim_out_sec": null,
+   "original_audio": false,
+   "original_audio_volume": 0.0
+  },
+  {
+   "scene_number": 3,
+   "start_frame": 125,
+   "end_frame": 225,
+   "duration_frames": 100,
+   "start_sec": 5.0,
+   "end_sec": 9.0,
+   "duration_sec": 4.0,
+   "narrative_goal": "scena",
+   "spoken_text": "",
+   "voice_id": "brando",
+   "selected_asset_id": null,
+   "alternative_asset_id": null,
+   "visual_rationale": "",
+   "shot_framing": "dettaglio_ravvicinato",
+   "asset_mode": "original",
+   "camera_motion": "none",
+   "transition": "none",
+   "sfx_category": "vento",
+   "sfx_asset_id": null,
+   "music_cue": "musica_cinematic",
+   "subtitle_text": "",
+   "generative_prompt": null,
+   "authenticity_status": "autentico",
+   "production_status": "asset_pronto",
+   "approval_status": "approvata",
+   "is_outro": false,
+   "crop_focus": null,
+   "scene_uid": "8ecfe606557c4c51b22b95a70adbfd96",
+   "locks": {},
+   "motion_intensity": 1.0,
+   "motion_easing": "ease_in_out",
+   "caption_style": null,
+   "caption_overrides": {},
+   "title_text": "Qualcosa sta cambiando.",
+   "motion_speed": 1.0,
+   "composition": "regola_terzi",
+   "shot_plan": null,
+   "shot_source": "video_clip",
+   "preview_status": "previewed",
+   "voiceover_enabled": false,
+   "screen_texts": [
+    {
+     "testo": "Qualcosa sta cambiando.",
+     "inizio": 0,
+     "fine": 4,
+     "posizione": "center",
+     "font": "brand_default",
+     "animazione_ingresso": "fade_in",
+     "animazione_uscita": "fade_out",
+     "dimensione": 60,
+     "colore": "#FAF7F2",
+     "allineamento": "center",
+     "opacita": 1,
+     "contrasto": {
+      "automatico": true,
+      "rapporto_minimo": 4.5,
+      "ombra": {
+       "attiva": true,
+       "opacita": 0.45,
+       "raggio": 7,
+       "offset": 3
+      },
+      "gradiente": {
+       "opacita": 0.28
+      },
+      "sfondo": {
+       "attivo": false
+      }
+     }
+    }
+   ],
+   "trim_in_sec": 3.0,
+   "trim_out_sec": 7.0,
+   "original_audio": false,
+   "original_audio_volume": 0.0
+  },
+  {
+   "scene_number": 4,
+   "start_frame": 225,
+   "end_frame": 275,
+   "duration_frames": 50,
+   "start_sec": 9.0,
+   "end_sec": 11.0,
+   "duration_sec": 2.0,
+   "narrative_goal": "scena",
+   "spoken_text": "",
+   "voice_id": "brando",
+   "selected_asset_id": null,
+   "alternative_asset_id": null,
+   "visual_rationale": "«scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 40%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 40%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 40%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 40%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 40%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia. «scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 40%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia.",
+   "shot_framing": "dettaglio_ravvicinato",
+   "asset_mode": "original",
+   "camera_motion": "slow_push_in",
+   "transition": "none",
+   "sfx_category": null,
+   "sfx_asset_id": null,
+   "music_cue": "musica_cinematic",
+   "subtitle_text": "",
+   "generative_prompt": null,
+   "authenticity_status": "autentico",
+   "production_status": "asset_pronto",
+   "approval_status": "approvata",
+   "is_outro": false,
+   "crop_focus": {
+    "x": 0.4995,
+    "y": 0.5,
+    "zoom": 1.08
+   },
+   "scene_uid": "5b5371beb8434f988f69c5df0deb102e",
+   "locks": {},
+   "motion_intensity": 1.0,
+   "motion_easing": "ease_in_out",
+   "caption_style": null,
+   "caption_overrides": {},
+   "title_text": null,
+   "motion_speed": 1.0,
+   "composition": "regola_terzi",
+   "shot_plan": {
+    "version": 1,
+    "asset_id": "ast_a948b71fa56e",
+    "asset_sha256": "e055d80dd639068c8c26e277a7f89135c725424c6053f5c5e0d0f189ca7bd685",
+    "source_size": {
+     "width": 2048,
+     "height": 1550
+    },
+    "aspect_ratio": "9:16",
+    "crop": {
+     "x": 0.2871,
+     "y": 0.0,
+     "w": 0.4248,
+     "h": 1.0
+    },
+    "crop_px": {
+     "x": 588,
+     "y": 0,
+     "w": 870,
+     "h": 1550
+    },
+    "focal_point": {
+     "x": 0.4995,
+     "y": 0.5
+    },
+    "residual_resolution": {
+     "width": 806,
+     "height": 1435
+    },
+    "zoom_start": 1.0,
+    "zoom_end": 1.08,
+    "trajectory": "push_in",
+    "keyframes": [
+     {
+      "t": 0.0,
+      "x": 0.5,
+      "y": 0.5,
+      "zoom": 1.0
+     },
+     {
+      "t": 0.3333,
+      "x": 0.5,
+      "y": 0.5,
+      "zoom": 1.02
+     },
+     {
+      "t": 0.6667,
+      "x": 0.5,
+      "y": 0.5,
+      "zoom": 1.06
+     },
+     {
+      "t": 1.0,
+      "x": 0.5,
+      "y": 0.5,
+      "zoom": 1.08
+     }
+    ],
+    "easing": "ease_in_out",
+    "motion_intensity": 0.45,
+    "depth_simulation": {
+     "enabled": false,
+     "mode": "none",
+     "note": "parallasse simulata con micro-zoom e deriva verticale sui pixel originali (nessuna ricostruzione 3D)"
+    },
+    "analysis": {
+     "brightness": 0.7914,
+     "contrast": 0.1104,
+     "detail": 0.0089,
+     "texture": "superficie liscia",
+     "horizon_norm": 0.4062,
+     "perspective": {
+      "dominant": "orizzontale",
+      "strength": 0.035,
+      "note": "stime su gradiente, nessuna ricostruzione 3D"
+     },
+     "saliency_score": 0.0
+    },
+    "duration_frames": 50,
+    "motivation": "«scena»: regione a massima salienza (0.00) con superficie liscia e orizzonte al 40%; movimento push_in (ease_in_out, intensità 0.45) sostenuto dai pixel originali della fotografia.",
+    "generator": "smart_shot_generator_v1"
+   },
+   "shot_source": "smart_shot",
+   "preview_status": "previewed",
+   "voiceover_enabled": false,
+   "screen_texts": [],
+   "trim_in_sec": null,
+   "trim_out_sec": null,
+   "original_audio": false,
+   "original_audio_volume": 0.0
+  },
+  {
+   "scene_number": 5,
+   "start_frame": 275,
+   "end_frame": 400,
+   "duration_frames": 125,
+   "start_sec": 11.0,
+   "end_sec": 16.0,
+   "duration_sec": 5.0,
+   "narrative_goal": "scena",
+   "spoken_text": "",
+   "voice_id": "brando",
+   "selected_asset_id": null,
+   "alternative_asset_id": null,
+   "visual_rationale": "",
+   "shot_framing": "campo_ampio",
+   "asset_mode": "original",
+   "camera_motion": "none",
+   "transition": "none",
+   "sfx_category": "mare",
+   "sfx_asset_id": null,
+   "music_cue": "musica_cinematic",
+   "subtitle_text": "",
+   "generative_prompt": null,
+   "authenticity_status": "autentico",
+   "production_status": "asset_pronto",
+   "approval_status": "approvata",
+   "is_outro": false,
+   "crop_focus": null,
+   "scene_uid": "e42445af329e4746ac16366bce5e506d",
+   "locks": {},
+   "motion_intensity": 1.0,
+   "motion_easing": "ease_in_out",
+   "caption_style": null,
+   "caption_overrides": {},
+   "title_text": "Il vento ha una nuova direzione.",
+   "motion_speed": 1.0,
+   "composition": "regola_terzi",
+   "shot_plan": null,
+   "shot_source": "video_clip",
+   "preview_status": "previewed",
+   "voiceover_enabled": false,
+   "screen_texts": [
+    {
+     "testo": "Il vento ha una nuova direzione.",
+     "inizio": 0,
+     "fine": 5,
+     "posizione": "center",
+     "font": "brand_default",
+     "animazione_ingresso": "fade_in",
+     "animazione_uscita": "fade_out",
+     "dimensione": 52,
+     "colore": "#FAF7F2",
+     "allineamento": "center",
+     "opacita": 1,
+     "contrasto": {
+      "automatico": true,
+      "rapporto_minimo": 4.5,
+      "ombra": {
+       "attiva": true,
+       "opacita": 0.45,
+       "raggio": 7,
+       "offset": 3
+      },
+      "gradiente": {
+       "opacita": 0.28
+      },
+      "sfondo": {
+       "attivo": false
+      }
+     }
+    }
+   ],
+   "trim_in_sec": 0.0,
+   "trim_out_sec": 5.0,
+   "original_audio": false,
+   "original_audio_volume": 0.0
+  },
+  {
+   "scene_number": 6,
+   "start_frame": 400,
+   "end_frame": 500,
+   "duration_frames": 100,
+   "start_sec": 16.0,
+   "end_sec": 20.0,
+   "duration_sec": 4.0,
+   "narrative_goal": "scena",
+   "spoken_text": "",
+   "voice_id": "brando",
+   "selected_asset_id": null,
+   "alternative_asset_id": null,
+   "visual_rationale": "",
+   "shot_framing": "campo_ampio",
+   "asset_mode": "original",
+   "camera_motion": "none",
+   "transition": "none",
+   "sfx_category": "mare",
+   "sfx_asset_id": null,
+   "music_cue": "musica_cinematic",
+   "subtitle_text": "",
+   "generative_prompt": null,
+   "authenticity_status": "autentico",
+   "production_status": "asset_pronto",
+   "approval_status": "approvata",
+   "is_outro": false,
+   "crop_focus": null,
+   "scene_uid": "e3a1be0b80674ce58e75c32a41b53cf8",
+   "locks": {},
+   "motion_intensity": 1.0,
+   "motion_easing": "ease_in_out",
+   "caption_style": null,
+   "caption_overrides": {},
+   "title_text": "29 · 30 DICEMBRE 2026",
+   "motion_speed": 1.0,
+   "composition": "regola_terzi",
+   "shot_plan": null,
+   "shot_source": "video_clip",
+   "preview_status": "previewed",
+   "voiceover_enabled": false,
+   "screen_texts": [
+    {
+     "testo": "29 · 30 DICEMBRE 2026",
+     "inizio": 0,
+     "fine": 4,
+     "posizione": "center",
+     "font": "brand_default",
+     "animazione_ingresso": "fade_in",
+     "animazione_uscita": "fade_out",
+     "dimensione": 60,
+     "colore": "#FAF7F2",
+     "allineamento": "center",
+     "opacita": 1,
+     "contrasto": {
+      "automatico": true,
+      "rapporto_minimo": 4.5,
+      "ombra": {
+       "attiva": true,
+       "opacita": 0.45,
+       "raggio": 7,
+       "offset": 3
+      },
+      "gradiente": {
+       "opacita": 0.28
+      },
+      "sfondo": {
+       "attivo": false
+      }
+     }
+    }
+   ],
+   "trim_in_sec": 6.0,
+   "trim_out_sec": 10.0,
+   "original_audio": false,
+   "original_audio_volume": 0.0
+  },
+  {
+   "scene_number": 7,
+   "start_frame": 500,
+   "end_frame": 625,
+   "duration_frames": 125,
+   "start_sec": 20.0,
+   "end_sec": 25.0,
+   "duration_sec": 5.0,
+   "narrative_goal": "scena",
+   "spoken_text": "",
+   "voice_id": "brando",
+   "selected_asset_id": null,
+   "alternative_asset_id": null,
+   "visual_rationale": "",
+   "shot_framing": "outro_logo",
+   "asset_mode": "outro",
+   "camera_motion": "none",
+   "transition": "fade_black",
+   "sfx_category": null,
+   "sfx_asset_id": null,
+   "music_cue": "musica_cinematic",
+   "subtitle_text": "",
+   "generative_prompt": null,
+   "authenticity_status": "autentico",
+   "production_status": "asset_pronto",
+   "approval_status": "approvata",
+   "is_outro": true,
+   "crop_focus": null,
+   "scene_uid": "b829dfd189654b0f90caa589eefd1720",
+   "locks": {},
+   "motion_intensity": 1.0,
+   "motion_easing": "ease_in_out",
+   "caption_style": null,
+   "caption_overrides": {},
+   "title_text": "The Art of Being.",
+   "motion_speed": 1.0,
+   "composition": "regola_terzi",
+   "shot_plan": null,
+   "shot_source": "logo_component",
+   "preview_status": "previewed",
+   "voiceover_enabled": false,
+   "screen_texts": [
+    {
+     "testo": "The Art of Being.",
+     "inizio": 0,
+     "fine": 5,
+     "posizione": "bottom",
+     "font": "brand_default",
+     "animazione_ingresso": "fade_in",
+     "animazione_uscita": "fade_out",
+     "dimensione": 60,
+     "colore": "#FAF7F2",
+     "allineamento": "center",
+     "opacita": 1,
+     "contrasto": {
+      "automatico": true,
+      "rapporto_minimo": 4.5,
+      "ombra": {
+       "attiva": true,
+       "opacita": 0.45,
+       "raggio": 7,
+       "offset": 3
+      },
+      "gradiente": {
+       "opacita": 0.28
+      },
+      "sfondo": {
+       "attivo": false
+      }
+     }
+    }
+   ],
+   "trim_in_sec": null,
+   "trim_out_sec": null,
+   "original_audio": false,
+   "original_audio_volume": 0.0
+  }
+ ],
+ "audio_plan": {
+  "include_music": true,
+  "music_volume": 0.18,
+  "voice_volume": 1.05,
+  "firma": null,
+  "music": {
+   "id": "mus_next_to_you_cc0",
+   "name": "Next to You — Joth (CC0)",
+   "category": "musica_cinematic",
+   "file_path": "/Users/rapace/Documents/Kora Studio Light/kora_data/sound_library/next_to_you_joth_cc0.mp3",
+   "duration_sec": 83.54,
+   "license": "CC0 1.0 Public Domain",
+   "source": "opengameart.org/content/next-to-you",
+   "tags": [
+    "cinematic",
+    "pianoforte",
+    "delicato",
+    "mediterraneo",
+    "emozionante"
+   ],
+   "bpm": null,
+   "mood": "caldo e contemplativo",
+   "created_at": "2026-12-12T20:15:11.291121+00:00"
+  }
+ }
+}
