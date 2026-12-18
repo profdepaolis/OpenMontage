@@ -24,6 +24,8 @@ varianti, pannello Tipografia e Mixer leggono quello.
 | `05_misure.md` | fotogrammi, dissolvenza, confronto con le misure della 3.7.4.3-bis |
 | `06_suite_e_limiti.md` | suite completa, regressioni, limiti dichiarati |
 | `07_AGGIORNAMENTO_MAC_INTEL.md` | l'aggiornamento della tua installazione (`~/Documents/Kora Studio Light`) con `aggiorna_kora_3.7.5.sh`: verifica, backup, sostituzione sul posto, dry-run, migrazione approvata, rollback |
+| `08_COLLAUDO_REALE_MAC_INTEL.md` | **l'esito del collaudo sulla tua macchina**: approvato per l'utilizzo operativo, punto per punto, e l'anomalia residua dell'anteprima (firma assente) con la sua causa nel codice |
+| `09_BASELINE_3.7.5_MAC_INTEL.md` | la **baseline**: tag, pacchetto, punto di ripristino, comandi di rollback, regole per lo sviluppo successivo |
 | `pacchetto_3.7.5.zip` | il pacchetto installabile: applicazione, `VERSIONE`, i 6 comandi `.command`, il collaudo, i documenti, `SHA256SUMS` e `verifica_pacchetto.sh` |
 
 ## Evidenze
@@ -44,7 +46,17 @@ python tools/audit_375/misura_dissolvenza_375.py --progetto prj_… --out …/di
 Nessuno degli strumenti tocca la rete, il database del Mac o la firma ufficiale:
 lavorano su file temporanei e su un progetto di collaudo.
 
-## Stato
+## Stato dopo il collaudo reale
+
+**3.7.5 è la baseline stabile verificata sul Mac Intel** (19 novembre 2026):
+installazione e migrazione riuscite, tipografia persistente, doppie scritte
+eliminate, testi posizionati, logo e payoff corretti, dissolvenza finale presente,
+MP4 1080×1920 · 25 fps · 25 s, firma vocale udibile nell'MP4. Anomalia residua
+dichiarata: firma vocale assente nell'anteprima cinematografica
+(`08_COLLAUDO_REALE_MAC_INTEL.md`). Motore non modificato dopo il collaudo:
+`kora_studio/` è il commit `96ab6d5`; tag `v3.7.5-mac-intel-baseline`.
+
+## Stato dello sviluppo
 
 - sviluppo: **completo** su questo ramo (`arena/36db4987-openmontage`);
 - collaudo: **32/32** sul motore 3.7.5, **0/32** sulla 3.7.4.3 (le prove nuove
