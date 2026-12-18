@@ -57,6 +57,38 @@ try:
 except Exception as errore:  # pragma: no cover
     esito["controlli"].append({"controllo": "firma", "errore": str(errore), "ok": False})
 
+# --- progetti non ancora migrati: non è un errore, è un avviso operativo ----- #
+try:
+    import json as _json
+    import sqlite3 as _sqlite3
+
+    from kora_studio.config import DB_PATH as _DB
+
+    if Path(_DB).is_file():
+        _conn = _sqlite3.connect(str(_DB))
+        _da_migrare = []
+        for _id, _titolo, _prefs in _conn.execute("SELECT id, title, preferences_json FROM projects"):
+            try:
+                _preferenze = _json.loads(_prefs or "{}")
+            except ValueError:
+                _preferenze = {}
+            if not _preferenze.get("stato_iniziale"):
+                _da_migrare.append({"progetto": _id, "titolo": _titolo})
+        _conn.close()
+        esito["avvisi"] = (
+            [
+                {
+                    "avviso": "progetti con impostazioni non ancora materializzate: "
+                    "eseguire dry-run e migrazione prima di usarli",
+                    "progetti": _da_migrare,
+                }
+            ]
+            if _da_migrare
+            else []
+        )
+except Exception as errore:  # pragma: no cover
+    esito.setdefault("avvisi", []).append({"avviso": "controllo progetti non eseguito", "errore": str(errore)})
+
 print(json.dumps(esito, ensure_ascii=False, indent=2))
 raise SystemExit(0 if esito["ok"] else 1)
 PY
