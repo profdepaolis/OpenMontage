@@ -19,8 +19,22 @@ Cartella ufficiale: `1UGouN_MqZrrIvlEj_SBnqnUu9PHjHe76`
 | `05_misure.md` | `10YAmkYtbAKIqWTDQNpeUcgDL6GkKJVj6` |
 | `06_suite_e_limiti.md` | `1xHYNyci6_VSjYyXE5aJdiA0PFtWa3vo9` |
 | `07_AGGIORNAMENTO_MAC_INTEL.md` | `1w5zVrrz39ma_Zn8LFV97u--1XA_v_t-I` |
+| `08_COLLAUDO_REALE_MAC_INTEL.md` | `1GRYIHoU1aSl2AQmOuObwAsGJ1LJemlLy` |
+| `09_BASELINE_3.7.5_MAC_INTEL.md` | `1Pq70rnFm9gOmIMOFvf5QY0w5jR-DwFFO` |
+| `MANIFEST_SHA256.md` | `1DtywSyarn3fh_EHm4ZTlVI8iuuY4G35p` |
 | `pacchetto_3.7.5.zip` | `1fuW8_Rxi2Sx-lMHwTgIgejygRuR6sNTV` |
 | `evidenze_375.zip` | `1_bzzZGCm74xMDHzdtboou8TFNi-Prh3l` |
+
+## Baseline 3.7.5
+
+Il collaudo reale sul Mac Intel è **approvato** (19 novembre 2026):
+
+| documento | link |
+| --- | --- |
+| esito e anomalia residua | <https://drive.google.com/file/d/1GRYIHoU1aSl2AQmOuObwAsGJ1LJemlLy/view> |
+| baseline e punto di ripristino | <https://drive.google.com/file/d/1Pq70rnFm9gOmIMOFvf5QY0w5jR-DwFFO/view> |
+
+Tag git: `v3.7.5-mac-intel-baseline` (annotato) — motore al commit `96ab6d5`.
 
 ## Aggiornamento per il Mac Intel
 
@@ -29,7 +43,10 @@ Cartella ufficiale: `1UGouN_MqZrrIvlEj_SBnqnUu9PHjHe76`
 | `KORA_3.7.5_aggiornamento_macOS_Intel.zip` | `1uvjqLfFFoDtAFyckaTspe_L9xZeQ-cSb` | il pacchetto: codice + interfaccia compilata + collaudo con fixture + documenti + `SHA256SUMS` |
 | `aggiorna_kora_3.7.5.sh` | `1Y2x7dHnq9jUUZyhu9V_VPZ7bsWfa9rK3` | lo script di aggiornamento, da solo |
 | `KORA_3.7.5_aggiornamento_macOS_Intel.zip.sha256` | `1x84jorDFCvJw3v3R4y0nqvh7_QfCUeL3` | l'impronta dell'archivio |
-| `07_AGGIORNAMENTO_MAC_INTEL.md` | `1w5zVrrz39ma_Zn8LFV97u--1XA_v_t-I` | come si aggiorna il tuo Mac |
+| `07_AGGIORNAMENTO_MAC_INTEL.md` | `1w5zVrrz39ma_Zn8LFV97u--1XA_v_t-I` |
+| `08_COLLAUDO_REALE_MAC_INTEL.md` | `1GRYIHoU1aSl2AQmOuObwAsGJ1LJemlLy` |
+| `09_BASELINE_3.7.5_MAC_INTEL.md` | `1Pq70rnFm9gOmIMOFvf5QY0w5jR-DwFFO` |
+| `MANIFEST_SHA256.md` | `1DtywSyarn3fh_EHm4ZTlVI8iuuY4G35p` | come si aggiorna il tuo Mac |
 | `LINK_DRIVE.md` | `15vbvrFigPLoCjj9zcJg3Z9hNd3rQb3fA` | questo indice |
 
 Le impronte SHA-256 sono in fondo a questo file, insieme ai comandi per
