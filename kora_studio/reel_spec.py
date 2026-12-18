@@ -211,7 +211,13 @@ def _numero(
 
 
 #: 3.7.1 — vocabolario del contrasto adattivo dei testi
-CONTRASTO_CHIAVI = ("automatico", "colore", "ombra", "contorno", "gradiente", "sfondo", "opacita", "rapporto_minimo")
+#: 3.7.5.1 — `correzioni_automatiche` e `consenti_riposizionamento` erano
+#: ignorati dal protocollo: un file che spegneva le correzioni non otteneva
+#: nulla, e il motore aggiungeva velo e gradiente come se nulla fosse.
+CONTRASTO_CHIAVI = (
+    "automatico", "colore", "ombra", "contorno", "gradiente", "sfondo", "opacita",
+    "rapporto_minimo", "correzioni_automatiche", "consenti_riposizionamento",
+)
 
 
 def _contrasto_testo(grezzo: Any, dove: str, problemi: list[str], avvisi: list[str]) -> dict[str, Any]:
@@ -227,6 +233,11 @@ def _contrasto_testo(grezzo: Any, dove: str, problemi: list[str], avvisi: list[s
     risultato: dict[str, Any] = {}
     if "automatico" in grezzo:
         risultato["automatico"] = bool(grezzo.get("automatico"))
+    # 3.7.5.1 — l'autorizzazione a modificare il visual si dichiara e si conserva:
+    # il valore `False` è una scelta, non l'assenza di un valore
+    for chiave in ("correzioni_automatiche", "consenti_riposizionamento"):
+        if chiave in grezzo and grezzo.get(chiave) is not None:
+            risultato[chiave] = bool(grezzo.get(chiave))
     if grezzo.get("colore") not in (None, ""):
         risultato["colore"] = str(grezzo.get("colore"))
     if grezzo.get("opacita") not in (None, ""):
@@ -239,10 +250,10 @@ def _contrasto_testo(grezzo: Any, dove: str, problemi: list[str], avvisi: list[s
         risultato["rapporto_minimo"] = round(min(21.0, rapporto), 2)
 
     for chiave, ammessi in (
-        ("ombra", ("attiva", "opacita", "raggio", "offset")),
-        ("contorno", ("attivo", "spessore", "opacita")),
-        ("gradiente", ("attivo", "opacita", "feather")),
-        ("sfondo", ("attivo", "opacita", "raggio", "margine")),
+        ("ombra", ("attiva", "consentita", "opacita", "raggio", "offset")),
+        ("contorno", ("attivo", "consentito", "spessore", "opacita")),
+        ("gradiente", ("attivo", "consentito", "opacita", "feather")),
+        ("sfondo", ("attivo", "consentito", "opacita", "raggio", "margine")),
     ):
         blocco = grezzo.get(chiave)
         if blocco is None:
@@ -260,6 +271,94 @@ def _contrasto_testo(grezzo: Any, dove: str, problemi: list[str], avvisi: list[s
                 pulito[campo] = round(min(1.0, valore), 3)
         risultato[chiave] = pulito
     return risultato
+
+
+#: i campi che una **scena** può dichiarare (3.7.5.1: pubblicati e controllati)
+CAMPI_SCENA_LETTI: tuple[str, ...] = (
+    "numero", "durata_secondi", "durata", "voce", "spoken_text", "testo_voce",
+    "sottotitolo", "subtitle_text", "titolo_schermo", "testi_schermo",
+    "voiceover_abilitato", "trim_in", "trim_out", "movimento", "inquadratura",
+    "obiettivo", "narrative_goal", "materiale", "asset", "transizione", "perche",
+    "visual_rationale", "sfx", "outro", "audio_originale", "volume_originale",
+)
+
+#: i campi che un **progetto** può dichiarare
+CAMPI_PROGETTO_LETTI: tuple[str, ...] = (
+    "titolo", "tema", "obiettivo", "pubblico", "call_to_action", "preset",
+    "modalita_creativa", "produzione", "fps", "formato_video", "durata_secondi",
+    "voce", "voiceover_abilitato", "senza_voce", "senza_audio", "formato",
+    "protocollo", "intro", "outro", "caption_style", "testi_contrasto",
+    "dissolvenza_finale_sec", "testi_outro", "rifiuta_materiali_mancanti",
+)
+
+
+#: i campi che un testo di `testi_schermo` può dichiarare.
+#:
+#: 3.7.5.1 — prima erano impliciti: un file che scriveva `dimensione_px` o un
+#: blocco `tipografia` di scena veniva importato **senza dire nulla**, e i valori
+#: sparivano. Ora l'elenco è pubblicato (anche da `/api/reel/spec`), i campi
+#: sconosciuti producono un avviso, e i sinonimi noti vengono ricondotti.
+CAMPI_TESTO_LETTI: tuple[str, ...] = (
+    "testo", "text", "inizio", "fine", "posizione", "font", "famiglia",
+    "animazione_ingresso", "animazione_uscita", "ruolo", "contrasto", "stile",
+    "dimensione", "colore", "colore_hex", "allineamento", "spaziatura", "opacita",
+    "peso", "interlinea", "larghezza_massima", "gestione_righe", "durata_animazione",
+    "ombra", "contorno", "gradiente", "sfondo",
+)
+
+#: sinonimi accettati nei testi: nome usato → nome canonico
+SINONIMI_TESTO: dict[str, str] = {
+    "dimensione_px": "dimensione",
+    "size_px": "dimensione",
+    "font_size": "dimensione",
+    "dimension": "dimensione",
+    "position": "posizione",
+    "align": "allineamento",
+    "color": "colore_hex",
+    "style": "stile",
+    "tipografia": "stile",
+}
+
+#: i campi di stile ammessi dentro il blocco annidato `stile`
+CAMPI_STILE_ANNIDATO: tuple[str, ...] = (
+    "famiglia", "font", "dimensione", "peso", "colore", "colore_hex", "opacita",
+    "posizione", "allineamento", "interlinea", "spaziatura", "larghezza_massima",
+    "gestione_righe", "animazione_ingresso", "animazione_uscita", "durata_animazione",
+    "ombra", "contorno", "gradiente", "sfondo", "contrasto",
+)
+
+
+def _stile_testo(testo: dict[str, Any], dove: str, avvisi: list[str]) -> dict[str, Any]:
+    """Il blocco `stile` di un testo: chiavi note passate, ignote dichiarate.
+
+    Il blocco è la forma **canonica** dell'elemento; i campi piatti restano la
+    forma del protocollo e vincono sui conflitti (regola dichiarata in
+    `kora_studio.agents.testi.stile_da_import`).
+    """
+    grezzo = testo.get("stile")
+    if grezzo in (None, "", {}):
+        return {}
+    if not isinstance(grezzo, dict):
+        avvisi.append(f"{dove}.stile: deve essere un oggetto, ignorato.")
+        return {}
+    stile: dict[str, Any] = {}
+    for chiave, valore in grezzo.items():
+        canonica = SINONIMI_TESTO.get(chiave, chiave)
+        if canonica not in CAMPI_STILE_ANNIDATO:
+            avvisi.append(
+                f"{dove}.stile.{chiave}: campo non riconosciuto, ignorato "
+                f"(ammessi: {', '.join(CAMPI_STILE_ANNIDATO)})."
+            )
+            continue
+        if valore is None:
+            continue
+        if canonica == "contrasto":
+            contrasto = _contrasto_testo(valore, f"{dove}.stile.contrasto", [], avvisi)
+            if contrasto:
+                stile["contrasto"] = contrasto
+            continue
+        stile[canonica] = valore
+    return stile
 
 
 def _testi_schermo(grezzi: Any, percorso: str, durata: float, problemi: list[str], avvisi: list[str]) -> list[dict[str, Any]]:
@@ -282,6 +381,20 @@ def _testi_schermo(grezzi: Any, percorso: str, durata: float, problemi: list[str
         if not isinstance(testo, dict):
             problemi.append(f"{dove}: deve essere un oggetto o una stringa")
             continue
+        # 3.7.5.1 — niente si ignora in silenzio: i sinonimi noti si ricondotti,
+        # i nomi sconosciuti diventano un avviso con l'elenco di quelli ammessi
+        for chiave in list(testo):
+            canonica = SINONIMI_TESTO.get(chiave)
+            if canonica and canonica not in testo:
+                testo = {**testo, canonica: testo[chiave]}
+        for chiave in testo:
+            if chiave not in CAMPI_TESTO_LETTI and chiave not in SINONIMI_TESTO:
+                letto = SINONIMI_TESTO.get(chiave)
+                avvisi.append(
+                    f"{dove}.{chiave}: campo non riconosciuto, ignorato"
+                    + (f" (il nome accettato è «{letto}»)." if letto else
+                       f" (ammessi: {', '.join(CAMPI_TESTO_LETTI)}).")
+                )
         contenuto = _norm(testo.get("testo") or testo.get("text"))
         if not contenuto:
             problemi.append(f"{dove}.testo: vuoto")
@@ -326,9 +439,25 @@ def _testi_schermo(grezzi: Any, percorso: str, durata: float, problemi: list[str
                     f"{dove}.ruolo: «{ruolo}» non riconosciuto, uso il ruolo dedotto dalla posizione."
                 )
         # campi facoltativi di stile: passano solo se dichiarati
-        for campo in ("dimensione", "colore", "allineamento", "spaziatura", "opacita"):
+        for campo in (
+            "dimensione", "colore", "colore_hex", "allineamento", "spaziatura", "opacita",
+            "peso", "interlinea", "larghezza_massima", "gestione_righe", "durata_animazione",
+        ):
             if testo.get(campo) not in (None, ""):
                 voce[campo] = testo[campo]
+        # 3.7.5.1 — anche il blocco annidato `stile` (e il sinonimo `tipografia`)
+        # conserva i suoi campi: piatti e annidati arrivano entrambi all'elemento.
+        # I default che questa funzione scrive (posizione «center», animazioni
+        # «fade_in») non sono dichiarazioni del file: se il blocco annidato dice
+        # altro, il default viene allineato e **non** si registra un conflitto.
+        annidato = _stile_testo(testo, dove, avvisi)
+        if annidato:
+            for chiave, valore in annidato.items():
+                if chiave == "contrasto":
+                    continue
+                if chiave not in testo and chiave not in SINONIMI_TESTO:
+                    voce[chiave] = valore
+            voce["stile"] = {**(voce.get("stile") or {}), **annidato}
         # 3.7.1 — contrasto adattivo: automatico salvo impianto manuale
         contrasto = _contrasto_testo(testo.get("contrasto"), dove, problemi, avvisi)
         if contrasto:
@@ -488,6 +617,16 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
         avvisi.append("File kora-reel/1: letto e interpretato con le regole del protocollo v2.")
 
     grezzo_prog = dati.get("progetto") if isinstance(dati.get("progetto"), dict) else dati
+    # 3.7.5.1 — i campi di progetto non riconosciuti si dichiarano, non si tacciono
+    sinonimi_progetto = {"title": "titolo", "theme": "tema", "voice": "voce",
+                         "modalita": "modalita_creativa", "typography": "testi_contrasto"}
+    for chiave in grezzo_prog:
+        if chiave in CAMPI_PROGETTO_LETTI or chiave in sinonimi_progetto:
+            continue
+        avvisi.append(
+            f"progetto.{chiave}: campo non riconosciuto, ignorato "
+            f"(ammessi: {', '.join(CAMPI_PROGETTO_LETTI)})."
+        )
     titolo = _norm(grezzo_prog.get("titolo") or grezzo_prog.get("title"))
     if not titolo:
         problemi.append("progetto.titolo: obbligatorio")
@@ -584,6 +723,13 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
             "Audio originale delle clip: dal 3.7.1 entra nel mix con trim, volume e dissolvenze; "
             "se la clip non ha traccia audio il QC lo segnala."
         )
+    if any(isinstance(s, dict) and s.get("transizione") not in (None, "", "none", "nessuna")
+           for s in (dati.get("scene") or [])):
+        note.append(
+            "Transizioni: quelle dichiarate vengono **registrate** nel progetto e mostrate nel pannello, "
+            "ma in questa versione il montaggio non le applica (nessun cross-fade fra le scene: "
+            "l'unica dissolvenza è quella finale del Reel)."
+        )
     if any((s.get("testi_schermo") or s.get("titolo_schermo")) for s in (dati.get("scene") or []) if isinstance(s, dict)):
         note.append(
             "Testi a schermo: dal 3.7.1 il colore è scelto misurando la luminanza dell'area sotto le lettere "
@@ -607,6 +753,22 @@ def normalizza(dati: dict[str, Any]) -> dict[str, Any]:
         except (TypeError, ValueError):
             problemi.append(f"{percorso}.numero: serve un intero")
             continue
+
+        # 3.7.5.1 — un blocco scritto a livello di scena (per esempio
+        # `tipografia`) veniva ignorato senza dirlo: i valori sparivano e il
+        # rapporto di importazione non ne parlava
+        for chiave in grezza:
+            if chiave in CAMPI_SCENA_LETTI:
+                continue
+            avvisi.append(
+                f"{percorso}.{chiave}: campo di scena non riconosciuto, ignorato"
+                + (
+                    " (gli stili dei testi vanno scritti dentro `testi_schermo[i]`, "
+                    "in forma piatta oppure nel blocco `stile`)."
+                    if chiave in ("tipografia", "stile", "style", "typography", "font")
+                    else f" (ammessi: {', '.join(CAMPI_SCENA_LETTI)})."
+                )
+            )
 
         durata = _numero(grezza.get("durata_secondi", grezza.get("durata")), f"{percorso}.durata_secondi", problemi)
         if durata and not (LIMITI["durata_scena_min_sec"] <= durata <= LIMITI["durata_scena_max_sec"]):
@@ -889,8 +1051,37 @@ def limiti() -> dict[str, Any]:
         "inquadrature_ammesse": list(INQUADRATURE),
         "movimenti_ammessi": list(MOVIMENTI),
         "transizioni_ammesse": list(TRANSIZIONI),
+        # 3.7.5.1 — la verità sullo stato: che cosa il montaggio applica davvero
+        "transizioni": {
+            "registrate": list(TRANSIZIONI),
+            "applicate_dal_montaggio": [],
+            "nota": "Le transizioni dichiarate sono registrate e mostrate, ma il montaggio "
+                    "di questa versione non applica alcun cross-fade fra le scene: l'unica "
+                    "dissolvenza è quella finale del Reel. L'implementazione cinematografica "
+                    "è rinviata a una fase separata.",
+        },
         "posizioni_testo": list(POSIZIONI_TESTO),
         "animazioni": list(ANIMAZIONI),
+        # 3.7.5.1 — il vocabolario dei testi: prima non era pubblicato, e un file
+        # scritto fuori indovinava i nomi dei campi (`dimensione_px`, `tipografia`)
+        "testi_schermo": {
+            "campo": "testi_schermo",
+            "max_per_scena": LIMITI["testi_per_scena_max"],
+            "campi": list(CAMPI_TESTO_LETTI),
+            "stile_annidato": list(CAMPI_STILE_ANNIDATO),
+            "sinonimi": dict(SINONIMI_TESTO),
+            "precedenza": [
+                "modifica manuale (pannello: progetto, scena, testo)",
+                "valore esplicito del file importato (campo piatto o blocco `stile`)",
+                "preset di progetto",
+                "default del ruolo",
+            ],
+            "conflitti": "se un campo è dichiarato sia piatto sia dentro `stile`, vince il campo piatto "
+                         "(è la forma validata dal protocollo) e il conflitto è registrato nell'elemento "
+                         "in `origine.conflitti`",
+            "contrasto": "il blocco `contrasto` del testo accetta: automatico, colore, rapporto_minimo, "
+                         "consenti_riposizionamento, correzioni_automatiche, ombra, contorno, gradiente, sfondo",
+        },
         "materiali_blocco": {
             "campo": "materiali",
             "facoltativo": True,

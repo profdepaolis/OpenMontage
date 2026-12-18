@@ -393,6 +393,27 @@ def normalizza_contrasto(
       normalizza a sua volta.
     """
     risultato = dict(contrasto_predefinito())
+    #: 3.7.5.1 — il controllo della leggibilità è una cosa, l'autorizzazione a
+    #: **cambiare il visual** un'altra. `correzioni_automatiche` distingue:
+    #:   esplicita → l'utente ha chiesto le correzioni automatiche;
+    #:   negata    → l'utente le ha spente: il motore misura e segnala, non tocca;
+    #:   ereditata → nessuno ha mai scelto (progetti di prima): si comporta come
+    #:               oggi, così un progetto esistente non cambia aspetto.
+    correzioni_dichiarate = False
+    for strato in (base or {}, richiesta or {}):
+        if not isinstance(strato, dict):
+            continue
+        if "_correzioni_dichiarate" in strato:
+            # la dichiarazione è già registrata (impianto riletto dal database):
+            # si conserva così com'è, senza dedurla dai default che il
+            # normalizzatore ha scritto. Altrimenti, dopo un salvataggio, ogni
+            # progetto diventerebbe «correzioni negate» e cambierebbe aspetto.
+            correzioni_dichiarate = correzioni_dichiarate or bool(strato.get("_correzioni_dichiarate"))
+        elif "correzioni_automatiche" in strato and strato.get("correzioni_automatiche") is not None:
+            correzioni_dichiarate = True
+        elif strato.get("autorizzazione") in ("esplicita", "negata"):
+            correzioni_dichiarate = True
+
     for strato in (base or {}, richiesta or {}):
         if not isinstance(strato, dict):
             continue
@@ -446,6 +467,12 @@ def normalizza_contrasto(
         risultato["automatico"] = True
     if risultato["automatico"]:
         risultato["colore"] = None
+    risultato["_correzioni_dichiarate"] = correzioni_dichiarate
+    risultato["autorizzazione"] = (
+        ("esplicita" if risultato.get("correzioni_automatiche") else "negata")
+        if correzioni_dichiarate
+        else "ereditata"
+    )
     return risultato
 
 
@@ -677,6 +704,28 @@ def _campi_testo(testo: Optional[dict[str, Any]]) -> dict[str, Any]:
     return campi
 
 
+def _campi_testo_piatto(testo: Optional[dict[str, Any]]) -> dict[str, Any]:
+    """I campi di stile **piatti** di un testo: la forma del protocollo `kora-reel/2`.
+
+    Il blocco annidato `testo["stile"]` è escluso di proposito: da 3.7.5.1 il suo
+    livello di precedenza dipende da `stile_origine` (importato o manuale), e
+    `risolvi` lo applica al gradino che gli spetta.
+    """
+    if not isinstance(testo, dict):
+        return {}
+    chiavi = set(LIMITI) | {
+        "famiglia", "font", "posizione", "allineamento", "animazione_ingresso",
+        "animazione_uscita", "durata_animazione", "gestione_righe", "colore",
+        "colore_hex", "ombra", "contorno", "gradiente", "sfondo", "contrasto", "ruolo",
+    }
+    campi = {k: v for k, v in testo.items() if k in chiavi and k not in ("stile", "nome")}
+    if "font" in campi and "famiglia" not in campi:
+        campi["famiglia"] = campi.pop("font")
+    if "colore" in campi and "colore_hex" not in campi:
+        campi["colore_hex"] = campi.pop("colore")
+    return campi
+
+
 def _ruolo_di(testo: Optional[dict[str, Any]], indice: int) -> str:
     """Il ruolo dell'elemento: dichiarato, oppure dedotto dalla posizione."""
     if isinstance(testo, dict):
@@ -728,17 +777,52 @@ def risolvi(
     base["ruolo"] = ruolo_scelto
 
     provenienza: dict[str, str] = {k: "ruolo" for k in base}
+    #: per ogni campo: da quale **famiglia** viene il valore effettivo
+    #: (ruolo · preset · import · manuale) e in quale **ambito** è stato scritto.
+    #: `provenienza` resta la mappa storica, questa la dice più chiaramente.
+    livelli: dict[str, dict[str, str]] = {k: {"livello": "ruolo", "ambito": "default"} for k in base}
 
-    importato = _campi_testo(testo)
-    stile = normalizza_stile(importato, base)
-    for chiave in importato:
-        provenienza[chiave] = "testo"
+    def _applica(strato: dict[str, Any], *, livello: str, ambito: str) -> None:
+        nonlocal stile
+        if not isinstance(strato, dict) or not strato:
+            return
+        stile = normalizza_stile(strato, stile)
+        for chiave in strato:
+            if strato.get(chiave) is None:
+                continue
+            provenienza[chiave] = ambito if livello == "manuale" else livello
+            livelli[chiave] = {"livello": livello, "ambito": ambito}
+
+    # 3.7.5.1 — ORDINE DELLE PRECEDENZE (l'ultimo vince):
+    #   1 ruolo (default del ruolo)            → automatico
+    #   2 preset di progetto                   → automatico
+    #   3 valori espliciti del JSON importato  → import
+    #   4 modifiche manuali (progetto → scena → testo → elemento)
+    # È l'ordine chiesto dall'audit: il valore dichiarato nel file non può più
+    # essere scavalcato dai default, e la scelta manuale resta la più forte.
+    stile = dict(base)
 
     globale = impianto.get("globale") if isinstance(impianto.get("globale"), dict) else {}
+    #: da dove viene lo strato globale: un preset scelto o una modifica manuale.
+    #: L'assenza del marcatore vale «manuale»: i progetti di prima non cambiano.
+    globale_origine = str(impianto.get("globale_origine") or "manuale").lower()
     if globale:
-        stile = normalizza_stile(globale, stile)
-        for chiave in globale:
-            provenienza[chiave] = "progetto"
+        if globale_origine == "preset":
+            _applica(globale, livello="preset", ambito="progetto")
+
+    # i campi **piatti** del testo (forma legacy e forma piatta del protocollo)
+    piatto = _campi_testo_piatto(testo)
+    importato = dict(piatto)
+    origine_elemento = str((testo or {}).get("stile_origine") or "utente").lower()
+    annidato = (testo or {}).get("stile") if isinstance((testo or {}).get("stile"), dict) else {}
+    if origine_elemento.startswith("import"):
+        # lo stile importato è un valore di partenza: sta sopra ruolo e preset,
+    # sotto ogni scelta manuale
+        importato = {**{k: v for k, v in annidato.items() if v is not None}, **importato}
+    _applica(importato, livello="import", ambito="testo")
+
+    if globale and globale_origine != "preset":
+        _applica(globale, livello="manuale", ambito="progetto")
 
     mappa_scene = impianto.get("scene") if isinstance(impianto.get("scene"), dict) else {}
     # 3.7.3 (C4) — prima l'identità stabile, poi il numero (compatibilità)
@@ -755,9 +839,7 @@ def risolvi(
         voce_scena = candidata if isinstance(candidata, dict) else {}
         chiave_usata = str(scena) if voce_scena else chiave_usata
     if isinstance(voce_scena, dict) and isinstance(voce_scena.get("stile"), dict):
-        stile = normalizza_stile(voce_scena["stile"], stile)
-        for chiave in voce_scena["stile"]:
-            provenienza[chiave] = "scena"
+        _applica(voce_scena["stile"], livello="manuale", ambito="scena")
     if isinstance(voce_scena, dict) and isinstance(voce_scena.get("testi"), dict):
         # 3.7.5 — prima l'identità dell'elemento (`el:…`), poi l'indice storico:
         # un testo nuovo in mezzo alla scena non deve rubare lo stile di un altro.
@@ -766,16 +848,17 @@ def risolvi(
         if not isinstance(elemento, dict):
             elemento = mappa.get(str(indice))
         if isinstance(elemento, dict):
-            stile = normalizza_stile(elemento, stile)
-            for chiave in elemento:
-                provenienza[chiave] = "elemento"
+            _applica(elemento, livello="manuale", ambito="elemento")
 
     # 3.7.5 — lo stile scritto **nell'elemento** vince su progetto e scena: è la
     # scelta più specifica (payoff e footer della chiusura si governano così).
     if isinstance(elemento_stile, dict) and elemento_stile:
-        stile = normalizza_stile(elemento_stile, stile)
-        for chiave in elemento_stile:
-            provenienza[chiave] = "elemento"
+        _applica(elemento_stile, livello="manuale", ambito="elemento")
+
+    # 3.7.5.1 — lo stile scritto **nell'elemento** vale come scelta manuale,
+    # tranne quando è quello importato (già applicato al gradino 3)
+    if annidato and not origine_elemento.startswith("import"):
+        _applica(annidato, livello="manuale", ambito="elemento")
 
     # coerenza finale: il ruolo non si eredita per sbaglio
     stile["ruolo"] = ruolo_scelto
@@ -786,6 +869,8 @@ def risolvi(
         "ruolo": ruolo_scelto,
         "stile": stile,
         "provenienza": provenienza,
+        # 3.7.5.1 — livello e ambito di ogni campo (manuale/import/preset/ruolo)
+        "livelli": livelli,
         "disegnabile": disegnabile,
         # 3.7.3 (C4) — la chiave con cui è stato trovato lo stile di scena:
         # «uid:…» se l'identità stabile è disponibile, altrimenti il numero

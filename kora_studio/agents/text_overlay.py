@@ -418,6 +418,17 @@ def _richiesta_contrasto(
             richiesta[chiave] = valore
     richiesta.setdefault("automatico", bool(automatico))
     richiesta.setdefault("rapporto_minimo", float(minimo))
+    # 3.7.5.1 — se le correzioni automatiche sono negate, il motore misura il
+    # contrasto del colore dichiarato e non ne sceglie un altro al posto
+    # dell'utente. Il colore del blocco `contrasto` (se c'è) vince; altrimenti si
+    # usa quello che il disegno avrebbe comunque applicato, così il colore non
+    # cambia senza che nessuno l'abbia deciso.
+    if str(richiesta.get("autorizzazione") or "") == "negata" and not (
+        richiesta.get("colore") or richiesta.get("colore_hex")
+    ):
+        dichiarato = stile.get("colore_hex") or stile.get("colore")
+        if dichiarato:
+            richiesta["colore_hex"] = dichiarato
     return richiesta
 
 

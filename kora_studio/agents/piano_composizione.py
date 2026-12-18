@@ -131,11 +131,33 @@ def _elementi_risolti(project: dict[str, Any], scena: Any, impianto: dict[str, A
             and elemento.get("ruolo") in _testi.RUOLI_DISEGNABILI
             and risolto["ruolo"] in _testi.RUOLI_DISEGNABILI
         )
+        #: 3.7.5.1 — il piano **dichiara** la regola del contrasto: che cosa è
+        #: stato deciso e se il motore era autorizzato a cambiare il visual.
+        contrasto_stile = risolto["stile"].get("contrasto") or {}
+        autorizzazione = str(contrasto_stile.get("autorizzazione") or "ereditata")
+        manuale_colore = bool(contrasto_stile.get("colore")) and contrasto_stile.get("automatico") is False
         voce = {
             **elemento,
             "fine": min(float(elemento.get("fine") or durata), durata) if durata else elemento.get("fine"),
             "stile": risolto["stile"],
             "provenienza": risolto["provenienza"],
+            # 3.7.5.1 — livello e ambito di ogni campo: «manuale» vs «import»/«preset»
+            "livelli": risolto.get("livelli") or {},
+            "contrasto": {
+                "modalita": "manuale" if manuale_colore else "automatica",
+                "autorizzazione": autorizzazione,
+                "correzioni_permesse": autorizzazione != "negata",
+                "colore_dichiarato": contrasto_stile.get("colore"),
+                "rapporto_minimo": contrasto_stile.get("rapporto_minimo"),
+                "nota": {
+                    "negata": "correzioni automatiche spente: il motore misura il contrasto e lo "
+                              "segnala, senza aggiungere velo, gradiente, ombra, contorno, "
+                              "riposizionamento o cambiare il colore dichiarato",
+                    "esplicita": "correzioni automatiche autorizzate dall'utente",
+                    "ereditata": "nessuna scelta registrata (progetto precedente alla 3.7.5.1): "
+                                 "restano le correzioni automatiche di sempre",
+                }.get(autorizzazione, "nessuna scelta registrata"),
+            },
             "chiave_scena": risolto.get("chiave_scena"),
             "disegnabile": disegnabile,
             "disegnato_da": "tipografia" if disegnabile else None,
@@ -359,6 +381,14 @@ def costruisci(
                 "fine": round(float(getattr(scena, "end_sec", 0) or 0), 3),
                 "durata": round(float(getattr(scena, "duration_sec", 0) or 0), 3),
                 "is_outro": bool(getattr(scena, "is_outro", False)),
+                # 3.7.5.1 — la transizione è **registrata** e dichiarata qui;
+                # il montaggio non la applica (nessun cross-fade fra scene)
+                "transizione": {
+                    "dichiarata": getattr(scena, "transition", None),
+                    "applicata_dal_montaggio": False,
+                    "nota": "registrata nel progetto e mostrata nel pannello; in questa "
+                            "versione il montaggio non applica transizioni fra le scene",
+                },
                 "elementi": elementi,
                 "sottotitoli": canale,
                 "duplicati": _testi.duplicati(_testi.attivi(elementi)),
@@ -380,6 +410,7 @@ def costruisci(
             "tipografia": "preferences.tipografia",
             "chiusura": "preferences.outro_testi",
             "audio": "preferences.mixer + preferenze",
+            "transizioni": "registrate, non applicate dal montaggio (3.7.5.1)",
             "json": "solo inizializzazione: non partecipа al calcolo",
         },
     }

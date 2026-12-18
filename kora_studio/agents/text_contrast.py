@@ -771,12 +771,37 @@ def decide(
     gradiente = _normalizza_rinforzo(richiesta.get("gradiente"), GRADIENTE_DEFAULT, "attivo", "consentito")
     sfondo = _normalizza_rinforzo(richiesta.get("sfondo"), SFONDO_DEFAULT, "attivo", "consentito")
     consenti_riposizionamento = bool(richiesta.get("consenti_riposizionamento", True))
-    manuale = None if automatico else _colore_da(richiesta.get("colore"))
+    # 3.7.5.1 — un colore dichiarato è una scelta, non un suggerimento: vale
+    # anche con `automatico: true` (prima veniva scartato e il motore sceglieva
+    # avorio o blu al posto dell'utente). `auto`/`automatico` restano `None`.
+    manuale = _colore_da(richiesta.get("colore") or richiesta.get("colore_hex"))
     # 3.7.4 (da hotfix.2) — in modalità MANUALE il motore non sposta il testo:
     # la posizione è una scelta dell'utente come il colore. Può solo dichiarare
     # che il contrasto non basta.
+    correzioni_automatiche = bool(richiesta.get("correzioni_automatiche", False))
+
+    # 3.7.5.1 — «controllo» e «autorizzazione a modificare il visual» sono due cose.
+    # `autorizzazione: "negata"` = l'utente ha spento le correzioni automatiche:
+    # il motore misura, dichiara il rapporto e **non** aggiunge velo, gradiente,
+    # ombra, contorno, riposizionamento né cambia il colore dichiarato.
+    # `"ereditata"` = nessuno ha mai scelto (progetti di prima): comportamento
+    # di sempre, così nulla cambia d'aspetto senza una decisione.
+    autorizzazione = str(richiesta.get("autorizzazione") or "ereditata")
+    if autorizzazione == "negata" and manuale is None:
+        dichiarato = _colore_da(richiesta.get("colore_hex") or richiesta.get("colore"))
+        if dichiarato is not None:
+            manuale = dichiarato
     if manuale is not None:
         consenti_riposizionamento = False
+    correzioni_negate = autorizzazione == "negata"
+    manuale_bloccato = (manuale is not None and not correzioni_automatiche) or correzioni_negate
+    if correzioni_negate:
+        # 3.7.5.1 — negata la correzione, i rinforzi sono spenti **nel risultato**:
+        # il disegno legge questi valori, quindi non può aggiungerli per conto suo
+        ombra["attiva"] = False
+        contorno["attivo"] = False
+        gradiente["attivo"] = False
+        sfondo["attivo"] = False
 
     fondo = misura.get("luminanza_p98")
     if fondo is None:
@@ -809,6 +834,8 @@ def decide(
                 # non deve indovinare in che ramo è finita la decisione
                 "manuale": True,
                 "correzioni_automatiche": bool(richiesta.get("correzioni_automatiche", False)),
+                "autorizzazione": autorizzazione,
+                "correzioni_applicate": [],
                 "ombra": ombra,
                 "contorno": contorno,
                 "gradiente": gradiente,
@@ -838,6 +865,8 @@ def decide(
             "nota": "fondo non misurabile: nessuna garanzia di contrasto (NOT TESTED)",
             "manuale": manuale is not None,
             "correzioni_automatiche": bool(richiesta.get("correzioni_automatiche", False)),
+            "autorizzazione": autorizzazione,
+            "correzioni_applicate": [],
             "analisi": misura,
         }
 
@@ -865,8 +894,6 @@ def decide(
     # il rapporto misurato. Chi vuole le correzioni automatiche anche col colore
     # manuale lo chiede con `correzioni_automatiche: true` (interruttore nel
     # pannello, spento di default).
-    correzioni_automatiche = bool(richiesta.get("correzioni_automatiche", False))
-    manuale_bloccato = manuale is not None and not correzioni_automatiche
     if manuale is not None:
         # 3.7.4 (da hotfix.2) — con un colore scelto dall'utente la strategia NON
         # è «avorio su scuro»: dichiararla così era falso (si leggeva «avorio»
@@ -877,15 +904,18 @@ def decide(
     garantito = rapporto >= minimo
     intervento = "nessuno"
     nota = ""
+    #: 3.7.5.1 — l'elenco di ciò che il motore ha **effettivamente** aggiunto
+    correzioni_applicate: list[str] = []
     posizione_scelta: Optional[dict[str, Any]] = None
     distribuzione_finale = distribuzione
 
     # mitigazioni dichiarate: non cambiano il rapporto
-    if ombra.get("consentita", True) and ombra.get("attiva"):
+    if ombra.get("consentita", True) and ombra.get("attiva") and not correzioni_negate:
         if not manuale_bloccato:
             ombra["opacita"] = round(min(0.9, max(float(ombra.get("opacita") or 0.45), 0.45)), 2)
+            correzioni_applicate.append("ombra")
         intervento = "ombra"
-    if contorno.get("consentito", True) and contorno.get("attivo"):
+    if contorno.get("consentito", True) and contorno.get("attivo") and not correzioni_negate:
         if not manuale_bloccato:
             contorno["spessore"] = max(2, int(contorno.get("spessore") or 2))
 
@@ -901,6 +931,7 @@ def decide(
                 l_testo, rapporto, garantito = luminanza_relativa(rgb), candidato, True
                 distribuzione_finale = nuova
                 strategia, intervento = "gradiente_locale", "gradiente"
+                correzioni_applicate.append("gradiente_localizzato")
                 nota = "gradiente localizzato dietro al testo: il contrasto è calcolato sul velo composto"
                 break
             alfa = round(alfa + 0.06, 2)
@@ -921,6 +952,7 @@ def decide(
             l_testo, rapporto, garantito = luminanza_relativa(rgb_c), candidato, True
             distribuzione_finale = sua
             strategia, intervento = "riposizionamento", "riposizionamento"
+            correzioni_applicate.append("riposizionamento")
             posizione_scelta = {
                 "etichetta": candidata.get("etichetta"),
                 "posizione": candidata.get("posizione"),
@@ -944,6 +976,7 @@ def decide(
                 l_testo, rapporto, garantito = luminanza_relativa(rgb), candidato, True
                 distribuzione_finale = nuova
                 strategia, intervento = "scrim_localizzato", "velo"
+                correzioni_applicate.append("scrim_localizzato")
                 nota = "scrim localizzato dietro al testo (rettangolo morbido, non un fondo pieno)"
                 break
             alfa = round(alfa + 0.06, 2)
@@ -960,6 +993,7 @@ def decide(
                 l_testo, rapporto, garantito = luminanza_relativa(rgb), candidato, True
                 distribuzione_finale = nuova
                 strategia, intervento = "sfondo_semitrasparente", "velo"
+                correzioni_applicate.append("sfondo_semitrasparente")
                 nota = "sfondo semitrasparente: ultima risorsa, usato perché nessun'altra strategia bastava"
                 break
             alfa = round(alfa + 0.06, 2)
@@ -979,6 +1013,12 @@ def decide(
             nota += "; correzioni automatiche spente: nessuno scrim, nessun gradiente, nessuno spostamento"
             if sotto:
                 nota += ". Serve un intervento tuo (colore, testo più corto o fondo dedicato)"
+    if correzioni_negate and not correzioni_applicate:
+        nota = (
+            f"correzioni automatiche spente: contrasto misurato {rapporto:.2f}:1 "
+            f"(soglia {minimo:.1f}:1) — "
+            + ("sufficiente" if not sotto else "sotto soglia, nessun intervento applicato")
+        )
     if sotto and not nota:
         nota = (
             f"contrasto {rapporto:.2f}:1 sotto la soglia {minimo:.1f}:1 anche dopo i rinforzi consentiti: "
@@ -1007,6 +1047,8 @@ def decide(
         "intervento": intervento,
         "manuale": manuale is not None,
         "correzioni_automatiche": correzioni_automatiche,
+        "autorizzazione": autorizzazione,
+        "correzioni_applicate": correzioni_applicate,
         "ombra": ombra,
         "contorno": contorno,
         "gradiente": gradiente,

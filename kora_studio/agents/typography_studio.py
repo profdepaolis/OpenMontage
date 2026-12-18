@@ -108,10 +108,25 @@ def _stato_scene(scene: list[Any], impianto: dict[str, Any]) -> list[dict[str, A
     return elenco
 
 
+def _contrasto_pubblico(contrasto: dict[str, Any]) -> dict[str, Any]:
+    """Il blocco `contrasto` come lo vede il pannello.
+
+    3.7.5.1 — `autorizzazione` e `_correzioni_dichiarate` servono al motore per
+    sapere se può toccare il visual, non al pannello: restano fuori dal blocco
+    che si salva (altrimenti un salvataggio li congelerebbe come se l'utente
+    avesse scelto di nuovo). Chi li vuole li trova in `contrasto_limiti`.
+    """
+    pubblico = dict(contrasto or {})
+    pubblico.pop("autorizzazione", None)
+    pubblico.pop("_correzioni_dichiarate", None)
+    return pubblico
+
+
 def stato(director: Any, project_id: str) -> dict[str, Any]:
     """Tutto ciò che serve al pannello, in una risposta sola."""
     proj, prefs, scene = _progetto(director, project_id)
     impianto = typography.leggi_impianto(prefs)
+    contrasto = typography.normalizza_contrasto((impianto.get("globale") or {}).get("contrasto"))
     return {
         "project_id": project_id,
         "titolo": proj.get("title"),
@@ -141,13 +156,15 @@ def stato(director: Any, project_id: str) -> dict[str, Any]:
             "numeri": {k: list(v) for k, v in schema["numeri"].items()},
         } for nome, schema in typography.RINFORZI.items()},
         # 3.7.2 (revisione audit) — contrasto: modalità automatica (brand, misurata) o manuale (HEX)
-        "contrasto": typography.normalizza_contrasto(
-            (impianto.get("globale") or {}).get("contrasto")
-        ),
+        "contrasto": _contrasto_pubblico(contrasto),
         "contrasto_limiti": {
             "rapporto_minimo": list(typography.RAPPORTO_MINIMO_LIMITI),
             "modalita": list(typography.MODALITA_COLORE),
             "hex_accettati": ["#RGB", "#RRGGBB"],
+            # 3.7.5.1 — chi ha deciso di poter (o non poter) toccare il visual:
+            # sta qui, con le regole, e non dentro il blocco che si salva
+            "autorizzazione": contrasto.get("autorizzazione") or "ereditata",
+            "correzioni_dichiarate": bool(contrasto.get("_correzioni_dichiarate")),
         },
         "palette_manuale": [dict(voce) for voce in typography.PALETTE_MANUALE],
         "preset_attivo": impianto.get("preset_attivo"),
@@ -213,6 +230,9 @@ def salva(director: Any, project_id: str, payload: dict[str, Any]) -> dict[str, 
         impianto["globale"] = typography.normalizza_stile(
             payload["globale"], impianto.get("globale") or {}
         )
+        # 3.7.5.1 — una modifica del pannello è **manuale**: lo dichiara, così le
+        # precedenze la distinguono da un preset (che sta sotto i valori del JSON)
+        impianto["globale_origine"] = "manuale"
         toccate.append("progetto")
     if isinstance(payload.get("contrasto"), dict) and payload["contrasto"]:
         # modalità manuale: il colore HEX scelto dall'utente vive nello stile di
@@ -222,6 +242,7 @@ def salva(director: Any, project_id: str, payload: dict[str, Any]) -> dict[str, 
             payload["contrasto"], globale.get("contrasto")
         )
         impianto["globale"] = typography.normalizza_stile(globale)
+        impianto["globale_origine"] = "manuale"
         if "progetto" not in toccate:
             toccate.append("progetto")
     if isinstance(payload.get("preset_attivo"), str) and payload["preset_attivo"]:
@@ -231,6 +252,8 @@ def salva(director: Any, project_id: str, payload: dict[str, Any]) -> dict[str, 
             raise KeyError(f"preset «{nome}» non trovato")
         impianto["globale"] = typography.normalizza_stile(stile, impianto.get("globale") or {})
         impianto["preset_attivo"] = nome
+        # un preset non è una modifica manuale: sta **sotto** i valori importati
+        impianto["globale_origine"] = "preset"
         toccate.append("progetto")
     if isinstance(payload.get("scene"), dict):
         for chiave, voce in payload["scene"].items():

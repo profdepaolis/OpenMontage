@@ -137,6 +137,10 @@ def normalizza_elemento(
             "campo_originale": origine.get("campo_originale"),
             "revisione": origine.get("revisione"),
             "nota": origine.get("nota"),
+            # 3.7.5.1 — se lo stile era dichiarato in due forme (piatta e
+            # annidata), l'elemento conserva quale ha vinto: nulla si risolve
+            # in silenzio
+            **({"conflitti": dict(origine["conflitti"])} if origine.get("conflitti") else {}),
         },
         "stile": dict(elemento.get("stile") or {}),
         # 3.7.5 — da dove viene lo stile: quello **importato** dal JSON è un
@@ -371,21 +375,113 @@ def impronta(elementi: list[dict[str, Any]]) -> str:
     )
 
 
+#: i campi di stile che un testo importato può dichiarare.
+#:
+#: 3.7.5.1 — l'elenco è esplicito e sta qui una volta sola: prima `da_import`
+#: leggeva solo il blocco annidato `stile`, mentre il protocollo scrive i campi
+#: **piatti** (`posizione`, `dimensione`, …). Il risultato era un elemento con
+#: `stile: {}` e i default di ruolo al posto dei valori dichiarati. Diagnosi:
+#: `consegna_3.7.5/10_AUDIT_IMPORTAZIONE_TIPOGRAFIA.md`.
+CAMPI_STILE_IMPORT: tuple[str, ...] = (
+    "famiglia", "font", "dimensione", "peso", "colore", "colore_hex", "opacita",
+    "posizione", "allineamento", "interlinea", "spaziatura", "larghezza_massima",
+    "gestione_righe", "animazione_ingresso", "animazione_uscita", "durata_animazione",
+    "ombra", "contorno", "gradiente", "sfondo", "contrasto",
+)
+
+#: i campi che appartengono all'elemento, non allo stile: non vanno copiati
+_CAMPI_NON_STILE = frozenset(
+    {"testo", "text", "inizio", "fine", "ruolo", "stile", "attivo", "id",
+     "origine", "stile_origine", "elemento_id", "stato"}
+)
+
+
+def stile_da_import(testo: Optional[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Lo stile dichiarato da un testo importato: piatti **e** annidati.
+
+    Regola di risoluzione dei conflitti, deterministica e dichiarata:
+
+    1. il blocco annidato `testo["stile"]` è la forma canonica dell'elemento;
+    2. i campi **piatti** (`testo["dimensione"]`, `testo["posizione"]`, …) sono la
+       forma che il protocollo `kora-reel/2` valida: se la stessa chiave compare
+       in entrambe le forme, **vince il campo piatto**;
+    3. il blocco `contrasto` in testa al testo si fonde con quello annidato,
+       campo per campo, e vince quello in testa (è quello che il protocollo
+       normalizza e limita).
+
+    Restituisce `(stile, conflitti)` dove `conflitti` elenca, per ogni chiave
+    dichiarata in due forme, quale ha vinto — così nulla si risolve in silenzio.
+    """
+    testo = testo or {}
+    annidato = testo.get("stile") if isinstance(testo.get("stile"), dict) else {}
+    piatto = {
+        chiave: valore
+        for chiave, valore in testo.items()
+        if chiave in CAMPI_STILE_IMPORT
+        and chiave != "contrasto"
+        and chiave not in _CAMPI_NON_STILE
+        and valore is not None
+        and not isinstance(valore, (dict, list))
+    }
+    stile: dict[str, Any] = {
+        chiave: valore
+        for chiave, valore in annidato.items()
+        if chiave in CAMPI_STILE_IMPORT and valore is not None
+    }
+    conflitti: dict[str, Any] = {}
+    for chiave, valore in piatto.items():
+        if chiave in stile and stile[chiave] != valore:
+            conflitti[chiave] = {"vince": "piatto", "piatto": valore, "annidato": stile[chiave]}
+        stile[chiave] = valore
+
+    # contrasto: il blocco in testa al testo è quello validato dal protocollo
+    contrasto_annidato = stile.get("contrasto") if isinstance(stile.get("contrasto"), dict) else {}
+    contrasto_piatto = testo.get("contrasto") if isinstance(testo.get("contrasto"), dict) else {}
+    if contrasto_annidato or contrasto_piatto:
+        unito = {**contrasto_annidato}
+        for chiave, valore in contrasto_piatto.items():
+            if chiave in unito and unito[chiave] != valore and isinstance(unito[chiave], dict) is False:
+                conflitti[f"contrasto.{chiave}"] = {
+                    "vince": "testo", "testo": valore, "stile": unito[chiave],
+                }
+            unito[chiave] = valore
+        stile["contrasto"] = unito
+
+    # nomi canonici: `font` è `famiglia`, `colore` è `colore_hex` (le stesse
+    # equivalenze che `typography._campi_testo` applica ai campi piatti)
+    if "font" in stile and "famiglia" not in stile:
+        stile["famiglia"] = stile.pop("font")
+    if "colore" in stile and "colore_hex" not in stile:
+        stile["colore_hex"] = stile.pop("colore")
+
+    return stile, conflitti
+
+
 def da_import(testi_schermo: list[dict[str, Any]], *, scene_uid: Optional[str], durata_scena: float) -> list[dict[str, Any]]:
-    """Gli elementi che nascono dall'importazione: nessuna copia in `title_text`."""
+    """Gli elementi che nascono dall'importazione: nessuna copia in `title_text`.
+
+    3.7.5.1 — lo stile dichiarato dal JSON (piatto o annidato) entra
+    nell'elemento, con `stile_origine: "import"`: resta un valore di partenza,
+    che il pannello può correggere, ma **non si perde più**.
+    """
     usati: set[str] = set()
     elementi: list[dict[str, Any]] = []
     for indice, testo in enumerate(testi_schermo or []):
         if not isinstance(testo, dict):
             continue
+        stile, conflitti = stile_da_import(testo)
+        origine = {"fonte": "import", "campo_originale": "testi_schermo"}
+        if conflitti:
+            origine["conflitti"] = conflitti
         elemento = normalizza_elemento(
             {
                 "testo": testo.get("testo"),
                 "inizio": testo.get("inizio"),
                 "fine": testo.get("fine"),
                 "ruolo": _ruolo(testo.get("ruolo"), indice, testo),
-                "stile": testo.get("stile") if isinstance(testo.get("stile"), dict) else {},
-                "origine": {"fonte": "import", "campo_originale": "testi_schermo"},
+                "stile": stile,
+                "stile_origine": "import",
+                "origine": origine,
             },
             scene_uid=scene_uid,
             indice=indice,

@@ -1076,7 +1076,10 @@ class CinematicPreviewRenderer:
                         "subtitles": scene.subtitle_text,
                     },
                     "subtitle_text": scene.subtitle_text,
+                    # 3.7.5.1 — la transizione è registrata, non applicata: il
+                    # manifest lo dichiara invece di lasciarlo credere
                     "transition": scene.transition,
+                    "transition_applied": False,
                     "sound_design": {
                         "sfx": scene.sfx_category,
                         "music_cue": scene.music_cue,

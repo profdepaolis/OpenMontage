@@ -14,7 +14,10 @@ dichiararlo — non a impedirlo.
 from __future__ import annotations
 
 #: la versione del prodotto (una sola, per tutta l'applicazione)
-VERSIONE = "3.7.5"
+#:
+#: 3.7.5.1 — importazione tipografica (P1), precedenze per campo (P2),
+#: trasparenza (P3/P4), autorizzazione esplicita delle correzioni di contrasto.
+VERSIONE = "3.7.5.1"
 
 #: protocollo del Piano Effettivo di Composizione (`piano_composizione`)
 PROTOCOLLO_PEC = "kora-piano-composizione/1"

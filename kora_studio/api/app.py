@@ -1065,6 +1065,38 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
                 "associazione_automatica spenta: materiali importati, scene da abbinare a mano."
             )
 
+        # 3.7.5.1 — la tipografia importata si dichiara nel rapporto: quanti testi,
+        # quanti con stile esplicito, quali campi sono stati conservati, quali
+        # conflitti sono stati risolti e che le transizioni non vengono applicate.
+        from kora_studio.agents import testi as _testi
+
+        voci_testo = [
+            elemento
+            for scena in scene
+            for elemento in (_testi.elementi_di(scena, deriva=False) or [])
+        ]
+        con_stile = [e for e in voci_testo if e.get("stile")]
+        riepilogo["tipografia"] = {
+            "testi": len(voci_testo),
+            "con_stile_esplicito": len(con_stile),
+            "senza_stile": len(voci_testo) - len(con_stile),
+            "campi_conservati": sorted({k for e in con_stile for k in (e.get("stile") or {})}),
+            "conflitti_risolti": {
+                str(e.get("id")): (e.get("origine") or {}).get("conflitti")
+                for e in voci_testo
+                if (e.get("origine") or {}).get("conflitti")
+            },
+            "precedenza": (reel_spec.limiti().get("testi_schermo") or {}).get("precedenza"),
+        }
+        riepilogo["transizioni"] = {
+            "dichiarate": [
+                {"scena": s.scene_number, "transizione": s.transition} for s in scene
+            ],
+            "applicate_dal_montaggio": [],
+            "nota": "registrate nel progetto: in questa versione il montaggio non applica "
+                    "transizioni fra le scene",
+        }
+
         progetto = normalizzato["progetto"]
         scene_materiali: dict[str, str] = {}
         for nome, numeri in _scene_per_materiale(normalizzato):
