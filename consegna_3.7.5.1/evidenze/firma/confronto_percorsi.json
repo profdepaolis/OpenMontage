@@ -1,0 +1,123 @@
+{
+  "protocollo": "kora-confronto-firma/2",
+  "modalita": "sola lettura: nessun database aperto, nessun progetto creato, nessuna sintesi",
+  "fixture": "tests/kora_studio/fixtures/prj_5a32d5e07a_estratto.json",
+  "json_teaser02": "consegna_3.7.5/evidenze/riproduzione/teaser02_contratto.json",
+  "stato_reale": {
+    "descrizione": "Teaser 02, revisione 61: il reel_spec dichiara la firma, lo stato del progetto no",
+    "progetto": "prj_5a32d5e07a",
+    "revisione": 61,
+    "voiceover_abilitato": false,
+    "senza_voce": true,
+    "reel_spec_firma_abilitata": true,
+    "preferences_firma_presente": false,
+    "preferences_firma_abilitata": null,
+    "stato_iniziale_chiavi": null,
+    "decisione": {
+      "abilitata": false,
+      "da": "assente",
+      "motivo": "il progetto non chiede la firma sonora"
+    },
+    "piano_audio": {
+      "richiesta": false,
+      "muto": true,
+      "volume": 0.0
+    },
+    "asset_brand": {
+      "presente": true,
+      "approvato": true,
+      "durata_sec": 2.586
+    },
+    "mixer_sorgenti": 0,
+    "mixer_messaggio": "la traccia «Firma sonora istituzionale» non ha sorgenti in questo progetto"
+  },
+  "dopo_materializzazione": {
+    "descrizione": "lo stesso progetto passato per materializza_stato_iniziale(prefs, reel_spec): è ciò che la manutenzione 3.7.5 fa ai progetti esistenti",
+    "reel_spec_firma_abilitata": true,
+    "preferences_firma_presente": true,
+    "preferences_firma_abilitata": true,
+    "stato_iniziale_chiavi": [
+      "ambienti",
+      "firma_vocale",
+      "musica",
+      "outro_testi",
+      "voce"
+    ],
+    "decisione": {
+      "abilitata": true,
+      "da": "preferences.firma_vocale",
+      "motivo": "asset approvato riusato: la firma si monta anche senza narrazione"
+    },
+    "piano_audio": {
+      "richiesta": true,
+      "muto": false,
+      "volume": 0.9
+    },
+    "asset_brand": {
+      "presente": true,
+      "approvato": true,
+      "durata_sec": 2.586
+    },
+    "mixer_sorgenti": 1,
+    "mixer_messaggio": null
+  },
+  "import_3751_senza_blocco": {
+    "descrizione": "progetto nuovo importato nella 3.7.5.1 da un JSON che non nomina la firma",
+    "json_firma_vocale": null,
+    "reel_spec_firma_abilitata": false,
+    "preferences_firma_presente": true,
+    "preferences_firma_abilitata": false,
+    "stato_iniziale_chiavi": [
+      "firma_vocale",
+      "musica",
+      "outro_testi",
+      "tipografia.globale.contrasto"
+    ],
+    "decisione": {
+      "abilitata": false,
+      "da": "preferences.firma_vocale",
+      "motivo": "firma disattivata nello stato del progetto"
+    },
+    "piano_audio": {
+      "richiesta": false,
+      "muto": true,
+      "volume": 0.0
+    },
+    "asset_brand": {
+      "presente": true,
+      "approvato": true,
+      "durata_sec": 2.586
+    },
+    "mixer_sorgenti": 0,
+    "mixer_messaggio": "la traccia «Firma sonora istituzionale» non ha sorgenti in questo progetto"
+  },
+  "import_3751_con_blocco": {
+    "descrizione": "lo stesso JSON con audio.firma_vocale (la correzione proposta, da approvare)",
+    "reel_spec_firma_abilitata": true,
+    "preferences_firma_presente": true,
+    "preferences_firma_abilitata": true,
+    "stato_iniziale_chiavi": [
+      "firma_vocale",
+      "musica",
+      "outro_testi",
+      "tipografia.globale.contrasto"
+    ],
+    "decisione": {
+      "abilitata": true,
+      "da": "preferences.firma_vocale",
+      "motivo": "asset approvato riusato: la firma si monta anche senza narrazione"
+    },
+    "piano_audio": {
+      "richiesta": true,
+      "muto": false,
+      "volume": 0.9
+    },
+    "asset_brand": {
+      "presente": true,
+      "approvato": true,
+      "durata_sec": 2.586
+    },
+    "mixer_sorgenti": 1,
+    "mixer_messaggio": null
+  }
+}

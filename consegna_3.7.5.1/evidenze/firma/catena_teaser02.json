@@ -1,0 +1,154 @@
+{
+  "protocollo": "kora-diagnosi-firma/1",
+  "modalita": "sola lettura",
+  "json": {
+    "file": "consegna_3.7.5/evidenze/riproduzione/teaser02_contratto.json",
+    "stadi": {
+      "1_json": {
+        "audio_blocco_presente": false,
+        "firma_vocale_in_audio": false,
+        "firma_vocale_in_testa": false,
+        "firma_vocale_dichiarata": null,
+        "voiceover_abilitato": false,
+        "senza_voce": true,
+        "testi_outro": null
+      },
+      "2_normalizzato": {
+        "firma_vocale": {
+          "abilitata": false,
+          "profilo": "brando",
+          "testo": "Kora. The Art of Being.",
+          "usa_asset_approvato": true,
+          "posizione": "outro",
+          "volume": 0.9,
+          "ducking_musica": true,
+          "ingresso_secondi": 0.15,
+          "dissolvenza_musica_sec": 0.8,
+          "velocita": 0.98,
+          "emozione": ""
+        },
+        "voce": null,
+        "problemi_protocollo": [],
+        "avvisi_protocollo": [],
+        "limiti_render": []
+      },
+      "3_prefs_importazione": {
+        "firma_vocale": {
+          "abilitata": false,
+          "profilo": "brando",
+          "testo": "Kora. The Art of Being.",
+          "usa_asset_approvato": true,
+          "posizione": "outro",
+          "volume": 0.9,
+          "ducking_musica": true,
+          "ingresso_secondi": 0.15,
+          "dissolvenza_musica_sec": 0.8,
+          "velocita": 0.98,
+          "emozione": ""
+        },
+        "reel_spec.firma_vocale": {
+          "abilitata": false,
+          "profilo": "brando",
+          "testo": "Kora. The Art of Being.",
+          "usa_asset_approvato": true,
+          "posizione": "outro",
+          "volume": 0.9,
+          "ducking_musica": true,
+          "ingresso_secondi": 0.15,
+          "dissolvenza_musica_sec": 0.8,
+          "velocita": 0.98,
+          "emozione": ""
+        },
+        "voiceover_abilitato": false,
+        "senza_voce": true,
+        "stato_iniziale": {
+          "protocollo": "kora-stato-iniziale/1",
+          "da": "reel_spec",
+          "chiavi": [
+            "musica",
+            "outro_testi",
+            "tipografia.globale.contrasto"
+          ],
+          "impronta": "df42465426938799f5a080db4138ce23c7ce924af086db672b6bd2ea21abd425"
+        }
+      },
+      "4_decisione_preferenze": {
+        "abilitata": false,
+        "da": "preferences.firma_vocale",
+        "motivo": "firma disattivata nello stato del progetto",
+        "config": {
+          "abilitata": false,
+          "profilo": "brando",
+          "testo": "Kora. The Art of Being.",
+          "usa_asset_approvato": true,
+          "posizione": "outro",
+          "volume": 0.9,
+          "ducking_musica": true,
+          "ingresso_secondi": 0.15,
+          "dissolvenza_musica_sec": 0.8,
+          "velocita": 0.98,
+          "emozione": ""
+        },
+        "indipendente_dalla_voce": true
+      },
+      "5_piano_audio": {
+        "firma": {
+          "id": "firma",
+          "volume": 0.0,
+          "volume_dichiarato": 0.9,
+          "muto": true,
+          "muto_dichiarato": false,
+          "fade_in_sec": 0.06,
+          "fade_out_sec": 0.2,
+          "ducking": false,
+          "richiesta": false,
+          "motivo": "firma disattivata nello stato del progetto",
+          "config": {
+            "abilitata": false,
+            "profilo": "brando",
+            "testo": "Kora. The Art of Being.",
+            "usa_asset_approvato": true,
+            "posizione": "outro",
+            "volume": 0.9,
+            "ducking_musica": true,
+            "ingresso_secondi": 0.15,
+            "dissolvenza_musica_sec": 0.8,
+            "velocita": 0.98,
+            "emozione": ""
+          },
+          "indipendente_dalla_voce": true,
+          "chiamate_api": 0
+        },
+        "voce": {
+          "id": "voce",
+          "volume": 0.0,
+          "volume_dichiarato": 1.05,
+          "muto": true,
+          "muto_dichiarato": false,
+          "fade_in_sec": 0.0,
+          "fade_out_sec": 0.0,
+          "ducking": false,
+          "motivo": "narrazione spenta: il Reel non ha voce narrante"
+        },
+        "conflitti": []
+      },
+      "6_mixer": {
+        "richiesta": false,
+        "muto": true,
+        "sorgenti": [],
+        "messaggio_pannello": "la traccia «Firma sonora istituzionale» non ha sorgenti in questo progetto"
+      },
+      "7_impronte": {
+        "impronta_render_con_firma": "1d9c3ca9b5b9e62e8519514af1f94e830d42b2fde0e69c7bafccea1953a4e25b",
+        "impronta_render_senza_firma": "1d9c3ca9b5b9e62e8519514af1f94e830d42b2fde0e69c7bafccea1953a4e25b",
+        "la_firma_cambia_l_impronta_del_render": false,
+        "nota": "l'impronta del render (render_state.impronta_progetto) non contiene alcun nodo audio: né firma, né musica, né voce"
+      }
+    },
+    "contesto": {
+      "titolo": "KORA — Teaser 02 — Il mare si impara",
+      "scene": 4,
+      "testi_importati": 4
+    }
+  }
+}

@@ -1,0 +1,18 @@
+
+JSON senza audio.firma_vocale
+   piano audio · firma richiesta : False (volume 0.0)
+   impronta del render           : 80646e86ad31de88aab4daf3612f22cd…
+   impronta del mix              : 4ad6da86b807b750
+
+JSON con audio.firma_vocale
+   piano audio · firma richiesta : True (volume 0.9)
+   impronta del render           : 80646e86ad31de88aab4daf3612f22cd…
+   impronta del mix              : 4ad6da86b807b750
+
+   il piano cambia : True
+   impronta render cambia : False
+   impronta mix cambia    : False
+
+   lettura: la firma entra nel piano e nel mix, ma non in nessuna delle due
+   impronte; il mix è dichiarato valido da `Director.audio_signature`, che
+   guarda solo testo, voce, durata e outro delle scene.

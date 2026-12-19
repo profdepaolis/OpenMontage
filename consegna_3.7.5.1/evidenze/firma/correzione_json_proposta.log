@@ -1,0 +1,10 @@
+problemi del protocollo: []
+avvisi del protocollo: []
+normalizzato . firma_vocale . abilitata: True
+normalizzato . firma_vocale . velocita: 0.88
+preferences.firma_vocale.abilitata: True
+stato_iniziale.chiavi: ['firma_vocale', 'musica', 'outro_testi', 'tipografia.globale.contrasto']
+decisione: True | asset approvato riusato: la firma si monta anche senza narrazione
+piano firma richiesta: True volume: 0.9 muto: False
+voce nel piano: True narrazione spenta: il Reel non ha voce narrante
+conflitti: []

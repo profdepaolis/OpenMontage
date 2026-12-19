@@ -1,0 +1,16 @@
+
+   stadio                             | Teaser 02 reale            | Teaser 02 materializzato   | import 3.7.5.1 senza blocc | import 3.7.5.1 con blocco 
+   ----------------------------------+----------------------------+----------------------------+----------------------------+----------------------------
+   reel_spec.firma_vocale.abilitata   | True                       | True                       | False                      | True                      
+   preferences.firma_vocale presente  | False                      | True                       | True                       | True                      
+   preferences.firma_vocale.abilitata | None                       | True                       | False                      | True                      
+   decisione preferenze.firma         | False                      | True                       | False                      | True                      
+     da                               | assente                    | preferences.firma_vocale   | preferences.firma_vocale   | preferences.firma_vocale  
+     motivo                           | il progetto non chiede la  | asset approvato riusato: l | firma disattivata nello st | asset approvato riusato: l
+   piano audio · richiesta            | False                      | True                       | False                      | True                      
+   piano audio · volume               | 0.0                        | 0.9                        | 0.0                        | 0.9                       
+   asset del brand in questa cartella | presente                   | presente                   | presente                   | presente                  
+   Mixer · sorgenti                   | 0                          | 1                          | 0                          | 1                         
+   Mixer · messaggio                  | la traccia «Firma sonora i | —                          | la traccia «Firma sonora i | —                         
+
+   rapporto: consegna_3.7.5.1/evidenze/firma/confronto_percorsi.json
