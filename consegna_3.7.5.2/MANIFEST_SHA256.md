@@ -15,7 +15,7 @@ Per verificare, dalla cartella `consegna_3.7.5.2`:
 shasum -a 256 -c <(grep -E '^[0-9a-f]64  ' MANIFEST_SHA256.md)
 ```
 
-I file elencati: 17.
+I file elencati: 18.
 
 ```
 cd38858ba6992680cfdcc7405365674fe5ad970e059b0bdaeb7946ebb3284a6d  ./00_LEGGIMI.md
@@ -25,6 +25,7 @@ c687eab148dc268099acd6b97358a0c650f8bb1514b00589ec2f1c9596fa38a6  ./01_RELAZIONE
 412a2270ff5052667c8099de9a104bbf42dfd0456a9384cab4c82439a3e173b0  ./05_INSTALLER_E_ROLLBACK.md
 a7be0ea8f0fcb0175850fa0cd6026ad5d273692e9ecf3f29d572b5f719218d20  ./KORA_3.7.5.2_aggiornamento_macOS_Intel.zip
 54f1f67d61da624b319e4909f7c9ce30847d5c2e482ad6788037269e9968fe80  ./KORA_3.7.5.2_aggiornamento_macOS_Intel.zip.sha256
+a48812a978e4de421b21289506aa3379c3d59766aca41bb3a2b923f801504b46  ./LINK_DRIVE.md
 156ce8d16294f975746330f750ec8024ceea3585b124b4db9db60fee1bd80389  ./SPEC_JSON_3.7.5.2.md
 de78badc63d8c9363e9cf5f5b4f9ff3cfd9ec4b75d226603ee0c46204fb75e0d  ./aggiorna_kora_3.7.5.2.sh
 d50d9efca649527eabe395e2ed285c49af4ad4538a153fa868d221070afd9251  ./evidenze/attiva_firma_dry_run.txt
