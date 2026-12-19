@@ -1,0 +1,137 @@
+
+[1m== 1. installazione finta in /tmp/prova3751_installazione[0m
+   installazione: 699 file
+
+[1m== 2. .venv (copiata da /tmp/kvenv)[0m
+   moduli ok
+
+[1m== 3. database con due progetti (Teaser 01 e «Teaser 02» importato prima)[0m
+   progetto reale (fixture): prj_5a32d5e07a
+   progetto importato prima della correzione: prj_teaser02pre
+   progetti nel database: 2
+
+[1m== 4. impronte di partenza[0m
+   backup stabile: bb39a28467583126… · kora_data: fe6d30be2543b85c… · codice: 3.7.5
+
+[1m== 5. --verifica (non modifica niente)[0m
+[1m5[0m Dati, credenziali e firma sonora (sola lettura)
+   ·  progetti 0 · vault 0 file · database si
+   [33mWARN[0m Firma ufficiale non trovata in questa cartella · nessun file con SHA-256 d7d6ebae…52b2: non sarà toccata
+   ·  .env presente (contenuto mai letto né stampato) · Cartesia: chiave presente
+   [32mPASS[0m config.yaml presente · sarà conservato com'è
+   [32mPASS[0m Database integro (integrity_check) · ~/Documents/Kora Studio Light/kora_data/kora_studio.db
+   ·  progetti nel database: 2
+   [32mPASS[0m Progetto prj_5a32d5e07a presente · revisione 61
+
+[1m6[0m Processo in esecuzione sulla porta 8020
+   [33mWARN[0m Nessun processo sulla porta 8020 · il backend non è avviato (non è un errore)
+
+[1m7[0m Interfaccia già compilata
+   [32mPASS[0m Interfaccia presente · kora_studio/frontend/out/index.html · 22975 byte
+   [32mPASS[0m Risorse _next presenti · 33 file
+
+[1m8[0m Protezione del backup stabile 3.7.5
+   [32mPASS[0m Backup stabile 3.7.5 registrato (sola lettura) · KORA_backup_3.7.5_20261218-222156 · impronta 6e58d54e6319a026…
+
+[1m9[0m Stili importati nei progetti esistenti (sola lettura)
+   [33mWARN[0m Stili importati nei progetti (verifica) · strumento di diagnosi non trovato
+
+[1mRapporto[0m verifica non distruttiva
+   rapporto: /tmp/prova3751_installazione/verifica.json
+
+[1mRIEPILOGO[0m  KORA Studio Light 3.7.5.1 · ~/Documents/Kora Studio Light
+   PASS 24 · FAIL 0 · WARN 6
+   Dati:     kora_data non è mai stata sostituita
+   Backup stabile 3.7.5: ~/KORA_backup_3.7.5_20261218-222156 — impronta 6e58d54e6319a026… (mai scritto)
+   Esito: PASS con 6 avvisi.
+   codice di uscita: 2
+
+[1m== 6. --applica --no-avvio[0m
+[1m15b[0m I progetti esistenti non sono stati riscritti
+   [32mPASS[0m kora_data identica prima e dopo (log esclusi) · fe6d30be2543b85c… · nessun progetto toccato
+   [32mPASS[0m Database identico byte per byte prima e dopo · e29feb724964894c… · nessuna revisione scritta
+   ·  progetti: 2 · database e29feb724964894c… (sola lettura)
+   ·     · prj_5a32d5e07a · KORA — Teaser 01 — Il vento — 25 s (outro esteso per la firma vocale) · rev 61 · testi 4 (con stile 0, importati senza stile 0) · da reimportare
+   ·     · prj_teaser02pre · KORA — Teaser 02 — Il mare si impara · rev 3 · testi 2 (con stile 0, importati senza stile 2) · da reimportare
+   ·     rapporto: /tmp/prova3751_installazione/home/Documents/Kora Studio Light/kora_data/logs/aggiornamento_3.7.5.1/tipografia_progetti_20261219-103811.json
+   [32mPASS[0m Stili importati nei progetti (dopo, sola lettura) · tipografia_progetti_20261219-103811.json
+   [32mPASS[0m Progetti e stili identici prima e dopo · nessun elemento riscritto dall'aggiornamento
+   [32mPASS[0m Backup stabile 3.7.5 intatto · impronta identica 6e58d54e6319a026… · nessun file toccato
+
+[1m16[0m Avvio saltato (--no-avvio)
+   [33mWARN[0m Backend non avviato · richiesto --no-avvio
+
+[1m17[0m Collaudo con .venv/bin/python
+   [32mPASS[0m Collaudo e fixture copiati nell'installazione · 7 file
+   ·  interprete: ~/Documents/Kora Studio Light/.venv/bin/python (esplicito)
+   [32mPASS[0m Collaudo dell'installazione · PASS 23 · FAIL 0 · /tmp/kora_375.MZqBNM/collaudo_installazione.json
+
+[1m18[0m Dry-run della migrazione (prj_5a32d5e07a) — NESSUNA SCRITTURA
+   ·  comando: .venv/bin/python -m kora_studio.manutenzione dry-run --progetto prj_5a32d5e07a
+   [32mPASS[0m Dry-run eseguito (nessuna scrittura) · ~/Documents/Kora Studio Light/kora_data/logs/aggiornamento_3.7.5.1/dry_run_prj_5a32d5e07a_20261219-103811.json
+   ·  progetto   : prj_5a32d5e07a — KORA — Teaser 01 — Il vento — 25 s (outro esteso per la firma vocale)
+   ·  revisione  : 61
+   ·  impronta   : c9d16d1f22b4587f
+   ·  scene_da_migrare   : 7
+   ·  scene_gia_migrate  : 0
+   ·  elementi_da_creare : 4
+   ·  ambigue            : 0
+   ·  stato da materializzare: 5
+   ·  scrive    : False
+
+[1mRIEPILOGO[0m  KORA Studio Light 3.7.5.1 · ~/Documents/Kora Studio Light
+   PASS 55 · FAIL 0 · WARN 8
+   Backup:   /tmp/prova3751_installazione/home/KORA_backup_3.7.5.1_20261219-103811/MANIFEST.txt
+   Rollback: bash "/home/user/OpenMontage/aggiorna_kora_3.7.5.1.sh" --rollback "/tmp/prova3751_installazione/home/KORA_backup_3.7.5.1_20261219-103811" --cartella "/tmp/prova3751_installazione/home/Documents/Kora Studio Light"
+   Dati:     kora_data non è mai stata sostituita
+   Backup stabile 3.7.5: ~/KORA_backup_3.7.5_20261218-222156 — impronta 6e58d54e6319a026… (mai scritto)
+   Da reimportare (stili persi prima della 3.7.5.1): KORA — Teaser 01 — Il vento — 25 s (outro esteso per la firma vocale) — 0 testi importati senza stile, 4 dichiarati in forma piatta; KORA — Teaser 02 — Il mare si impara — 2 testi importati senza stile, 0 dichiarati in forma piatta
+   Esito: PASS con 8 avvisi.
+
+  Il progetto NON è stato migrato. Per applicare, dopo aver letto il rapporto:
+     bash "/home/user/OpenMontage/aggiorna_kora_3.7.5.1.sh" --migra --rapporto "/tmp/prova3751_installazione/home/Documents/Kora Studio Light/kora_data/logs/aggiornamento_3.7.5.1/dry_run_prj_5a32d5e07a_20261219-103811.json" --cartella "/tmp/prova3751_installazione/home/Documents/Kora Studio Light"
+  e, se il rapporto va bene:
+     bash "/home/user/OpenMontage/aggiorna_kora_3.7.5.1.sh" --migra --approva --rapporto "/tmp/prova3751_installazione/home/Documents/Kora Studio Light/kora_data/logs/aggiornamento_3.7.5.1/dry_run_prj_5a32d5e07a_20261219-103811.json" --cartella "/tmp/prova3751_installazione/home/Documents/Kora Studio Light"
+   codice di uscita: 0
+
+[1m== 7. stato dopo l'aggiornamento[0m
+   codice: 3.7.5.1
+   backup stabile: bb39a28467583126… · kora_data: fe6d30be2543b85c…
+   OK  backup stabile identico
+   OK  kora_data identica (log esclusi)
+   OK  codice aggiornato a 3.7.5.1
+
+[1m== 7b. la suite inclusa gira dentro l'installazione aggiornata[0m
+   
+   -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+   18 passed, 1 warning in 0.47s
+   OK  suite inclusa: tutte le prove passano
+
+[1m== 8. --rollback (ultimo backup, dati non ripristinati)[0m
+   [32mPASS[0m Backup stabile 3.7.5 registrato (sola lettura) · KORA_backup_3.7.5_20261218-222156 · impronta 6e58d54e6319a026…
+
+[1m9[0m Stili importati nei progetti esistenti (sola lettura)
+   ·  progetti: 2 · database e29feb724964894c… (sola lettura)
+   ·     · prj_5a32d5e07a · KORA — Teaser 01 — Il vento — 25 s (outro esteso per la firma vocale) · rev 61 · testi 4 (con stile 0, importati senza stile 0) · da reimportare
+   ·     · prj_teaser02pre · KORA — Teaser 02 — Il mare si impara · rev 3 · testi 2 (con stile 0, importati senza stile 2) · da reimportare
+   ·     rapporto: /tmp/kora_375.8eSXcG/tipografia_verifica.json
+   [32mPASS[0m Stili importati nei progetti (verifica, sola lettura) · tipografia_verifica.json
+
+[1mROLLBACK[0m ripristino dell'installazione precedente
+   ·  uso: ~/KORA_backup_3.7.5.1_20261219-103811
+   [32mPASS[0m Codice ripristinato dal backup · KORA_backup_3.7.5.1_20261219-103811
+   [32mPASS[0m Dati non toccati · per rimetterli com'erano: aggiungi --ripristina-dati
+
+[1mRIEPILOGO[0m  KORA Studio Light 3.7.5.1 · ~/Documents/Kora Studio Light
+   PASS 28 · FAIL 0 · WARN 5
+   Dati:     kora_data non è mai stata sostituita
+   Backup stabile 3.7.5: ~/KORA_backup_3.7.5_20261218-222156 — impronta 6e58d54e6319a026… (mai scritto)
+   Da reimportare (stili persi prima della 3.7.5.1): KORA — Teaser 01 — Il vento — 25 s (outro esteso per la firma vocale) — 0 testi importati senza stile, 4 dichiarati in forma piatta; KORA — Teaser 02 — Il mare si impara — 2 testi importati senza stile, 0 dichiarati in forma piatta
+   Esito: PASS con 5 avvisi.
+   codice dopo il rollback: 3.7.5 · kora_data: fe6d30be2543b85c…
+   OK  codice tornato alla 3.7.5
+   OK  dati intatti anche dopo il rollback
+
+[1m== riepilogo della prova[0m
+   verifica: 2 · applica: 0 · rollback: 2 · esiti: tutti OK
+   log: /tmp/prova3751_installazione/verifica.log · /tmp/prova3751_installazione/applica.log · /tmp/prova3751_installazione/rollback.log

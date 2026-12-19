@@ -1,0 +1,32 @@
+
+[1mARCHIVIO[0m /home/user/OpenMontage/consegna_3.7.5.1/KORA_3.7.5.1_aggiornamento_macOS_Intel.zip
+   byte:   3556103
+   sha256: 35ddfe393e633a5d027dacefb14bb8f718672277d07a42752dd43c2e8f83de18
+   [32mPASS[0m il file .sha256 dichiara questa impronta
+   [32mPASS[0m archivio leggibile (unzip -t)
+   file:   967
+   [32mPASS[0m SHA256SUMS: 966 file, tutti corrispondenti
+   [32mPASS[0m VERSIONE del pacchetto: 3.7.5.1
+   [32mPASS[0m codice incluso: versione 3.7.5.1
+   [32mPASS[0m presente: frontend compilato (app/kora_studio/frontend/out/index.html)
+   [32mPASS[0m presente: risorse _next (app/kora_studio/frontend/out/_next)
+   [32mPASS[0m presente: prove della 3.7.5.1 (app/tests/kora_studio/test_v3751_import_tipografia.py)
+   [32mPASS[0m presente: fixture della suite (app/tests/kora_studio/fixtures/prj_5a32d5e07a_estratto.json)
+   [32mPASS[0m presente: collaudo a 32 prove (app/tools/collaudo_3751/collaudo_3751.py)
+   [32mPASS[0m presente: motore tipografico (app/kora_studio/agents/testi.py)
+   [32mPASS[0m presente: collaudo dell'installazione (collaudo/collaudo_installazione_3751.py)
+   [32mPASS[0m presente: diagnosi dei progetti (collaudo/diagnosi_progetti_tipografia.py)
+   [32mPASS[0m presente: Teaser 02 ricostruito (collaudo/fixtures/teaser02_contratto.json)
+   [32mPASS[0m presente: specifica JSON autonoma (documenti/SPEC_JSON_3.7.5.1.md)
+   [32mPASS[0m presente: protocollo del collaudo reale (documenti/10_PROTOCOLLO_COLLAUDO_REALE.md)
+   [32mPASS[0m presente: verifica sui progetti esistenti (documenti/11_TEASER02_E_PROGETTI_ESISTENTI.md)
+   [32mPASS[0m presente: script di aggiornamento (aggiorna_kora_3.7.5.1.sh)
+   [32mPASS[0m lo script nel pacchetto è identico a quello del repository
+   [32mPASS[0m nessun file vietato (cache, .venv, kora_data, node_modules, .next, sorgenti frontend)
+   [32mPASS[0m nessun media pesante: il pacchetto è solo codice, test e documenti
+
+[1mESITO[0m  PASS 21 · FAIL 0 · WARN 0
+   byte:   3556103
+   sha256: 35ddfe393e633a5d027dacefb14bb8f718672277d07a42752dd43c2e8f83de18
+   lavoro: /tmp/verifica_archivio.08IWup (si può cancellare)
+   ARCHIVIO VERIFICATO

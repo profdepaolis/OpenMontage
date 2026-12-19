@@ -1,0 +1,61 @@
+
+[1m1[0m Installazione
+   [32mPASS[0m Presente: kora_studio
+   [32mPASS[0m Presente: kora_data
+   [32mPASS[0m Presente: assets
+   [32mPASS[0m Presente: .venv
+   [32mPASS[0m Presente: start.sh
+   ·  ~/Documents/Kora Studio Light
+   [33mWARN[0m Sistema non macOS · Linux 6.1.158+: ambiente di collaudo
+
+[1m2[0m Ambiente Python esistente (.venv riusata)
+   [32mPASS[0m Python della .venv · 3.11.2 · ~/Documents/Kora Studio Light/.venv/bin/python
+   [32mPASS[0m pip della .venv disponibile · 26.3.1
+
+[1m3[0m Dipendenze (verificate, NON aggiornate)
+   [32mPASS[0m Import: pyyaml
+   [32mPASS[0m Import: pydantic
+   [32mPASS[0m Import: jsonschema
+   [32mPASS[0m Import: python-dotenv
+   [32mPASS[0m Import: Pillow
+   [32mPASS[0m Import: numpy
+   [32mPASS[0m Import: requests
+   [32mPASS[0m Import: fastapi
+   [32mPASS[0m Import: uvicorn
+   [33mWARN[0m ffmpeg assente · brew install ffmpeg
+   [33mWARN[0m ffprobe assente · brew install ffmpeg
+   [32mPASS[0m Spazio libero · 18148 MB
+
+[1m4[0m Versione installata
+   [32mPASS[0m Versione del codice in cartella · 3.7.5
+
+[1m5[0m Dati, credenziali e firma sonora (sola lettura)
+   ·  progetti 0 · vault 0 file · database si
+   [33mWARN[0m Firma ufficiale non trovata in questa cartella · nessun file con SHA-256 d7d6ebae…52b2: non sarà toccata
+   ·  .env presente (contenuto mai letto né stampato) · Cartesia: chiave presente
+   [32mPASS[0m config.yaml presente · sarà conservato com'è
+   [32mPASS[0m Database integro (integrity_check) · ~/Documents/Kora Studio Light/kora_data/kora_studio.db
+   ·  progetti nel database: 2
+   [32mPASS[0m Progetto prj_5a32d5e07a presente · revisione 61
+
+[1m6[0m Processo in esecuzione sulla porta 8020
+   [33mWARN[0m Nessun processo sulla porta 8020 · il backend non è avviato (non è un errore)
+
+[1m7[0m Interfaccia già compilata
+   [32mPASS[0m Interfaccia presente · kora_studio/frontend/out/index.html · 22975 byte
+   [32mPASS[0m Risorse _next presenti · 33 file
+
+[1m8[0m Protezione del backup stabile 3.7.5
+   [32mPASS[0m Backup stabile 3.7.5 registrato (sola lettura) · KORA_backup_3.7.5_20261218-222156 · impronta 6e58d54e6319a026…
+
+[1m9[0m Stili importati nei progetti esistenti (sola lettura)
+   [33mWARN[0m Stili importati nei progetti (verifica) · strumento di diagnosi non trovato
+
+[1mRapporto[0m verifica non distruttiva
+   rapporto: /tmp/prova3751_installazione/verifica.json
+
+[1mRIEPILOGO[0m  KORA Studio Light 3.7.5.1 · ~/Documents/Kora Studio Light
+   PASS 24 · FAIL 0 · WARN 6
+   Dati:     kora_data non è mai stata sostituita
+   Backup stabile 3.7.5: ~/KORA_backup_3.7.5_20261218-222156 — impronta 6e58d54e6319a026… (mai scritto)
+   Esito: PASS con 6 avvisi.

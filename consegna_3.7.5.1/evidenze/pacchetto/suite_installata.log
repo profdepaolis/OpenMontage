@@ -1,0 +1,8 @@
+..................                                                       [100%]
+=============================== warnings summary ===============================
+tests/kora_studio/test_v3751_import_tipografia.py::test_il_colore_importato_non_diventa_avorio
+  /tmp/prova3751_installazione/home/Documents/Kora Studio Light/tests/kora_studio/test_v3751_import_tipografia.py:416: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    pixel = [p[:3] for p in immagine.convert("RGBA").getdata() if p[3] > 240]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+18 passed, 1 warning in 0.47s
