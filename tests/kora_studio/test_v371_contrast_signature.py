@@ -533,6 +533,12 @@ def test_protocollo_json_accetta_firma_e_contrasto():
 
 
 def test_json_senza_firma_resta_senza_firma():
+    """3.7.5.2 — «non dichiarata» non è «spenta»: il blocco resta vuoto.
+
+    Fino alla 3.7.5.1 l'assenza del blocco diventava `abilitata: False`, cioè un
+    rifiuto che il JSON non aveva mai scritto. Ora l'assenza è `{}` e la
+    decisione spetta alla predefinita del brand (`agents.firma.decisione`).
+    """
     from kora_studio import reel_spec
 
     dati = {
@@ -541,7 +547,8 @@ def test_json_senza_firma_resta_senza_firma():
         "scene": [{"numero": 1, "durata_secondi": 3, "materiale": "clip.mp4"}],
     }
     normalizzato = reel_spec.normalizza(dati)
-    assert normalizzato["firma_vocale"]["abilitata"] is False
+    assert normalizzato["firma_vocale"] == {}
+    assert "abilitata" not in normalizzato["firma_vocale"]
 
 
 # --------------------------------------------------------------------------- #

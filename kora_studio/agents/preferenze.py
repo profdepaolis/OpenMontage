@@ -115,39 +115,32 @@ def voce(preferenze: Optional[dict[str, Any]]) -> dict[str, Any]:
 
 
 def firma(preferenze: Optional[dict[str, Any]]) -> dict[str, Any]:
-    """La firma sonora istituzionale: un elemento di brand, non una traccia voce."""
-    from kora_studio.agents import sonic_signature
+    """La firma sonora: un elemento di brand, con la provenienza della decisione.
 
-    prefs = preferenze or {}
-    # 3.7.5 — la firma è una decisione persistente: il valore del reel_spec è
-    # materializzato in `preferences.firma_vocale` all'importazione (o dalla
-    # migrazione). Nessun consumatore rilegge il JSON per decidere.
-    da = "preferences.firma_vocale"
-    grezzo = prefs.get("firma_vocale")
-    if not isinstance(grezzo, dict):
-        return {
-            "abilitata": False,
-            "config": sonic_signature.normalizza_config(None),
-            "da": "assente",
-            "indipendente_dalla_voce": True,
-            "motivo": "il progetto non chiede la firma sonora",
-        }
-    config = sonic_signature.normalizza_config(grezzo)
-    abilitata = bool(config.get("abilitata"))
-    if abilitata:
-        motivo = (
-            "asset approvato riusato: la firma si monta anche senza narrazione"
-            if config.get("usa_asset_approvato")
-            else "firma richiesta dai parametri del progetto"
-        )
-    else:
-        motivo = "firma disattivata nello stato del progetto"
+    3.7.5.2 — questa funzione **non** decide più da sola: delega a
+    `kora_studio.agents.firma.decisione`, che è l'unica fonte e conosce i tre
+    stati (non specificata / attiva / disattivata), il ripiego sul `reel_spec`
+    e la predefinita del brand. Qui resta la forma storica del risultato, più i
+    campi nuovi, così chi legge non deve cambiare.
+    """
+    from kora_studio.agents import firma as _firma
+
+    decisione = _firma.decisione(preferenze)
     return {
-        "abilitata": abilitata,
-        "config": config,
-        "da": da,
+        "abilitata": bool(decisione["abilitata"]),
+        "config": decisione["config"],
+        "da": decisione["origine"],
+        "stato": decisione["stato"],
+        "origine": decisione["origine"],
+        "montabile": bool(decisione["montabile"]),
+        "motivo": decisione["motivo"],
         "indipendente_dalla_voce": True,
-        "motivo": motivo,
+        "coerenza": decisione["coerenza"],
+        "predefinita": decisione["predefinita"],
+        "firma": decisione["firma"],
+        "impronta": decisione["impronta"],
+        "chiamate_api": 0,
+        "protocollo": decisione["protocollo"],
     }
 
 

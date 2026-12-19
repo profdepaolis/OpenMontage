@@ -498,33 +498,41 @@ def preflight(
         )
 
     # --- firma sonora ------------------------------------------------------- #
-    firma_cfg = sonic_signature.normalizza_config((reel_spec or {}).get("firma_vocale"))
-    if firma_cfg.get("abilitata"):
-        asset = sonic_signature.asset_attuale()
-        if asset and asset.get("approvato"):
-            controlli.append(
-                _esito(
-                    "Firma sonora",
-                    PASS,
-                    f"asset approvato in libreria ({asset.get('durata_sec')} s): sarà riusato, nessuna chiamata",
-                )
+    # 3.7.5.2 — la stessa decisione della pipeline e del Mixer: prima il preflight
+    # leggeva il reel_spec e poteva dire «firma ok» mentre il render la saltava.
+    from kora_studio.agents import firma as _firma
+
+    decisione_firma = _firma.decisione(project)
+    if decisione_firma.get("abilitata") and decisione_firma.get("montabile"):
+        firma_asset = decisione_firma.get("firma") or {}
+        controlli.append(
+            _esito(
+                "Firma sonora",
+                PASS,
+                "asset approvato in libreria "
+                f"({firma_asset.get('durata_sec')} s): sarà riusato, nessuna chiamata "
+                f"(stato: {decisione_firma.get('stato')}, origine: {decisione_firma.get('origine')})",
             )
-        else:
-            voce_firma = _voice_id_profilo(str(firma_cfg.get("profilo") or "brando"))
-            controlli.append(
-                _esito(
-                    "Firma sonora",
-                    WARNING,
-                    "nessun asset approvato in libreria: "
-                    + (
-                        f"verrà generata con il profilo «{firma_cfg.get('profilo')}»"
-                        if voce_firma
-                        else "serve un Voice ID Cartesia per il profilo dichiarato"
-                    ),
-                )
+        )
+    elif decisione_firma.get("abilitata"):
+        controlli.append(
+            _esito(
+                "Firma sonora",
+                WARNING,
+                "la firma è richiesta ma non è montabile: "
+                + str((decisione_firma.get("coerenza") or {}).get("note") or decisione_firma.get("motivo")),
             )
+        )
     else:
-        controlli.append(_esito("Firma sonora", PASS, "non richiesta dal progetto"))
+        controlli.append(
+            _esito(
+                "Firma sonora",
+                PASS,
+                "non montata: "
+                + str(decisione_firma.get("motivo"))
+                + f" (stato: {decisione_firma.get('stato')}, origine: {decisione_firma.get('origine')})",
+            )
+        )
 
     bloccanti = [c for c in controlli if c["esito"] == FAIL and c["bloccante"]]
     return {
@@ -636,21 +644,35 @@ def produci_da_json(
         return risultato
 
     # --- 3. firma sonora: riuso prima, sintesi solo se serve ---------------- #
-    # 3.7.5 — la firma è una decisione del progetto (`preferenze.firma`), non una
-    # chiave letta a ogni produzione: la stessa che legge il Mixer.
-    from kora_studio.agents import preferenze as _preferenze
+    # 3.7.5.2 — una sola fonte per la decisione (`agents.firma`), la stessa del
+    # Mixer, del preflight e del montaggio. E `client=None`: la firma si riusa o
+    # non si monta, **non** si sintetizza durante un render (nessuna spesa, nessuna
+    # sostituzione silenziosa dell'asset approvato).
+    from kora_studio.agents import firma as _firma
 
-    decisioni_firma = _preferenze.firma(proj.get("preferences") or {})
-    firma_cfg = sonic_signature.normalizza_config(decisioni_firma.get("config"))
-    firma = {"richiesta": bool(firma_cfg.get("abilitata"))}
+    decisioni_firma = _firma.decisione(proj)
+    firma_cfg = decisioni_firma.get("config") or {}
+    firma = {
+        "richiesta": bool(decisioni_firma.get("abilitata")),
+        "stato": decisioni_firma.get("stato"),
+        "origine": decisioni_firma.get("origine"),
+        "motivo": decisioni_firma.get("motivo"),
+        "chiamate_api": 0,
+    }
     if firma_cfg.get("abilitata"):
-        risoluzione = sonic_signature.risolvi_per_reel(firma_cfg, client=client)
+        risoluzione = sonic_signature.risolvi_per_reel(firma_cfg, client=None)
         durata_firma = float(risoluzione.get("durata_sec") or 0.0)
         ultima = scenes[-1] if scenes else None
-        inizio = (
-            round(float(ultima.start_sec) + float(firma_cfg.get("ingresso_secondi") or 0.0), 3)
-            if (ultima is not None and getattr(ultima, "is_outro", False))
-            else round(max(0.0, durata_totale - durata_firma - 0.15), 3)
+        # 3.7.5.2 — la posizione (intro, outro, fine, secondo) la decide `agents.firma`
+        inizio = _firma.posizione_secondi(
+            decisioni_firma,
+            durata_totale=float(durata_totale),
+            inizio_outro=(
+                float(ultima.start_sec)
+                if (ultima is not None and getattr(ultima, "is_outro", False))
+                else None
+            ),
+            durata_firma=durata_firma,
         )
         firma.update(
             {

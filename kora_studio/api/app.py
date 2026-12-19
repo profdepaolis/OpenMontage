@@ -1535,6 +1535,48 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             "testo_note": anteprima.get("note", []),
         }
 
+    @app.get("/api/brand/firma/libreria")
+    def firma_libreria() -> dict[str, Any]:
+        """3.7.5.2 — le firme disponibili: quella istituzionale e quelle importate."""
+        from kora_studio.agents import firma as _firma
+        from kora_studio.agents import signature_library
+
+        return {
+            **signature_library.elenca(),
+            "impostazioni": _firma.impostazioni(),
+            "capacita": signature_library.capacita(),
+        }
+
+    @app.post(
+        "/api/brand/firma/libreria/predefinita",
+        dependencies=[Depends(_require_local_trust)],
+    )
+    def firma_libreria_predefinita(req: dict[str, Any]) -> dict[str, Any]:
+        from kora_studio.agents import signature_library
+
+        esito = signature_library.imposta_predefinita(str((req or {}).get("firma_id") or ""))
+        if not esito.get("ok"):
+            raise HTTPException(status_code=400, detail=esito.get("motivo") or "firma non impostabile")
+        return esito
+
+    @app.get("/api/brand/firma/impostazioni")
+    def firma_impostazioni() -> dict[str, Any]:
+        from kora_studio.agents import firma as _firma
+
+        return _firma.impostazioni()
+
+    @app.put("/api/brand/firma/impostazioni", dependencies=[Depends(_require_local_trust)])
+    def firma_impostazioni_salva(req: dict[str, Any]) -> dict[str, Any]:
+        """La predefinita per i nuovi Reel. Non tocca i progetti esistenti."""
+        from kora_studio.agents import firma as _firma
+
+        richiesta = req or {}
+        predefinita = richiesta.get("predefinita_nuovi_progetti")
+        return _firma.scrivi_impostazioni(
+            predefinita_nuovi_progetti=None if predefinita is None else bool(predefinita),
+            firma_predefinita=richiesta.get("firma_predefinita"),
+        )
+
     @app.put("/api/brand/firma", dependencies=[Depends(_require_local_trust)])
     def firma_salva(req: dict[str, Any]) -> dict[str, Any]:
         from kora_studio.agents import sonic_signature
@@ -2925,6 +2967,56 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc))
         esito["stato"] = _mixer.stato(director, project_id)
+        return esito
+
+    # ----------------------------------------------------- 3.7.5.2 firma (progetto)
+    @app.get("/api/projects/{project_id}/firma")
+    def firma_del_progetto(project_id: str) -> dict[str, Any]:
+        """La decisione sulla firma **di questo Reel**, con provenienza e motivo."""
+        from kora_studio.agents import firma as _firma
+        from kora_studio.agents import signature_library
+
+        progetto = director.get_project(project_id)
+        if not progetto:
+            raise HTTPException(status_code=404, detail="Progetto non trovato")
+        decisione = _firma.decisione(progetto)
+        return {
+            **decisione,
+            "progetto": {"id": project_id, "titolo": progetto.get("title")},
+            "impostazioni": _firma.impostazioni(),
+            "libreria": signature_library.elenca(),
+            "comandi": ["attiva", "disattivata", "non_specificata"],
+            "ascolto": f"/api/projects/{project_id}/mixer/firma/ascolto",
+            "nota": "cambiare lo stato non sintetizza nulla: si riusa l'asset approvato (0 chiamate)",
+        }
+
+    @app.patch(
+        "/api/projects/{project_id}/firma",
+        dependencies=[Depends(_require_local_trust)],
+    )
+    def firma_imposta(project_id: str, req: dict[str, Any]) -> dict[str, Any]:
+        """Accende, spegne o riporta alla predefinita la firma del singolo Reel."""
+        from kora_studio.agents import firma as _firma
+        from kora_studio.agents import mixer as _mixer
+
+        richiesta = req or {}
+        stato = str(richiesta.get("stato") or richiesta.get("abilitata") or "").strip()
+        if stato.lower() in ("true", "1"):
+            stato = "attiva"
+        elif stato.lower() in ("false", "0"):
+            stato = "disattivata"
+        esito = _mixer.imposta_firma(
+            director,
+            project_id,
+            stato=stato,
+            motivo=str(richiesta.get("motivo") or ""),
+        )
+        if not esito.get("ok"):
+            raise HTTPException(status_code=400, detail=esito.get("motivo") or "stato non valido")
+        esito["stato_progetto"] = _firma.stato_breve(
+            director.get_project(project_id) or {}
+        )
+        esito["mixer"] = _mixer.stato(director, project_id)
         return esito
 
     @app.get("/api/projects/{project_id}/mixer/{traccia}/ascolto")

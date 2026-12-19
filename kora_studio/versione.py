@@ -15,9 +15,10 @@ from __future__ import annotations
 
 #: la versione del prodotto (una sola, per tutta l'applicazione)
 #:
-#: 3.7.5.1 — importazione tipografica (P1), precedenze per campo (P2),
-#: trasparenza (P3/P4), autorizzazione esplicita delle correzioni di contrasto.
-VERSIONE = "3.7.5.1"
+#: 3.7.5.2 — la firma sonora: decisione canonica a tre stati, predefinita del
+#: brand, comando per progetto nel Mixer, impronte che la vedono, libreria delle
+#: firme predisposta (Sonic Signature Studio).
+VERSIONE = "3.7.5.2"
 
 #: protocollo del Piano Effettivo di Composizione (`piano_composizione`)
 PROTOCOLLO_PEC = "kora-piano-composizione/1"

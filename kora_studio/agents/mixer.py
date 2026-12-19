@@ -258,16 +258,25 @@ def _piano_progetto(director: Any, project_id: str) -> tuple[dict[str, Any], dic
     from kora_studio.agents import piano_composizione
 
     decisioni_audio = piano_composizione.audio_del_progetto(progetto, scene)
-    firma_cfg = (decisioni_audio.get("firma") or {}).get("config") or {}
-    firma: dict[str, Any] = {"richiesta": False}
+    traccia_firma = decisioni_audio.get("firma") or {}
+    firma_cfg = traccia_firma.get("config") or {}
+    firma: dict[str, Any] = {
+        "richiesta": bool(traccia_firma.get("richiesta")),
+        "stato": traccia_firma.get("stato"),
+        "origine": traccia_firma.get("origine"),
+        "motivo": traccia_firma.get("motivo"),
+        "montabile": bool(traccia_firma.get("montabile")),
+        "chiamate_api": 0,
+    }
     try:
         from kora_studio.agents import sonic_signature
 
-        if (decisioni_audio.get("firma") or {}).get("richiesta") and firma_cfg.get("abilitata"):
-            risoluzione = sonic_signature.risolvi_per_reel(firma_cfg)
-            firma = {"richiesta": True, **(risoluzione or {})}
-    except Exception:
-        firma = {"richiesta": False}
+        if traccia_firma.get("richiesta") and firma_cfg.get("abilitata"):
+            # senza client: la firma si riusa o non si monta, non si sintetizza mai
+            risoluzione = sonic_signature.risolvi_per_reel(firma_cfg, client=None)
+            firma = {"richiesta": True, **firma, **(risoluzione or {})}
+    except Exception as errore:  # un difetto del resolver non deve far sparire la traccia
+        firma["errore"] = str(errore)
     clip_cues: list[dict[str, Any]] = []
     try:
         from kora_studio.agents.production_json import _clip_audio
@@ -378,14 +387,27 @@ def ascolto(director: Any, project_id: str, traccia: str) -> dict[str, Any]:
     progetto = director.get_project(project_id)
     if not progetto:
         return {"ok": False, "motivo": f"progetto non trovato: {project_id}"}
+    from kora_studio.agents import firma as _firma
+
     mixer = leggi(progetto)
     sorgenti = [s for s in _sorgenti(director, project_id, traccia) if s.get("file") and Path(str(s["file"])).is_file()]
     if not sorgenti:
+        dettaglio = ""
+        if traccia == "firma":
+            decisione_firma = _firma.decisione(progetto)
+            dettaglio = (
+                f" ({decisione_firma.get('motivo')}; stato: {decisione_firma.get('stato')}, "
+                f"origine: {decisione_firma.get('origine')})"
+            )
         return {
             "ok": False,
-            "motivo": f"la traccia «{TRACCE_PER_ID[traccia]['etichetta']}» non ha sorgenti in questo progetto",
+            "motivo": (
+                f"la traccia «{TRACCE_PER_ID[traccia]['etichetta']}» non ha sorgenti in questo progetto"
+                + dettaglio
+            ),
             "traccia": traccia,
             "volume": mixer["tracce"][traccia]["volume"],
+            "decisione": (_firma.decisione(progetto).get("stato") if traccia == "firma" else None),
         }
 
     from kora_studio.media_tools import run_ffmpeg
@@ -516,6 +538,86 @@ def ripristina(director: Any, project_id: str) -> dict[str, Any]:
     return {"ok": True, "mixer": preferenze["mixer"]}
 
 
+def imposta_firma(
+    director: Any,
+    project_id: str,
+    *,
+    stato: str,
+    motivo: str = "",
+) -> dict[str, Any]:
+    """Accende, spegne o riporta alla predefinita la firma **di questo progetto**.
+
+    È l'unico modo per cambiare la decisione senza reimportare il JSON: scrive
+    `preferences.firma_vocale`, conserva i parametri già scelti, crea una
+    revisione e dichiara obsoleto il mix audio (che la firma la contiene).
+
+    Non sintetizza nulla e non tocca l'asset del brand: `chiamate_api` è 0 per
+    costruzione.
+    """
+    from kora_studio.agents import firma as _firma
+
+    richiesto = str(stato or "").strip().lower().replace(" ", "_")
+    if richiesto in ("attiva", "attivo", "on", "accesa", "true", "si", "sì"):
+        richiesto = "attiva"
+    elif richiesto in ("disattivata", "spenta", "off", "false", "no"):
+        richiesto = "disattivata"
+    elif richiesto in ("non_specificata", "predefinita", "auto", "default"):
+        richiesto = "non_specificata"
+    else:
+        return {
+            "ok": False,
+            "motivo": f"stato non riconosciuto: «{stato}» (ammessi: attiva, disattivata, non_specificata)",
+            "chiamate_api": 0,
+        }
+
+    progetto = director.get_project(project_id)
+    if not progetto:
+        raise KeyError(f"progetto non trovato: {project_id}")
+    preferenze = _preferenze_mixer(progetto)
+    prima = _firma.decisione(preferenze)
+
+    if richiesto == "non_specificata":
+        preferenze.pop("firma_vocale", None)
+    else:
+        dichiarato = preferenze.get("firma_vocale")
+        base = dict(dichiarato) if isinstance(dichiarato, dict) else {}
+        if not base:
+            # si parte dalla dichiarazione del reel_spec, se c'è: è già una scelta
+            archiviato = (preferenze.get("reel_spec") or {}).get("firma_vocale")
+            base = dict(archiviato) if isinstance(archiviato, dict) else {}
+        if not base:
+            base = _firma._config_da_brand()  # parametri della firma approvata
+        base["stato"] = richiesto
+        base["abilitata"] = richiesto == "attiva"
+        base.setdefault("firma_id", _firma.ID_ISTITUZIONALE)
+        preferenze["firma_vocale"] = base
+
+    dopo = _firma.decisione(preferenze)
+    cambiata = prima["impronta"] != dopo["impronta"]
+    if cambiata:
+        _scrivi_preferenze(
+            director,
+            project_id,
+            preferenze,
+            motivo or f"Mixer: firma {richiesto.replace('_', ' ')}",
+        )
+        try:
+            director.invalidate_audio(project_id, f"firma {richiesto}")
+        except Exception:
+            pass
+    return {
+        "ok": True,
+        "cambiata": cambiata,
+        "stato": dopo["stato"],
+        "abilitata": dopo["abilitata"],
+        "montabile": dopo["montabile"],
+        "origine": dopo["origine"],
+        "motivo": dopo["motivo"],
+        "chiamate_api": 0,
+        "decisione": dopo,
+    }
+
+
 def stato(director: Any, project_id: str) -> dict[str, Any]:
     """Tutto ciò che il pannello deve mostrare, compreso ciò che non può fare."""
     progetto = director.get_project(project_id)
@@ -539,11 +641,27 @@ def stato(director: Any, project_id: str) -> dict[str, Any]:
                 "presente": bool(_sorgenti(director, project_id, ident)),
             }
         )
+    from kora_studio.agents import firma as _firma
+
+    # 3.7.5.2 — la stessa decisione del montaggio e del preflight
+    decisione_firma = _firma.decisione(progetto)
     return {
         "ok": True,
         "project_id": project_id,
         "mixer": mixer,
         "tracce": tracce,
+        "firma": {
+            "stato": decisione_firma.get("stato"),
+            "abilitata": decisione_firma.get("abilitata"),
+            "montabile": decisione_firma.get("montabile"),
+            "origine": decisione_firma.get("origine"),
+            "motivo": decisione_firma.get("motivo"),
+            "coerenza": decisione_firma.get("coerenza"),
+            "predefinita": decisione_firma.get("predefinita"),
+            "firma": decisione_firma.get("firma"),
+            "impronta": decisione_firma.get("impronta"),
+            "comandi": ["attiva", "disattivata", "non_specificata"],
+        },
         "render": {
             "stato": (render or {}).get("stato"),
             "messaggio": (render or {}).get("messaggio"),

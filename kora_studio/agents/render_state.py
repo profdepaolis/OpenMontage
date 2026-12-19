@@ -109,7 +109,12 @@ def impronta_progetto(
     impianto: Optional[dict[str, Any]] = None,
     opzioni_outro: Optional[dict[str, Any]] = None,
 ) -> str:
-    """L'impronta di ciò che il render userebbe **adesso**."""
+    """L'impronta di ciò che il render userebbe **adesso**.
+
+    3.7.5.2 — entra anche la **decisione sulla firma**: prima l'impronta guardava
+    solo i pixel e un MP4 senza firma restava «aggiornato» dopo averla accesa.
+    """
+    from kora_studio.agents import firma as _firma
     from kora_studio.agents import typography
 
     prefs = project.get("preferences") or {}
@@ -152,8 +157,37 @@ def impronta_progetto(
                 "contrasto": (impianto.get("globale") or {}).get("contrasto"),
                 "preset_attivo": impianto.get("preset_attivo"),
             },
+            # 3.7.5.2 — il suono del Reel, per la parte che si decide in progetto:
+            # se cambia la firma (o il suo asset), il video non è più quello giusto
+            "audio": _nodo_audio(project, _firma),
         }
     )
+
+
+def _nodo_audio(project: dict[str, Any], modulo_firma: Any) -> dict[str, Any]:
+    """Il nodo audio dell'impronta: decisione della firma e provenienza."""
+    try:
+        decisione = modulo_firma.decisione(project)
+    except Exception as errore:  # un difetto qui non deve rendere impossibile il confronto
+        return {"errore": str(errore)}
+    firma = decisione.get("firma") or {}
+    config = decisione.get("config") or {}
+    return {
+        "firma": {
+            "stato": decisione.get("stato"),
+            "abilitata": decisione.get("abilitata"),
+            "origine": decisione.get("origine"),
+            "impronta": decisione.get("impronta"),
+            "id": firma.get("id"),
+            "sha256": firma.get("sha256"),
+            "durata_sec": firma.get("durata_sec"),
+            "volume": config.get("volume"),
+            "posizione": config.get("posizione"),
+            "punto_sec": config.get("punto_sec"),
+        },
+        "senza_audio": bool((project.get("preferences") or {}).get("senza_audio")),
+        "voiceover_abilitato": bool((project.get("preferences") or {}).get("voiceover_abilitato")),
+    }
 
 
 def componenti(

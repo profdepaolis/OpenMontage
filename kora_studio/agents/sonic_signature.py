@@ -252,6 +252,9 @@ def percorso_meta(base: Optional[Path] = None) -> Path:
 def config_default() -> dict[str, Any]:
     return {
         "abilitata": False,
+        # 3.7.5.2 — identità della firma nella libreria e punto d'ingresso
+        "firma_id": "istituzionale",
+        "punto_sec": 0.0,
         "profilo": "brando",
         "testo": TESTO_FIRMA,
         "usa_asset_approvato": True,
@@ -276,7 +279,13 @@ def normalizza_config(grezzo: Optional[dict[str, Any]]) -> dict[str, Any]:
     base["testo"] = str(base.get("testo") or TESTO_FIRMA).strip() or TESTO_FIRMA
     base["profilo"] = str(base.get("profilo") or "brando").strip().lower()
     posizione = str(base.get("posizione") or "outro").strip().lower()
-    base["posizione"] = posizione if posizione in ("outro", "fine") else "outro"
+    # 3.7.5.2 — posizione: intro, outro, fine Reel o un secondo dichiarato
+    base["posizione"] = posizione if posizione in ("intro", "outro", "fine", "secondi") else "outro"
+    base["firma_id"] = str(base.get("firma_id") or "istituzionale").strip() or "istituzionale"
+    try:
+        base["punto_sec"] = max(0.0, float(base.get("punto_sec") or 0.0))
+    except (TypeError, ValueError):
+        base["punto_sec"] = 0.0
     try:
         base["volume"] = max(0.0, min(1.5, float(base.get("volume") or 0.9)))
     except (TypeError, ValueError):

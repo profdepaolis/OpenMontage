@@ -1617,26 +1617,39 @@ class KoraDirector:
         arriva da `preferenze`, che la tratta come elemento di brand: si monta
         con la voce spenta, e riusa l'asset approvato senza chiamare Cartesia.
         """
-        from kora_studio.agents import preferenze as _preferenze
+        from kora_studio.agents import firma as _firma
         from kora_studio.agents import sonic_signature
 
-        decisione = _preferenze.firma((proj or {}).get("preferences") or {})
+        # 3.7.5.2 — una sola fonte: la decisione canonica (tre stati, predefinita
+        # del brand, ripiego sul reel_spec). Nessun ramo la interpreta a modo suo.
+        decisione = _firma.decisione(proj or {})
         config = decisione.get("config") or {}
         firma: dict[str, Any] = {
             "richiesta": bool(decisione.get("abilitata")),
+            "stato": decisione.get("stato"),
+            "origine": decisione.get("origine"),
             "indipendente_dalla_voce": True,
             "motivo": decisione.get("motivo"),
             "chiamate_api": 0,
+            "firma_id": decisione.get("firma", {}).get("id"),
+            "coerenza": decisione.get("coerenza"),
+            "impronta_decisione": decisione.get("impronta"),
         }
         if not decisione.get("abilitata"):
             return firma
         risoluzione = sonic_signature.risolvi_per_reel(config, client=None)
         durata_firma = float(risoluzione.get("durata_sec") or 0.0)
         ultima = scenes[-1] if scenes else None
+        inizio_outro = None
         if ultima is not None and getattr(ultima, "is_outro", False):
-            inizio = round(float(ultima.start_sec) + float(config.get("ingresso_secondi") or 0.0), 3)
-        else:
-            inizio = round(max(0.0, float(durata_sec) - durata_firma - 0.15), 3)
+            inizio_outro = float(ultima.start_sec)
+        # 3.7.5.2 — posizione: intro, outro, fine Reel o secondo dichiarato
+        inizio = _firma.posizione_secondi(
+            decisione,
+            durata_totale=float(durata_sec),
+            inizio_outro=inizio_outro,
+            durata_firma=durata_firma,
+        )
         percorso = str(risoluzione.get("file") or "")
         controllo = sonic_signature.verifica_integrita(Path(percorso) if percorso else None)
         firma.update(
@@ -2311,21 +2324,48 @@ class KoraDirector:
         self.save_project_snapshot(project_id, reason, "CinematicPreview")
 
     @staticmethod
-    def audio_signature(scenes: list[StoryboardScene], fps: int = DEFAULT_FPS) -> str:
-        """Impronta dei contenuti da cui dipende il mix: testo, voce, durata, ordine."""
+    def firma_impronta(progetto: Optional[dict[str, Any]]) -> str:
+        """L'impronta della decisione sulla firma: entra nel mix e nella cache.
+
+        3.7.5.2 — senza questa riga accendere la firma non rendeva obsoleto né il
+        mix né l'anteprima: il file vecchio restava «valido» e il Reel usciva
+        senza firma pur dichiarandola.
+        """
+        from kora_studio.agents import firma as _firma
+
+        try:
+            return str(_firma.decisione(progetto or {}).get("impronta") or "")
+        except Exception:
+            return ""
+
+    @staticmethod
+    def audio_signature(
+        scenes: list[StoryboardScene],
+        fps: int = DEFAULT_FPS,
+        firma_sig: str = "",
+    ) -> str:
+        """Impronta dei contenuti da cui dipende il mix: testo, voce, durata, ordine.
+
+        3.7.5.2 — `firma_sig` porta l'impronta della decisione sulla firma: se
+        cambia (accesa, spenta, altro asset, altro volume), il mix è obsoleto e
+        l'anteprima non riusa più un audio che non corrisponde.
+        """
         import hashlib
 
-        payload = [
-            {
-                "n": scene.scene_number,
-                "text": scene.spoken_text.strip(),
-                "sub": scene.subtitle_text.strip(),
-                "voice": scene.voice_id,
-                "frames": scene.duration_frames,
-                "outro": scene.is_outro,
-            }
-            for scene in scenes
-        ]
+        payload = {
+            "scene": [
+                {
+                    "n": scene.scene_number,
+                    "text": scene.spoken_text.strip(),
+                    "sub": scene.subtitle_text.strip(),
+                    "voice": scene.voice_id,
+                    "frames": scene.duration_frames,
+                    "outro": scene.is_outro,
+                }
+                for scene in scenes
+            ],
+            "firma": str(firma_sig or ""),
+        }
         return hashlib.sha256(
             json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
         ).hexdigest()[:16]
@@ -2345,7 +2385,11 @@ class KoraDirector:
             proj, scenes = self._project_scenes(project_id)
         except Exception:
             return {"state": "sconosciuto", "valid": False, "path": None, "detail": "storyboard non leggibile"}
-        current = self.audio_signature(scenes, int(proj.get("fps") or DEFAULT_FPS))
+        current = self.audio_signature(
+            scenes,
+            int(proj.get("fps") or DEFAULT_FPS),
+            firma_sig=self.firma_impronta(proj),
+        )
         stored = {}
         if sidecar.is_file():
             try:
@@ -2390,7 +2434,12 @@ class KoraDirector:
         try:
             proj, scenes = self._project_scenes(project_id)
             payload = {
-                "signature": self.audio_signature(scenes, int(proj.get("fps") or DEFAULT_FPS)),
+                "signature": self.audio_signature(
+                    scenes,
+                    int(proj.get("fps") or DEFAULT_FPS),
+                    firma_sig=self.firma_impronta(proj),
+                ),
+                "firma": self.firma_impronta(proj),
                 "scene_count": len(scenes),
                 "built_at": utcnow_iso(),
                 "note": note,
@@ -2468,7 +2517,11 @@ class KoraDirector:
             "fps": PREVIEW_FPS,
             "duration_sec": round(scene.duration_frames / PREVIEW_FPS, 3),
             "duration_frames": scene.duration_frames,
-            "revision": self.audio_signature(scenes, int(proj.get("fps") or DEFAULT_FPS)),
+            "revision": self.audio_signature(
+                scenes,
+                int(proj.get("fps") or DEFAULT_FPS),
+                firma_sig=self.firma_impronta(proj),
+            ),
             "clip": str(clip),
             "url": f"/api/projects/{project_id}/scenes/{scene.scene_number}/preview/video",
             "audio_status": self.audio_state(project_id).get("state"),
@@ -2501,7 +2554,11 @@ class KoraDirector:
         )
         manifest["audio_status"] = audio_state["state"]
         manifest["audio_detail"] = audio_state["detail"]
-        manifest["storyboard_revision"] = self.audio_signature(scenes, int(proj.get("fps") or DEFAULT_FPS))
+        manifest["storyboard_revision"] = self.audio_signature(
+            scenes,
+            int(proj.get("fps") or DEFAULT_FPS),
+            firma_sig=self.firma_impronta(proj),
+        )
         if not manifest.get("cache_hit"):
             for scene in scenes:
                 if scene.preview_status == "pending":

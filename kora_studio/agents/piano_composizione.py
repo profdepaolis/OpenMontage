@@ -275,6 +275,14 @@ def audio_del_progetto(project: dict[str, Any], scene: Optional[list[Any]] = Non
             "config": f.get("config"),
             "indipendente_dalla_voce": True,
             "chiamate_api": 0,
+            # 3.7.5.2 — la traccia dichiara la decisione, non solo il volume:
+            # stato, provenienza, montabilità e coerenza del brand arrivano al Mixer
+            "stato": f.get("stato"),
+            "origine": f.get("origine"),
+            "montabile": f.get("montabile"),
+            "coerenza": f.get("coerenza"),
+            "firma_id": (f.get("config") or {}).get("firma_id"),
+            "impronta_decisione": f.get("impronta"),
         }
     )
     if not f["abilitata"]:

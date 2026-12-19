@@ -472,13 +472,17 @@ def _testi_schermo(grezzi: Any, percorso: str, durata: float, problemi: list[str
 
 
 def _firma_vocale(grezzo: Any, problemi: list[str], avvisi: list[str]) -> dict[str, Any]:
-    """3.7.1 — KORA Sonic Signature: elemento autonomo, spento se non richiesto."""
+    """3.7.1 — KORA Sonic Signature: elemento autonomo, spento se non richiesto.
+
+    3.7.5.2 — il silenzio del JSON **non** è più una disattivazione: se il blocco
+    manca, il risultato è vuoto (`{}`) e la decisione resta «non specificata»,
+    quindi vale la predefinita del brand. Un `abilitata: false` scritto, invece,
+    resta una scelta esplicita e viene conservato come `stato: "disattivata"`.
+    """
     from kora_studio.agents.sonic_signature import normalizza_config
 
     if grezzo in (None, "", {}):
-        cfg = normalizza_config({})
-        cfg["abilitata"] = False
-        return cfg
+        return {}
     if isinstance(grezzo, bool):
         grezzo = {"abilitata": grezzo}
     if not isinstance(grezzo, dict):
@@ -486,6 +490,9 @@ def _firma_vocale(grezzo: Any, problemi: list[str], avvisi: list[str]) -> dict[s
         return normalizza_config({})
     chiavi = {
         "abilitata",
+        "stato",
+        "firma_id",
+        "punto_sec",
         "profilo",
         "testo",
         "usa_asset_approvato",
@@ -506,6 +513,14 @@ def _firma_vocale(grezzo: Any, problemi: list[str], avvisi: list[str]) -> dict[s
         cfg["asset"] = str(grezzo["asset"])
     if cfg["abilitata"] and not str(cfg.get("testo") or "").strip():
         problemi.append("audio.firma_vocale.testo: vuoto")
+    # 3.7.5.2 — lo stato dichiarato viaggia con il blocco: chi legge non deve
+    # indovinare se «abilitata: false» era una scelta o un default
+    stato = str(grezzo.get("stato") or "").strip().lower()
+    if stato in ("non_specificata", "attiva", "disattivata"):
+        cfg["stato"] = stato
+        cfg["abilitata"] = stato == "attiva"
+    else:
+        cfg["stato"] = "attiva" if cfg["abilitata"] else "disattivata"
     return cfg
 
 
