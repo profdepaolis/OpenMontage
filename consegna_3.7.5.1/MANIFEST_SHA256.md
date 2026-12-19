@@ -2,7 +2,7 @@
 
 Sviluppo dell'importazione tipografica sulla baseline **3.7.5 verificata su Mac Intel**
 (tag `v3.7.5-mac-intel-baseline`, motore `96ab6d5`) · motore di questa consegna: commit
-`e444493` · ramo `arena/36db4987-openmontage`.
+`c3c8efa` · ramo `arena/36db4987-openmontage`.
 
 Le impronte qui sotto sono quelle dei file **di questa cartella**. Il commit del motore è
 fisso di proposito: un manifest che cita il proprio commit cambierebbe ogni volta che lo si
@@ -14,7 +14,7 @@ Per verificare, dalla cartella `consegna_3.7.5.1`:
 shasum -a 256 -c <(grep -v '^#' MANIFEST_SHA256.md | grep -v '^$' | grep -v '^```')
 ```
 
-I file elencati: 18.
+I file elencati: 19.
 
 ```
 26506dea2ec8378afb2a7f96dc951d878ed6069c7cf355360794380ab2c68a08  ./00_LEGGIMI.md
@@ -26,6 +26,7 @@ e19cb68479030c367fd1da780aaa3a225df733fa75bb95d2bb3dd58ff78f2eb9  ./05_evidenze_
 c20496d4b9101c58f67ca463ff6eda37185bd32905ba7244f5f329235eb13276  ./06_suite_e_limiti.md
 137c5036411361ccaa581c6e64fc6b6c683d39abcae70961e2a623660fd87396  ./07_SPEC_CHATGPT_3.7.5.1.md
 7a5ecbc88df5e0632d477bdbb32c360de061b17b435b5958a5f9b659e751170e  ./08_COLLAUDO_SUL_MAC.md
+d0ababe0e9acc7d5fec019dbab112e9e0dba7b0d41abc8a91c12cd8cc335c721  ./LINK_DRIVE.md
 08bcbd6a285a117e7ad0421a78cc91786abb7d1f40120992248d1f1b0b373608  ./evidenze/collaudo_3751.json
 d3a1b4676644b611c7c1e55a3650561075bea5478b339aba7cba9d80d48e4e89  ./evidenze/collaudo_baseline_375.json
 69788c5cb0a33ed02b990cf33612ab2e880f95093f2f659a0fb5e2016b5934ad  ./evidenze/fotografia_3751.json
