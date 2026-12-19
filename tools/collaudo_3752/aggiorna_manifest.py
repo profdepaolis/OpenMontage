@@ -49,7 +49,7 @@ rigenera, e non sarebbe più verificabile.
 Per verificare, dalla cartella `consegna_3.7.5.2`:
 
 ```
-shasum -a 256 -c <(grep -E '^[0-9a-f]{64}  ' MANIFEST_SHA256.md)
+shasum -a 256 -c <(grep -v '^#' MANIFEST_SHA256.md | grep -v '^$' | grep -v '^```')
 ```
 
 I file elencati: {len(righe)}.
