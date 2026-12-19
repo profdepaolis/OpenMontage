@@ -1,0 +1,111 @@
+{
+  "protocollo": "kora-collaudo-firma/1",
+  "versione": "3.7.5.2",
+  "quando": "2026-12-19T17:20:12+00:00",
+  "installazione": "/home/user/OpenMontage",
+  "ambiente_isolato": "/tmp/kora_collaudo_firma_2w8lu18v",
+  "dati_veri_toccati": false,
+  "chiamate_cartesia": 0,
+  "conteggi": {
+    "PASS": 19,
+    "FAIL": 0,
+    "WARN": 0
+  },
+  "prove": [
+    {
+      "prova": "1. firma attiva + voce spenta",
+      "esito": "PASS",
+      "dettaglio": "la firma si monta con la voce spenta, 0 chiamate"
+    },
+    {
+      "prova": "2. firma spenta + voce attiva",
+      "esito": "PASS",
+      "dettaglio": "la voce resta, la firma no"
+    },
+    {
+      "prova": "3. firma e voce attive insieme",
+      "esito": "PASS",
+      "dettaglio": "due elementi indipendenti, entrambi nel piano"
+    },
+    {
+      "prova": "4. firma e voce disattivate",
+      "esito": "PASS",
+      "dettaglio": "nessuna delle due, dichiarato"
+    },
+    {
+      "prova": "5. import JSON senza dichiarazione di firma",
+      "esito": "PASS",
+      "dettaglio": "nessuna scelta → firma istituzionale approvata (A.4)"
+    },
+    {
+      "prova": "6. import JSON con firma esplicitamente disattivata",
+      "esito": "PASS",
+      "dettaglio": "una disattivazione dichiarata vince sulla predefinita"
+    },
+    {
+      "prova": "6-bis. dichiarazione del reel_spec (Teaser 02)",
+      "esito": "PASS",
+      "dettaglio": "il Teaser 02: la dichiarazione del JSON non si butta più"
+    },
+    {
+      "prova": "7. recupero di un progetto esistente dal Mixer",
+      "esito": "PASS",
+      "dettaglio": "la decisione diventa del progetto, con revisione"
+    },
+    {
+      "prova": "8. persistenza dopo salvataggio e riavvio",
+      "esito": "PASS",
+      "dettaglio": "sopravvive al riavvio; «non specificata» toglie la chiave"
+    },
+    {
+      "prova": "9. ascolto isolato della firma",
+      "esito": "PASS",
+      "dettaglio": "con la firma accesa c'è una sorgente; spenta, il motivo è dichiarato"
+    },
+    {
+      "prova": "10. invalidazione della cache audio/video al cambio firma",
+      "esito": "PASS",
+      "dettaglio": "mix e anteprima cambiano impronta; il mix vecchio risulta obsoleto"
+    },
+    {
+      "prova": "11. durata della firma disponibile nell'outro",
+      "esito": "PASS",
+      "dettaglio": "2.586 s dentro l'outro (12 → 17 s), posizioni intro/fine/secondi dichiarate"
+    },
+    {
+      "prova": "12. integrità SHA-256 dell'asset e parametri approvati",
+      "esito": "PASS",
+      "dettaglio": "SHA-256 f665dfab32a179cc… coerente; asset mai riscritto"
+    },
+    {
+      "prova": "13. nessuna regressione tipografica rispetto alla 3.7.5.1",
+      "esito": "PASS",
+      "dettaglio": "stessi testi, stesso contrasto: la firma sta in un altro blocco"
+    },
+    {
+      "prova": "P1. la libreria cita l'asset approvato senza copiarlo",
+      "esito": "PASS",
+      "dettaglio": "la libreria cita l'asset approvato, non lo duplica"
+    },
+    {
+      "prova": "P2. la sintesi del Sonic Signature Studio è spenta",
+      "esito": "PASS",
+      "dettaglio": "sintesi spenta: nessuna chiamata, preventivo dichiarato"
+    },
+    {
+      "prova": "P3. importazione di un audio esterno",
+      "esito": "PASS",
+      "dettaglio": "import conservativo, id istituzionale non sovrascrivibile"
+    },
+    {
+      "prova": "P4. predefinita per i nuovi Reel (A.4)",
+      "esito": "PASS",
+      "dettaglio": "predefinita modificabile, senza toccare i progetti"
+    },
+    {
+      "prova": "P5. incoerenza preferenze del brand ↔ asset approvato",
+      "esito": "PASS",
+      "dettaglio": "l'incoerenza brand↔asset è dichiarata, non corretta a sorpresa"
+    }
+  ]
+}

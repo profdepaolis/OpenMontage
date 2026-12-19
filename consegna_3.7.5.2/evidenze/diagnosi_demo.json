@@ -1,0 +1,98 @@
+{
+  "protocollo": "kora-diagnosi-firma/1",
+  "versione": "3.7.5.2",
+  "quando": "2026-12-19T17:20:43+00:00",
+  "database": "/tmp/kdata_3752/kora_studio.db",
+  "installazione": "/home/user/OpenMontage",
+  "asset": {
+    "file": "/tmp/kdata_3752/brand/sonic_signature/kora_sonic_signature.wav",
+    "sha256_prima": "297094188c09b086321fa8fce15efd8c67c480d36197d1751b14d394cc0d94b3",
+    "sha256_dopo": "297094188c09b086321fa8fce15efd8c67c480d36197d1751b14d394cc0d94b3",
+    "invariato": true,
+    "durata_sec": 2.586
+  },
+  "impostazioni": {
+    "protocollo": "kora-firma-impostazioni/1",
+    "predefinita_nuovi_progetti": true,
+    "firma_predefinita": "istituzionale",
+    "file": "/tmp/kdata_3752/brand/firma_impostazioni.json",
+    "esiste": false
+  },
+  "libreria": {
+    "protocollo": "kora-signature-library/1",
+    "libreria": "/tmp/kdata_3752/brand/signature",
+    "firme": [
+      {
+        "id": "istituzionale",
+        "nome": "Firma istituzionale KORA",
+        "testo": "Kora. The Art of Being.",
+        "profilo": "brando",
+        "velocita": 0.88,
+        "emozione": null,
+        "durata_sec": 2.586,
+        "sha256": "297094188c09b086321fa8fce15efd8c67c480d36197d1751b14d394cc0d94b3",
+        "file": "/tmp/kdata_3752/brand/sonic_signature/kora_sonic_signature.wav",
+        "approvata": true,
+        "origine": "istituzionale",
+        "riferimento": "brand/sonic_signature",
+        "impronta_parametri": "e55e558908a6f07250d065ee52a24dba",
+        "modificabile": false,
+        "nota": "l'asset ufficiale non si sposta e non si riscrive: la libreria lo cita",
+        "esiste": true
+      }
+    ],
+    "predefinita": "istituzionale",
+    "sintesi_abilitata": false,
+    "conteggio": 1
+  },
+  "progetti": [
+    {
+      "id": "prj_7a0ef9a1ec",
+      "titolo": "Teaser 02",
+      "aggiornato": "2026-12-19T17:19:09.798195+00:00",
+      "versione_progetto": 2,
+      "stato": "attiva",
+      "origine": "progetto",
+      "abilitata": true,
+      "montabile": true,
+      "motivo": "firma richiesta dal progetto: si monta l'asset approvato (zero chiamate)",
+      "dichiarazione_progetto": {
+        "abilitata": true,
+        "posizione": "outro",
+        "stato": "attiva",
+        "firma_id": "istituzionale"
+      },
+      "dichiarazione_reel_spec": {
+        "abilitata": true,
+        "posizione": "outro"
+      },
+      "firma_id": "istituzionale",
+      "durata_sec": 2.586,
+      "sha256_asset": "297094188c09b086321fa8fce15efd8c67c480d36197d1751b14d394cc0d94b3",
+      "coerenza_ok": true,
+      "coerenza_note": [],
+      "impronta_decisione": "65e1bac90a3057dbeb28f99b039686cb10e96c28edb994c8968559da21b45ff2"
+    },
+    {
+      "id": "prj_567f49535e",
+      "titolo": "Altro progetto",
+      "aggiornato": "2026-12-19T17:19:05.745853+00:00",
+      "versione_progetto": 1,
+      "stato": "disattivata",
+      "origine": "progetto",
+      "abilitata": false,
+      "montabile": false,
+      "motivo": "firma disattivata esplicitamente dal progetto",
+      "dichiarazione_progetto": {
+        "stato": "disattivata"
+      },
+      "dichiarazione_reel_spec": null,
+      "firma_id": "istituzionale",
+      "durata_sec": 2.586,
+      "sha256_asset": "297094188c09b086321fa8fce15efd8c67c480d36197d1751b14d394cc0d94b3",
+      "coerenza_ok": true,
+      "coerenza_note": [],
+      "impronta_decisione": "76121ef33c0f499de382b0e8a680b025cca2612b9a037574b9f84f7ecd210385"
+    }
+  ]
+}

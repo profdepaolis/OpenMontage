@@ -1,0 +1,14 @@
+
+Firma sonora — diagnosi dei progetti (sola lettura)
+==============================================================================
+prj_7a0ef9a1ec  Teaser 02                              firma: SÌ
+    stato attiva · origine progetto · durata 2.586 s
+    perché: firma richiesta dal progetto: si monta l'asset approvato (zero chiamate)
+prj_567f49535e  Altro progetto                         firma: no
+    stato disattivata · origine progetto · durata 2.586 s
+    perché: firma disattivata esplicitamente dal progetto
+
+asset approvato: 297094188c09b086321fa8fce15efd8c67c480d36197d1751b14d394cc0d94b3
+dopo la diagnosi: 297094188c09b086321fa8fce15efd8c67c480d36197d1751b14d394cc0d94b3
+asset invariato: la diagnosi non ha scritto niente
+rapporto: consegna_3.7.5.2/evidenze/diagnosi_demo.json

@@ -1,0 +1,15 @@
+
+progetto: prj_567f49535e — Altro progetto
+database: /tmp/kdata_3752/kora_studio.db
+asset approvato: 297094188c09b086321fa8fce15efd8c67c480d36197d1751b14d394cc0d94b3 · 2.586 s
+
+PRIMA
+  stato disattivata · origine progetto · abilitata False
+  motivo: firma disattivata esplicitamente dal progetto
+DOPO
+  stato attiva · origine progetto · abilitata True
+  motivo: firma richiesta dal progetto: si monta l'asset approvato (zero chiamate)
+impronta della decisione: 76121ef33c0f499d… → 65e1bac90a3057db…
+chiamate previste a Cartesia: 0 (si riusa l'asset approvato)
+
+DRY-RUN: non ho scritto niente. Per applicare aggiungi --applica.

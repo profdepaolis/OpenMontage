@@ -433,11 +433,32 @@ export type MixerTraccia = {
 
 export type MixerConfig = { tracce: Record<string, Partial<MixerTraccia>>; nota?: string };
 
+/** 3.7.5.2 — la decisione sulla firma, con provenienza e motivo. */
+export type MixerFirma = {
+  stato: "non_specificata" | "attiva" | "disattivata" | string;
+  abilitata: boolean;
+  montabile: boolean;
+  origine: string;
+  motivo: string;
+  coerenza?: { ok: boolean; note: string[] };
+  predefinita?: { predefinita_nuovi_progetti: boolean; firma_predefinita: string };
+  firma?: {
+    id?: string | null;
+    testo?: string | null;
+    durata_sec?: number | null;
+    sha256?: string | null;
+    approvata?: boolean;
+  };
+  impronta?: string;
+  comandi: string[];
+};
+
 export type MixerStato = {
   ok: boolean;
   project_id: string;
   mixer: MixerConfig;
   tracce: MixerTraccia[];
+  firma: MixerFirma;
   render: { stato?: string | null; messaggio?: string | null; revisione_video?: number | null };
   limiti: { volume: [number, number]; dissolvenza_sec: [number, number] };
   nota: string;
@@ -562,6 +583,23 @@ export const koraApi = {
     }),
   mixerAscoltoUrl: (id: string, traccia: string, nonce: number) =>
     `/api/projects/${id}/mixer/${traccia}/ascolto?t=${nonce}`,
+
+  // 3.7.5.2 — la firma si accende o si spegne per singolo Reel, senza reimportare
+  // il JSON e senza sintetizzare nulla: si riusa l'asset approvato.
+  firmaProgetto: (id: string) => apiFetch<MixerFirma & { project_id?: string }>(`/api/projects/${id}/firma`),
+  firmaImposta: (id: string, stato: "attiva" | "disattivata" | "non_specificata", motivo?: string) =>
+    apiFetch<{
+      ok: boolean;
+      cambiata: boolean;
+      stato: string;
+      abilitata: boolean;
+      montabile: boolean;
+      origine: string;
+      motivo: string;
+      chiamate_api: number;
+      stato_progetto?: MixerFirma;
+      mixer?: MixerStato;
+    }>(`/api/projects/${id}/firma`, { method: "PATCH", body: JSON.stringify({ stato, motivo }) }),
 
   // Voice Director: la regia si fa per segmento, mai senza conferma.
   voceStato: (id: string) => apiFetch<VoceStato>(`/api/projects/${id}/voce`),

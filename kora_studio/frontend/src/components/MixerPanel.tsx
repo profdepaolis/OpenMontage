@@ -19,6 +19,7 @@ export function MixerPanel({ projectId }: { projectId: string; projectTitle?: st
   const [errore, setErrore] = useState<string | null>(null);
   const [avviso, setAvviso] = useState<string | null>(null);
   const [salvataggio, setSalvataggio] = useState(false);
+  const [firmaInCorso, setFirmaInCorso] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
 
   const carica = useCallback(async () => {
@@ -85,6 +86,26 @@ export function MixerPanel({ projectId }: { projectId: string; projectTitle?: st
     }
   };
 
+  const impostaFirma = async (statoNuovo: "attiva" | "disattivata" | "non_specificata") => {
+    setFirmaInCorso(true);
+    setErrore(null);
+    setAvviso(null);
+    try {
+      const esito = await koraApi.firmaImposta(projectId, statoNuovo);
+      if (esito.mixer) setStato(esito.mixer);
+      else await carica();
+      setAvviso(
+        esito.cambiata
+          ? `Firma ${esito.stato === "attiva" ? "accesa" : esito.stato === "disattivata" ? "spenta" : "riportata alla predefinita"}: vale dal prossimo render (nessuna sintesi, ${esito.chiamate_api} chiamate).`
+          : "Nessun cambiamento: la firma era già così."
+      );
+    } catch (err) {
+      setErrore((err as Error).message);
+    } finally {
+      setFirmaInCorso(false);
+    }
+  };
+
   const ascolta = async (traccia: MixerTraccia) => {
     const url = koraApi.mixerAscoltoUrl(projectId, traccia.id, Date.now());
     try {
@@ -135,6 +156,69 @@ export function MixerPanel({ projectId }: { projectId: string; projectTitle?: st
           </div>
         </div>
       </div>
+
+      {stato.firma && (
+        <div className="rounded-2xl border border-[#E6DCC9] bg-white p-3" data-kora-panel="mixer-firma">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold text-[#1D1B18]">Firma sonora di questo Reel</p>
+              <p className="mt-0.5 text-[10px] text-[#8B8578]">{stato.firma.motivo}</p>
+            </div>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[9px] ${
+                stato.firma.abilitata ? "bg-[#EAF3EA] text-[#2F5D34]" : "bg-[#F7F3EA] text-[#8B8578]"
+              }`}
+            >
+              {stato.firma.stato} · da {stato.firma.origine}
+            </span>
+          </div>
+
+          <p className="mt-2 text-[10px] text-[#6C6459]">
+            {stato.firma.firma?.testo || "firma istituzionale"}
+            {stato.firma.firma?.durata_sec ? ` · ${Number(stato.firma.firma.durata_sec).toFixed(3)} s` : ""}
+            {stato.firma.montabile ? " · asset approvato presente" : " · nessun asset montabile"}
+            {stato.firma.predefinita?.predefinita_nuovi_progetti === false ? " · predefinita spenta" : ""}
+          </p>
+          {stato.firma.coerenza && !stato.firma.coerenza.ok && (
+            <p className="mt-1 text-[10px] text-[#8C3B20]">
+              {stato.firma.coerenza.note.join(" · ")}
+            </p>
+          )}
+
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={firmaInCorso || stato.firma.stato === "attiva"}
+              onClick={() => void impostaFirma("attiva")}
+              className="rounded-lg bg-[#1D1B18] px-2 py-1 text-[10px] text-[#F7F3EA] hover:bg-[#33302B] disabled:opacity-40"
+            >
+              accendi la firma
+            </button>
+            <button
+              type="button"
+              disabled={firmaInCorso || stato.firma.stato === "disattivata"}
+              onClick={() => void impostaFirma("disattivata")}
+              className="rounded-lg bg-[#F7F3EA] px-2 py-1 text-[10px] text-[#4A443C] hover:bg-[#EDE6D9] disabled:opacity-40"
+            >
+              spegni la firma
+            </button>
+            <button
+              type="button"
+              disabled={firmaInCorso || stato.firma.stato === "non_specificata"}
+              onClick={() => void impostaFirma("non_specificata")}
+              className="rounded-lg bg-[#F7F3EA] px-2 py-1 text-[10px] text-[#4A443C] hover:bg-[#EDE6D9] disabled:opacity-40"
+              title="torna alla scelta del brand: nessuna decisione salvata sul progetto"
+            >
+              usa la predefinita
+            </button>
+            {firmaInCorso && <span className="text-[10px] text-[#8B8578]">salvo la scelta…</span>}
+          </div>
+          <p className="mt-2 text-[10px] text-[#8B8578]">
+            Accendere la firma non chiama Cartesia: si monta l&apos;asset approvato. Il mix e il video
+            precedenti risultano da rifare.
+          </p>
+        </div>
+      )}
 
       <div className="grid gap-3 md:grid-cols-2">
         {stato.tracce.map((traccia) => {

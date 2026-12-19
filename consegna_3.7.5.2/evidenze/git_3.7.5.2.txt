@@ -1,0 +1,23 @@
+c423926 3.7.5.2 — la firma sonora: una decisione sola, tre stati, comando per progetto
+788ce08 3.7.5.1 audit: deposito su Drive (12 + evidenze + strumenti) e link con impronte
+db97d9d 3.7.5.1 audit: la firma sonora nei progetti importati
+
+== file toccati dalla 3.7.5.2 ==
+ kora_studio/agents/director.py                    | 101 +++-
+ kora_studio/agents/firma.py                       | 370 ++++++++++++
+ kora_studio/agents/mixer.py                       | 134 ++++-
+ kora_studio/agents/piano_composizione.py          |   8 +
+ kora_studio/agents/preferenze.py                  |  53 +-
+ kora_studio/agents/production_json.py             |  94 +--
+ kora_studio/agents/render_state.py                |  36 +-
+ kora_studio/agents/signature_library.py           | 369 ++++++++++++
+ kora_studio/agents/sonic_signature.py             |  11 +-
+ kora_studio/api/app.py                            |  92 +++
+ kora_studio/frontend/package-lock.json            |   4 +-
+ kora_studio/frontend/package.json                 |   2 +-
+ kora_studio/installer/VERSIONE                    |   2 +-
+ kora_studio/reel_spec.py                          |  23 +-
+ kora_studio/versione.py                           |   7 +-
+ tests/kora_studio/test_v371_contrast_signature.py |   9 +-
+ tests/kora_studio/test_v3752_firma.py             | 667 ++++++++++++++++++++++
+ 17 files changed, 1872 insertions(+), 110 deletions(-)
