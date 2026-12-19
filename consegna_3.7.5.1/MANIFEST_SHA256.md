@@ -2,7 +2,7 @@
 
 Sviluppo dell'importazione tipografica sulla baseline **3.7.5 verificata su Mac Intel**
 (tag `v3.7.5-mac-intel-baseline`, motore `96ab6d5`) · motore di questa consegna: commit
-`4472e69` · ramo `arena/36db4987-openmontage`.
+`30f0326` · ramo `arena/36db4987-openmontage`.
 
 Le impronte qui sotto sono quelle dei file **di questa cartella**. Il commit del motore è
 fisso di proposito: un manifest che cita il proprio commit cambierebbe ogni volta che lo si
