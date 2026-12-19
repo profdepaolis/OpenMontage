@@ -249,10 +249,17 @@ blocco `stile` quando il file è generato da un sistema che ragiona per oggetti.
 }
 ```
 
-**Sinonimi accettati** (ricondotti al campo canonico, con avviso se il vocabolario è
-ambigua): `dimensione_px`, `size_px`, `font_size`, `dimension` → `dimensione`;
-`position` → `posizione`; `align` → `allineamento`; `color` → `colore`;
+**Sinonimi accettati** (ricondotti al campo canonico, senza perdere il valore):
+`dimensione_px`, `size_px`, `font_size`, `dimension` → `dimensione`;
+`position` → `posizione`; `align` → `allineamento`; `color` → `colore_hex`;
 `style`, `tipografia` → `stile`.
+
+**Famiglie.** I nomi del protocollo e quelli del motore tipografico sono tradotti
+all'importazione: `kora_serif` → Playfair (`brand_default`), `kora_sans` → Space Grotesk
+(`space_grotesk`), `kora_serif_italic` → Playfair corsivo. Senza questa traduzione il nome
+restava «famiglia sconosciuta» e il testo usciva nel font di ruolo: il valore c'era, ma non
+arrivava ai pixel. Lo stesso vale per il colore: `colore` e `colore_hex` sono **un solo
+campo** e si allineano al livello più forte (file, preset o pannello).
 
 **Conflitto piatto/annidato.** Vince il campo piatto (è la forma validata dal
 protocollo) e il conflitto **non** è silenzioso: finisce in `origine.conflitti` con i

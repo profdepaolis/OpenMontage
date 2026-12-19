@@ -1,6 +1,6 @@
 {
   "versione": "3.7.5.1",
-  "data": "2026-12-18T23:28:31",
+  "data": "2026-12-18T23:45:23",
   "esiti": [
     {
       "id": "import.avvisi",
@@ -79,12 +79,12 @@
     {
       "id": "import.scena1.colore_font",
       "esito": "PASS",
-      "dettaglio": "colore #F7F3EA, famiglia kora_serif"
+      "dettaglio": "colore #F7F3EA, famiglia brand_default"
     },
     {
       "id": "import.scena2.colore_font",
       "esito": "PASS",
-      "dettaglio": "colore #B59A62, famiglia kora_sans"
+      "dettaglio": "colore #B59A62, famiglia space_grotesk"
     },
     {
       "id": "import.scena3.colore_font",
@@ -94,7 +94,7 @@
     {
       "id": "import.scena4.colore_font",
       "esito": "PASS",
-      "dettaglio": "colore #F7F3EA, famiglia kora_serif"
+      "dettaglio": "colore #F7F3EA, famiglia brand_default"
     },
     {
       "id": "import.scena3.sinonimi",
@@ -190,8 +190,8 @@
             "ambito": "default"
           },
           "colore": {
-            "livello": "ruolo",
-            "ambito": "default"
+            "livello": "import",
+            "ambito": "testo"
           },
           "opacita": {
             "livello": "import",
@@ -273,7 +273,7 @@
             "dimensione": 50.0
           },
           "scene": {
-            "uid:9cdcf313143343eca21754d3cff26471": {
+            "uid:85bf52b8be1a4c1899fb88714219a1d7": {
               "stile": {
                 "dimensione": 58.0,
                 "posizione": "center"
@@ -416,19 +416,19 @@
     {
       "id": "evidenza.il_carattere_arriva_ai_pixel",
       "esito": "PASS",
-      "dettaglio": "73 px → 72 px di lettere; 60 px → 58 px",
+      "dettaglio": "73 px → 67 px di lettere; 60 px → 55 px",
       "misure": {
         "bbox73": {
-          "x": 283,
+          "x": 257,
           "y": 1527,
-          "larghezza": 512,
-          "altezza": 72
+          "larghezza": 564,
+          "altezza": 67
         },
         "bbox60": {
-          "x": 324,
-          "y": 1541,
-          "larghezza": 431,
-          "altezza": 58
+          "x": 305,
+          "y": 1540,
+          "larghezza": 468,
+          "altezza": 55
         }
       }
     }

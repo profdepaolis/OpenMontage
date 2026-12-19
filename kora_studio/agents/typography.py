@@ -728,6 +728,8 @@ def _campi_testo_piatto(testo: Optional[dict[str, Any]]) -> dict[str, Any]:
 
 #: forza dei livelli: serve a decidere fra `colore` e `colore_hex`
 _FORZA_LIVELLO = {"ruolo": 1, "preset": 2, "import": 3, "manuale": 4}
+#: e forza dell'ambito: a parità di livello vince la scelta più specifica
+_FORZA_AMBITO = {"default": 0, "progetto": 1, "scena": 2, "testo": 3, "elemento": 4}
 
 
 def _allinea_colore(stile: dict[str, Any], livelli: dict[str, Any]) -> None:
@@ -741,13 +743,18 @@ def _allinea_colore(stile: dict[str, Any], livelli: dict[str, Any]) -> None:
     esa = stile.get("colore_hex")
     if not colore and not esa:
         return
-    forza_colore = _FORZA_LIVELLO.get((livelli.get("colore") or {}).get("livello"), 0)
-    forza_esa = _FORZA_LIVELLO.get((livelli.get("colore_hex") or {}).get("livello"), 0)
+    def forza(campo: str) -> tuple[int, int]:
+        voce = livelli.get(campo) or {}
+        return (
+            _FORZA_LIVELLO.get(voce.get("livello"), 0),
+            _FORZA_AMBITO.get(voce.get("ambito"), 0),
+        )
+
+    forza_colore, forza_esa = forza("colore"), forza("colore_hex")
     if esa and (not colore or forza_esa >= forza_colore):
         stile["colore"] = esa
         if "colore_hex" in livelli:
             livelli["colore"] = dict(livelli["colore_hex"])
-            livelli["colore"]["ambito"] = livelli["colore_hex"].get("ambito", "testo")
     elif colore and (not esa or forza_colore > forza_esa):
         stile["colore_hex"] = colore
         if "colore" in livelli:
