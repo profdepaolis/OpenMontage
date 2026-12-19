@@ -1,0 +1,122 @@
+...............................s....ssF.F............s.................. [ 10%]
+....................................................F..FFF.FF.FFFEE.EEEE [ 20%]
+.EE................................................F...F.F.............. [ 30%]
+..........F.....FFF..s.............FFFFFFF.............................. [ 40%]
+...........F................F..........F............FF....FFFF...FFFFF.. [ 50%]
+FFF.FFFFF.FFFFFFF..FFFFF.FFFFFFF....FFFFFF.FFFFF..FF.F.FFF....F......... [ 60%]
+.............sss.s..ss.s.......s.......s..ssss....................FFFFF. [ 70%]
+s.ssssss............ssss............ss..F............................... [ 80%]
+.............................................s............Fs..........F. [ 90%]
+....................................................................     [100%]
+=============================== warnings summary ===============================
+../kvenv/lib/python3.11/site-packages/fastapi/testclient.py:1
+  /tmp/kvenv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/kora_studio/test_v370_screen_texts.py::test_colore_e_opacita_arrivano_al_pixel
+  /tmp/base375/tests/kora_studio/test_v370_screen_texts.py:70: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    colori = [px for px in immagine.getdata() if px[3] > 0]
+
+tests/kora_studio/test_v371_contrast_signature.py::test_un_solo_colore_per_tutto_il_testo
+  /tmp/base375/tests/kora_studio/test_v371_contrast_signature.py:139: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    pixel = [p[:3] for p in immagine.getdata() if p[3] > 240]
+
+tests/kora_studio/test_v371_contrast_signature.py::test_il_colore_deciso_finisce_davvero_nel_png
+  /tmp/base375/tests/kora_studio/test_v371_contrast_signature.py:604: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    pixel = [p[:3] for p in immagine.getdata() if p[3] > 240]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/kora_studio/test_brand_and_vault.py::test_brand_brain_versioning_rollback_and_palette
+FAILED tests/kora_studio/test_brand_and_vault.py::test_media_vault_immutability_dedup_and_semantic_search
+FAILED tests/kora_studio/test_pipeline_and_api.py::test_api_endpoints_and_full_e2e_reel_production
+FAILED tests/kora_studio/test_providers_and_cost.py::test_provider_manager_registry_and_zero_spend_selection
+FAILED tests/kora_studio/test_providers_and_cost.py::test_creative_director_generates_3_distinct_concepts_and_anti_repetition
+FAILED tests/kora_studio/test_providers_and_cost.py::test_voice_director_never_reuses_old_recording_for_new_script
+FAILED tests/kora_studio/test_providers_and_cost.py::test_dynamic_scene_count_sync_and_hyperframes_captions
+FAILED tests/kora_studio/test_providers_and_cost.py::test_elevenlabs_reason_preservation_and_full_hyperframes_api
+FAILED tests/kora_studio/test_providers_and_cost.py::test_gemini_invalid_key_produces_readable_error
+FAILED tests/kora_studio/test_providers_and_cost.py::test_elevenlabs_free_plan_switches_to_own_premade_voice
+FAILED tests/kora_studio/test_providers_and_cost.py::test_elevenlabs_plan_block_without_premade_gives_actionable_error
+FAILED tests/kora_studio/test_upgrade_2_acceptance.py::test_scenario_5_brando_tiziana_two_voice_mode
+FAILED tests/kora_studio/test_upgrade_2_acceptance.py::test_scenario_10_export_and_real_video_verification
+FAILED tests/kora_studio/test_upgrade_2_acceptance.py::test_scenario_12_manual_elevenlabs_voiceover_roundtrip
+FAILED tests/kora_studio/test_v28_cinematic_intelligence.py::test_editor_really_consumes_the_shot_plan
+FAILED tests/kora_studio/test_v28_cinematic_intelligence.py::test_preview_manifest_has_all_card_elements_and_cache
+FAILED tests/kora_studio/test_v28_cinematic_intelligence.py::test_single_scene_revision_keeps_other_scenes
+FAILED tests/kora_studio/test_v28_cinematic_intelligence.py::test_preview_api_flow_and_vision_endpoints
+FAILED tests/kora_studio/test_v31_engine_connect_and_variety.py::test_deterministic_concepts_rotate_and_never_repeat_a_hook
+FAILED tests/kora_studio/test_v31_engine_connect_and_variety.py::test_voiceover_is_substantial
+FAILED tests/kora_studio/test_v31_engine_connect_and_variety.py::test_reel_script_variants_rotate_for_same_theme
+FAILED tests/kora_studio/test_v31_engine_connect_and_variety.py::test_connect_options_lists_real_engines
+FAILED tests/kora_studio/test_v31_engine_connect_and_variety.py::test_connect_gemini_rejects_empty_key
+FAILED tests/kora_studio/test_v31_engine_connect_and_variety.py::test_connect_gemini_reports_invalid_key_without_activating
+FAILED tests/kora_studio/test_v31_engine_connect_and_variety.py::test_connect_gemini_does_not_switch_the_creative_engine
+FAILED tests/kora_studio/test_v35_renderer_motion.py::test_rendered_clip_changes_with_intensity
+FAILED tests/kora_studio/test_v35_scene_production.py::test_single_scene_preview_is_low_res_and_labelled
+FAILED tests/kora_studio/test_v361_ai_pipeline.py::test_full_pipeline_with_stub_cli
+FAILED tests/kora_studio/test_v362_media_sources.py::test_engine_inventory_is_honest
+FAILED tests/kora_studio/test_v362_media_sources.py::test_engine_test_route_really_executes
+FAILED tests/kora_studio/test_v363_render_speed.py::test_render_reel_records_time_and_preset
+FAILED tests/kora_studio/test_v363_render_speed.py::test_render_timeout_gives_actionable_italian_error
+FAILED tests/kora_studio/test_v364_caption_coherence.py::test_shortened_subtitle_is_a_warning_not_a_block
+FAILED tests/kora_studio/test_v364_caption_coherence.py::test_divergent_text_blocks_with_scene_numbers_and_repair_hint
+FAILED tests/kora_studio/test_v364_caption_coherence.py::test_paraphrased_subtitle_is_a_warning_not_a_block
+FAILED tests/kora_studio/test_v364_caption_coherence.py::test_message_with_different_subject_still_blocks
+FAILED tests/kora_studio/test_v364_caption_coherence.py::test_delivery_block_message_is_not_duplicated
+FAILED tests/kora_studio/test_v366_audio_timeline.py::test_words_stay_inside_measured_speech_regions
+FAILED tests/kora_studio/test_v366_audio_timeline.py::test_frames_are_exact_and_keep_seconds
+FAILED tests/kora_studio/test_v366_audio_timeline.py::test_voice_longer_than_reel_is_refused_not_cut
+FAILED tests/kora_studio/test_v366_audio_timeline.py::test_cues_follow_word_timings_not_uniform_split
+FAILED tests/kora_studio/test_v366_audio_timeline.py::test_subtitle_files_share_the_same_timings
+FAILED tests/kora_studio/test_v366_audio_timeline.py::test_qc_marks_estimated_alignment_as_not_verified
+FAILED tests/kora_studio/test_v366_audio_timeline.py::test_qc_blocks_when_voice_is_cut
+FAILED tests/kora_studio/test_v366_audio_timeline.py::test_qc_without_timeline_declares_not_measured
+FAILED tests/kora_studio/test_v366_audio_timeline.py::test_manual_edit_rebuilds_words_and_cues
+FAILED tests/kora_studio/test_v366_audio_timeline.py::test_api_timeline_rebuild_transcript_and_verify
+FAILED tests/kora_studio/test_v366_audio_timeline.py::test_asr_unavailable_does_not_invent_text
+FAILED tests/kora_studio/test_v366_audio_timeline.py::test_uploaded_voiceover_builds_declared_manifest_and_timeline
+FAILED tests/kora_studio/test_v367_speech_sync.py::test_offset_shifts_words_segments_and_cues[0.0]
+FAILED tests/kora_studio/test_v367_speech_sync.py::test_offset_shifts_words_segments_and_cues[0.1]
+FAILED tests/kora_studio/test_v367_speech_sync.py::test_offset_shifts_words_segments_and_cues[0.25]
+FAILED tests/kora_studio/test_v367_speech_sync.py::test_offset_shifts_words_segments_and_cues[0.5]
+FAILED tests/kora_studio/test_v367_speech_sync.py::test_offset_beyond_reel_is_declared_not_hidden
+FAILED tests/kora_studio/test_v367_speech_sync.py::test_forced_alignment_label_is_not_verified
+FAILED tests/kora_studio/test_v367_speech_sync.py::test_caption_timings_come_from_transcript_segments
+FAILED tests/kora_studio/test_v367_speech_sync.py::test_editorial_caption_is_marked_as_such
+FAILED tests/kora_studio/test_v367_speech_sync.py::test_transcript_updates_scene_text_but_not_locked_scenes
+FAILED tests/kora_studio/test_v367_speech_sync.py::test_editorial_mode_keeps_subtitles
+FAILED tests/kora_studio/test_v367_speech_sync.py::test_api_rebuild_estimated_mode_is_declared
+FAILED tests/kora_studio/test_v367_speech_sync.py::test_api_asr_mode_without_engine_declares_unavailable
+FAILED tests/kora_studio/test_v367_speech_sync.py::test_upload_without_script_does_not_pretend_to_transcribe
+FAILED tests/kora_studio/test_v368_sync_regression.py::test_script_mode_calls_asr_and_forces_alignment
+FAILED tests/kora_studio/test_v368_sync_regression.py::test_script_mode_reports_mismatched_words
+FAILED tests/kora_studio/test_v368_sync_regression.py::test_script_mode_without_asr_declares_estimated
+FAILED tests/kora_studio/test_v368_sync_regression.py::test_uploaded_voiceover_keeps_asr_when_script_is_given
+FAILED tests/kora_studio/test_v368_sync_regression.py::test_forced_aligned_words_are_not_verified
+FAILED tests/kora_studio/test_v368_sync_regression.py::test_asr_words_are_verified_and_counted
+FAILED tests/kora_studio/test_v368_sync_regression.py::test_offset_is_consistent_everywhere[0.0]
+FAILED tests/kora_studio/test_v368_sync_regression.py::test_offset_is_consistent_everywhere[0.1]
+FAILED tests/kora_studio/test_v368_sync_regression.py::test_offset_is_consistent_everywhere[0.25]
+FAILED tests/kora_studio/test_v368_sync_regression.py::test_offset_is_consistent_everywhere[0.5]
+FAILED tests/kora_studio/test_v368_sync_regression.py::test_real_kora_mp3_import_preserves_audio_and_marks_unverified[voce_brando.mp3]
+FAILED tests/kora_studio/test_v368_sync_regression.py::test_real_kora_mp3_import_preserves_audio_and_marks_unverified[voce_tiziana.mp3]
+FAILED tests/kora_studio/test_v368_sync_regression.py::test_locked_scene_caption_is_not_rewritten
+FAILED tests/kora_studio/test_v369_editorial_captions.py::test_default_is_faithful_and_blocks_with_two_remedies
+FAILED tests/kora_studio/test_v369_editorial_captions.py::test_declared_editorial_captions_are_declared_not_blocking
+FAILED tests/kora_studio/test_v369_editorial_captions.py::test_creative_caption_is_not_overwritten_by_the_transcript
+FAILED tests/kora_studio/test_v369_editorial_captions.py::test_faithful_caption_still_follows_the_spoken_text
+FAILED tests/kora_studio/test_v369_editorial_captions.py::test_timeline_built_as_editorial_replaces_transcript_cues
+FAILED tests/kora_studio/test_v36_consolidation.py::test_qc_marks_sync_not_applicable_without_voiceover
+FAILED tests/kora_studio/test_v36_consolidation.py::test_qc_measures_real_loudness
+FAILED tests/kora_studio/test_v36_consolidation.py::test_qc_audio_checks_are_not_applicable_for_silent_export
+FAILED tests/kora_studio/test_v36_consolidation.py::test_thumbnail_of_a_video_asset_uses_first_frame
+FAILED tests/kora_studio/test_v370_preflight_qc.py::test_preflight_ok_con_materiali_presenti
+FAILED tests/kora_studio/test_v370_preflight_qc.py::test_preflight_blocca_la_scena_senza_materiale
+FAILED tests/kora_studio/test_v370_preflight_qc.py::test_preflight_blocca_il_file_sparito
+FAILED tests/kora_studio/test_v370_preflight_qc.py::test_preflight_blocca_voiceover_richiesto_senza_file
+FAILED tests/kora_studio/test_v370_preflight_qc.py::test_preflight_con_senza_audio_non_chiede_voce_ne_musica
+FAILED tests/kora_studio/test_v371_contrast_signature.py::test_preflight_considera_generabile_il_voiceover_con_voice_id
+FAILED tests/kora_studio/test_v3742_tipografia_manuale.py::test_anteprima_manuale_su_fondo_chiaro_senza_velo
+FAILED tests/kora_studio/test_v3743_pipeline.py::test_l_anteprima_disegna_gli_override_e_si_invalida_quando_cambiano
+92 failed, 583 passed, 33 skipped, 4 warnings, 8 errors in 881.32s (0:14:41)
