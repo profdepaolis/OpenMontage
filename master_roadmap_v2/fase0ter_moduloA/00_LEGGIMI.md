@@ -80,7 +80,7 @@ Due checkpoint, nell'ordine imposto dal mandato.
 | `04_CONFRONTO_PER_IDENTITA.md` | PRE `a68ac49` vs HEAD: per identità, non per conteggio |
 | `05_ANOMALIE_RESIDUE.md` | registro delle anomalie e dei limiti dichiarati |
 | `06_ADDENDUM_E_PROCEDURE.md` | addendum alle consegne precedenti, procedura su copia isolata, rollback |
-| `MANIFEST_SHA256_FASE_0_TER.md` | impronte dei file di questa cartella |
+| `MANIFEST_SHA256.md` | impronte dei file di questa cartella (9 righe, verificate) |
 | `evidenze/*.xml` | JUnit XML delle suite |
 
 ---
@@ -91,3 +91,19 @@ Due checkpoint, nell'ordine imposto dal mandato.
 
 La release è **candidata**: si ferma qui, in attesa della validazione indipendente di
 ChatGPT e dell'autorizzazione finale del PO. Nessun passo ulteriore è stato compiuto.
+
+---
+
+## Come si verifica questa cartella
+
+```
+grep -E '^[0-9a-f]{64}  \./' MANIFEST_SHA256.md | shasum -a 256 -c
+```
+
+La stessa espressione regolare con cui le righe sono state scritte (`A.8`): un file
+mancante o alterato compare come `FAILED`, e il conteggio delle righe valide deve essere
+**9**. In alternativa, con lo strumento della consegna:
+
+```
+python collaudo/aggiorna_manifest.py --verifica documenti
+```
