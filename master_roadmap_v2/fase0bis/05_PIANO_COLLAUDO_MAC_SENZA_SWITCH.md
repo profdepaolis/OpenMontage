@@ -36,11 +36,15 @@ Tutti i comandi sono **non distruttivi**: non cancellano nulla, non spostano l'i
 non toccano `kora_data` originale.
 
 ```bash
-# 1. copia separata dell'installazione (ditto conserva i permessi; nessuna cancellazione)
-ditto "$HOME/KORA" "$HOME/KORA_collaudo_0bis"
+# 0. percorsi (adattare solo la prima riga alla propria installazione)
+INSTALLAZIONE="$HOME/KORA"                    # cartella dell'installazione in uso
+COPIA="$HOME/KORA_collaudo_0bis"              # copia isolata, separata
 
-# 2. interprete separato, dentro la copia
-cd "$HOME/KORA_collaudo_0bis"
+# 1. copia separata dell'installazione (ditto conserva i permessi; nessuna cancellazione)
+ditto "$INSTALLAZIONE" "$COPIA"
+
+# 2. interprete separato, dentro la copia (il repository sta in <installazione>/openmontage)
+cd "$COPIA/openmontage"
 python3 -m venv .venv_collaudo
 .venv_collaudo/bin/python -m pip install --upgrade pip
 .venv_collaudo/bin/python -m pip install -r requirements.txt -r requirements-dev.txt
@@ -55,7 +59,7 @@ l'ambiente della copia.
 ## 3. Collaudo fuori dalla copia (sorgente puro, nessun dato reale)
 
 ```bash
-cd "$HOME/KORA_collaudo_0bis"
+cd "$COPIA/openmontage"
 .venv_collaudo/bin/python -m pytest tests/kora_studio/test_fase0_*.py \
     tests/kora_studio/test_fase0bis_v*.py -q -p no:cacheprovider
 ```
@@ -73,7 +77,7 @@ macchina con la firma reale, l'hash `d7d6ebae…52b2` non viene comunque ricalco
 Sulla copia, **solo lettura**, nessuna scrittura e nessuna rigenerazione:
 
 ```bash
-shasum -a 256 "$HOME/KORA_collaudo_0bis/kora_data/brand/sonic_signature/kora_sonic_signature."*
+shasum -a 256 "$COPIA/kora_data/brand/sonic_signature/kora_sonic_signature."*
 ```
 
 Atteso: `d7d6ebae185d64c80a28b2bcfa0963357f98cb5e616d3a1e37da6e59a59852b2`.
@@ -88,7 +92,7 @@ coincidere, e devono coincidere con quello dell'installazione in uso (letto, non
 Solo se il PO lo autorizza, e solo **dentro la copia**:
 
 ```bash
-cd "$HOME/KORA_collaudo_0bis"
+cd "$COPIA/openmontage"
 .venv_collaudo/bin/python -m uvicorn kora_studio.api.app:create_app --factory --port 8771
 ```
 
