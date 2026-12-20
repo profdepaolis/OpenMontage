@@ -71,6 +71,15 @@ def brand(isolated_env, monkeypatch):
     monkeypatch.setattr(sonic_signature, "DATA_DIR", data_dir)
 
     asset = _scrivi_wav(firma_dir / "kora_sonic_signature.wav")
+    # 3.7.5.3 (Fase 0-ter) — il brand finto dichiara **il proprio** asset come
+    # ufficiale: il resolver canonico verifica l'hash e lo confronta con questo
+    # valore, non con quello dell'installazione vera. La protezione non si
+    # allenta: un file alterato resta non montabile (V07).
+    from kora_studio.core import firma_resolver as _resolver
+
+    _sha_prova = hashlib.sha256(asset.read_bytes()).hexdigest()
+    monkeypatch.setattr(_resolver, "SHA_ISTITUZIONALE", _sha_prova)
+    monkeypatch.setattr(sonic_signature, "SHA256_UFFICIALE", _sha_prova)
     config = sonic_signature.normalizza_config(
         {
             "testo": sonic_signature.TESTO_FIRMA,

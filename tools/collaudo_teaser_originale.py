@@ -195,38 +195,74 @@ def main() -> int:
     voci.append(_esito("Materiali originali", "PASS", ", ".join(MATERIALI_RICHIESTI)))
 
     # ---------------------------------------------------------------- 2. firma
-    from kora_studio.agents import sonic_signature
+    # 3.7.5.3 (Fase 0-ter) — il collaudo usa una **firma di libreria**, non un
+    # `carica_esterno` sull'asset ufficiale: la copia entra nella libreria del brand
+    # di collaudo (hash calcolato dal file), viene approvata e resa predefinita, e il
+    # JSON del Reel la sceglie per id. L'asset istituzionale non viene toccato e
+    # nessun percorso è aggirato: il render risolve l'entry come per un progetto vero.
+    from kora_studio.agents import signature_library
 
+    brand_dir = data_dir / "brand"
     firma_pronta = False
+
+    def _firma_in_libreria(sorgente: Path, origine: str) -> dict[str, Any] | None:
+        registrata = signature_library.registra_importazione(
+            sorgente,
+            base=brand_dir,
+            nome=f"collaudo teaser ({origine})",
+            testo=str(firma.get("testo") or ""),
+            approvata=True,
+        )
+        if not registrata.get("ok"):
+            voci.append(_esito("Firma in libreria", "FAIL", str(registrata.get("motivo"))))
+            return None
+        voce = registrata["firma"]
+        signature_library.imposta_predefinita(voce["id"], base=brand_dir)
+        return voce
+
+    sorgente_firma: Path | None = None
+    origine_firma = ""
     if args.firma:
-        percorso_firma = Path(args.firma).expanduser().resolve()
-        if not percorso_firma.is_file():
-            voci.append(_esito("Firma sonora", "BLOCKED", f"file non trovato: {percorso_firma}"))
+        candidata = Path(args.firma).expanduser().resolve()
+        if not candidata.is_file():
+            voci.append(_esito("Firma sonora", "BLOCKED", f"file non trovato: {candidata}"))
             _scrivi_report(uscita, voci, provvisorio=True, bloccato=True)
             return 3
-        # la libreria della firma è brand/sonic_signature: con base="brand" il file
-        # finiva un livello sopra e il motore non lo trovava (firma non montata)
-        base = data_dir / "brand" / "sonic_signature"
-        caricata = sonic_signature.carica_esterno(percorso_firma, base=base)
-        sonic_signature.approva(base=base, approvato=True)
-        firma_pronta = True
-        voci.append(_esito("Firma sonora", "PASS",
-                           f"caricata e approvata: {percorso_firma.name} ({caricata.get('durata_sec')} s)"))
+        sorgente_firma, origine_firma = candidata, "file indicato"
     else:
         # la firma approvata vive nell'installazione dell'utente: questo script lavora in
         # una cartella dati temporanea, quindi la si prende da lì. Il file originale non
         # viene spostato né modificato: se ne carica una copia per il collaudo.
-        firma_installata = _firma_dall_installazione(installazione)
-        if firma_installata is not None:
-            # la libreria della firma è brand/sonic_signature: con base="brand" il file
-            # finiva un livello sopra e il motore non lo trovava (firma non montata)
-            base = data_dir / "brand" / "sonic_signature"
-            caricata = sonic_signature.carica_esterno(firma_installata, base=base)
-            sonic_signature.approva(base=base, approvato=True)
+        sorgente_firma = _firma_dall_installazione(installazione)
+        origine_firma = "installazione"
+
+    if sorgente_firma is not None:
+        voce_libreria = _firma_in_libreria(sorgente_firma, origine_firma)
+        if voce_libreria is not None:
             firma_pronta = True
-            voci.append(_esito("Firma sonora", "PASS",
-                               f"ripresa dall'installazione: {firma_installata.name} "
-                               f"({caricata.get('durata_sec')} s) · originali non toccati"))
+            dati.setdefault("audio", {})["firma_vocale"] = {
+                **firma,
+                "abilitata": True,
+                "stato": "attiva",
+                "usa_asset_approvato": True,
+                "firma_id": voce_libreria["id"],
+            }
+            voci.append(
+                _esito(
+                    "Firma sonora in libreria",
+                    "PASS",
+                    f"{voce_libreria['id']} · {sorgente_firma.name} · "
+                    f"{voce_libreria.get('durata_sec')} s · sha256 {str(voce_libreria.get('sha256'))[:12]}… "
+                    f"({origine_firma})",
+                )
+            )
+            voci.append(
+                _esito(
+                    "Asset istituzionale",
+                    "PASS",
+                    "non toccato: il collaudo monta una copia registrata in libreria",
+                )
+            )
 
     if not firma_pronta:
         if args.provvisorio:

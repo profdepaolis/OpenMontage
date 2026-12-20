@@ -268,15 +268,26 @@ def _piano_progetto(director: Any, project_id: str) -> tuple[dict[str, Any], dic
         "montabile": bool(traccia_firma.get("montabile")),
         "chiamate_api": 0,
     }
-    try:
-        from kora_studio.agents import sonic_signature
+    if traccia_firma.get("richiesta"):
+        # 3.7.5.3 (Fase 0-ter) — un solo resolver per tutti i consumatori: entra la
+        # decisione intera (stato, origine, motivo), non solo il config; senza client
+        # la firma si riusa o non si monta, e un blocco si dichiara nel piano.
+        from kora_studio.core import firma_resolver
 
-        if traccia_firma.get("richiesta") and firma_cfg.get("abilitata"):
-            # senza client: la firma si riusa o non si monta, non si sintetizza mai
-            risoluzione = sonic_signature.risolvi_per_reel(firma_cfg, client=None)
-            firma = {"richiesta": True, **firma, **(risoluzione or {})}
-    except Exception as errore:  # un difetto del resolver non deve far sparire la traccia
-        firma["errore"] = str(errore)
+        try:
+            risoluzione = firma_resolver.risolvi_per_reel(traccia_firma, client=None)
+            firma = {"richiesta": True, **firma, **risoluzione}
+            if risoluzione.get("blocco"):
+                firma["motivo"] = risoluzione["blocco"].get("messaggio") or risoluzione.get("motivo")
+        except Exception as errore:  # dichiarato, non silenzioso: il piano non monta la firma
+            firma.update(
+                {
+                    "montabile": False,
+                    "bloccato": True,
+                    "errore": f"{type(errore).__name__}: {errore}",
+                    "motivo": "risoluzione della firma non riuscita: nessun ripiego automatico",
+                }
+            )
     clip_cues: list[dict[str, Any]] = []
     try:
         from kora_studio.agents.production_json import _clip_audio
@@ -502,6 +513,21 @@ def salva(
             }
         )
     nuovo = normalizza({"tracce": unite, "nota": attuale.get("nota")})
+    if nuovo == attuale:
+        # 3.7.5.3 (Modulo A) — salvare gli stessi valori non è un salvataggio: non
+        # scrive, non sposta l'undo e non crea una revisione. Prima ogni «salva»
+        # produceva una voce di archivio indistinguibile dalla precedente.
+        return {
+            "ok": True,
+            "mixer": nuovo,
+            "modificate": [],
+            "nota": "valori identici a quelli salvati: nulla è cambiato",
+            "revisione": {
+                "revisione": progetto.get("current_version"),
+                "creata": False,
+                "motivo": "valori identici: nessuna scrittura, nessuna revisione",
+            },
+        }
     preferenze["mixer_undo"] = attuale
     preferenze["mixer"] = nuovo
     _scrivi_preferenze(director, project_id, preferenze, motivo)
@@ -520,6 +546,14 @@ def salva(
             )
         ),
         "nota": "i valori valgono dal prossimo render: il video attuale è precedente",
+        # 3.7.5.3 (Modulo A) — il salvataggio dice cosa ha prodotto: una revisione nuova
+        # oppure «nulla è cambiato». Prima l'interfaccia diceva sempre «salvato», anche
+        # quando l'archivio non riceveva nulla di distinguibile.
+        "revisione": (
+            director.ultimo_salvataggio()
+            if hasattr(director, "ultimo_salvataggio")
+            else {}
+        ),
     }
 
 

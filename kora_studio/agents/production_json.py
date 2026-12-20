@@ -659,8 +659,15 @@ def produci_da_json(
         "motivo": decisioni_firma.get("motivo"),
         "chiamate_api": 0,
     }
+    # 3.7.5.3 — la risoluzione resta visibile ai contratti del core anche se la
+    # firma è spenta: `None` significa «nessuna decisione», non «nessun asset»
+    risoluzione: Optional[dict[str, Any]] = None
     if firma_cfg.get("abilitata"):
-        risoluzione = sonic_signature.risolvi_per_reel(firma_cfg, client=None)
+        # 3.7.5.3 (Fase 0-ter) — il render non risolve la firma per conto suo: chiede
+        # al resolver canonico, che verifica l'hash e dichiara gli eventuali blocchi
+        from kora_studio.core import firma_resolver
+
+        risoluzione = firma_resolver.risolvi_per_reel(decisioni_firma, client=None)
         durata_firma = float(risoluzione.get("durata_sec") or 0.0)
         ultima = scenes[-1] if scenes else None
         # 3.7.5.2 — la posizione (intro, outro, fine, secondo) la decide `agents.firma`
@@ -680,15 +687,24 @@ def produci_da_json(
                 "file": risoluzione.get("file"),
                 "durata_sec": durata_firma,
                 "start_sec": inizio,
-                "volume": firma_cfg.get("volume"),
-                "ducking_musica": firma_cfg.get("ducking_musica"),
+                "volume": risoluzione.get("volume"),
+                "ducking_musica": risoluzione.get("ducking_musica"),
                 "dissolvenza_musica_sec": firma_cfg.get("dissolvenza_musica_sec"),
                 "testo": risoluzione.get("testo") or firma_cfg.get("testo"),
-                "posizione": firma_cfg.get("posizione"),
+                "posizione": risoluzione.get("posizione") or firma_cfg.get("posizione"),
                 "riuso": bool(risoluzione.get("riuso")),
                 "chiamate_api": risoluzione.get("chiamate_api", 0),
-                "motivo": risoluzione.get("motivo", ""),
+                "motivo": risoluzione.get("blocco", {}).get("messaggio")
+                if risoluzione.get("blocco")
+                else risoluzione.get("motivo", ""),
                 "profilo": firma_cfg.get("profilo"),
+                "bloccato": bool(risoluzione.get("bloccato")),
+                "blocco": risoluzione.get("blocco"),
+                "sha256_verificato": bool(risoluzione.get("sha256_verificato")),
+                "sha256": risoluzione.get("sha256"),
+                "sha256_atteso": risoluzione.get("sha256_atteso"),
+                "coerenza_brand": risoluzione.get("coerenza_brand"),
+                "contratto_risoluzione": risoluzione.get("contratto"),
             }
         )
         if firma["montata"]:
@@ -697,13 +713,14 @@ def produci_da_json(
             firma["fine_sec"] = round(fine_firma, 3)
             firma["oltre_scena_sec"] = round(max(0.0, durata_firma - disponibile), 3)
         # 3.7.3 (C12) — l'integrità della firma si dichiara nel manifest:
-        # SHA-256 effettivo del file montato, durata reale, impronta dei parametri
-        percorso_firma = str(risoluzione.get("file") or "")
-        controllo = sonic_signature.verifica_integrita(Path(percorso_firma) if percorso_firma else None)
-        firma["sha256"] = controllo.get("sha256")
-        firma["sha256_atteso"] = controllo.get("atteso")
-        firma["integrita"] = bool(controllo.get("integro"))
-        firma["integrita_messaggio"] = controllo.get("messaggio")
+        # SHA-256 effettivo del file montato, durata reale, impronta dei parametri:
+        # i valori arrivano dal resolver (già verificati), non da un secondo controllo
+        firma["integrita"] = bool(risoluzione.get("sha256_verificato"))
+        firma["integrita_messaggio"] = (risoluzione.get("blocco") or {}).get("messaggio") or (
+            "hash verificato dal resolver canonico"
+            if risoluzione.get("sha256_verificato")
+            else risoluzione.get("motivo")
+        )
         firma["impronta_parametri"] = sonic_signature.impronta_parametri(firma_cfg)
         firma["parametri_diversi_dall_approvato"] = bool(risoluzione.get("parametri_diversi"))
         firma["impronta_attesa"] = sonic_signature.IMPRONTA_APPROVATA
@@ -961,4 +978,54 @@ def produci_da_json(
             "impronta_render": contrassegno.get("impronta"),
         }
     )
+
+    # --- 9. contratti del core nei percorsi operativi (3.7.5.3, Fase 0-ter) --- #
+    # Timeline canonica, elementi testuali e impronte per nodo non restano più
+    # moduli «da collaudo»: si calcolano su questo progetto, si registrano nel
+    # risultato e producono il manifest canonico dell'export. Sola lettura.
+    try:
+        from kora_studio.agents import integrazione_core
+
+        contratti = integrazione_core.stato(
+            progetto_render, scene=scenes, firma=risoluzione, fps=fps
+        )
+        revisioni_export = {
+            "corrente": int(progetto_render.get("current_version") or 0) or None,
+            "generazione": revisione_render,
+            "export": revisione_render,
+        }
+        manifest_core = integrazione_core.manifest_di_export(
+            contratti,
+            export_file=esportato,
+            revisioni=revisioni_export,
+            asset=[
+                {"file": voce.get("file") or voce.get("percorso")}
+                for voce in (piano.get("firma"), piano.get("musica"))
+                if isinstance(voce, dict) and (voce.get("file") or voce.get("percorso"))
+            ],
+            misure={
+                "durata_sec": float(durata_totale),
+                # la timeline storica dichiara solo la durata: i frame si ricavano dal
+                # fps del progetto, senza inventare un totale diverso da quello montato
+                "frame_totali": int(round(float(durata_totale) * float(fps))),
+                "firma_sha256": firma.get("sha256"),
+                "firma_verificata": firma.get("sha256_verificato"),
+            },
+            impronta_render=contrassegno.get("impronta"),
+            note="manifest canonico generato dai contratti del core (kora-export-manifest/1)",
+        )
+        (export_dir / "manifest_core.json").write_text(
+            json.dumps(manifest_core, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        risultato["contratti_core"] = contratti
+        risultato["manifest_core"] = str(export_dir / "manifest_core.json")
+        risultato["revisioni_export"] = revisioni_export
+        if contratti.get("avvisi"):
+            risultato.setdefault("avvisi_core", list(contratti["avvisi"]))
+    except Exception as errore:  # dichiarato: il render non nasconde un contratto rotto
+        risultato["contratti_core"] = {
+            "protocollo": "kora-integrazione-core/1",
+            "ok": False,
+            "errore": f"{type(errore).__name__}: {errore}",
+        }
     return risultato

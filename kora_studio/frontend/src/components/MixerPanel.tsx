@@ -179,6 +179,12 @@ export function MixerPanel({ projectId }: { projectId: string; projectTitle?: st
             {stato.firma.montabile ? " · asset approvato presente" : " · nessun asset montabile"}
             {stato.firma.predefinita?.predefinita_nuovi_progetti === false ? " · predefinita spenta" : ""}
           </p>
+          {stato.firma.stato === "attiva" && stato.firma.origine !== "progetto" && (
+            <p className="mt-1 text-[10px] text-[#6C6459]">
+              accesa per eredità ({stato.firma.origine}): il progetto non ha ancora una
+              decisione propria
+            </p>
+          )}
           {stato.firma.coerenza && !stato.firma.coerenza.ok && (
             <p className="mt-1 text-[10px] text-[#8C3B20]">
               {stato.firma.coerenza.note.join(" · ")}
@@ -186,9 +192,22 @@ export function MixerPanel({ projectId }: { projectId: string; projectTitle?: st
           )}
 
           <div className="mt-2 flex flex-wrap items-center gap-2">
+            {/* 3.7.5.3 (A.7) — con la firma accesa per **eredità** il pulsante era
+                disabilitato e l'utente non poteva decidere per il progetto. Ora è
+                attivo finché la decisione non è del progetto, e il motivo è scritto. */}
             <button
               type="button"
-              disabled={firmaInCorso || stato.firma.stato === "attiva"}
+              disabled={
+                firmaInCorso ||
+                (stato.firma.stato === "attiva" && stato.firma.origine === "progetto")
+              }
+              title={
+                stato.firma.stato === "attiva" && stato.firma.origine !== "progetto"
+                  ? "la firma è accesa per eredità: puoi confermarla per questo progetto"
+                  : stato.firma.stato === "attiva"
+                    ? "la firma è già una decisione di questo progetto"
+                    : undefined
+              }
               onClick={() => void impostaFirma("attiva")}
               className="rounded-lg bg-[#1D1B18] px-2 py-1 text-[10px] text-[#F7F3EA] hover:bg-[#33302B] disabled:opacity-40"
             >

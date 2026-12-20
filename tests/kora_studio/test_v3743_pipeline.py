@@ -199,6 +199,13 @@ def test_firma_montata_anche_senza_voce(director, progetto, scene, isolated_env,
     asset = sonic_signature.cartella() / "kora_sonic_signature.mp3"
     asset.parent.mkdir(parents=True, exist_ok=True)
     asset.write_bytes(b"ID3:firma-di-prova")
+    # 3.7.5.3 (Fase 0-ter) — il brand di prova dichiara il proprio asset come
+    # ufficiale: il resolver canonico confronta l'hash con questo valore
+    from kora_studio.core import firma_resolver as _resolver
+
+    _sha_prova = hashlib.sha256(asset.read_bytes()).hexdigest()
+    monkeypatch.setattr(_resolver, "SHA_ISTITUZIONALE", _sha_prova)
+    monkeypatch.setattr(sonic_signature, "SHA256_UFFICIALE", _sha_prova)
     sonic_signature.scrivi_meta(
         {
             "file": str(asset),
@@ -232,7 +239,18 @@ def test_firma_montata_anche_senza_voce(director, progetto, scene, isolated_env,
     assert firma["chiamate_api"] == 0, "zero sintesi: si riusa l'asset approvato"
     assert firma["sha256"] == hashlib.sha256(asset.read_bytes()).hexdigest()
     assert firma["sha256_atteso"] == sonic_signature.SHA256_UFFICIALE
-    assert firma["integrita"] is False, "il file di prova non è quello approvato, e la scheda lo dice"
+    # 3.7.5.3 — l'asset dichiarato ufficiale è integro: il resolver lo verifica e il
+    # montaggio passa. Un file alterato non si monta più (vedi sotto), mentre la
+    # 3.7.5.2 lo montava dichiarando `integrita: False`.
+    assert firma["integrita"] is True
+    assert firma["sha256_verificato"] is True
+
+    # protezione: lo stesso progetto con un asset alterato non monta la firma
+    asset.write_bytes(asset.read_bytes() + b"\x00")
+    alterata = director.firma_per_piano(progetto, scene, 25.0)
+    assert alterata["montabile"] is False
+    assert alterata["bloccato"] is True
+    assert alterata["blocco"]["codice"] == "istituzionale_alterato"
     # l'ultima scena è l'outro: la firma entra col suo ingresso dichiarato
     assert firma["start_sec"] == pytest.approx(scene[-1].start_sec + 0.2, abs=0.01)
 

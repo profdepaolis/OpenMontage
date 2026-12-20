@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# Costruisce il pacchetto di AGGIORNAMENTO 3.7.5.3 per macOS Intel.
+#
+#   bash tools/collaudo_3753/costruisci_pacchetto_3753.sh [/destinazione]
+#
+# Produce, nella destinazione (default: <repo>/consegna_3.7.5.3):
+#   aggiorna_kora_3.7.5.3.sh                        lo script, da solo (per il Drive)
+#   KORA_3.7.5.3_aggiornamento_macOS_Intel.zip      il pacchetto completo
+#   KORA_3.7.5.3_aggiornamento_macOS_Intel.zip.sha256
+#
+# Dentro lo zip, prefisso KORA_3.7.5.3_aggiornamento_macOS_Intel/:
+#   app/          il codice da mettere al posto del vecchio: interfaccia compilata,
+#                 test (tests/kora_studio), strumenti di collaudo (3752 e 3753)
+#   collaudo/     collaudo dell'installazione, diagnosi, confronto esplicito, fixture
+#   documenti/    la documentazione della consegna
+#   VERSIONE      3.7.5.3
+#   SHA256SUMS    impronte di ogni file del pacchetto
+#   MANIFEST_SHA256.md  lo stesso elenco nella forma verificabile con la regex (A.8)
+set -uo pipefail
+
+RADICE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+DEST="${1:-$RADICE/consegna_3.7.5.3}"
+NOME="KORA_3.7.5.3_aggiornamento_macOS_Intel"
+LAVORO="$(mktemp -d "${TMPDIR:-/tmp}/pkg3753.XXXXXX")"
+PKG="$LAVORO/$NOME"
+
+sha256() { if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | awk '{print $1}'; else sha256sum "$1" | awk '{print $1}'; fi; }
+
+echo "pacchetto: $NOME"
+mkdir -p "$PKG/app" "$PKG/collaudo/fixtures" "$PKG/documenti"
+
+# --- 1. codice da installare -------------------------------------------------
+# niente dati, niente .venv, niente node_modules; il frontend compilato (out/) viaggia
+( cd "$RADICE" && tar -cf - \
+    --exclude='__pycache__' --exclude='*.pyc' --exclude='.pytest_cache' \
+    --exclude='kora_studio/frontend/node_modules' --exclude='kora_studio/frontend/.next' \
+    --exclude='kora_studio/frontend/src' --exclude='*.map' \
+    kora_studio lib tools pipeline_defs schemas skills styles tests \
+    start.sh setup.sh verifica.sh requirements.txt requirements-dev.txt README.md \
+  2>/dev/null ) | tar -xf - -C "$PKG/app"
+
+find "$PKG/app" -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null || true
+find "$PKG/app" -name '*.pyc' -delete 2>/dev/null || true
+echo "file di codice: $(find "$PKG/app" -type f | wc -l | tr -d ' ')"
+
+# --- 2. collaudo e fixture ----------------------------------------------------
+for f in collaudo_installazione_3752.py collaudo_firma_3752.py diagnosi_firma_3752.py \
+         attiva_firma_progetto.py diagnosi_progetti_tipografia.py; do
+  cp "$RADICE/tools/collaudo_3752/$f" "$PKG/collaudo/"
+done
+cp "$RADICE/tools/collaudo_3753/diagnosi_progetti_tipografia.py" "$PKG/collaudo/"
+cp "$RADICE/tools/collaudo_3753/confronta_rapporti.py" "$PKG/collaudo/"
+cp "$RADICE/tools/collaudo_3753/aggiorna_manifest.py" "$PKG/collaudo/"
+chmod +x "$PKG/collaudo/attiva_firma_progetto.py" "$PKG/collaudo/collaudo_firma_3752.py"
+cp "$RADICE/tests/kora_studio/fixtures/prj_5a32d5e07a_estratto.json" "$PKG/collaudo/fixtures/" 2>/dev/null || true
+cp "$RADICE/assets/kora/logo/LOGO KORA.PNG" "$PKG/collaudo/fixtures/" 2>/dev/null || true
+
+cat >"$PKG/collaudo/LEGGIMI.txt" <<'TXT'
+Collaudo dell'installazione KORA 3.7.5.3 — sola lettura.
+
+Va eseguito con l'interprete dell'installazione, esplicitamente:
+
+    "$HOME/Documents/Kora Studio Light/.venv/bin/python" \
+        collaudo_installazione_3752.py \
+        --cartella "$HOME/Documents/Kora Studio Light" \
+        --fixtures ./fixtures --out collaudo.json
+
+oppure, dalla cartella dell'installazione:
+
+    bash aggiorna_kora_3.7.5.3.sh --verifica
+
+Che cosa cambia nella 3.7.5.3 (Fase 0-ter + Modulo A):
+
+* la firma si risolve in un punto solo (`core/firma_resolver.py`): mixer,
+  director, piano di composizione, anteprima, render, QC e manifest usano
+  quella risoluzione, con l'hash verificato e nessun ripiego silenzioso;
+* lo strumento del Teaser monta una **firma di libreria**, non una copia
+  dell'asset ufficiale: l'istituzionale non viene toccato;
+* timeline, elementi testuali e impronte del core sono calcolati **dentro** il
+  render e scritti in `manifest_core.json`;
+* la diagnosi «prima» gira con il codice del pacchetto nuovo e dichiara sé
+  stessa (`versione_diagnosi`, `strumento_sha256`);
+* il confronto prima/dopo è per campo: identico · cambiato · non confrontabile;
+* «da reimportare» vale solo se ci sono testi senza stile;
+* i salvataggi identici non creano più revisioni, e il salvataggio dice cosa ha
+  prodotto;
+* il manifest della consegna si verifica con la stessa regex con cui è scritto.
+
+diagnosi_progetti_tipografia.py (3753) è la diagnosi tipografica con la regola
+esplicita; confronta_rapporti.py è il confronto per campo; aggiorna_manifest.py
+scrive e verifica il manifest senza filtri improvvisati.
+TXT
+
+# --- 3. documenti, versione, script ------------------------------------------
+# il documento che dichiara l'impronta dell'archivio resta fuori, come il .sha256
+for f in "$RADICE"/master_roadmap_v2/fase0ter_moduloA/0[0-6]_*.md; do
+  [ -f "$f" ] && cp "$f" "$PKG/documenti/"
+done
+printf '3.7.5.3\n' >"$PKG/VERSIONE"
+cp "$RADICE/aggiorna_kora_3.7.5.3.sh" "$PKG/aggiorna_kora_3.7.5.3.sh"
+chmod +x "$PKG/aggiorna_kora_3.7.5.3.sh"
+
+# --- 4. impronte -------------------------------------------------------------
+( cd "$PKG" && find . -type f ! -name SHA256SUMS ! -name MANIFEST_SHA256.md -print0 | sort -z | xargs -0 sha256sum >SHA256SUMS )
+echo "file nel pacchetto: $(wc -l <"$PKG/SHA256SUMS" | tr -d ' ')"
+
+# A.8 — il manifest si scrive con lo strumento, che rifiuta conteggi incoerenti
+ATTESI="$(( $(wc -l <"$PKG/SHA256SUMS") + 1 ))"
+"${PYTHON:-python3}" "$RADICE/tools/collaudo_3753/aggiorna_manifest.py" "$PKG" "$(git -C "$RADICE" rev-parse --short HEAD 2>/dev/null || echo n/d)" --attesi "$ATTESI" || {
+  echo "manifest non scritto: conteggio incoerente" >&2
+  exit 1
+}
+
+# --- 5. archivio -------------------------------------------------------------
+mkdir -p "$DEST"
+rm -f "$DEST/$NOME.zip" "$DEST/$NOME.zip.sha256"
+( cd "$LAVORO" && zip -qry "$DEST/$NOME.zip" "$NOME" -x '*/__pycache__/*' )
+cp "$RADICE/aggiorna_kora_3.7.5.3.sh" "$DEST/aggiorna_kora_3.7.5.3.sh"
+chmod +x "$DEST/aggiorna_kora_3.7.5.3.sh"
+( cd "$DEST" && sha256 "$NOME.zip" >"$NOME.zip.sha256" )
+if ! grep -q " $NOME.zip$" "$DEST/$NOME.zip.sha256"; then
+  printf '%s  %s\n' "$(sha256 "$DEST/$NOME.zip")" "$NOME.zip" >"$DEST/$NOME.zip.sha256"
+fi
+
+echo
+echo "zip:    $DEST/$NOME.zip"
+echo "sha256: $(sha256 "$DEST/$NOME.zip")"
+echo "byte:   $(wc -c <"$DEST/$NOME.zip" | tr -d ' ')"
+echo "script: $DEST/aggiorna_kora_3.7.5.3.sh"
+echo "lavoro: $LAVORO (si può cancellare)"

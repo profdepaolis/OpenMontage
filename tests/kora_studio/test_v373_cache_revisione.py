@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -143,7 +144,7 @@ def test_la_scheda_di_revisione_non_fa_fallire_un_export_gia_riuscito(tmp_path: 
     assert Path(scheda["scheda"]).is_file()
 
 
-def test_firma_approvata_riusata_anche_se_la_velocita_dichiarata_e_diversa(tmp_path: Path):
+def test_firma_approvata_riusata_anche_se_la_velocita_dichiarata_e_diversa(tmp_path: Path, monkeypatch):
     """Il caso vero del Teaser 01: JSON a 0.98, firma approvata a 0,88.
 
     Stesse parole → si monta l'asset approvato, zero chiamate, e la differenza
@@ -174,6 +175,14 @@ def test_firma_approvata_riusata_anche_se_la_velocita_dichiarata_e_diversa(tmp_p
     sonic_signature.genera(progetto, client=client, base=base, voice_id="voce-di-prova")
     assert client.chiamate == 1
     sonic_signature.approva(base)
+    # 3.7.5.3 (Fase 0-ter) — il resolver canonico confronta l'hash con l'asset
+    # ufficiale: questo brand di prova dichiara **il suo** asset, non quello vero
+    from kora_studio.core import firma_resolver as _resolver
+
+    _asset = sonic_signature.asset_attuale(base)
+    _sha_prova = hashlib.sha256(Path(_asset["file"]).read_bytes()).hexdigest()
+    monkeypatch.setattr(_resolver, "SHA_ISTITUZIONALE", _sha_prova)
+    monkeypatch.setattr(sonic_signature, "SHA256_UFFICIALE", _sha_prova)
 
     # il JSON del Teaser dichiara 0.98: stesse parole, calibrazione diversa
     dichiarato = {

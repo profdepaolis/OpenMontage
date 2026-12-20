@@ -130,8 +130,18 @@ export function RevisioniPanel({
 
   const statoVideo = badge(stato.render?.stato);
 
+  const exportDivergente =
+    stato?.revisioni_export?.verificato === true &&
+    stato.revisioni_export.distinte === true;
+
   return (
     <div className="space-y-3" data-kora-panel="revisioni">
+      {exportDivergente && (
+        <div className="rounded-xl border border-[#E4D9C4] bg-[#F7F3EA] px-3 py-2 text-[10px] text-[#6C6459]">
+          il file esportato contiene la revisione {stato?.revisioni_export?.export}, il progetto è
+          alla {stato?.versione_corrente}: l&apos;export resta valido come storia, non come stato attuale.
+        </div>
+      )}
       <div className="rounded-2xl border border-[#E6DCC9] bg-[#FBF7EF] p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
@@ -149,6 +159,15 @@ export function RevisioniPanel({
           </span>
           <span>
             revisione del progetto: <b>{stato.versione_corrente ?? "—"}</b>
+          {stato.revisioni_export?.verificato && (
+            <>
+              {" · "}
+              revisione dell&apos;export: <b>{stato.revisioni_export.export ?? "—"}</b>
+              {stato.revisioni_export.distinte && " (diversa da quella corrente)"}
+              {" · "}
+              manifesto: <b>{stato.revisioni_export.stato}</b>
+            </>
+          )}
           </span>
           <span>
             revisioni conservate: <b>{stato.versioni.length}</b>

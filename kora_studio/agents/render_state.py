@@ -172,6 +172,27 @@ def _nodo_audio(project: dict[str, Any], modulo_firma: Any) -> dict[str, Any]:
         return {"errore": str(errore)}
     firma = decisione.get("firma") or {}
     config = decisione.get("config") or {}
+    # 3.7.5.3 (Fase 0-ter) — l'impronta dell'audio guarda la **risoluzione**, non solo
+    # la decisione: se cambia l'asset effettivo (o il suo hash) il video non è più
+    # quello giusto, anche quando la scelta nel progetto è la stessa.
+    risoluzione: dict[str, Any] = {}
+    try:
+        from kora_studio.core import firma_resolver
+
+        esito = firma_resolver.risolvi_per_reel(decisione, client=None)
+        risoluzione = {
+            "montabile": bool(esito.get("montabile")),
+            "file": esito.get("file"),
+            "sha256": esito.get("sha256"),
+            "sha256_atteso": esito.get("sha256_atteso"),
+            "sha256_verificato": bool(esito.get("sha256_verificato")),
+            "firma_id": esito.get("firma_id"),
+            "versione": esito.get("versione"),
+            "bloccata": bool(esito.get("bloccato")),
+            "codice_blocco": (esito.get("blocco") or {}).get("codice"),
+        }
+    except Exception as errore:  # dichiarato: l'impronta non nasconde un resolver rotto
+        risoluzione = {"errore": f"{type(errore).__name__}: {errore}"}
     return {
         "firma": {
             "stato": decisione.get("stato"),
@@ -185,6 +206,7 @@ def _nodo_audio(project: dict[str, Any], modulo_firma: Any) -> dict[str, Any]:
             "posizione": config.get("posizione"),
             "punto_sec": config.get("punto_sec"),
         },
+        "risoluzione": risoluzione,
         "senza_audio": bool((project.get("preferences") or {}).get("senza_audio")),
         "voiceover_abilitato": bool((project.get("preferences") or {}).get("voiceover_abilitato")),
     }

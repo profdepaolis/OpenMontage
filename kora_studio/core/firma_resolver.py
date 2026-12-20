@@ -86,19 +86,59 @@ RIMEDI: dict[str, tuple[str, ...]] = {
 # --------------------------------------------------------------------------- #
 
 
-def _base_brand(base: Optional[Path]) -> Path:
-    if base is not None:
-        return Path(base)
-    from kora_studio.config import DATA_DIR
+def _cartella_firma(base: Optional[Path]) -> Path:
+    """La cartella che contiene ``meta.json`` e l'asset, da qualunque forma arrivi.
 
-    return Path(DATA_DIR) / "brand"
+    Tre casi, tutti legittimi:
+
+    * ``None`` → ``DATA_DIR/brand/sonic_signature`` (installazione reale);
+    * la cartella **della firma** (``…/brand/sonic_signature`` o una cartella di
+      collaudo con ``meta.json``) → così com'è;
+    * la **brand dir** → ``brand/sonic_signature``.
+
+    Serve perché la facciata storica ``sonic_signature.risolvi_per_reel`` passa la
+    cartella della firma e ``signature_library`` passa la brand dir (Fase 0-ter).
+    """
+    from kora_studio.agents import sonic_signature
+
+    if base is None:
+        radice = getattr(sonic_signature, "DATA_DIR", None)
+        if radice is None:  # pragma: no cover - difesa
+            from kora_studio.config import DATA_DIR as radice
+        return Path(radice) / "brand" / "sonic_signature"
+    percorso = Path(base)
+    if percorso.name == "sonic_signature" or (percorso / "meta.json").is_file():
+        return percorso
+    return percorso / "sonic_signature"
+
+
+def _base_brand(base: Optional[Path]) -> Path:
+    """La brand dir, da qualunque forma arrivi la base.
+
+    3.7.5.3 (Fase 0-ter) — la facciata storica ``sonic_signature.risolvi_per_reel``
+    passa la cartella **della firma** (``…/brand/sonic_signature``), non la brand dir:
+    qui si normalizza una volta sola, così i consumatori possono continuare a passare
+    ciò che passavano. Senza base si usa la radice del modulo ``sonic_signature``,
+    che è la stessa dell'installazione ma anche quella che i collaudi isolano.
+    """
+    from kora_studio.agents import sonic_signature
+
+    if base is not None:
+        percorso = Path(base)
+        if percorso.name == "sonic_signature" or (percorso / "meta.json").is_file():
+            percorso = percorso.parent
+        return percorso
+    radice = getattr(sonic_signature, "DATA_DIR", None)
+    if radice is None:  # pragma: no cover - difesa
+        from kora_studio.config import DATA_DIR as radice
+    return Path(radice) / "brand"
 
 
 def verifica_istituzionale(base: Optional[Path] = None) -> dict[str, Any]:
     """L'asset ufficiale è quello approvato? Hash ricalcolato dal file, non dalla libreria."""
     from kora_studio.agents import sonic_signature
 
-    cartella = _base_brand(base) / "sonic_signature"
+    cartella = _cartella_firma(base)
     asset = sonic_signature.asset_attuale(cartella)
     meta = sonic_signature.leggi_meta(cartella)
     percorso = Path(str((asset or {}).get("file") or ""))
@@ -412,8 +452,52 @@ def risolvi(
     firma_id = str(firma_id)
     voce = _voce(firme, firma_id)
 
+    if firma_id == ID_ISTITUZIONALE:
+        # 3.7.5.3 — l'asset istituzionale si risolve **dal meta e dall'hash**, non da
+        # `libreria.json`: una voce di libreria vecchia senza sha256 non può bloccare
+        # la firma ufficiale, e un asset alterato resta comunque non montabile.
+        if not istituzionale["integro"]:
+            esito.update(
+                firma_id=ID_ISTITUZIONALE,
+                versione=versione or 1,
+                bloccato=True,
+                blocco=_blocco(
+                    "istituzionale_alterato",
+                    "l'asset istituzionale non corrisponde all'impronta approvata"
+                    if istituzionale["esiste"]
+                    else "asset istituzionale assente: impossibile verificarlo",
+                    sha256_atteso=SHA_ISTITUZIONALE,
+                    sha256_effettivo=istituzionale["sha256_effettivo"],
+                ),
+                motivo="integrità dell'asset istituzionale non verificata",
+                sha256_atteso=SHA_ISTITUZIONALE,
+                sha256_effettivo=istituzionale["sha256_effettivo"],
+            )
+            return esito
+        esito.update(
+            firma_id=ID_ISTITUZIONALE,
+            versione=versione or 1,
+            file=istituzionale["file"],
+            durata_sec=istituzionale["durata_sec"],
+            sha256_atteso=SHA_ISTITUZIONALE,
+            sha256_effettivo=istituzionale["sha256_effettivo"],
+            sha256_verificato=True,
+            montabile=True,
+            origine=origine or "istituzionale",
+            motivo=(
+                "firma richiesta dal progetto: si monta l'asset approvato (zero chiamate)"
+                if stato == "attiva"
+                else "firma istituzionale approvata (zero chiamate)"
+            ),
+        )
+        esito["impronta_firma"] = _impronta_firma(esito)
+        return esito
+
     if voce is None:
-        if firma_id == ID_ISTITUZIONALE and stato == "non_specificata" and istituzionale["integro"]:
+        # 3.7.5.3 — l'asset istituzionale non vive in `libreria.json`: si risolve dal
+        # meta e dall'hash. Se è integro si monta anche quando il progetto lo sceglie
+        # esplicitamente; se è alterato il blocco resta (protezione invariata).
+        if firma_id == ID_ISTITUZIONALE and istituzionale["integro"]:
             voce = None  # si usa l'istituzionale verificato, più sotto
         else:
             esito.update(
@@ -567,6 +651,146 @@ def risolvi(
     )
     esito["impronta_firma"] = _impronta_firma(esito)
     return esito
+
+
+def risolvi_per_reel(
+    decisione_o_config: Optional[Mapping[str, Any]],
+    *,
+    base: Optional[Path] = None,
+    client: Any = None,
+) -> dict[str, Any]:
+    """La firma da montare in un Reel — **unico** contratto per i consumatori operativi.
+
+    Accetta la decisione di ``agents.firma.decisione()`` oppure il suo blocco ``config``
+    (la forma storica). Restituisce la forma che mixer, director, piano di composizione,
+    anteprima, render e QC già leggono (``file``, ``durata_sec``, ``montabile``, ``riuso``,
+    ``testo``, ``motivo``, ``config``, ``chiamate_api``) **riempita dal resolver canonico**
+    :func:`risolvi`: nessuna risoluzione parallela, nessun ripiego silenzioso.
+
+    Non sintetizza mai. ``client`` è accettato per compatibilità e **ignorato**: la firma si
+    riusa o non si monta, e l'ignoranza del client è dichiarata in ``sintesi: False``.
+    """
+    from kora_studio.agents import sonic_signature
+
+    dati: dict[str, Any] = dict(decisione_o_config or {}) if isinstance(decisione_o_config, Mapping) else {}
+    config: dict[str, Any] = {}
+    if isinstance(dati.get("config"), Mapping):
+        config = dict(dati["config"])  # type: ignore[arg-type]
+    else:
+        config = dict(dati)
+
+    abilitata = dati.get("abilitata")
+    if abilitata is None:
+        abilitata = bool(config.get("abilitata"))
+    stato_dichiarato = str(dati.get("stato") or "").strip().lower()
+    if stato_dichiarato == "spenta":
+        abilitata = False
+
+    base_risposta: dict[str, Any] = {
+        "protocollo": PROTOCOLLO,
+        "contratto": "kora-firma-risoluzione/1",
+        "richiesta": bool(abilitata),
+        "montabile": False,
+        "riuso": False,
+        "file": None,
+        "durata_sec": None,
+        "testo": config.get("testo"),
+        "config": config,
+        "sintesi": False,
+        "chiamate_api": 0,
+        "client_ignorato": client is not None,
+        "origine": dati.get("origine"),
+    }
+    if not abilitata:
+        return {**base_risposta, "motivo": "firma disattivata", "bloccato": False, "blocco": None}
+
+    firma_dichiarata = dati.get("firma") if isinstance(dati.get("firma"), Mapping) else {}
+    firma_id = str(
+        config.get("firma_id") or (firma_dichiarata or {}).get("id") or ID_ISTITUZIONALE
+    )
+    posizione = str(config.get("posizione") or "outro").strip().lower()
+    punto = config.get("punto_sec")
+    if punto is None and posizione in ("secondi", "secondo", "secondo_dichiarato"):
+        punto = config.get("ingresso_secondi")
+    ingresso = config.get("ingresso_sec", config.get("ingresso_secondi"))
+
+    decisione_canonica: dict[str, Any] = {
+        "stato": "attiva",
+        "firma_id": firma_id,
+        "versione": config.get("versione") or (firma_dichiarata or {}).get("versione"),
+        "origine": dati.get("origine") or "progetto",
+        "posizione": posizione,
+        "punto_sec": punto,
+        "ingresso_sec": ingresso,
+        "volume": config.get("volume"),
+        "ducking_musica": config.get("ducking_musica"),
+        "livello_inferiore": config.get("livello_ducking", config.get("livello_inferiore")),
+        "fade_in_sec": config.get("fade_in_sec"),
+        "fade_out_sec": config.get("fade_out_sec"),
+        "dissolvenza_finale_sec": config.get("dissolvenza_finale_sec"),
+    }
+    esito = risolvi(decisione_canonica, base=base)
+
+    meta = {}
+    try:
+        meta = sonic_signature.leggi_meta(_cartella_firma(base)) or {}
+    except Exception:  # descrittivo: un meta illeggibile non deve fermare il montaggio
+        meta = {}
+    impronta_richiesta = sonic_signature.impronta_parametri(config)
+    istituzionale_presente = bool((esito.get("istituzionale") or {}).get("approvato"))
+    parametri_diversi = bool(
+        firma_id == ID_ISTITUZIONALE
+        and istituzionale_presente
+        and impronta_richiesta
+        and impronta_richiesta != sonic_signature.IMPRONTA_APPROVATA
+    )
+
+    risposta = {
+        **base_risposta,
+        "montabile": bool(esito.get("montabile")),
+        "riuso": bool(esito.get("montabile")),
+        "file": esito.get("file"),
+        "durata_sec": esito.get("durata_sec"),
+        "testo": esito.get("testo") or meta.get("testo") or config.get("testo"),
+        "motivo": esito.get("motivo"),
+        "bloccato": bool(esito.get("bloccato")),
+        "blocco": esito.get("blocco"),
+        "firma_id": esito.get("firma_id") or firma_id,
+        "versione": esito.get("versione"),
+        "sha256": esito.get("sha256_verificato") and esito.get("sha256_effettivo") or None,
+        "sha256_atteso": esito.get("sha256_atteso"),
+        "sha256_effettivo": esito.get("sha256_effettivo"),
+        "sha256_verificato": bool(esito.get("sha256_verificato")),
+        "istituzionale": esito.get("istituzionale"),
+        "posizione": esito.get("posizione"),
+        "punto_sec": esito.get("punto_sec"),
+        "ingresso_sec": esito.get("ingresso_sec"),
+        "volume": esito.get("volume"),
+        "ducking_musica": esito.get("ducking_musica"),
+        "livello_ducking": esito.get("livello_ducking"),
+        "fade_in_sec": esito.get("fade_in_sec"),
+        "fade_out_sec": esito.get("fade_out_sec"),
+        "impronta_richiesta": impronta_richiesta,
+        "impronta_firma": esito.get("impronta_firma"),
+        "parametri_diversi": parametri_diversi,
+        "parametri_confrontabili": istituzionale_presente,
+        "coerenza_brand": {
+            "ok": (not parametri_diversi) if istituzionale_presente else None,
+            "dichiarato": impronta_richiesta,
+            "effettivo": sonic_signature.IMPRONTA_APPROVATA,
+            "nota": (
+                "asset istituzionale assente in questo ambiente: confronto non eseguibile"
+                if not istituzionale_presente
+                else (
+                    "i parametri del progetto differiscono da quelli approvati: "
+                    "si usa l'asset approvato, la differenza è dichiarata (nessun ricampionamento)"
+                    if parametri_diversi
+                    else "parametri coerenti con l'asset approvato"
+                )
+            ),
+        },
+    }
+    return risposta
 
 
 def _impronta_firma(esito: Mapping[str, Any]) -> str:

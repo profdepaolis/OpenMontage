@@ -541,6 +541,21 @@ export type RevisioniStato = {
   puo_rigenerare: boolean;
   motivo_blocco: string;
   nota: string;
+  /** 3.7.5.3 (A.4) — le tre revisioni separate, lette dal manifest dell'export */
+  revisioni_export?: {
+    corrente: number | null;
+    generazione: number | null;
+    export: number | null;
+    distinte: boolean;
+    stato: "fresco" | "obsoleto" | "sconosciuto" | string;
+    motivo?: string | null;
+    integro?: boolean;
+    manifest: string | null;
+    impronta_render?: string | null;
+    impronta_snapshot?: string | null;
+    verificato: boolean;
+    nota: string;
+  };
 };
 
 export type FirmaVariante = {

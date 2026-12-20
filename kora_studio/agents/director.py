@@ -85,6 +85,7 @@ class KoraDirector:
     """Central coordinator synchronizing the 9 internal agents over persisted project state."""
 
     def __init__(self, db: Optional[Database] = None) -> None:
+        self._ultimo_salvataggio: dict[str, Any] = {}
         ensure_directories()
         self.db = db or Database()
         try:
@@ -343,17 +344,53 @@ class KoraDirector:
         }
 
     def save_project_snapshot(
-        self, project_id: str, summary: str, agent_name: str
+        self, project_id: str, summary: str, agent_name: str, *, forza: bool = False
     ) -> int:
+        """Salva una revisione **solo se il progetto è cambiato davvero**.
+
+        3.7.5.3 (Modulo A) — prima ogni salvataggio creava una revisione, anche quando
+        il contenuto era identico: l'archivio si riempiva di revisioni indistinguibili
+        e «torna alla revisione precedente» non tornava da nessuna parte. Il confronto
+        usa l'impronta canonica dei contenuti, **senza** i campi volatili (data di
+        aggiornamento e numero di revisione corrente), che cambiano a ogni scrittura.
+
+        ``forza=True`` resta per i casi in cui il chiamante vuole comunque una voce
+        (per esempio una produzione completata): è una scelta esplicita, non un default.
+        """
         proj = self.get_project(project_id)
         if not proj:
             raise KeyError(f"Progetto {project_id} non trovato")
+        impronta_nuova = self._impronta_contenuto(proj)
         with self.db.session() as conn:
+            ultima = conn.execute(
+                "SELECT version, snapshot_json FROM project_versions "
+                "WHERE project_id = ? ORDER BY version DESC LIMIT 1",
+                (project_id,),
+            ).fetchone()
+            if ultima is not None and not forza:
+                try:
+                    precedente = json.loads(ultima["snapshot_json"])
+                except Exception:
+                    precedente = None
+                if isinstance(precedente, dict) and self._impronta_contenuto(precedente) == impronta_nuova:
+                    self._ultimo_salvataggio = {
+                        "revisione": int(ultima["version"]),
+                        "creata": False,
+                        "motivo": "contenuto identico all'ultima revisione: nessuna voce aggiunta",
+                        "impronta_contenuto": impronta_nuova,
+                    }
+                    return int(ultima["version"])
             row = conn.execute(
                 "SELECT COALESCE(MAX(version), 0) AS v FROM project_versions WHERE project_id = ?",
                 (project_id,),
             ).fetchone()
             next_ver = int(row["v"] or 0) + 1
+            self._ultimo_salvataggio = {
+                "revisione": next_ver,
+                "creata": True,
+                "motivo": summary,
+                "impronta_contenuto": impronta_nuova,
+            }
             conn.execute(
                 """
                 INSERT INTO project_versions (project_id, version, summary, agent_name, snapshot_json, created_at)
@@ -373,6 +410,21 @@ class KoraDirector:
                 (next_ver, utcnow_iso(), project_id),
             )
             return next_ver
+
+    #: campi che cambiano a ogni scrittura e non sono contenuto
+    CAMPI_VOLATILI = ("updated_at", "current_version")
+
+    def _impronta_contenuto(self, progetto: dict[str, Any]) -> str:
+        """L'impronta dei contenuti del progetto, stabile fra due salvataggi identici."""
+        from kora_studio.core.impronte import impronta as _impronta
+
+        return _impronta(
+            {chiave: valore for chiave, valore in (progetto or {}).items() if chiave not in self.CAMPI_VOLATILI}
+        )
+
+    def ultimo_salvataggio(self) -> dict[str, Any]:
+        """Che cosa ha fatto l'ultimo `save_project_snapshot` (feedback per l'interfaccia)."""
+        return dict(getattr(self, "_ultimo_salvataggio", {}))
 
     def export_project_bundle(
         self,
@@ -1637,7 +1689,11 @@ class KoraDirector:
         }
         if not decisione.get("abilitata"):
             return firma
-        risoluzione = sonic_signature.risolvi_per_reel(config, client=None)
+        # 3.7.5.3 (Fase 0-ter) — il resolver canonico riceve la decisione intera:
+        # la verifica dell'hash e l'eventuale blocco sono suoi, non di questo ramo
+        from kora_studio.core import firma_resolver
+
+        risoluzione = firma_resolver.risolvi_per_reel(decisione, client=None)
         durata_firma = float(risoluzione.get("durata_sec") or 0.0)
         ultima = scenes[-1] if scenes else None
         inizio_outro = None
@@ -1650,27 +1706,34 @@ class KoraDirector:
             inizio_outro=inizio_outro,
             durata_firma=durata_firma,
         )
-        percorso = str(risoluzione.get("file") or "")
-        controllo = sonic_signature.verifica_integrita(Path(percorso) if percorso else None)
         firma.update(
             {
                 "montabile": bool(risoluzione.get("montabile")),
                 "file": risoluzione.get("file"),
                 "durata_sec": durata_firma,
                 "start_sec": inizio,
-                "volume": config.get("volume"),
-                "ducking_musica": config.get("ducking_musica"),
+                "volume": risoluzione.get("volume"),
+                "ducking_musica": risoluzione.get("ducking_musica"),
                 "dissolvenza_musica_sec": config.get("dissolvenza_musica_sec"),
                 "testo": risoluzione.get("testo") or config.get("testo"),
-                "posizione": config.get("posizione"),
+                "posizione": risoluzione.get("posizione") or config.get("posizione"),
                 "riuso": bool(risoluzione.get("riuso")),
                 "profilo": config.get("profilo"),
                 "chiamate_api": int(risoluzione.get("chiamate_api") or 0),
-                "sha256": controllo.get("sha256"),
-                "sha256_atteso": controllo.get("atteso") or sonic_signature.SHA256_UFFICIALE,
-                "integrita": bool(controllo.get("integro")),
-                "integrita_messaggio": controllo.get("messaggio"),
+                "sha256": risoluzione.get("sha256"),
+                "sha256_atteso": risoluzione.get("sha256_atteso") or sonic_signature.SHA256_UFFICIALE,
+                "sha256_verificato": bool(risoluzione.get("sha256_verificato")),
+                "integrita": bool(risoluzione.get("sha256_verificato")),
+                "integrita_messaggio": (risoluzione.get("blocco") or {}).get("messaggio")
+                or risoluzione.get("motivo"),
+                "bloccato": bool(risoluzione.get("bloccato")),
+                "blocco": risoluzione.get("blocco"),
                 "parametri_diversi_dall_approvato": bool(risoluzione.get("parametri_diversi")),
+                "coerenza_brand": risoluzione.get("coerenza_brand"),
+                "risoluzione": {
+                    "contratto": risoluzione.get("contratto"),
+                    "protocollo": risoluzione.get("protocollo"),
+                },
                 "config": config,
             }
         )

@@ -486,6 +486,54 @@ def stato(base: Optional[Path] = None, profilo: Optional[str] = None) -> dict[st
         "generato_il": meta.get("generato_il"),
         # 3.7.2 — chi parlerebbe adesso, e da dove arriva quella voce
         "risoluzione": risolvi_profilo(profilo_ora),
+        # 3.7.5.3 (A.6) — «dichiarato · effettivo · causa»: se l'asset suona a una
+        # velocità diversa da quella dichiarata, l'utente deve leggere il confronto e
+        # la causa (la sorgente), non dedurne un difetto del motore. Nessun
+        # ricampionamento: l'asset resta quello che è.
+        "coerenza_asset": coerenza_velocita(meta, asset),
+    }
+
+
+def coerenza_velocita(
+    meta: Optional[dict[str, Any]] = None, asset: Optional[dict[str, Any]] = None
+) -> dict[str, Any]:
+    """Velocità dichiarata contro velocità stimata dall'asset (sola lettura)."""
+    meta = meta if isinstance(meta, dict) else {}
+    asset = asset if isinstance(asset, dict) else {}
+    dichiarata = meta.get("velocita")
+    durata = asset.get("durata_sec")
+    try:
+        dichiarata_num = float(dichiarata) if dichiarata is not None else None
+    except (TypeError, ValueError):
+        dichiarata_num = None
+    try:
+        durata_num = float(durata) if durata is not None else None
+    except (TypeError, ValueError):
+        durata_num = None
+    effettiva = None
+    if durata_num and durata_num > 0:
+        # la firma approvata dura DURATA_APPROVATA_SEC a VELOCITA_APPROVATA: se il
+        # file dura di più, è stato pronunciato più lentamente, e viceversa
+        effettiva = round(VELOCITA_APPROVATA * DURATA_APPROVATA_SEC / durata_num, 3)
+    diversa = (
+        dichiarata_num is not None
+        and effettiva is not None
+        and abs(dichiarata_num - effettiva) > 0.01
+    )
+    return {
+        "dichiarata": dichiarata_num,
+        "effettiva_stimata": effettiva,
+        "durata_sec": durata_num,
+        "riferimento": {"velocita": VELOCITA_APPROVATA, "durata_sec": DURATA_APPROVATA_SEC},
+        "diversa": bool(diversa),
+        "causa": "sorgente" if diversa else None,
+        "ricampionamento": False,
+        "nota": (
+            "l'asset è stato pronunciato a una velocità diversa da quella dichiarata "
+            "(causa: sorgente). Non si ricampiona: si dichiara."
+            if diversa
+            else "velocità dichiarata e asset coerenti"
+        ),
     }
 
 
@@ -770,38 +818,22 @@ def risolvi_per_reel(
     client: Any = None,
     base: Optional[Path] = None,
 ) -> dict[str, Any]:
-    """La firma da montare in un Reel: riuso prima, chiamata solo se serve."""
+    """**Deprecata** — resta come facciata del resolver canonico.
+
+    3.7.5.3 (Fase 0-ter) — questa funzione non risolve più per conto proprio: la
+    scelta dell'asset passa da ``firma_resolver.risolvi_per_reel`` (unico punto di
+    risoluzione), con hash verificato e nessun ripiego silenzioso. La forma del
+    risultato è quella storica, così chi la chiama ancora non cambia; ``genera``
+    non viene più invocata e ``chiamate_api`` è sempre 0.
+    """
+    from kora_studio.core import firma_resolver
+
     cfg = normalizza_config(config)
-    if not cfg.get("abilitata"):
-        return {"richiesta": False, "montabile": False, "config": cfg, "motivo": "firma disattivata"}
-    if cfg.get("usa_asset_approvato"):
-        esistente = asset_attuale(base)
-        if esistente and esistente.get("approvato"):
-            # 3.7.3 (C12) — la differenza fra i parametri del progetto e quelli
-            # con cui la firma è stata approvata si dichiara, non si nasconde:
-            # è il caso del Teaser 01 (`velocita: 0.98` contro 0,88 approvati).
-            marchio = impronta(cfg, voice_id=esistente.get("voice_id"), modello=esistente.get("modello"))
-            uguale = esistente.get("impronta") == marchio
-            return {
-                "richiesta": True,
-                "montabile": True,
-                "riuso": True,
-                "chiamate_api": 0,
-                "file": esistente["file"],
-                "durata_sec": esistente.get("durata_sec"),
-                "testo": esistente.get("testo") or cfg["testo"],
-                "impronta": esistente.get("impronta"),
-                "impronta_richiesta": marchio,
-                "parametri_diversi": not uguale,
-                "config": cfg,
-                "motivo": (
-                    "asset approvato riusato"
-                    if uguale
-                    else "asset approvato riusato; i parametri del progetto "
-                    "differiscono da quelli approvati (dichiarato nel manifest)"
-                ),
-            }
-    esito = genera(cfg, client=client, base=base)
-    esito["richiesta"] = True
-    esito["montabile"] = bool(esito.get("ok") and esito.get("file"))
+    esito = firma_resolver.risolvi_per_reel(
+        {"abilitata": bool(cfg.get("abilitata")), "config": cfg},
+        base=base,
+        client=client,
+    )
+    esito["impronta"] = esito.get("impronta_firma")
+    esito["deprecato"] = True
     return esito

@@ -710,7 +710,39 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             "caption_styles": list(CAPTION_STYLES.values()),
             "hyperframes_options": HYPERFRAMES_OPTIONS_CATALOG,
             "preferences": db.get_all_preferences(),
+            # 3.7.5.3 (A.5) — l'interprete del backend diventa verificabile: senza
+            # questi campi non si distingue un `.venv` da un Python di sistema, e ogni
+            # diagnosi «il modulo manca» resta senza prova. Campi additivi.
+            "python": _diagnostica_interprete(),
         }
+
+    def _diagnostica_interprete() -> dict[str, Any]:
+        """Chi sta eseguendo il backend: percorso, prefisso, versione, venv."""
+        import os
+        import platform
+        import sys
+
+        venv_attivo = bool(sys.prefix != getattr(sys, "base_prefix", sys.prefix))
+        return {
+            "executable": sys.executable,
+            "prefix": sys.prefix,
+            "base_prefix": getattr(sys, "base_prefix", None),
+            "version": sys.version.split()[0],
+            "version_completa": sys.version,
+            "venv_attivo": venv_attivo,
+            "cwd": os.getcwd(),
+            "piattaforma": platform.platform(),
+            "macchina": platform.machine(),
+            "moduli": _moduli_critici(),
+        }
+
+    def _moduli_critici() -> dict[str, Any]:
+        import importlib.util
+
+        esito: dict[str, Any] = {}
+        for nome in ("fastapi", "uvicorn", "PIL", "numpy", "requests", "pytest"):
+            esito[nome] = importlib.util.find_spec(nome) is not None
+        return esito
 
     # ---- Brand Brain -----------------------------------------------------
 
@@ -2610,6 +2642,56 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             raise HTTPException(status_code=404, detail=str(exc))
 
     # -------------------------------------------------------- 3.7.4 revisioni
+    def _revisioni_export(
+        project_id: str, proj: dict[str, Any], stato_render: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Le tre revisioni dell'export e se il file è ancora «fresco» (A.4).
+
+        Legge il manifest canonico scritto dal render (`manifest_core.json`); se non
+        c'è, ricade sulla scheda dell'export dichiarando che il manifest manca. Non
+        rigenera nulla e non crea revisioni.
+        """
+        from kora_studio.config import EXPORTS_DIR as _exports
+
+        cartella = Path(_exports) / project_id
+        corrente = proj.get("current_version")
+        generazione = stato_render.get("revisione_video")
+        base = {
+            "corrente": corrente,
+            "generazione": generazione,
+            "export": None,
+            "distinte": False,
+            "stato": "sconosciuto",
+            "manifest": None,
+            "verificato": False,
+            "nota": "nessun export registrato per questo progetto",
+        }
+        manifest_path = cartella / "manifest_core.json"
+        if not manifest_path.is_file():
+            return base
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except Exception as errore:
+            return {**base, "manifest": str(manifest_path), "nota": f"manifest illeggibile: {errore}"}
+        from kora_studio.core import manifest_export as _manifest
+
+        stato = _manifest.stato(manifest, stato_render.get("impronta_video"))
+        revisioni = manifest.get("revisioni") or {}
+        return {
+            "corrente": corrente,
+            "generazione": revisioni.get("generazione") or generazione,
+            "export": revisioni.get("export"),
+            "distinte": bool(manifest.get("revisioni_distinte")),
+            "stato": stato.get("stato"),
+            "motivo": stato.get("motivo"),
+            "integro": stato.get("integro"),
+            "manifest": str(manifest_path),
+            "impronta_render": manifest.get("impronta_render"),
+            "impronta_snapshot": manifest.get("impronta_snapshot"),
+            "verificato": True,
+            "nota": "manifest canonico kora-export-manifest/1",
+        }
+
     @app.get("/api/projects/{project_id}/revisioni")
     def revisioni_progetto(project_id: str) -> dict[str, Any]:
         """Un solo posto per le domande che ci si fa davanti a un Reel (3.7.4).
@@ -2744,6 +2826,10 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
                 "messaggio": stato_render.get("messaggio"),
             },
             "versione_corrente": proj.get("current_version"),
+            # 3.7.5.3 (A.4) — le tre revisioni, separate: quella del progetto, quella
+            # con cui è stato generato il video e quella congelata nell'export. Senza
+            # questa distinzione l'utente crede di guardare il file che ha esportato.
+            "revisioni_export": _revisioni_export(project_id, proj, stato_render),
             "versioni": versioni,
             "esportazioni": esportazioni,
             "puo_rigenerare": puo_rigenerare,
