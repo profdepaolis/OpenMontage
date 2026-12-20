@@ -1,6 +1,16 @@
 # FASE 0 — Manifest SHA-256
 
-**Documento**: verifica · **Versione**: 1.0 · **Data**: 19 novembre 2026
+> **Nota della Fase 0-bis (20 dicembre 2026).** Le impronte di questo file si riferiscono
+> alla **versione depositata su Drive** della Fase 0. Nella Fase 0-bis i documenti di questa
+> cartella sono stati corretti su due punti (data `20 dicembre 2026`, piano Mac senza switch
+> Git e senza comandi distruttivi) e il codice dei contratti è stato corretto per V01–V10:
+> per questo le impronte qui sotto possono non coincidere con i file attuali del repository.
+> Le impronte aggiornate di **entrambe** le cartelle sono in
+> `master_roadmap_v2/fase0bis/MANIFEST_SHA256_FASE_0_BIS.md`. Il deposito su Drive della
+> Fase 0 non viene riscritto: la correzione si dichiara qui e nella consegna 0-bis.
+
+
+**Documento**: verifica · **Versione**: 1.0 · **Data**: 20 dicembre 2026
 **Commit di riferimento**: `3aea0c5` (codice e test) · `f014702` (documenti) · branch `arena/36db4987-openmontage`
 
 Verifica, dalla radice del repository:

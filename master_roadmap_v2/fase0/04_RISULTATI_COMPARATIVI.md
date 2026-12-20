@@ -1,6 +1,6 @@
 # FASE 0 — Risultati comparativi e non regressione
 
-**Documento**: 04 di 09 · **Versione**: 1.0 · **Data**: 19 novembre 2026
+**Documento**: 04 di 09 · **Versione**: 1.0 · **Data**: 20 dicembre 2026
 **Confronto**: baseline `c84ee02` (`v3.7.5.2-mac-intel-baseline`) contro HEAD della Fase 0
 
 ---

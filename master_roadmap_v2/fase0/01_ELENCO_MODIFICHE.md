@@ -1,6 +1,6 @@
 # FASE 0 — Elenco delle modifiche
 
-**Documento**: 01 di 09 · **Versione**: 1.0 · **Data**: 19 novembre 2026
+**Documento**: 01 di 09 · **Versione**: 1.0 · **Data**: 20 dicembre 2026
 
 ---
 

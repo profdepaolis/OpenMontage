@@ -1,6 +1,6 @@
 # FASE 0 — Matrice requisito / collaudo / esito
 
-**Documento**: 03 di 09 · **Versione**: 1.0 · **Data**: 19 novembre 2026
+**Documento**: 03 di 09 · **Versione**: 1.0 · **Data**: 20 dicembre 2026
 **Comando di riferimento**: `pytest tests/kora_studio/test_fase0_*.py -q`
 **Risultato**: **94 test, 94 PASS, 0 FAIL, 0 ERROR, 0 SKIP**
 

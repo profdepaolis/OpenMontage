@@ -1,6 +1,6 @@
 # FASE 0 — Core Architecture · Relazione tecnica
 
-**Documento**: 00 di 09 · **Versione**: 1.0 · **Data**: 19 novembre 2026
+**Documento**: 00 di 09 · **Versione**: 1.0 · **Data**: 20 dicembre 2026
 **Per**: ChatGPT (supervisione) e PO
 **Commit**: `3aea0c5a51c9fa08b0b9956fb64fd84dc5bf3573`, branch `arena/36db4987-openmontage`, derivato da `c84ee02`
 **Esito**: quattro componenti sviluppate, **94 collaudi superati**, **zero regressioni**

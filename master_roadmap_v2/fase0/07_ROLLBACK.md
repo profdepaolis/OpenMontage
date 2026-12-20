@@ -1,6 +1,6 @@
 # FASE 0 — Rollback
 
-**Documento**: 07 di 09 · **Versione**: 1.0 · **Data**: 19 novembre 2026
+**Documento**: 07 di 09 · **Versione**: 1.0 · **Data**: 20 dicembre 2026
 **Principio**: la Fase 0 non modifica nulla di esistente, quindi il rollback è
 l'eliminazione di ciò che è stato **aggiunto**. Nessun dato da ripristinare, nessuna
 migrazione da invertire, nessun backup da rilanciare.
@@ -25,21 +25,19 @@ Non sono stati toccati: `kora_studio/agents/*`, `kora_studio/api/*`, `kora_studi
 
 ### 2.1 Sul Mac operativo, se la Fase 0 è solo in prova
 
-```bash
-cd <cartella KORA>/openmontage
-git switch --detach c84ee02        # si torna esattamente alla baseline
-git status --short                 # atteso: nessuna modifica
-```
-
-Se la prova era su un branch locale e non c'è nulla da conservare:
+**Correzione Fase 0-bis (vincolo del PO).** Il rollback non si fa con uno switch Git
+nell'installazione in uso e non prevede comandi distruttivi. Si fa scartando la copia
+isolata:
 
 ```bash
-git branch -D <branch-di-prova>
-git clean -nd                      # elenca ciò che sarebbe rimosso, senza rimuovere
+# l'installazione in uso non viene toccata: si elimina (a mano, con decisione esplicita)
+# la sola copia di collaudo, dopo aver esportato log e JUnit XML
+ls -la "$HOME/KORA_collaudo_0bis"          # verifica di essere nella copia giusta
 ```
 
-`git clean -fd` va usato **solo** dopo aver letto l'elenco: rimuove i file non tracciati,
-compresi eventuali file dell'utente.
+Nessun `git switch`, `git checkout`, `git reset`, `git branch -D` o `git clean` viene
+eseguito automaticamente da questi documenti: ogni rimozione è una decisione umana, presa
+dopo aver letto l'elenco dei file.
 
 ### 2.2 Sul repository (se la Fase 0 va ritirata)
 

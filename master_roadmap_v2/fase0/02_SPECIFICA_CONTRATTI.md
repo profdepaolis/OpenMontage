@@ -1,6 +1,6 @@
 # FASE 0 — Specifica dei contratti
 
-**Documento**: 02 di 09 · **Versione**: 1.0 · **Data**: 19 novembre 2026
+**Documento**: 02 di 09 · **Versione**: 1.0 · **Data**: 20 dicembre 2026
 **Pacchetto**: `kora_studio/core/` · **Versione del nucleo**: `fase0/1`
 **Ambito**: F0.1 Impronte e manifest · F0.2 Resolver e firme · F0.3 Timeline canonica · F0.4 Contratto testuale
 

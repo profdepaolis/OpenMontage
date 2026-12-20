@@ -1,6 +1,6 @@
 # FASE 0 — Collegamenti ai documenti depositati
 
-**Documento**: collegamento · **Versione**: 1.0 · **Data**: 19 novembre 2026
+**Documento**: collegamento · **Versione**: 1.0 · **Data**: 20 dicembre 2026
 **Cartella Drive**: «FASE 0 — Core Architecture» → `1P0ulgntX3pfD668z3h473HhTkNWe73Bv`
 **Cartella padre**: `1Bn61prMskPnwi012g9R5EqvhHo5k2UGV`
 <https://drive.google.com/drive/folders/1P0ulgntX3pfD668z3h473HhTkNWe73Bv>

@@ -1,6 +1,6 @@
 # FASE 0 — Registro delle anomalie residue
 
-**Documento**: 05 di 09 · **Versione**: 1.0 · **Data**: 19 novembre 2026
+**Documento**: 05 di 09 · **Versione**: 1.0 · **Data**: 20 dicembre 2026
 **Regola**: un'anomalia si chiude quando è chiusa nel **percorso che l'utente esegue**, non
 quando esiste la funzione che la chiuderebbe. Per questo nessuna voce qui è «risolta» per
 il solo fatto di avere un contratto pronto.

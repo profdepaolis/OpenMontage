@@ -1,9 +1,10 @@
 # FASE 0 — Piano di collaudo sul Mac Intel operativo
 
-**Documento**: 06 di 09 · **Versione**: 1.0 · **Data**: 19 novembre 2026
+**Documento**: 06 di 09 · **Versione**: 1.0 · **Data**: 20 dicembre 2026
 **Ambiente di destinazione**: Mac Intel, **macOS 15.8.1** (x86_64), Python 3.12.10,
 FFmpeg 8.0.1-tessus, installazione KORA 3.7.5.2 già in uso
 **Durata stimata**: 45–60 minuti
+**Aggiornato in Fase 0-bis**: piano senza switch Git e senza comandi distruttivi.
 **Regola**: il collaudo **non** installa nulla, **non** chiama servizi a consumo, **non**
 rigenera firme e **non** tocca i tre Reel. Se un passo fallisce, ci si ferma e si annota.
 
@@ -23,14 +24,25 @@ Segnare l'ora di inizio: `date -u +"%Y-%m-%dT%H:%M:%SZ"`.
 
 ---
 
-## 1. Portare il codice sul Mac (10 min)
+## 1. Preparare una copia isolata sul Mac (10 min)
+
+**Correzione Fase 0-bis (vincolo del PO).** L'installazione in uso **non** si tocca: nessun
+`git switch`, `git checkout`, `git reset` o `git clean` al suo interno. Il collaudo si fa su
+una copia separata, e il codice della Fase 0-bis si estrae **nella copia** con `git archive`.
 
 ```bash
-cd <cartella KORA>/openmontage
+# 1. copia separata (ditto conserva permessi e metadati; non cancella nulla)
+ditto "<cartella KORA>" "$HOME/KORA_collaudo_0bis"
+
+# 2. nella copia: si preleva il codice senza cambiare branch né toccare l'installazione
+cd "$HOME/KORA_collaudo_0bis/openmontage"
 git fetch origin
-git log --oneline -3                      # deve comparire il commit della Fase 0
-git switch --detach <commit-fase-0>       # nessun branch nuovo, nessun tag toccato
+git log --oneline -3                          # deve comparire il commit della Fase 0-bis
+git archive <commit-fase-0-bis> | tar -x -C "$HOME/KORA_collaudo_0bis/openmontage"
 ```
+
+Nell'installazione in uso **non** si esegue alcun comando `git`: resta com'è, sul branch e
+sul commit che sta usando adesso.
 
 Verifica che **non** sia cambiato nulla di ciò che l'app usa:
 
@@ -47,10 +59,10 @@ Atteso: **solo** file nuovi sotto `kora_studio/core/` e `tests/kora_studio/test_
 ## 2. I 94 collaudi dei contratti (5 min)
 
 ```bash
-python3 -m pytest tests/kora_studio/test_fase0_*.py -q
+python3 -m pytest tests/kora_studio/test_fase0_*.py tests/kora_studio/test_fase0bis_v*.py -q
 ```
 
-Atteso: `94 passed`. Nessun test richiede FFmpeg, Node o rete: se manca qualcosa
+Atteso: `165 passed` (94 della Fase 0 + 71 della Fase 0-bis). Nessun test richiede FFmpeg, Node o rete: se manca qualcosa
 nell'ambiente, il test lo dice invece di saltare.
 
 ---
@@ -60,13 +72,14 @@ nell'ambiente, il test lo dice invece di saltare.
 Due esecuzioni della suite completa, stesso interprete, stesso `pip freeze`:
 
 ```bash
-# A — baseline, in una cartella temporanea ricavata dal tag (nessun checkout distruttivo)
-rm -rf /tmp/kora_base && mkdir -p /tmp/kora_base
-git archive c84ee02 | tar -x -C /tmp/kora_base
-(cd /tmp/kora_base && python3 -m pytest tests/ -q --continue-on-collection-errors --junitxml=/tmp/base_mac.xml)
+# A — baseline, in una cartella nuova creata da mktemp (nessuna cancellazione)
+BASE=$(mktemp -d "${TMPDIR:-/tmp}/kora_base.XXXXXX")
+git archive c84ee02 | tar -x -C "$BASE"
+(cd "$BASE" && python3 -m pytest tests/ -q --continue-on-collection-errors --junitxml="$BASE/base_mac.xml")
 
-# B — Fase 0
-python3 -m pytest tests/ -q --continue-on-collection-errors --junitxml=/tmp/head_mac.xml
+# B — Fase 0-bis, nella copia isolata (non nell'installazione in uso)
+cd "$HOME/KORA_collaudo_0bis/openmontage"
+python3 -m pytest tests/ -q --continue-on-collection-errors --junitxml="$HOME/KORA_collaudo_0bis/head_mac.xml"
 ```
 
 Confronto **per singolo collaudo**:

@@ -1,0 +1,592 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="51" skipped="0" tests="71" time="2.944" timestamp="2026-12-20T12:43:27.678753+00:00" hostname="e2b.local"><testcase classname="tests.kora_studio.test_fase0bis_v01" name="test_approva_variante_non_modifica_l_asset_ufficiale" time="0.006"><failure message="KeyError: 'promozione'">brand = {'data': PosixPath('/tmp/pytest-of-user/pytest-19/test_approva_variante_non_modi0/kora_data'), 'brand': PosixPath('/tm...test-of-user/pytest-19/test_approva_variante_non_modi0/kora_data/brand/sonic_signature/kora_sonic_signature.wav'), ...}
+
+    def test_approva_variante_non_modifica_l_asset_ufficiale(brand):
+        """La variante si approva **in libreria**: il file ufficiale resta byte per byte."""
+        variante = _variante(brand["firma"])
+        sha_ufficiale_prima = sha_file(brand["asset"])
+        integro_prima = firma_resolver.verifica_istituzionale(brand["brand"])["integro"]
+    
+        esito = sonic_signature.approva_variante("prova", base=brand["firma"])
+    
+        assert esito["ok"] is True, esito
+&gt;       assert esito["promozione"] is False
+               ^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'promozione'
+
+tests/kora_studio/test_fase0bis_v01.py:103: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v01" name="test_approva_variante_non_lascia_copie_ufficiale_precedente" time="0.006"><failure message="AssertionError: assert [PosixPath('/...-124327.wav')] == []&#10;  &#10;  Left contains one more item: PosixPath('/tmp/pytest-of-user/pytest-19/test_approva_variante_non_lasc0/kora_data/brand/sonic_signature/ufficiale_precedente_20261220-124327.wav')&#10;  Use -v to get more diff">brand = {'data': PosixPath('/tmp/pytest-of-user/pytest-19/test_approva_variante_non_lasc0/kora_data'), 'brand': PosixPath('/tm...test-of-user/pytest-19/test_approva_variante_non_lasc0/kora_data/brand/sonic_signature/kora_sonic_signature.wav'), ...}
+
+    def test_approva_variante_non_lascia_copie_ufficiale_precedente(brand):
+        """La Fase 0 salvava «ufficiale_precedente_&lt;timbro&gt;»: non deve più accadere."""
+        _variante(brand["firma"])
+        sonic_signature.approva_variante("prova", base=brand["firma"])
+        residui = list(brand["firma"].glob("ufficiale_precedente_*"))
+&gt;       assert residui == []
+E       AssertionError: assert [PosixPath('/...-124327.wav')] == []
+E         
+E         Left contains one more item: PosixPath('/tmp/pytest-of-user/pytest-19/test_approva_variante_non_lasc0/kora_data/brand/sonic_signature/ufficiale_precedente_20261220-124327.wav')
+E         Use -v to get more diff
+
+tests/kora_studio/test_fase0bis_v01.py:121: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v01" name="test_endpoint_approva_variante_risponde_senza_promuovere" time="2.487"><failure message="KeyError: 'promozione'">brand = {'data': PosixPath('/tmp/pytest-of-user/pytest-19/test_endpoint_approva_variante0/kora_data'), 'brand': PosixPath('/tm...test-of-user/pytest-19/test_endpoint_approva_variante0/kora_data/brand/sonic_signature/kora_sonic_signature.wav'), ...}
+
+    def test_endpoint_approva_variante_risponde_senza_promuovere(brand):
+        """Il percorso utente reale (``POST …/approva``) non promuove più nulla."""
+        from fastapi.testclient import TestClient
+    
+        import kora_studio.api.app as app_module
+    
+        _variante(brand["firma"])
+        sha_prima = sha_file(brand["asset"])
+        client = TestClient(app_module.create_app())
+    
+        risposta = client.post("/api/brand/firma/variante/prova/approva")
+    
+        assert risposta.status_code == 200, risposta.text
+        corpo = risposta.json()
+&gt;       assert corpo["promozione"] is False
+               ^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'promozione'
+
+tests/kora_studio/test_fase0bis_v01.py:141: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v01" name="test_carica_esterno_non_sovrascrive_l_istituzionale" time="0.008"><failure message="assert True is False">brand = {'data': PosixPath('/tmp/pytest-of-user/pytest-19/test_carica_esterno_non_sovras0/kora_data'), 'brand': PosixPath('/tm...test-of-user/pytest-19/test_carica_esterno_non_sovras0/kora_data/brand/sonic_signature/kora_sonic_signature.wav'), ...}
+tmp_path = PosixPath('/tmp/pytest-of-user/pytest-19/test_carica_esterno_non_sovras0')
+
+    def test_carica_esterno_non_sovrascrive_l_istituzionale(brand, tmp_path: Path):
+        """Importare un file non può sostituire l'asset istituzionale per scorciatoia."""
+        sha_prima = sha_file(brand["asset"])
+        altro = _wav(tmp_path / "altra_firma.wav", valore=999)
+    
+        esito = sonic_signature.carica_esterno(altro, base=brand["firma"])
+    
+&gt;       assert esito["ok"] is False
+E       assert True is False
+
+tests/kora_studio/test_fase0bis_v01.py:154: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v01" name="test_il_contratto_rifiuta_la_promozione" time="0.002" /><testcase classname="tests.kora_studio.test_fase0bis_v01" name="test_l_approvazione_in_libreria_e_idempotente_e_non_duplica" time="0.005"><failure message="KeyError: 'gia_in_libreria'">brand = {'data': PosixPath('/tmp/pytest-of-user/pytest-19/test_l_approvazione_in_libreri0/kora_data'), 'brand': PosixPath('/tm...test-of-user/pytest-19/test_l_approvazione_in_libreri0/kora_data/brand/sonic_signature/kora_sonic_signature.wav'), ...}
+
+    def test_l_approvazione_in_libreria_e_idempotente_e_non_duplica(brand):
+        """Approvare due volte la stessa variante non crea doppioni né tocca l'ufficiale."""
+        _variante(brand["firma"])
+        sha_prima = sha_file(brand["asset"])
+        prima = sonic_signature.approva_variante("prova", base=brand["firma"])
+        seconda = sonic_signature.approva_variante("prova", base=brand["firma"])
+    
+        assert prima["ok"] is True
+        assert seconda["ok"] is True
+&gt;       assert seconda["gia_in_libreria"] is True
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'gia_in_libreria'
+
+tests/kora_studio/test_fase0bis_v01.py:176: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v02" name="test_il_manuale_vince_su_file_e_preset_solo_per_il_campo_scelto" time="0.001"><failure message="KeyError: 'dimensione'">def test_il_manuale_vince_su_file_e_preset_solo_per_il_campo_scelto():
+        """Un override manuale non deve trascinarsi dietro gli altri campi."""
+        elemento = et.normalizza(
+            _elemento(dimensione=73, colore_hex="#F7F3EA", posizione="bottom"),
+            preset={"dimensione": 60, "colore": "#224C66", "posizione": "center"},
+            manuale={"dimensione": 58},
+            scena=1,
+            durata_scena=6.0,
+        )
+        stile = elemento["stile"]
+    
+&gt;       assert stile["dimensione"] == 58
+               ^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'dimensione'
+
+tests/kora_studio/test_fase0bis_v02.py:33: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v02" name="test_il_preset_entra_solo_dove_il_file_tace" time="0.001"><failure message="KeyError: 'dimensione'">def test_il_preset_entra_solo_dove_il_file_tace():
+        elemento = et.normalizza(
+            _elemento(),
+            preset={"dimensione": 60, "colore": "#224C66"},
+            scena=1,
+            durata_scena=6.0,
+        )
+&gt;       assert elemento["stile"]["dimensione"] == 60
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'dimensione'
+
+tests/kora_studio/test_fase0bis_v02.py:49: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v02" name="test_zero_e_false_e_stringa_vuota_sono_valori_non_assenza" time="0.001"><failure message="KeyError: 'opacita'">def test_zero_e_false_e_stringa_vuota_sono_valori_non_assenza():
+        """`0`, `false` e `""` restano quello che sono: nessun default li sostituisce."""
+        elemento = et.normalizza(
+            _elemento(
+                opacita=0,
+                spaziatura=0,
+                contrasto={"automatico": True, "correzioni_automatiche": False},
+                ombra={"attiva": False, "opacita": 0.0},
+            ),
+            scena=1,
+            durata_scena=6.0,
+        )
+        stile = elemento["stile"]
+    
+&gt;       assert stile["opacita"] == 0
+               ^^^^^^^^^^^^^^^^
+E       KeyError: 'opacita'
+
+tests/kora_studio/test_fase0bis_v02.py:69: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v02" name="test_la_provenienza_copre_ogni_campo_dichiarato" time="0.001"><failure message="AssertionError: dimensione&#10;assert 'stile.dimensione' in {'attivo': 'default', 'colore': 'json', 'contenuto': 'json', 'dimensione': 'json', ...}">def test_la_provenienza_copre_ogni_campo_dichiarato():
+        elemento = et.normalizza(
+            _elemento(dimensione=73, colore="#F7F3EA", font="kora_sans"),
+            preset={"peso": 500},
+            manuale={"interlinea": 1.15},
+            scena=2,
+            durata_scena=6.0,
+        )
+        provenienza = elemento["provenienza"]
+        for campo in ("dimensione", "colore", "font", "peso", "interlinea"):
+&gt;           assert f"stile.{campo}" in provenienza, campo
+E           AssertionError: dimensione
+E           assert 'stile.dimensione' in {'attivo': 'default', 'colore': 'json', 'contenuto': 'json', 'dimensione': 'json', ...}
+
+tests/kora_studio/test_fase0bis_v02.py:86: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v02" name="test_i_sinonimi_sono_lo_stesso_campo_non_un_conflitto" time="0.001"><failure message="KeyError: 'dimensione'">def test_i_sinonimi_sono_lo_stesso_campo_non_un_conflitto():
+        """`dimensione_px` e `dimensione` sono un solo campo: se dicono lo stesso, niente conflitto."""
+        elemento = et.normalizza(
+            _elemento(dimensione=73, dimensione_px=73),
+            scena=1,
+            durata_scena=6.0,
+        )
+&gt;       assert elemento["stile"]["dimensione"] == 73
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'dimensione'
+
+tests/kora_studio/test_fase0bis_v02.py:98: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v02" name="test_un_conflitto_vero_viene_dichiarato_e_non_silenzioso" time="0.001"><failure message="KeyError: 'conflitti'">def test_un_conflitto_vero_viene_dichiarato_e_non_silenzioso():
+        elemento = et.normalizza(
+            _elemento(dimensione=73, dimensione_px=60),
+            scena=1,
+            durata_scena=6.0,
+        )
+&gt;       campi = {c["campo"] for c in elemento["conflitti"]}
+                                     ^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'conflitti'
+
+tests/kora_studio/test_fase0bis_v02.py:108: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v03" name="test_il_colore_piatto_vince_sull_annidato" time="0.001"><failure message="AssertionError: assert '#224C66' == '#F7F3EA'&#10;  &#10;  - #F7F3EA&#10;  + #224C66">def test_il_colore_piatto_vince_sull_annidato():
+        elemento = et.normalizza(
+            {
+                "id": "t1",
+                "testo": "Il vento cambia.",
+                "inizio": 0.0,
+                "fine": 5.0,
+                "colore": "#F7F3EA",
+                "stile": {"colore": "#224C66"},
+            },
+            scena=1,
+            durata_scena=6.0,
+        )
+&gt;       assert elemento["stile"]["colore"] == "#F7F3EA"
+E       AssertionError: assert '#224C66' == '#F7F3EA'
+E         
+E         - #F7F3EA
+E         + #224C66
+
+tests/kora_studio/test_fase0bis_v03.py:30: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v03" name="test_la_dimensione_piatta_vince_sull_annidata" time="0.001"><failure message="assert 60 == 73">def test_la_dimensione_piatta_vince_sull_annidata():
+        elemento = et.normalizza(
+            {
+                "id": "t2",
+                "testo": "Il vento cambia.",
+                "inizio": 0.0,
+                "fine": 5.0,
+                "dimensione": 73,
+                "stile": {"dimensione": 60},
+            },
+            scena=1,
+            durata_scena=6.0,
+        )
+&gt;       assert elemento["stile"]["dimensione"] == 73
+E       assert 60 == 73
+
+tests/kora_studio/test_fase0bis_v03.py:53: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v03" name="test_valori_uguali_non_sono_un_conflitto" time="0.001"><failure message="KeyError: 'conflitti'">def test_valori_uguali_non_sono_un_conflitto():
+        elemento = et.normalizza(
+            {
+                "id": "t3",
+                "testo": "Il vento cambia.",
+                "inizio": 0.0,
+                "fine": 5.0,
+                "colore": "#F7F3EA",
+                "stile": {"colore": "#F7F3EA"},
+            },
+            scena=1,
+            durata_scena=6.0,
+        )
+        assert elemento["stile"]["colore"] == "#F7F3EA"
+&gt;       assert [c for c in elemento["conflitti"] if c["campo"] == "stile.colore"] == []
+                           ^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'conflitti'
+
+tests/kora_studio/test_fase0bis_v03.py:74: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v03" name="test_il_font_piatto_vince_e_porta_la_traduzione_del_motore" time="0.001"><failure message="KeyError: 'font'">def test_il_font_piatto_vince_e_porta_la_traduzione_del_motore():
+        """Il nome del protocollo deve arrivare al motore: `kora_sans` → `space_grotesk`."""
+        elemento = et.normalizza(
+            {
+                "id": "t4",
+                "testo": "Il vento cambia.",
+                "inizio": 0.0,
+                "fine": 5.0,
+                "font": "kora_sans",
+                "stile": {"famiglia": "kora_serif"},
+            },
+            scena=1,
+            durata_scena=6.0,
+        )
+&gt;       assert elemento["stile"]["font"] == "kora_sans"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'font'
+
+tests/kora_studio/test_fase0bis_v03.py:91: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v03" name="test_il_conflitto_e_una_dichiarazione_della_forma_di_origine" time="0.001"><failure message="KeyError: 'origine'">def test_il_conflitto_e_una_dichiarazione_della_forma_di_origine():
+        """`origine.conflitti` e `conflitti` dicono la stessa cosa: una sola verità, due lettori."""
+        elemento = et.normalizza(
+            {
+                "id": "t5",
+                "testo": "x",
+                "inizio": 0.0,
+                "fine": 2.0,
+                "colore_hex": "#F7F3EA",
+                "stile": {"color": "#224C66"},
+            },
+            scena=1,
+            durata_scena=3.0,
+        )
+&gt;       assert elemento["origine"]["conflitti"] == elemento["conflitti"]
+               ^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'origine'
+
+tests/kora_studio/test_fase0bis_v03.py:110: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v04" name="test_l_ingresso_resta_identico_dopo_la_normalizzazione" time="0.001"><failure message="AssertionError: assert {'id': 't1', ...ne': 6.5, ...} == {'id': 't1', ...ne': 6.5, ...}&#10;  &#10;  Omitting 11 identical items, use -vv to show&#10;  Differing items:&#10;  {'timing': {'riferimento': 'scena', 'in': 0.5, 'out': 6.5}} != {'timing': {'riferimento': 'scena'}}&#10;  Use -v to get more diff">def test_l_ingresso_resta_identico_dopo_la_normalizzazione():
+        dati = _reale()
+        prima = copy.deepcopy(dati)
+    
+        et.normalizza(dati, scena=2, durata_scena=8.0, preset={"dimensione": 60}, manuale={"peso": 600})
+    
+&gt;       assert dati == prima
+E       AssertionError: assert {'id': 't1', ...ne': 6.5, ...} == {'id': 't1', ...ne': 6.5, ...}
+E         
+E         Omitting 11 identical items, use -vv to show
+E         Differing items:
+E         {'timing': {'riferimento': 'scena', 'in': 0.5, 'out': 6.5}} != {'timing': {'riferimento': 'scena'}}
+E         Use -v to get more diff
+
+tests/kora_studio/test_fase0bis_v04.py:47: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v04" name="test_la_normalizzazione_non_scrive_nei_blocchi_annidati" time="0.001"><failure message="AssertionError: assert {'id': 't2', ..., 'out': 7.0}} == {'id': 't2', ...: {'in': 0.0}}&#10;  &#10;  Omitting 2 identical items, use -vv to show&#10;  Differing items:&#10;  {'timing': {'in': 0.0, 'out': 7.0}} != {'timing': {'in': 0.0}}&#10;  Use -v to get more diff">def test_la_normalizzazione_non_scrive_nei_blocchi_annidati():
+        """Il difetto della Fase 0: `timing.out` aggiunto nel dizionario del chiamante."""
+        dati = {"id": "t2", "testo": "x", "timing": {"in": 0.0}}
+        prima = copy.deepcopy(dati)
+    
+        elemento = et.normalizza(dati, scena=1, durata_scena=7.0)
+    
+&gt;       assert dati == prima
+E       AssertionError: assert {'id': 't2', ..., 'out': 7.0}} == {'id': 't2', ...: {'in': 0.0}}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Differing items:
+E         {'timing': {'in': 0.0, 'out': 7.0}} != {'timing': {'in': 0.0}}
+E         Use -v to get more diff
+
+tests/kora_studio/test_fase0bis_v04.py:57: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v04" name="test_due_importazioni_danno_lo_stesso_esito_e_non_si_contaminano" time="0.001"><failure message="AssertionError: assert {'id': 't1', ...ne': 6.5, ...} == {'id': 't1', ...ne': 6.5, ...}&#10;  &#10;  Omitting 11 identical items, use -vv to show&#10;  Differing items:&#10;  {'timing': {'riferimento': 'scena', 'in': 0.5, 'out': 6.5}} != {'timing': {'riferimento': 'scena'}}&#10;  Use -v to get more diff">def test_due_importazioni_danno_lo_stesso_esito_e_non_si_contaminano():
+        dati = _reale()
+        prima = copy.deepcopy(dati)
+    
+        primo = et.normalizza(dati, scena=1, durata_scena=8.0)
+        secondo = et.normalizza(dati, scena=1, durata_scena=8.0)
+    
+&gt;       assert dati == prima
+E       AssertionError: assert {'id': 't1', ...ne': 6.5, ...} == {'id': 't1', ...ne': 6.5, ...}
+E         
+E         Omitting 11 identical items, use -vv to show
+E         Differing items:
+E         {'timing': {'riferimento': 'scena', 'in': 0.5, 'out': 6.5}} != {'timing': {'riferimento': 'scena'}}
+E         Use -v to get more diff
+
+tests/kora_studio/test_fase0bis_v04.py:69: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v04" name="test_l_importazione_di_una_lista_non_modifica_i_dizionari" time="0.001"><failure message="AssertionError: assert [{'id': 't1',... 'fine': 2.0}] == [{'id': 't1',... 'fine': 2.0}]&#10;  &#10;[+3 more lines; full report in element text]">def test_l_importazione_di_una_lista_non_modifica_i_dizionari():
+        elementi = [_reale(), {"id": "t2", "testo": "x", "inizio": 0.0, "fine": 2.0}]
+        prima = copy.deepcopy(elementi)
+    
+        esito = et.importa(elementi, scena=1, durata_scena=8.0)
+    
+&gt;       assert elementi == prima
+E       AssertionError: assert [{'id': 't1',... 'fine': 2.0}] == [{'id': 't1',... 'fine': 2.0}]
+E         
+E         At index 0 diff: {'id': 't1', 'testo': 'Il vento cambia.', 'inizio': 0.5, 'fine': 6.5, 'posizione': 'bottom', 'dimensione': 73, 'colore': '#F7F3EA', 'stile': {'peso': 500, 'interlinea': 1.15, 'animazione_ingresso': 'slide_up', 'colore': '#224C66'}, 'timing': {'riferimento': 'scena', 'in': 0.5, 'out': 6.5}, 'geometria': {'x': 0.4, 'y': 0.8}, 'contrasto': {'automatico': True, 'correzioni_automatiche': False}, 'motion': {'ingresso': 'fade', 'uscita': 'fade'}} != {'id': 't1', 'testo': 'Il vento cambia.', 'inizio': 0.5, 'fine': 6.5, 'posizione': 'bottom', 'dimensione': 73, '...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/kora_studio/test_fase0bis_v04.py:85: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v04" name="test_la_copia_e_profonda_anche_sui_blocchi_a_mappa" time="0.001"><failure message="KeyError: 'contrasto'">def test_la_copia_e_profonda_anche_sui_blocchi_a_mappa():
+        """`posizione`, `contrasto` e `stile` sono copiati: nessun riferimento condiviso."""
+        dati = {"id": "t3", "testo": "x", "inizio": 0.0, "fine": 2.0, "contrasto": {"automatico": False}}
+        prima = copy.deepcopy(dati)
+    
+        elemento = et.normalizza(dati, scena=1, durata_scena=3.0)
+&gt;       elemento["stile"]["contrasto"]["automatico"] = True
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'contrasto'
+
+tests/kora_studio/test_fase0bis_v04.py:95: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v05" name="test_la_copia_identica_viene_deduplicata_e_dichiarata" time="0.001"><failure message="KeyError: 'strati'">def test_la_copia_identica_viene_deduplicata_e_dichiarata():
+        elemento = _testo()
+        esito = et.verifica_unico_disegnatore([elemento, dict(elemento)])
+    
+        assert esito["ok"] is True
+&gt;       assert esito["strati"] == 1
+               ^^^^^^^^^^^^^^^
+E       KeyError: 'strati'
+
+tests/kora_studio/test_fase0bis_v05.py:31: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v05" name="test_due_copie_diverse_dello_stesso_id_sono_un_doppione_dichiarato" time="0.001"><failure message="assert True is False">def test_due_copie_diverse_dello_stesso_id_sono_un_doppione_dichiarato():
+        primo = _testo(contenuto="Il vento cambia.")
+        secondo = _testo(contenuto="Il vento resta.")
+        esito = et.verifica_unico_disegnatore([primo, secondo])
+    
+&gt;       assert esito["ok"] is False
+E       assert True is False
+
+tests/kora_studio/test_fase0bis_v05.py:42: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v05" name="test_il_motore_nativo_e_il_predefinito_e_l_esterno_e_un_fallback_dichiarato" time="0.001" /><testcase classname="tests.kora_studio.test_fase0bis_v05" name="test_elementi_diversi_restano_diversi" time="0.001"><failure message="KeyError: 'strati'">def test_elementi_diversi_restano_diversi():
+        esito = et.verifica_unico_disegnatore([_testo("t1"), _testo("t2")])
+        assert esito["ok"] is True
+&gt;       assert esito["strati"] == 2
+               ^^^^^^^^^^^^^^^
+E       KeyError: 'strati'
+
+tests/kora_studio/test_fase0bis_v05.py:64: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v05" name="test_lo_stesso_id_in_scene_diverse_resta_un_solo_livello" time="0.001"><failure message="assert True is False">def test_lo_stesso_id_in_scene_diverse_resta_un_solo_livello():
+        """Due scene diverse, stesso ID: un solo livello grafico, non due."""
+        primo = _testo("t1")
+        secondo = et.normalizza(
+            {"id": "t1", "testo": "Altro.", "inizio": 0.0, "fine": 3.0}, scena=2, durata_scena=5.0
+        )
+        esito = et.verifica_unico_disegnatore([primo, secondo])
+&gt;       assert esito["ok"] is False
+E       assert True is False
+
+tests/kora_studio/test_fase0bis_v05.py:75: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v06" name="test_zero_e_false_restano_valori" time="0.001"><failure message="KeyError: 'ducking_musica'">def test_zero_e_false_restano_valori():
+        decisione = fr.normalizza_decisione(
+            {
+                "firma_id": "istituzionale",
+                "versione": 1,
+                "volume": 0,
+                "ducking_musica": False,
+                "fade_in_sec": 0.0,
+                "livello_inferiore": 0.0,
+            }
+        )
+        assert decisione["volume"] == 0
+&gt;       assert decisione["ducking_musica"] is False
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'ducking_musica'
+
+tests/kora_studio/test_fase0bis_v06.py:30: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v06" name="test_lo_stato_esplicito_vince_su_abilitata" time="0.001"><failure message="KeyError: 'stato_origine'">def test_lo_stato_esplicito_vince_su_abilitata():
+        spenta = fr.normalizza_decisione({"firma_id": "istituzionale", "stato": "spenta", "abilitata": True})
+        assert spenta["stato"] == "spenta"
+&gt;       assert spenta["stato_origine"] == "esplicito"
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'stato_origine'
+
+tests/kora_studio/test_fase0bis_v06.py:39: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v06" name="test_senza_stato_dichiarato_abilitata_decide_e_lo_dice" time="0.001"><failure message="KeyError: 'stato_origine'">def test_senza_stato_dichiarato_abilitata_decide_e_lo_dice():
+        spenta = fr.normalizza_decisione({"firma_id": "istituzionale", "abilitata": False})
+        assert spenta["stato"] == "spenta"
+&gt;       assert spenta["stato_origine"] == "abilitata"
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'stato_origine'
+
+tests/kora_studio/test_fase0bis_v06.py:49: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v06" name="test_i_parametri_di_montaggio_sono_trasportati_tutti" time="0.001"><failure message="KeyError: 'punto_sec'">def test_i_parametri_di_montaggio_sono_trasportati_tutti():
+        decisione = fr.normalizza_decisione(
+            {
+                "firma_id": "istituzionale",
+                "versione": 2,
+                "posizione": "secondi",
+                "punto_sec": 7.0,
+                "ingresso_sec": 0.5,
+                "volume": 0.35,
+                "ducking_musica": True,
+                "livello_ducking": 0.9,
+                "fade_in_sec": 0.2,
+                "fade_out_sec": 0.4,
+                "dissolvenza_finale_sec": 0.15,
+            }
+        )
+        assert decisione["posizione"] == "secondi"
+&gt;       assert decisione["punto_sec"] == 7.0
+               ^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'punto_sec'
+
+tests/kora_studio/test_fase0bis_v06.py:73: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v06" name="test_la_configurazione_annidata_non_perde_i_parametri" time="0.001"><failure message="assert None == 0">def test_la_configurazione_annidata_non_perde_i_parametri():
+        decisione = fr.normalizza_decisione(
+            {"firma": {"id": "istituzionale", "versione": 1}, "config": {"volume": 0, "posizione": "intro", "punto_sec": 0.0}}
+        )
+        assert decisione["firma_id"] == "istituzionale"
+&gt;       assert decisione["volume"] == 0
+E       assert None == 0
+
+tests/kora_studio/test_fase0bis_v06.py:90: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v06" name="test_la_decisione_vuota_non_inventa_uno_stato" time="0.001" /><testcase classname="tests.kora_studio.test_fase0bis_v07" name="test_una_firma_verificata_si_monta_e_dichiara_l_hash" time="0.003"><failure message="KeyError: 'sha256_verificato'">brand = {'data': PosixPath('/tmp/pytest-of-user/pytest-19/test_una_firma_verificata_si_m0/kora_data'), 'brand': PosixPath('/tm...test-of-user/pytest-19/test_una_firma_verificata_si_m0/kora_data/brand/sonic_signature/kora_sonic_signature.wav'), ...}
+
+    def test_una_firma_verificata_si_monta_e_dichiara_l_hash(brand):
+        esito = firma_resolver.risolvi(_decisione(), base=brand["brand"])
+        assert esito["montabile"] is True
+&gt;       assert esito["sha256_verificato"] is True
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'sha256_verificato'
+
+tests/kora_studio/test_fase0bis_v07.py:103: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v07" name="test_una_firma_senza_hash_non_si_monta" time="0.004"><failure message="assert True is False">brand = {'data': PosixPath('/tmp/pytest-of-user/pytest-19/test_una_firma_senza_hash_non_0/kora_data'), 'brand': PosixPath('/tm...test-of-user/pytest-19/test_una_firma_senza_hash_non_0/kora_data/brand/sonic_signature/kora_sonic_signature.wav'), ...}
+
+    def test_una_firma_senza_hash_non_si_monta(brand):
+        esito = firma_resolver.risolvi(_decisione(firma_id="orfana"), base=brand["brand"])
+&gt;       assert esito["montabile"] is False
+E       assert True is False
+
+tests/kora_studio/test_fase0bis_v07.py:110: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v07" name="test_un_file_alterato_blocca_il_montaggio" time="0.003" /><testcase classname="tests.kora_studio.test_fase0bis_v07" name="test_il_bypass_della_verifica_e_rifiutato_e_dichiarato" time="0.003"><failure message="KeyError: 'bypass_rifiutato'">brand = {'data': PosixPath('/tmp/pytest-of-user/pytest-19/test_il_bypass_della_verifica_0/kora_data'), 'brand': PosixPath('/tm...test-of-user/pytest-19/test_il_bypass_della_verifica_0/kora_data/brand/sonic_signature/kora_sonic_signature.wav'), ...}
+
+    def test_il_bypass_della_verifica_e_rifiutato_e_dichiarato(brand):
+        esito = firma_resolver.risolvi(_decisione(), base=brand["brand"], verifica_hash=False)
+&gt;       assert esito["bypass_rifiutato"] is True
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'bypass_rifiutato'
+
+tests/kora_studio/test_fase0bis_v07.py:124: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v07" name="test_il_progetto_legacy_non_eredita_la_predefinita" time="0.003"><failure message="assert True is False">brand = {'data': PosixPath('/tmp/pytest-of-user/pytest-19/test_il_progetto_legacy_non_er0/kora_data'), 'brand': PosixPath('/tm...test-of-user/pytest-19/test_il_progetto_legacy_non_er0/kora_data/brand/sonic_signature/kora_sonic_signature.wav'), ...}
+
+    def test_il_progetto_legacy_non_eredita_la_predefinita(brand):
+        """Nessuna scelta, nessuno snapshot: applicare la predefinita sarebbe un retrofit."""
+        esito = firma_resolver.risolvi({"origine": "progetto_esistente"}, base=brand["brand"])
+&gt;       assert esito["montabile"] is False
+E       assert True is False
+
+tests/kora_studio/test_fase0bis_v07.py:133: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v07" name="test_lo_snapshot_alla_creazione_decide_per_il_progetto" time="0.004" /><testcase classname="tests.kora_studio.test_fase0bis_v07" name="test_una_firma_scelta_ma_assente_non_ripiega" time="0.003" /><testcase classname="tests.kora_studio.test_fase0bis_v07" name="test_la_firma_disattivata_non_monta_nulla" time="0.003" /><testcase classname="tests.kora_studio.test_fase0bis_v07" name="test_l_impronta_della_firma_dipende_anche_dai_parametri" time="0.004" /><testcase classname="tests.kora_studio.test_fase0bis_v08" name="test_la_firma_a_punto_sec_si_posiziona_li_e_non_sull_outro" time="0.001"><failure message="assert 0.0 == 7.0">def test_la_firma_a_punto_sec_si_posiziona_li_e_non_sull_outro():
+        timeline = tl.costruisci(_progetto(), firma=_firma())
+        firma = timeline["tracce"]["audio"]["firma"]
+    
+        assert firma["montata"] is True
+&gt;       assert firma["inizio_sec"] == 7.0
+E       assert 0.0 == 7.0
+
+tests/kora_studio/test_fase0bis_v08.py:57: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v08" name="test_i_parametri_di_montaggio_arrivano_nella_timeline" time="0.001"><failure message="KeyError: 'volume'">def test_i_parametri_di_montaggio_arrivano_nella_timeline():
+        timeline = tl.costruisci(
+            _progetto(), firma=_firma(fade_in_sec=0.0, fade_out_sec=0.3)
+        )
+        firma = timeline["tracce"]["audio"]["firma"]
+    
+&gt;       assert firma["volume"] == 0.35
+               ^^^^^^^^^^^^^^^
+E       KeyError: 'volume'
+
+tests/kora_studio/test_fase0bis_v08.py:68: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v08" name="test_il_volume_zero_non_viene_sostituito" time="0.001"><failure message="KeyError: 'volume'">def test_il_volume_zero_non_viene_sostituito():
+        timeline = tl.costruisci(_progetto(), firma=_firma(volume=0))
+&gt;       assert timeline["tracce"]["audio"]["firma"]["volume"] == 0
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'volume'
+
+tests/kora_studio/test_fase0bis_v08.py:77: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v08" name="test_venticinque_secondi_sono_625_frame" time="0.001" /><testcase classname="tests.kora_studio.test_fase0bis_v08" name="test_le_tracce_audio_dichiarate_entrano_con_tempi_e_frame" time="0.001"><failure message="TypeError: costruisci() got an unexpected keyword argument 'tracce'">def test_le_tracce_audio_dichiarate_entrano_con_tempi_e_frame():
+&gt;       timeline = tl.costruisci(
+            _progetto(),
+            tracce={
+                "voiceover": {"file": "vo.mp3", "inizio_sec": 1.0, "durata_sec": 4.0, "volume": 0.9},
+                "musica": [
+                    {"file": "m.mp3", "inizio_sec": 0.0, "fine_sec": 25.0, "volume": 0.12, "ducking_musica": True}
+                ],
+            },
+        )
+E       TypeError: costruisci() got an unexpected keyword argument 'tracce'
+
+tests/kora_studio/test_fase0bis_v08.py:92: TypeError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v08" name="test_una_traccia_fuori_dal_reel_viene_dichiarata" time="0.001"><failure message="TypeError: costruisci() got an unexpected keyword argument 'tracce'">def test_una_traccia_fuori_dal_reel_viene_dichiarata():
+&gt;       timeline = tl.costruisci(
+            _progetto((25.0,)),
+            tracce={"musica": {"file": "m.mp3", "inizio_sec": 0.0, "fine_sec": 30.0}},
+        )
+E       TypeError: costruisci() got an unexpected keyword argument 'tracce'
+
+tests/kora_studio/test_fase0bis_v08.py:116: TypeError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v08" name="test_la_proiezione_non_modifica_il_progetto" time="0.001"><failure message="TypeError: costruisci() got an unexpected keyword argument 'tracce'">def test_la_proiezione_non_modifica_il_progetto():
+        progetto = _progetto((25.0,))
+        tracce = {"musica": [{"file": "m.mp3", "inizio_sec": 0.0, "fine_sec": 25.0}]}
+        progetto_prima = copy.deepcopy(progetto)
+        tracce_prima = copy.deepcopy(tracce)
+    
+&gt;       tl.costruisci(progetto, firma=_firma(), tracce=tracce)
+E       TypeError: costruisci() got an unexpected keyword argument 'tracce'
+
+tests/kora_studio/test_fase0bis_v08.py:131: TypeError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v08" name="test_la_timeline_e_stabile_e_l_impronta_cambia_solo_col_contenuto" time="0.001" /><testcase classname="tests.kora_studio.test_fase0bis_v08" name="test_la_firma_non_montabile_resta_dichiarata_e_ferma" time="0.001" /><testcase classname="tests.kora_studio.test_fase0bis_v09" name="test_la_durata_del_reel_entra_nell_audio_e_invalida_il_mix" time="0.001"><failure message="AssertionError: assert '9ca7131dec21daf9e227d81a775556be3489583db69197e203558cd3df78bdf7' != '9ca7131dec21daf9e227d81a775556be3489583db69197e203558cd3df78bdf7'">def test_la_durata_del_reel_entra_nell_audio_e_invalida_il_mix():
+        corto = _nodi(_progetto((25.0,)))
+        lungo = _nodi(_progetto((26.0,)))
+    
+&gt;       assert corto["nodi"]["audio"]["impronta"] != lungo["nodi"]["audio"]["impronta"]
+E       AssertionError: assert '9ca7131dec21daf9e227d81a775556be3489583db69197e203558cd3df78bdf7' != '9ca7131dec21daf9e227d81a775556be3489583db69197e203558cd3df78bdf7'
+
+tests/kora_studio/test_fase0bis_v09.py:55: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v09" name="test_a_parita_di_durata_totale_cambia_il_video_ma_non_il_mix" time="0.001" /><testcase classname="tests.kora_studio.test_fase0bis_v09" name="test_venticinque_secondi_sono_625_frame" time="0.001" /><testcase classname="tests.kora_studio.test_fase0bis_v09" name="test_un_cambio_solo_editoriale_non_invalida_ne_audio_ne_mix" time="0.001" /><testcase classname="tests.kora_studio.test_fase0bis_v09" name="test_i_parametri_della_firma_cambiano_l_impronta_dell_audio" time="0.001" /><testcase classname="tests.kora_studio.test_fase0bis_v09" name="test_la_normalizzazione_del_suono_entra_nell_impronta" time="0.001"><failure message="TypeError: nodi_da_progetto() got an unexpected keyword argument 'normalizzazione'">def test_la_normalizzazione_del_suono_entra_nell_impronta():
+        progetto = _progetto()
+        base = im.calcola(im.nodi_da_progetto(progetto, firma=_firma()))
+        diversa = im.calcola(
+&gt;           im.nodi_da_progetto(progetto, firma=_firma(), normalizzazione={"lufs": -16.0, "true_peak_db": -1.5})
+        )
+E       TypeError: nodi_da_progetto() got an unexpected keyword argument 'normalizzazione'
+
+tests/kora_studio/test_fase0bis_v09.py:103: TypeError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v09" name="test_l_hash_dell_asset_video_entra_nell_impronta" time="0.001" /><testcase classname="tests.kora_studio.test_fase0bis_v09" name="test_il_grafo_dichiarato_e_quello_calcolato" time="0.001"><failure message="AttributeError: module 'kora_studio.core.impronte' has no attribute 'verifica_grafo'">def test_il_grafo_dichiarato_e_quello_calcolato():
+&gt;       esito = im.verifica_grafo()
+                ^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'kora_studio.core.impronte' has no attribute 'verifica_grafo'
+
+tests/kora_studio/test_fase0bis_v09.py:121: AttributeError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v09" name="test_l_impronta_del_progetto_cambia_se_cambia_un_solo_nodo" time="0.001" /><testcase classname="tests.kora_studio.test_fase0bis_v09" name="test_i_nodi_audio_portano_tempi_e_hash_della_traccia" time="0.001"><failure message="KeyError: 'durata_reel_sec'">def test_i_nodi_audio_portano_tempi_e_hash_della_traccia():
+        base = im.nodi_da_progetto(
+            _progetto(),
+            firma=_firma(),
+            voiceover={"file": "vo.mp3", "sha256": "c" * 64, "inizio_sec": 1.0, "fine_sec": 5.0, "volume": 0.9},
+        )
+        audio = base["audio"]
+        assert audio["voiceover"]["inizio_sec"] == 1.0
+        assert audio["voiceover"]["fine_sec"] == 5.0
+        assert audio["voiceover"]["sha256"] == "c" * 64
+&gt;       assert audio["durata_reel_sec"] == 25.0
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'durata_reel_sec'
+
+tests/kora_studio/test_fase0bis_v09.py:143: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v10" name="test_un_manifest_completo_e_verificabile" time="0.001"><failure message="KeyError: 'impronta_snapshot'">materiale = {'export': PosixPath('/tmp/pytest-of-user/pytest-19/test_un_manifest_completo_e_ve0/reel.mp4'), 'firma': PosixPath('/t...est_completo_e_ve0/firma.wav'), 'cartella': PosixPath('/tmp/pytest-of-user/pytest-19/test_un_manifest_completo_e_ve0')}
+
+    def test_un_manifest_completo_e_verificabile(materiale):
+        manifest = _manifest(materiale)
+        esito = me.verifica(manifest)
+    
+        assert esito["ok"] is True, esito["errori"]
+        assert esito["asset_verificati"] == 1
+        assert manifest["revisioni"] == {"corrente": 101, "generazione": 12, "export": 7}
+        assert manifest["export"]["sha256"] == me.sha_file(materiale["export"])
+&gt;       assert manifest["impronta_snapshot"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'impronta_snapshot'
+
+tests/kora_studio/test_fase0bis_v10.py:51: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v10" name="test_revisioni_nulle_non_passano" time="0.001"><failure message="assert True is False">materiale = {'export': PosixPath('/tmp/pytest-of-user/pytest-19/test_revisioni_nulle_non_passa0/reel.mp4'), 'firma': PosixPath('/t...i_nulle_non_passa0/firma.wav'), 'cartella': PosixPath('/tmp/pytest-of-user/pytest-19/test_revisioni_nulle_non_passa0')}
+
+    def test_revisioni_nulle_non_passano(materiale):
+        manifest = _manifest(materiale)
+        manifest["revisioni"] = {"corrente": None, "generazione": None, "export": None}
+        esito = me.verifica(manifest)
+    
+&gt;       assert esito["ok"] is False
+E       assert True is False
+
+tests/kora_studio/test_fase0bis_v10.py:59: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v10" name="test_l_export_senza_hash_non_passa" time="0.001"><failure message="assert True is False">materiale = {'export': PosixPath('/tmp/pytest-of-user/pytest-19/test_l_export_senza_hash_non_p0/reel.mp4'), 'firma': PosixPath('/t..._senza_hash_non_p0/firma.wav'), 'cartella': PosixPath('/tmp/pytest-of-user/pytest-19/test_l_export_senza_hash_non_p0')}
+
+    def test_l_export_senza_hash_non_passa(materiale):
+        manifest = _manifest(materiale, calcola_hash_export=False)
+        esito = me.verifica(manifest)
+&gt;       assert esito["ok"] is False
+E       assert True is False
+
+tests/kora_studio/test_fase0bis_v10.py:67: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v10" name="test_l_hash_dell_export_discorde_non_passa" time="0.001" /><testcase classname="tests.kora_studio.test_fase0bis_v10" name="test_l_asset_alterato_dopo_l_export_non_passa" time="0.001" /><testcase classname="tests.kora_studio.test_fase0bis_v10" name="test_un_asset_senza_hash_non_e_verificabile" time="0.001"><failure message="assert True is False">materiale = {'export': PosixPath('/tmp/pytest-of-user/pytest-19/test_un_asset_senza_hash_non_e0/reel.mp4'), 'firma': PosixPath('/t..._senza_hash_non_e0/firma.wav'), 'cartella': PosixPath('/tmp/pytest-of-user/pytest-19/test_un_asset_senza_hash_non_e0')}
+
+    def test_un_asset_senza_hash_non_e_verificabile(materiale):
+        manifest = _manifest(materiale)
+        manifest["asset"][0].pop("sha256")
+        esito = me.verifica(manifest)
+&gt;       assert esito["ok"] is False
+E       assert True is False
+
+tests/kora_studio/test_fase0bis_v10.py:93: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v10" name="test_lo_snapshot_manomesso_non_passa" time="0.001"><failure message="KeyError: 'snapshot'">materiale = {'export': PosixPath('/tmp/pytest-of-user/pytest-19/test_lo_snapshot_manomesso_non0/reel.mp4'), 'firma': PosixPath('/t...hot_manomesso_non0/firma.wav'), 'cartella': PosixPath('/tmp/pytest-of-user/pytest-19/test_lo_snapshot_manomesso_non0')}
+
+    def test_lo_snapshot_manomesso_non_passa(materiale):
+        manifest = _manifest(materiale)
+&gt;       manifest["snapshot"]["misure"]["lufs"] = -6.0
+        ^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'snapshot'
+
+tests/kora_studio/test_fase0bis_v10.py:99: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v10" name="test_il_protocollo_e_la_versione_di_schema_sono_obbligatori" time="0.001"><failure message="assert True is False">materiale = {'export': PosixPath('/tmp/pytest-of-user/pytest-19/test_il_protocollo_e_la_versio0/reel.mp4'), 'firma': PosixPath('/t...collo_e_la_versio0/firma.wav'), 'cartella': PosixPath('/tmp/pytest-of-user/pytest-19/test_il_protocollo_e_la_versio0')}
+
+    def test_il_protocollo_e_la_versione_di_schema_sono_obbligatori(materiale):
+        manifest = _manifest(materiale)
+        manifest["protocollo"] = "altro-protocollo"
+        manifest["versione_schema"] = 99
+        esito = me.verifica(manifest)
+&gt;       assert esito["ok"] is False
+E       assert True is False
+
+tests/kora_studio/test_fase0bis_v10.py:110: AssertionError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v10" name="test_un_manifest_obsoleto_resta_storia_valida" time="0.001"><failure message="KeyError: 'storico_valido'">materiale = {'export': PosixPath('/tmp/pytest-of-user/pytest-19/test_un_manifest_obsoleto_rest0/reel.mp4'), 'firma': PosixPath('/t...est_obsoleto_rest0/firma.wav'), 'cartella': PosixPath('/tmp/pytest-of-user/pytest-19/test_un_manifest_obsoleto_rest0')}
+
+    def test_un_manifest_obsoleto_resta_storia_valida(materiale):
+        manifest = _manifest(materiale)
+        stato = me.stato(manifest, "z" * 64)
+        assert stato["stato"] == "obsoleto"
+&gt;       assert stato["storico_valido"] is True
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'storico_valido'
+
+tests/kora_studio/test_fase0bis_v10.py:119: KeyError</failure></testcase><testcase classname="tests.kora_studio.test_fase0bis_v10" name="test_il_round_trip_su_disco_conserva_tutto" time="0.002" /></testsuite></testsuites>
