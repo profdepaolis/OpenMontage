@@ -30,6 +30,9 @@ from typing import Any, Iterable, Mapping, Optional
 PROTOCOLLO = "kora-timeline/1"
 FPS_CANONICO = 25
 
+#: Le posizioni che ``firma.posizione_secondi`` sa interpretare.
+POSIZIONI_FIRMA = ("intro", "outro", "fine", "secondi")
+
 
 def frame_da_secondi(secondi: float, fps: int = FPS_CANONICO) -> int:
     """Conversione deterministica: arrotondamento all'intero più vicino (mezzi in su)."""
@@ -103,12 +106,18 @@ def costruisci(
     *,
     fps: Optional[int] = None,
     firma: Optional[Mapping[str, Any]] = None,
+    tracce: Optional[Mapping[str, Any]] = None,
 ) -> dict[str, Any]:
     """Costruisce la timeline canonica di un progetto. Sola lettura, nessun effetto.
 
     ``firma`` è l'uscita di :func:`kora_studio.core.firma_resolver.risolvi` (o una struttura
     equivalente con ``montabile``, ``durata_sec``, ``posizione``): la posizione viene
     calcolata con ``firma.posizione_secondi`` della baseline, così esiste **una** regola.
+
+    ``tracce`` porta le tracce dichiarate dal progetto (``voiceover``, ``musica``,
+    ``ambienti``). Una traccia **assente** (chiave non presente o ``None``) è diversa da una
+    traccia **dichiarata e vuota**: la timeline lo registra in ``tracce.dichiarate`` invece
+    di confondere le due cose (V08).
     """
     fps_usato = int(fps or project.get("fps") or FPS_CANONICO)
     avvisi: list[str] = []
@@ -216,6 +225,11 @@ def costruisci(
     )
     avvisi.extend(avvisi_firma)
 
+    voci_audio, dichiarate, avvisi_tracce = _tracce_audio(
+        tracce, totale_sec=totale_sec, fps=fps_usato
+    )
+    avvisi.extend(avvisi_tracce)
+
     timeline = {
         "protocollo": PROTOCOLLO,
         "fps": fps_usato,
@@ -226,11 +240,11 @@ def costruisci(
             "video": tracce_video,
             "testi": tracce_testi,
             "transizioni": transizioni,
-            "audio": {
-                "firma": traccia_firma,
-                "voiceover": [],
-                "musica": [],
-                "ambienti": [],
+            "audio": {"firma": traccia_firma, **voci_audio},
+            "dichiarate": dichiarate,
+            "conteggi": {
+                nome: len(voci_audio.get(nome) or [])
+                for nome in ("voiceover", "musica", "ambienti")
             },
         },
         "avvisi": avvisi,
@@ -243,6 +257,67 @@ def costruisci(
     return timeline
 
 
+def _tracce_audio(
+    tracce: Optional[Mapping[str, Any]],
+    *,
+    totale_sec: float,
+    fps: int,
+) -> tuple[dict[str, list[dict[str, Any]]], dict[str, bool], list[str]]:
+    """Normalizza voiceover, musica e ambienti **senza inventare** nulla.
+
+    Ogni voce dichiarata porta i suoi tempi in secondi e in frame, e se esce dal Reel lo
+    si dice. Una traccia che il progetto non dichiara resta vuota **e** non dichiarata.
+    """
+    avvisi: list[str] = []
+    risultato: dict[str, list[dict[str, Any]]] = {}
+    dichiarate: dict[str, bool] = {}
+    for nome in ("voiceover", "musica", "ambienti"):
+        elenco: Optional[list[Mapping[str, Any]]] = None
+        if isinstance(tracce, Mapping):
+            valore = tracce.get(nome)
+            if isinstance(valore, Mapping):
+                elenco = [valore]  # una sola traccia dichiarata come blocco
+            elif valore is not None:
+                elenco = [v for v in valore if isinstance(v, Mapping)]
+        dichiarate[nome] = elenco is not None
+        voci: list[dict[str, Any]] = []
+        for indice, voce in enumerate(elenco or []):
+            identificativo = str(
+                voce.get("id") or voce.get("asset") or f"{nome}_{indice:02d}"
+            )
+            inizio = _numero(voce.get("inizio_sec"), 0.0)
+            fine_dichiarata = voce.get("fine_sec")
+            if fine_dichiarata is None and voce.get("durata_sec") is not None:
+                # «inizio + durata» è la stessa informazione di «inizio + fine»
+                fine_dichiarata = inizio + _numero(voce.get("durata_sec"), 0.0)
+            fine = _numero(fine_dichiarata, inizio)
+            if fine <= inizio:
+                fine = inizio
+                avvisi.append(f"traccia {nome}: «{identificativo}» senza durata dichiarata")
+            if fine > totale_sec + 1e-6:
+                avvisi.append(
+                    f"traccia {nome}: «{identificativo}» esce dal Reel "
+                    f"({round(fine, 3)} s su {round(totale_sec, 3)} s)"
+                )
+            voci.append(
+                {
+                    "tipo": nome,
+                    "id": identificativo,
+                    "asset": voce.get("asset") or voce.get("file"),
+                    "sha256": voce.get("sha256"),
+                    "inizio_sec": round(inizio, 4),
+                    "fine_sec": round(fine, 4),
+                    "inizio_frame": frame_da_secondi(inizio, fps),
+                    "fine_frame": frame_da_secondi(fine, fps),
+                    "volume": voce.get("volume"),
+                    "ducking_musica": voce.get("ducking_musica"),
+                    "dentro_il_reel": fine <= totale_sec + 1e-6,
+                }
+            )
+        risultato[nome] = voci
+    return risultato, dichiarate, avvisi
+
+
 def _traccia_firma(
     firma: Optional[Mapping[str, Any]],
     *,
@@ -250,7 +325,11 @@ def _traccia_firma(
     totale_sec: float,
     fps: int,
 ) -> tuple[dict[str, Any], list[str]]:
-    """Posiziona la firma con ``firma.posizione_secondi`` e dichiara i conflitti."""
+    """Posiziona la firma con ``firma.posizione_secondi`` e dichiara i conflitti.
+
+    I parametri arrivano dal resolver (``posizione``, ``punto_sec``, ``ingresso_sec``,
+    volumi, dissolvenze): la timeline **non** li ricalcola e non ne inventa altri (V08).
+    """
     avvisi: list[str] = []
     if not firma:
         return {"montata": False, "motivo": "nessuna decisione sulla firma"}, avvisi
@@ -268,15 +347,20 @@ def _traccia_firma(
         avvisi.append("firma montabile ma senza durata dichiarata: non posizionabile")
         return {"montata": False, "motivo": "durata della firma non dichiarata"}, avvisi
 
-    inizio_outro = next(
-        (float(s["inizio_sec"]) for s in scene if s.get("outro")), None
-    )
-    posizione = str(firma.get("posizione") or "outro").lower()
+    inizio_outro = next((float(s["inizio_sec"]) for s in scene if s.get("outro")), None)
+    posizione = str(firma.get("posizione") or "outro").strip().lower()
+    if posizione not in POSIZIONI_FIRMA:
+        avvisi.append(f"posizione della firma «{posizione}» non riconosciuta: resta {posizione!r}")
+    punto_sec = firma.get("punto_sec")
+    if punto_sec is None:
+        punto_sec = firma.get("secondo")
+    ingresso_sec = _numero(firma.get("ingresso_sec"), 0.0)
+
     decisione_like = {
         "config": {
             "posizione": posizione,
-            "punto_sec": firma.get("secondo"),
-            "ingresso_secondi": firma.get("ingresso_sec") or 0.0,
+            "punto_sec": punto_sec,
+            "ingresso_secondi": ingresso_sec,
         },
         "firma": {"durata_sec": durata},
     }
@@ -306,7 +390,16 @@ def _traccia_firma(
             "versione": firma.get("versione"),
             "sha256": firma.get("sha256_atteso") or firma.get("sha256_effettivo"),
             "file": firma.get("file"),
+            # parametri canonici: gli stessi che il resolver ha deciso, non ricalcolati
             "posizione": posizione,
+            "punto_sec": punto_sec,
+            "ingresso_sec": ingresso_sec,
+            "volume": firma.get("volume"),
+            "ducking_musica": firma.get("ducking_musica"),
+            "livello_ducking": firma.get("livello_ducking"),
+            "fade_in_sec": firma.get("fade_in_sec"),
+            "fade_out_sec": firma.get("fade_out_sec"),
+            "dissolvenza_finale_sec": firma.get("dissolvenza_finale_sec"),
             "inizio_sec": round(inizio_sec, 4),
             "fine_sec": fine_sec,
             "durata_sec": round(durata, 4),
@@ -350,6 +443,16 @@ def valida(timeline: Mapping[str, Any]) -> dict[str, Any]:
         avvisi.append("firma oltre la fine del Reel: conflitto dichiarato, non risolto d'ufficio")
     if firma.get("inizio_frame", 0) < 0:
         errori.append("firma: inizio negativo")
+    if firma.get("montata") and firma.get("posizione") not in POSIZIONI_FIRMA:
+        errori.append(f"firma: posizione non ammessa ({firma.get('posizione')!r})")
+
+    # tracce dichiarate: tempi coerenti e dentro il Reel (V08)
+    for nome in ("voiceover", "musica", "ambienti"):
+        for voce in ((timeline.get("tracce") or {}).get("audio") or {}).get(nome) or []:
+            if voce.get("fine_frame", 0) < voce.get("inizio_frame", 0):
+                errori.append(f"traccia {nome}: «{voce.get('id')}» con fine precedente all'inizio")
+            if not voce.get("dentro_il_reel", True):
+                avvisi.append(f"traccia {nome}: «{voce.get('id')}» esce dal Reel")
 
     totale = int(timeline.get("totale_frame") or 0)
     ultimo = (timeline.get("scene") or [{}])[-1].get("fine_frame") if timeline.get("scene") else 0
@@ -407,6 +510,13 @@ def impronta_timeline(timeline: Mapping[str, Any]) -> str:
             for t in (timeline.get("tracce") or {}).get("testi") or []
         ],
         "firma": ((timeline.get("tracce") or {}).get("audio") or {}).get("firma") or {},
+        "tracce_audio": {
+            nome: [
+                {k: v.get(k) for k in ("id", "inizio_frame", "fine_frame", "sha256", "volume")}
+                for v in ((timeline.get("tracce") or {}).get("audio") or {}).get(nome) or []
+            ]
+            for nome in ("voiceover", "musica", "ambienti")
+        },
         "transizioni": (timeline.get("tracce") or {}).get("transizioni") or [],
     }
     return impronta(dati)

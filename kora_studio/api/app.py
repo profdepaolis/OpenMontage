@@ -1689,7 +1689,12 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
 
     @app.post("/api/brand/firma/variante/{ident}/approva", dependencies=[Depends(_require_local_trust)])
     def firma_variante_approva(ident: str) -> dict[str, Any]:
-        """Promuove una variante ad asset ufficiale: è l'unico modo per sostituirlo."""
+        """Approva una variante **in libreria**: l'asset ufficiale non si sostituisce.
+
+        Fase 0-bis (V01): percorso e forma della risposta restano quelli di prima, ma la
+        promozione all'ufficiale non esiste più. La risposta lo dichiara con
+        ``promozione: false`` e ``istituzionale_invariato``.
+        """
         from kora_studio.agents import sonic_signature
 
         esito = sonic_signature.approva_variante(ident)

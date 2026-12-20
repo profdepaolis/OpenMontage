@@ -68,6 +68,16 @@ RIMEDI: dict[str, tuple[str, ...]] = {
         "non montare la firma finché l'integrità non è ripristinata",
         "segnala l'anomalia al Product Owner",
     ),
+    "hash_mancante": (
+        "reimporta l'asset: senza hash dichiarato non si può verificare",
+        "seleziona una firma approvata con hash registrato",
+        "disattiva la firma per questo Reel",
+    ),
+    "legacy_da_verificare": (
+        "apri il progetto e scegli esplicitamente la firma",
+        "conferma la predefinita della libreria per questo Reel",
+        "disattiva la firma: il progetto resta senza firma finché non decidi",
+    ),
 }
 
 
@@ -175,47 +185,99 @@ def _versione(voce: Mapping[str, Any], versione: Optional[int]) -> dict[str, Any
 # --------------------------------------------------------------------------- #
 
 
+def _presente(dati: Any, chiave: str) -> bool:
+    """Presenza vera: ``0`` e ``False`` sono valori, non assenze (V06)."""
+    return isinstance(dati, Mapping) and chiave in dati and dati[chiave] is not None
+
+
+def _primo(sorgenti: Sequence[Mapping[str, Any]], chiavi: Sequence[str]) -> Any:
+    """Il primo valore **presente** fra le chiavi indicate, nell'ordine dato."""
+    for sorgente in sorgenti:
+        for chiave in chiavi:
+            if _presente(sorgente, chiave):
+                return sorgente[chiave]
+    return None
+
+
 def normalizza_decisione(decisione: Optional[Mapping[str, Any]]) -> dict[str, Any]:
     """Accetta sia l'uscita di ``firma.decisione()`` sia un blocco compatto.
 
-    Non inventa stato: ciò che non è dichiarato resta ``non_specificata``, che è
-    diverso da «spenta» (D6: stato mancante ≠ disattivato).
+    Regole (Fase 0-bis, V06):
+
+    * uno ``stato`` dichiarato **vince** sempre sul booleano legacy ``abilitata``;
+    * ``0`` e ``false`` sono valori: ``volume: 0`` resta zero, ``ducking_musica: false``
+      resta falso;
+    * i parametri di montaggio (posizione, punto, ingresso, volumi, ducking, dissolvenze)
+      vengono **trasportati** così come sono, con i nomi canonici (V08).
     """
     dati = dict(decisione or {})
     firma = dati.get("firma") if isinstance(dati.get("firma"), dict) else {}
     config = dati.get("config") if isinstance(dati.get("config"), dict) else {}
 
-    grezzo = str(dati.get("stato") or config.get("stato") or "").strip().lower()
-    if grezzo in ("spenta", "spento", "disattivata", "off", "no"):
-        stato = "spenta"
-    elif grezzo in ("attiva", "attivo", "accesa", "on", "sì", "si"):
-        stato = "attiva"
-    elif isinstance(dati.get("abilitata"), bool):
-        stato = "attiva" if dati["abilitata"] else "spenta"
-    elif isinstance(config.get("abilitata"), bool):
-        stato = "attiva" if config["abilitata"] else "spenta"
+    grezzo = str(_primo([dati, config], ("stato",)) or "").strip().lower()
+    if grezzo in ("spenta", "spento", "disattivata", "off", "no", "disabilitata"):
+        stato, stato_origine = "spenta", "esplicito"
+    elif grezzo in ("attiva", "attivo", "accesa", "on", "sì", "si", "abilitata"):
+        stato, stato_origine = "attiva", "esplicito"
+    elif grezzo in ("non_specificata", "assente", "ereditata", "default"):
+        stato, stato_origine = "non_specificata", "esplicito"
+    elif _presente(dati, "abilitata") or _presente(dati, "abilitato"):
+        valore = _primo([dati], ("abilitata", "abilitato"))
+        stato, stato_origine = ("attiva" if valore else "spenta"), "abilitata"
+    elif _presente(config, "abilitata") or _presente(config, "abilitato"):
+        valore = _primo([config], ("abilitata", "abilitato"))
+        stato, stato_origine = ("attiva" if valore else "spenta"), "abilitata"
     else:
-        stato = "non_specificata"
+        stato, stato_origine = "non_specificata", "assente"
 
-    firma_id = (
-        dati.get("firma_id")
-        or firma.get("id")
-        or config.get("firma_id")
-        or None
-    )
-    versione = dati.get("versione") or firma.get("versione") or config.get("versione")
+    firma_id = _primo([dati, firma, config], ("firma_id", "id"))
+    versione = _primo([dati, firma, config], ("versione",))
     try:
         versione = int(versione) if versione is not None else None
     except (TypeError, ValueError):
         versione = None
+
+    def _numero(chiavi: Sequence[str], *sorgenti: Mapping[str, Any]) -> Any:
+        valore = _primo(list(sorgenti), chiavi)
+        if valore is None:
+            return None
+        try:
+            return float(valore)
+        except (TypeError, ValueError):
+            return None
+
+    posizione = _primo([config, dati], ("posizione",))
+    punto_sec = _numero(("punto_sec", "secondo", "secondi"), config, dati)
+    ingresso_sec = _numero(("ingresso_secondi", "ingresso_sec", "ingresso"), config, dati)
+    volume = _numero(("volume",), config, dati)
+    livello_ducking = _numero(("livello_ducking", "livello_inferiore", "ducking_livello"), config, dati)
+    fade_in = _numero(("fade_in_sec", "dissolvenza_ingresso_sec"), config, dati)
+    fade_out = _numero(("fade_out_sec", "dissolvenza_uscita_sec"), config, dati)
+    dissolvenza_finale = _numero(("dissolvenza_finale_sec",), config, dati, dati.get("progetto") or {})
+    ducking = _primo([config, dati], ("ducking_musica", "ducking"))
+    if isinstance(ducking, Mapping):  # alcune versioni usano un blocco annidato
+        livello_ducking = livello_ducking if livello_ducking is not None else _numero(
+            ("livello", "livello_inferiore"), ducking
+        )
+        ducking = ducking.get("attivo", ducking.get("abilitato", True))
+
     return {
         "stato": stato,
+        "stato_origine": stato_origine,
         "firma_id": str(firma_id) if firma_id else None,
         "versione": versione,
         "origine": dati.get("origine"),
-        "posizione": config.get("posizione") or dati.get("posizione"),
-        "volume": config.get("volume") or dati.get("volume"),
-        "ducking": config.get("ducking"),
+        "posizione": str(posizione).strip().lower() if posizione else None,
+        "punto_sec": punto_sec,
+        "secondo": punto_sec,
+        "ingresso_sec": ingresso_sec,
+        "volume": volume,
+        "ducking": ducking,
+        "ducking_musica": ducking,
+        "livello_ducking": livello_ducking,
+        "fade_in_sec": fade_in,
+        "fade_out_sec": fade_out,
+        "dissolvenza_finale_sec": dissolvenza_finale,
         "snapshot": dati.get("snapshot") if isinstance(dati.get("snapshot"), dict) else None,
     }
 
@@ -243,7 +305,14 @@ def risolvi(
     """Risolve la decisione in un asset **effettivo**, o in un blocco esplicito.
 
     Il risultato è ciò che mixer, anteprima, render, manifest e QC devono usare: nessuno
-    ricalcola la scelta per conto proprio.
+    ricalcola la scelta per conto proprio. Regole della Fase 0-bis:
+
+    * l'hash si verifica **sempre**: ``verifica_hash=False`` non è una scorciatoia e viene
+      dichiarato come rifiutato (V07);
+    * una firma senza hash dichiarato **non** è montabile (V07);
+    * un progetto senza scelta e senza snapshot non eredita un default nuovo della
+      libreria: si blocca e si chiede una decisione (V07, nessun retrofit);
+    * i parametri di posizionamento escono normalizzati e vengono usati da tutti (V08).
     """
     pulita = normalizza_decisione(decisione)
     stato = pulita["stato"]
@@ -254,6 +323,7 @@ def risolvi(
     esito: dict[str, Any] = {
         "protocollo": PROTOCOLLO,
         "stato": stato,
+        "stato_origine": pulita["stato_origine"],
         "origine": pulita["origine"],
         "firma_id": pulita["firma_id"],
         "versione": pulita["versione"],
@@ -264,21 +334,37 @@ def risolvi(
         "durata_sec": None,
         "sha256_atteso": None,
         "sha256_effettivo": None,
-        "posizione": pulita["posizione"],
+        "sha256_verificato": False,
+        # parametri canonici di montaggio: una sola verità per timeline, mix e manifest
+        "posizione": pulita["posizione"] or "outro",
+        "punto_sec": pulita["punto_sec"],
+        "secondo": pulita["punto_sec"],
+        "ingresso_sec": pulita["ingresso_sec"],
         "volume": pulita["volume"],
         "ducking": pulita["ducking"],
+        "ducking_musica": pulita["ducking_musica"],
+        "livello_ducking": pulita["livello_ducking"],
+        "fade_in_sec": pulita["fade_in_sec"],
+        "fade_out_sec": pulita["fade_out_sec"],
+        "dissolvenza_finale_sec": pulita["dissolvenza_finale_sec"],
         "istituzionale": istituzionale,
         "motivo": None,
         "chiamate_api": 0,
         "rigenera": False,
+        "verifica_hash_richiesta": bool(verifica_hash),
+        "bypass_rifiutato": not bool(verifica_hash),
     }
+    if not verifica_hash:
+        esito["nota_verifica"] = (
+            "verifica_hash=False non è ammesso: l'hash è stato verificato comunque "
+            "(V07: nessun bypass di verifica nel montaggio)"
+        )
 
     if stato == "spenta":
         esito["motivo"] = "firma disattivata esplicitamente dal progetto: non si monta nulla"
         return esito
 
-    # da qui in poi si monta qualcosa: decidi *quale*
-    origine = pulita["origine"] or ""
+    origine = str(pulita["origine"] or "")
     firma_id = pulita["firma_id"]
     versione = pulita["versione"]
 
@@ -286,17 +372,30 @@ def risolvi(
         snapshot = pulita["snapshot"]
         if snapshot and snapshot.get("firma_id"):
             firma_id = str(snapshot["firma_id"])
-            versione = snapshot.get("versione")
+            versione = snapshot.get("versione") if snapshot.get("versione") is not None else versione
             origine = origine or "snapshot"
         else:
             predefinita = libreria.get("predefinita")
-            if predefinita:
+            nuovo_reel = origine.strip().lower() in ("nuovo", "nuovo_reel", "creazione")
+            if predefinita and (nuovo_reel or str(predefinita) == ID_ISTITUZIONALE):
                 firma_id = str(predefinita)
-                origine = origine or "predefinita"
-        if not firma_id:
-            # nessuna scelta e nessuna predefinita: se l'istituzionale è integro è lui,
-            # altrimenti non si monta niente (mai una firma «simile»)
-            if istituzionale["integro"]:
+                origine = origine or ("default_libreria" if nuovo_reel else "predefinita")
+            elif predefinita:
+                # un default nuovo non si applica a un progetto che non lo ha mai scelto
+                esito.update(
+                    firma_id=str(predefinita),
+                    origine=origine or "predefinita",
+                    bloccato=True,
+                    blocco=_blocco(
+                        "legacy_da_verificare",
+                        "il progetto non dichiara la firma e la libreria ha una predefinita: "
+                        "applicarla sarebbe un retrofit, serve una decisione esplicita",
+                        predefinita=str(predefinita),
+                    ),
+                    motivo="progetto legacy ambiguo: nessun default applicato d'ufficio",
+                )
+                return esito
+            elif istituzionale["integro"]:
                 firma_id = ID_ISTITUZIONALE
                 origine = origine or "istituzionale"
             else:
@@ -314,8 +413,6 @@ def risolvi(
     voce = _voce(firme, firma_id)
 
     if voce is None:
-        # compatibilità conservativa: un progetto *legacy* già referenziato all'istituzionale
-        # senza scelta esplicita resta dov'è; un ID **scelto** e sparito invece blocca.
         if firma_id == ID_ISTITUZIONALE and stato == "non_specificata" and istituzionale["integro"]:
             voce = None  # si usa l'istituzionale verificato, più sotto
         else:
@@ -349,6 +446,7 @@ def risolvi(
             durata_sec=istituzionale["durata_sec"],
             sha256_atteso=SHA_ISTITUZIONALE,
             sha256_effettivo=istituzionale["sha256_effettivo"],
+            sha256_verificato=istituzionale["sha256_effettivo"] == SHA_ISTITUZIONALE,
             montabile=True,
             origine=origine or "istituzionale",
             motivo="firma istituzionale approvata (zero chiamate)",
@@ -375,7 +473,6 @@ def risolvi(
 
     file_firma = Path(str(estratta.get("file") or "")) if estratta.get("file") else None
     if firma_id == ID_ISTITUZIONALE:
-        # l'istituzionale passa sempre dal controllo di integrità forte
         if not istituzionale["integro"]:
             esito.update(
                 firma_id=firma_id,
@@ -404,9 +501,25 @@ def risolvi(
         )
         return esito
 
-    effettivo = sha_file(file_firma) if verifica_hash else None
     atteso = str(estratta.get("sha256") or "") or None
-    if verifica_hash and atteso and effettivo != atteso:
+    if not atteso:
+        esito.update(
+            firma_id=firma_id,
+            versione=estratta["versione"],
+            file=str(file_firma),
+            bloccato=True,
+            blocco=_blocco(
+                "hash_mancante",
+                f"la firma «{firma_id}» non dichiara l'hash del file: impossibile verificare "
+                "che sia quella approvata",
+                firma_id=firma_id,
+            ),
+            motivo="hash atteso assente: nessun montaggio senza verifica",
+        )
+        return esito
+
+    effettivo = sha_file(file_firma)
+    if effettivo != atteso:
         esito.update(
             firma_id=firma_id,
             versione=estratta["versione"],
@@ -447,6 +560,7 @@ def risolvi(
         durata_sec=estratta.get("durata_sec") or voce.get("durata_sec"),
         sha256_atteso=atteso,
         sha256_effettivo=effettivo,
+        sha256_verificato=effettivo == atteso,
         montabile=True,
         origine=origine or "progetto",
         motivo=f"firma «{firma_id}» v{estratta['versione']} risolta e verificata (zero chiamate)",
@@ -456,7 +570,7 @@ def risolvi(
 
 
 def _impronta_firma(esito: Mapping[str, Any]) -> str:
-    """L'impronta che entra nel nodo audio: asset effettivo, non nome mostrato (F0.1)."""
+    """L'impronta che entra nel nodo audio: asset effettivo **e parametri** (F0.1, V09)."""
     from kora_studio.core.impronte import impronta
 
     return impronta(
@@ -467,16 +581,16 @@ def _impronta_firma(esito: Mapping[str, Any]) -> str:
             "file": esito.get("file"),
             "durata_sec": esito.get("durata_sec"),
             "posizione": esito.get("posizione"),
+            "punto_sec": esito.get("punto_sec"),
+            "ingresso_sec": esito.get("ingresso_sec"),
             "volume": esito.get("volume"),
-            "ducking": esito.get("ducking"),
-            "montabile": esito.get("montabile"),
+            "ducking_musica": esito.get("ducking_musica"),
+            "livello_ducking": esito.get("livello_ducking"),
+            "fade_in_sec": esito.get("fade_in_sec"),
+            "fade_out_sec": esito.get("fade_out_sec"),
+            "dissolvenza_finale_sec": esito.get("dissolvenza_finale_sec"),
         }
     )
-
-
-# --------------------------------------------------------------------------- #
-# protezione dell'istituzionale e divieto di promozione (Q3)
-# --------------------------------------------------------------------------- #
 
 
 def puo_promuovere(base: Optional[Path] = None) -> dict[str, Any]:

@@ -228,8 +228,8 @@ export function VoiceDirectorPanel({ projectId }: { projectId: string; projectTi
 
   const approvaVarianteFirma = async (ident: string) => {
     const scelta = window.confirm(
-      `Promuovere la variante ${ident} a firma UFFICIALE?\n\n` +
-        "L'asset attuale non viene cancellato: resta come «ufficiale_precedente_<data>»."
+      `Approvare in libreria la variante ${ident}?\n\n` +
+        "L'asset ufficiale non viene sostituito: la variante resta una firma della libreria."
     );
     if (!scelta) return;
     try {
@@ -238,7 +238,7 @@ export function VoiceDirectorPanel({ projectId }: { projectId: string; projectTi
         setErrore(esito.motivo || "approvazione non riuscita");
         return;
       }
-      setAvviso(`Firma ufficiale sostituita dalla variante ${ident}.`);
+      setAvviso(`Variante ${ident} approvata in libreria: l'asset ufficiale è rimasto lo stesso.`);
       await caricaVarianti();
       await carica();
     } catch (err) {

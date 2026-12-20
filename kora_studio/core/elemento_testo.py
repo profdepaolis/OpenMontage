@@ -37,6 +37,7 @@ RUOLI_LEGACY = ("titolo", "editoriale", "cta", "nota", "payoff")
 
 #: Ruoli ammessi dal contratto (sovrainsieme di quelli legacy).
 RUOLI = RUOLI_LEGACY + (
+    "didascalia",
     "data",
     "lower_third",
     "brand_signature",
@@ -102,6 +103,10 @@ CAMPI_NOTI = frozenset(
         "fine",
         "stato",
         "indice",
+        "text",
+        "style",
+        "tipografia",
+        "contenuto",
         # chiavi di geometria che la baseline tiene dentro ``stile``
         "x",
         "y",
@@ -125,6 +130,72 @@ _GEOMETRIA_IN_STILE = (
     "ordine",
     "safe_area",
 )
+
+#: I nomi con cui il file dichiara il blocco di stile annidato (SPEC 3.7.5.1 §2.2).
+GRUPPI_STILE = ("stile", "style", "tipografia")
+
+#: Campi tipografici canonici e i loro sinonimi accettati nel file (SPEC §2.2).
+#: Un sinonimo è lo **stesso campo**: non è un conflitto.
+CAMPI_STILE: dict[str, tuple[str, ...]] = {
+    "posizione": ("posizione", "position"),
+    "dimensione": ("dimensione", "dimensione_px", "size_px", "font_size", "dimension"),
+    "font": ("font", "famiglia", "family"),
+    "peso": ("peso", "weight"),
+    "colore": ("colore", "colore_hex", "color"),
+    "opacita": ("opacita", "opacity"),
+    "interlinea": ("interlinea", "line_height"),
+    "spaziatura": ("spaziatura", "letter_spacing"),
+    "larghezza_massima": ("larghezza_massima", "max_width"),
+    "gestione_righe": ("gestione_righe", "wrap"),
+    "animazione_ingresso": ("animazione_ingresso",),
+    "animazione_uscita": ("animazione_uscita",),
+    "durata_animazione": ("durata_animazione",),
+    "ombra": ("ombra", "shadow"),
+    "contorno": ("contorno", "outline"),
+    "gradiente": ("gradiente", "gradient"),
+    "sfondo": ("sfondo", "background"),
+    "contrasto": ("contrasto", "contrast"),
+}
+
+#: Sinonimo → campo canonico.
+SINONIMI_STILE: dict[str, str] = {
+    sinonimo.lower(): canonico
+    for canonico, sinonimi in CAMPI_STILE.items()
+    for sinonimo in sinonimi
+}
+
+#: Alias di geometria (l'allineamento vive nella geometria, non nello stile).
+SINONIMI_GEOMETRIA: dict[str, str] = {
+    "allineamento": "allineamento",
+    "align": "allineamento",
+}
+
+#: Traduzione **fissa** fra vocabolario del file e vocabolario del motore (SPEC §2.3).
+TRADUZIONE_FONT: dict[str, str] = {
+    "kora_sans": "space_grotesk",
+    "sans": "space_grotesk",
+    "grotesk": "space_grotesk",
+    "kora_serif": "brand_default",
+    "serif": "brand_default",
+    "kora_serif_italic": "playfair",
+    "serif_italic": "playfair",
+    "space_grotesk": "space_grotesk",
+    "playfair": "playfair",
+    "brand_default": "brand_default",
+}
+
+#: Precedenza dichiarata, dal più forte al più debole (SPEC §2.4).
+PRECEDENZA = ("manuale", "json", "preset", "default")
+
+
+def _campi_supportati() -> frozenset[str]:
+    """Tutti i nomi che il contratto riconosce: noti, sinonimi, gruppi, geometria."""
+    return frozenset(
+        set(CAMPI_NOTI)
+        | set(SINONIMI_STILE)
+        | set(SINONIMI_GEOMETRIA)
+        | set(GRUPPI_STILE)
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -178,6 +249,163 @@ def _appiattisci(dati: Any, prefisso: str = "") -> dict[str, Any]:
         else:
             piatto[percorso] = valore
     return piatto
+
+
+def _copia(dati: Any) -> Any:
+    """Copia **profonda** di strutture JSON: l'ingresso non si tocca mai (V04)."""
+    import copy
+
+    return copy.deepcopy(dati)
+
+
+def _piatto_semplice(dati: Any) -> dict[str, Any]:
+    """Dizionario semplice e profondo: nessun oggetto condiviso con l'ingresso."""
+    if not isinstance(dati, Mapping):
+        return {}
+    return {str(k): _copia(v) for k, v in dati.items()}
+
+
+def _stile_da(dati: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """Estrae lo stile da un dizionario: (annidato, piatto, extra non riconosciuti).
+
+    * ``annidato`` — i campi dentro ``stile``/``style``/``tipografia``, con nome canonico;
+    * ``piatto`` — gli stessi campi dichiarati in testa all'elemento;
+    * ``extra`` — chiavi non riconosciute, conservate con il loro nome originale.
+
+    I sinonimi non sono conflitti: ``kora_sans`` e ``font`` sono lo stesso campo.
+    """
+    annidato: dict[str, Any] = {}
+    extra: dict[str, Any] = {}
+    for gruppo in GRUPPI_STILE:
+        blocco = dati.get(gruppo)
+        if not isinstance(blocco, Mapping):
+            continue
+        for chiave, valore in blocco.items():
+            nome = str(chiave)
+            canonico = SINONIMI_STILE.get(nome.lower())
+            if canonico:
+                annidato[canonico] = _copia(valore)
+            elif nome.lower() in SINONIMI_GEOMETRIA or nome in _GEOMETRIA_IN_STILE:
+                continue  # geometria: la gestisce l'altro ramo
+            else:
+                extra.setdefault(nome, _copia(valore))
+    piatto: dict[str, Any] = {}
+    for nome, valore in dati.items():
+        if nome in GRUPPI_STILE:
+            continue
+        canonico = SINONIMI_STILE.get(str(nome).lower())
+        if not canonico:
+            continue
+        # se il file scrive sia il nome canonico sia un sinonimo, vince il canonico
+        if canonico in piatto and str(nome).lower() != canonico:
+            continue
+        piatto[canonico] = _copia(valore)
+    return annidato, piatto, extra
+
+
+def _conflitti_sinonimi(dati: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Due sinonimi dello stesso campo con valori diversi: si dichiara (V02/V03).
+
+    `dimensione: 73` e `dimensione_px: 60` sono lo **stesso** campo scritto due volte.
+    Un sinonimo non è un conflitto quando i valori coincidono; quando non coincidono
+    vince la scrittura canonica e il disaccordo non sparisce in silenzio.
+    """
+    conflitti: list[dict[str, Any]] = []
+    for canonico, sinonimi in CAMPI_STILE.items():
+        visti: list[tuple[str, Any]] = []
+        for sinonimo in sinonimi:
+            for chiave in dati:
+                if str(chiave).lower() != sinonimo:
+                    continue
+                valore = dati[chiave]
+                if isinstance(valore, Mapping):
+                    continue
+                visti.append((str(chiave).lower(), valore))
+        if len({str(v) for _, v in visti}) > 1:
+            canonica = next(((k, v) for k, v in visti if k == canonico), visti[-1])
+            alternativa = next(((k, v) for k, v in visti if k != canonica[0]), visti[0])
+            conflitti.append(
+                {
+                    "campo": f"stile.{canonico}",
+                    "chiave_vinta": canonica[0],
+                    "valore_piatto": canonica[1],
+                    "chiave_alternativa": alternativa[0],
+                    "valore_annidato": alternativa[1],
+                    "vince": "piatto",
+                    "motivo": "sinonimi dello stesso campo con valori diversi: vince il nome canonico",
+                }
+            )
+    return conflitti
+
+
+def _geometria_da(dati: Mapping[str, Any]) -> dict[str, Any]:
+    """Geometria dichiarata: blocco ``geometria``, chiavi piatte, o dentro ``stile``."""
+    trovata: dict[str, Any] = {}
+    blocco = dati.get("geometria")
+    if isinstance(blocco, Mapping):
+        trovata.update(_piatto_semplice(blocco))
+    for gruppo in GRUPPI_STILE:
+        interno = dati.get(gruppo)
+        if isinstance(interno, Mapping):
+            for chiave, valore in interno.items():
+                canonico = SINONIMI_GEOMETRIA.get(str(chiave).lower()) or (
+                    str(chiave) if chiave in _GEOMETRIA_IN_STILE else None
+                )
+                if canonico:
+                    trovata.setdefault(canonico, _copia(valore))
+    for nome, valore in dati.items():
+        canonico = SINONIMI_GEOMETRIA.get(str(nome).lower()) or (
+            nome if nome in _GEOMETRIA_IN_STILE else None
+        )
+        if canonico:
+            trovata[canonico] = _copia(valore)
+    return trovata
+
+
+def _fonti_stile(
+    *,
+    manuale: Mapping[str, Any],
+    piatto: Mapping[str, Any],
+    annidato: Mapping[str, Any],
+    preset: Mapping[str, Any],
+) -> tuple[dict[str, tuple[str, Any]], list[dict[str, Any]]]:
+    """Per ogni campo tipografico: la fonte più forte e il valore effettivo.
+
+    Ordine (SPEC §2.1 e §2.4): **manuale > piatto > annidato > preset**.
+    Quando piatto e annidato dichiarano lo stesso campo con valori diversi, vince il
+    piatto e il conflitto viene restituito perché sia registrato.
+    """
+    campi = set(manuale) | set(piatto) | set(annidato) | set(preset)
+    scelte: dict[str, tuple[str, Any]] = {}
+    conflitti: list[dict[str, Any]] = []
+    for campo in sorted(campi):
+        if campo in piatto and campo in annidato and piatto[campo] != annidato[campo]:
+            conflitti.append(
+                {
+                    "campo": f"stile.{campo}",
+                    "valore_piatto": piatto[campo],
+                    "valore_annidato": annidato[campo],
+                    "vince": "piatto",
+                    "motivo": "SPEC_JSON_3.7.5.1 §2.1: a parità di forma vince il campo piatto",
+                }
+            )
+        for fonte, sorgente in (
+            ("manuale", manuale),
+            ("json", piatto),
+            ("json_annidato", annidato),
+            ("preset", preset),
+        ):
+            if campo in sorgente and sorgente[campo] is not None:
+                scelte[campo] = ("json" if fonte == "json_annidato" else fonte, _copia(sorgente[campo]))
+                break
+    return scelte, conflitti
+
+
+def _font_motore(font: Any) -> Optional[str]:
+    """Traduzione dichiarata file → motore; ``None`` se il font non è nel vocabolario."""
+    if font is None:
+        return None
+    return TRADUZIONE_FONT.get(str(font).strip().lower())
 
 
 def _normalizza_id(
@@ -253,93 +481,205 @@ def normalizza(
 ) -> dict[str, Any]:
     """Porta un elemento (legacy o canonico) al contratto ``kora-elemento-testo/1``.
 
-    Non modifica l'ingresso. Restituisce ``provenienza`` per **ogni** campo usato.
+    Regole, per campo e per presenza:
+
+    * **manuale > file (piatto > annidato) > preset > default** (SPEC 3.7.5.1 §2.1–§2.4);
+    * ``0``, ``false`` e ``""`` sono valori;
+    * un conflitto piatto/annidato **non si risolve in silenzio**: si registra in
+      ``origine.conflitti`` e vince il piatto, come dice la specifica;
+    * l'ingresso **non viene mai modificato**, nemmeno nelle parti annidate (V04).
     """
-    grezzo = dict(elemento or {})
-    # gli alias piatti diventano canonici solo se il campo annidato non esiste:
-    # se esistono entrambi, li segnala ``importa`` e qui vince l'annidato.
-    for piatto, canonico in ALIAS_PIATTI.items():
-        if piatto in grezzo and canonical_present(grezzo, canonico) is False:
-            _scrivi(grezzo, canonico, grezzo[piatto])
-            grezzo.pop(piatto, None)
+    grezzo = _piatto_semplice(elemento or {})
+    manuale_pulito = _piatto_semplice(manuale or {})
+    preset_pulito = _piatto_semplice(preset or {})
 
-    # geometria dichiarata dentro lo stile (forma usata dalla baseline)
-    stile = grezzo.get("stile") if isinstance(grezzo.get("stile"), dict) else {}
-    geometria = grezzo.get("geometria") if isinstance(grezzo.get("geometria"), dict) else {}
-    for chiave in _GEOMETRIA_IN_STILE:
-        if chiave in stile and chiave not in geometria:
-            geometria = {**geometria, chiave: stile[chiave]}
-    if geometria:
-        grezzo["geometria"] = geometria
+    # ---- contenuto e tempi: il file usa testo/inizio/fine, il contratto contenuto/timing
+    conflitti: list[dict[str, Any]] = []
 
+    def _campo_da(
+        percorso_piatto: str, percorso_nested: str, *, piatto_vince: bool = True
+    ) -> tuple[str, Any]:
+        """Valore effettivo del campo + fonte, con il conflitto dichiarato."""
+        fonti = (
+            ("manuale", manuale_pulito),
+            ("json", grezzo),
+            ("preset", preset_pulito),
+        )
+        for fonte, sorgente in fonti:
+            ok_p, val_p = _leggi(sorgente, percorso_piatto)
+            ok_n, val_n = _leggi(sorgente, percorso_nested)
+            if ok_p and ok_n and val_p != val_n:
+                conflitti.append(
+                    {
+                        "campo": percorso_piatto,
+                        "valore_piatto": val_p,
+                        "valore_annidato": val_n,
+                        "vince": "piatto" if piatto_vince else "annidato",
+                        "motivo": "SPEC_JSON_3.7.5.1 §2.1: vince il campo piatto",
+                    }
+                )
+            if ok_p:
+                return fonte, _copia(val_p)
+            if ok_n:
+                return fonte, _copia(val_n)
+        return "default", None
+
+    # contenuto: `testo`/`text` (file) sono la forma piatta di `contenuto`
+    contenuto_fonte, contenuto = "default", ""
+    for sorgente_nome, sorgente in (
+        ("manuale", manuale_pulito),
+        ("json", grezzo),
+        ("preset", preset_pulito),
+    ):
+        candidati = [sorgente.get(c) for c in ("testo", "text", "contenuto") if presente(sorgente, c)]
+        if candidati:
+            if len({str(c) for c in candidati}) > 1:
+                conflitti.append(
+                    {
+                        "campo": "contenuto",
+                        "valore_piatto": candidati[0],
+                        "valore_annidato": candidati[-1],
+                        "vince": "piatto",
+                        "motivo": "SPEC_JSON_3.7.5.1 §2.1: vince la forma piatta (testo)",
+                    }
+                )
+            contenuto_fonte, contenuto = sorgente_nome, str(candidati[0])
+            break
+
+    # inizio/fine: piatti nel file, annidati in `timing`
+    inizio_fonte, inizio_val = _campo_da("inizio", "timing.in")
+    fine_fonte, fine_val = _campo_da("fine", "timing.out")
     if durata_scena is not None:
-        ok_out, _ = _leggi(grezzo, "timing.out")
-        if not ok_out:
-            _scrivi(grezzo, "timing.out", round(float(durata_scena), 4))
+        if fine_val is None:
+            fine_val, fine_fonte = round(float(durata_scena), 4), "durata_scena"
+        elif float(fine_val) > float(durata_scena):
+            fine_val, fine_fonte = round(float(durata_scena), 4), "durata_scena"
+    inizio = _numero(inizio_val, 0.0)
+    fine = _numero(fine_val, 0.0 if durata_scena is None else float(durata_scena))
+    if fine <= inizio:
+        fine = round(inizio + 1.0, 4)
+        fine_fonte = fine_fonte or "default"
 
-    if ruolo_default and not presente(grezzo, "ruolo"):
-        grezzo["ruolo"] = ruolo_default
+    # ---- stile: fusione per campo, con i sinonimi dello stesso campo
+    annidato, piatto, extra = _stile_da(grezzo)
+    annidato_m, piatto_m, extra_m = _stile_da(manuale_pulito)
+    annidato_p, piatto_p, extra_p = _stile_da(preset_pulito)
+    scelte, conflitti_stile = _fonti_stile(
+        manuale={**annidato_m, **piatto_m},
+        piatto=piatto,
+        annidato=annidato,
+        preset={**annidato_p, **piatto_p},
+    )
+    conflitti.extend(_conflitti_sinonimi(grezzo))
+    conflitti.extend(conflitti_stile)
+    stile: dict[str, Any] = {}
+    provenienza: dict[str, str] = {}
+    for campo, (fonte, valore) in scelte.items():
+        stile[campo] = valore
+        provenienza[f"stile.{campo}"] = fonte
+    for nome, valore in {**extra_p, **extra, **extra_m}.items():
+        stile[nome] = valore
+        provenienza[f"stile.{nome}"] = "json"
+    if "font" in stile:
+        traduzione = _font_motore(stile["font"])
+        if traduzione:
+            stile["font_motore"] = traduzione
 
-    if scena is not None and not presente(grezzo, "scena"):
-        grezzo["scena"] = int(scena)
+    # ---- geometria: manuale > piatti > blocco geometria > dentro stile > default
+    geometria: dict[str, Any] = _copia(DEFAULT["geometria"])
+    geometria_fonti: dict[str, str] = {k: "default" for k in DEFAULT["geometria"]}
+    for strato, fonte in (
+        (_geometria_da(preset_pulito), "preset"),
+        (_geometria_da(grezzo), "json"),
+        (_geometria_da(manuale_pulito), "manuale"),
+    ):
+        for chiave, valore in strato.items():
+            geometria[chiave] = valore
+            geometria_fonti[chiave] = fonte
+    for chiave, fonte in geometria_fonti.items():
+        provenienza[f"geometria.{chiave}"] = fonte
 
-    scelte = _fonte_per_campo(manuale=manuale, esplicito=grezzo, preset=preset)
+    # ---- ruoli, stato, motore
+    ruolo_fonte, ruolo = _campo_da("ruolo", "ruolo")
+    if ruolo is None:
+        ruolo, ruolo_fonte = ruolo_default or DEFAULT["ruolo"], "default"
+    attivo = grezzo.get("attivo", DEFAULT["attivo"])
+    motore = grezzo.get("engine", DEFAULT["engine"])
 
     risultato: dict[str, Any] = {
         "protocollo": PROTOCOLLO,
         "versione_schema": VERSIONE_SCHEMA,
         "id": _normalizza_id(grezzo, scena=scena, scene_uid=scene_uid, usati=usati),
-        "scena": int(scena) if scena is not None else grezzo.get("scena"),
-        "stile": dict(grezzo.get("stile") or {}),
-        "provenienza": {},
+        "scena": int(scena) if scena is not None else _scena_da(grezzo),
+        "ruolo": _ruolo(ruolo),
+        "contenuto": contenuto,
+        "attivo": bool(attivo),
+        "stile": stile,
+        "geometria": geometria,
+        "timing": {
+            "in": round(inizio, 4),
+            "out": round(fine, 4),
+            "riferimento": _riferimento(grezzo, default="scena"),
+        },
+        "motion": _motion_da(grezzo, preset_pulito, manuale_pulito),
+        "engine": _engine(motore),
+        "template": _copia(grezzo.get("template")),
+        "provenienza": provenienza,
+        "origine": {
+            **(grezzo.get("origine") if isinstance(grezzo.get("origine"), Mapping) else {}),
+            "conflitti": conflitti,
+        },
     }
-    for campo, (fonte, valore) in scelte.items():
-        if campo.startswith("stile."):
-            # lo stile non si sovrascrive a pezzi: si conserva com'è, con la sua provenienza
-            risultato["provenienza"][campo] = fonte
-            continue
-        _scrivi(risultato, campo, valore)
-        risultato["provenienza"][campo] = fonte
-
-    # lo stile: provenienza complessiva dichiarata
-    if risultato["stile"]:
-        risultato["provenienza"].setdefault(
-            "stile",
-            "manuale" if (manuale or {}).get("stile") else "json",
-        )
-
-    # campi di servizio preservati (li usa la baseline: non si buttano)
-    for campo in ("origine", "stile_origine", "stato"):
+    provenienza.update(
+        {
+            "contenuto": contenuto_fonte,
+            "ruolo": ruolo_fonte,
+            "timing.in": inizio_fonte or "default",
+            "timing.out": fine_fonte or "default",
+            "scena": "parametro" if scena is not None else "json",
+            "attivo": "json" if "attivo" in grezzo else "default",
+            "engine": "json" if "engine" in grezzo else "default",
+        }
+    )
+    # campi di servizio della baseline: si conservano, non si reinterpretano
+    for campo in ("stile_origine", "stato"):
         if campo in grezzo:
-            risultato[campo] = grezzo[campo]
+            risultato[campo] = _copia(grezzo[campo])
+    # la chiave esiste **sempre**: un consumatore non deve distinguere «nessun conflitto»
+    # da «campo assente» (V03). La stessa lista sta in `origine.conflitti`.
+    risultato["conflitti"] = conflitti
+    return risultato
 
-    # normalizzazioni dichiarate
-    risultato["ruolo"] = _ruolo(risultato.get("ruolo"))
-    risultato["contenuto"] = str(risultato.get("contenuto") or "")
-    risultato["attivo"] = bool(risultato.get("attivo", True))
-    risultato["engine"] = _engine(risultato.get("engine"))
-    timing = risultato.setdefault("timing", {})
+
+def _numero(valore: Any, default: float) -> float:
     try:
-        inizio = float(timing.get("in") or 0.0)
+        if valore is None:
+            return float(default)
+        return float(valore)
     except (TypeError, ValueError):
-        inizio = 0.0
-    try:
-        fine = float(timing.get("out") or 0.0)
-    except (TypeError, ValueError):
-        fine = 0.0
-    if durata_scena is not None:
-        massimo = float(durata_scena)
-        if fine > massimo:
-            fine = massimo
-            risultato["provenienza"].setdefault("timing.out", "default")
-    if fine <= inizio:
-        fine = round(inizio + 1.0, 4)
-        risultato["provenienza"]["timing.out"] = risultato["provenienza"].get("timing.out", "default")
-    timing["in"] = round(inizio, 4)
-    timing["out"] = round(fine, 4)
-    timing["riferimento"] = str(timing.get("riferimento") or "scena")
-    if timing["riferimento"] not in ("scena", "assoluto"):
-        timing["riferimento"] = "scena"
+        return float(default)
+
+
+def _riferimento(dati: Mapping[str, Any], *, default: str = "scena") -> str:
+    timing = dati.get("timing")
+    dichiarato = timing.get("riferimento") if isinstance(timing, Mapping) else None
+    valore = str(dichiarato or dati.get("riferimento") or default).strip().lower()
+    return valore if valore in ("scena", "assoluto") else default
+
+
+def _motion_da(
+    grezzo: Mapping[str, Any],
+    preset: Mapping[str, Any],
+    manuale: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Motion: default, poi preset, poi file, poi manuale — campo per campo."""
+    risultato = _copia(DEFAULT["motion"])
+    for strato in (preset, grezzo, manuale):
+        blocco = strato.get("motion")
+        if isinstance(blocco, Mapping):
+            for chiave, valore in blocco.items():
+                if chiave in risultato and valore is not None:
+                    risultato[chiave] = _copia(valore)
     return risultato
 
 
@@ -373,6 +713,8 @@ def importa(
     """Importa uno o più elementi, dichiarando forma, conflitti e chiavi ignorate.
 
     Accetta: un elemento, una lista di elementi, oppure ``{"elementi": [...]}``.
+    I campi che il contratto riconosce (anche come sinonimi: ``dimensione_px``,
+    ``famiglia``, ``colore_hex``, …) **non** vengono mai elencati fra gli ignorati.
     """
     if isinstance(dati, Mapping) and "elementi" in dati and isinstance(dati["elementi"], Sequence):
         grezzi = [e for e in dati["elementi"] if isinstance(e, Mapping)]
@@ -389,6 +731,7 @@ def importa(
             "forma": "sconosciuta",
         }
 
+    supportati = _campi_supportati()
     conflitti: list[dict[str, Any]] = []
     ignorate: list[dict[str, Any]] = []
     forme: set[str] = set()
@@ -397,23 +740,8 @@ def importa(
 
     for indice, grezzo in enumerate(grezzi):
         forme.add(_forma(grezzo))
-        for piatto, canonico in ALIAS_PIATTI.items():
-            if piatto in grezzo:
-                ok, annidato = _leggi(grezzo, canonico)
-                if ok and annidato != grezzo[piatto]:
-                    conflitti.append(
-                        {
-                            "indice": indice,
-                            "id": grezzo.get("id"),
-                            "campo": canonico,
-                            "valore_piatto": grezzo[piatto],
-                            "valore_annidato": annidato,
-                            "vince": "annidato",
-                            "motivo": "precedenza dichiarata: la forma annidata è quella canonica",
-                        }
-                    )
         for chiave in grezzo:
-            if chiave not in CAMPI_NOTI:
+            if str(chiave).lower() not in supportati and chiave not in supportati:
                 ignorate.append({"indice": indice, "id": grezzo.get("id"), "chiave": chiave})
         normalizzato = normalizza(
             grezzo,
@@ -422,6 +750,8 @@ def importa(
             manuale=manuale,
             usati=usati,
         )
+        for conflitto in normalizzato.get("conflitti") or []:
+            conflitti.append({"indice": indice, "id": normalizzato["id"], **conflitto})
         usati.add(normalizzato["id"])
         elementi.append(normalizzato)
 
@@ -484,7 +814,11 @@ def normalizza_molti(
 
 
 def verso_legacy(elemento: Mapping[str, Any]) -> dict[str, Any]:
-    """La forma che ``testi.normalizza_elemento`` sa rileggere, senza perdere nulla."""
+    """La forma che ``testi.normalizza_elemento`` sa rileggere, senza perdere nulla.
+
+    Lo stile esce con i nomi canonici del contratto, che la specifica dichiara
+    intercambiabili con quelli del file (§2.1); l'ingresso non viene condiviso.
+    """
     timing = elemento.get("timing") or {}
     legacy = {
         "id": elemento.get("id"),
@@ -493,19 +827,19 @@ def verso_legacy(elemento: Mapping[str, Any]) -> dict[str, Any]:
         "inizio": timing.get("in", 0.0),
         "fine": timing.get("out", 0.0),
         "attivo": bool(elemento.get("attivo", True)),
-        "stile": dict(elemento.get("stile") or {}),
+        "stile": _piatto_semplice(elemento.get("stile") or {}),
         "stile_origine": elemento.get("stile_origine") or "utente",
-        # campi propri del contratto: conservati accanto, così il giro è senza perdite
+        "contenuto": elemento.get("contenuto", ""),
         "engine": elemento.get("engine"),
-        "geometria": dict(elemento.get("geometria") or {}),
-        "motion": dict(elemento.get("motion") or {}),
+        "geometria": _piatto_semplice(elemento.get("geometria") or {}),
+        "motion": _piatto_semplice(elemento.get("motion") or {}),
         "riferimento": timing.get("riferimento"),
         "provenienza": dict(elemento.get("provenienza") or {}),
     }
     if elemento.get("origine") is not None:
-        legacy["origine"] = elemento["origine"]
+        legacy["origine"] = _piatto_semplice(elemento["origine"])
     if elemento.get("template") is not None:
-        legacy["template"] = elemento["template"]
+        legacy["template"] = _piatto_semplice(elemento["template"])
     return legacy
 
 
@@ -594,24 +928,73 @@ def disegnatori(
     ]
 
 
+def _impronta_elemento(elemento: Mapping[str, Any]) -> str:
+    """Impronta del contenuto disegnato: due copie identiche hanno la stessa impronta."""
+    from kora_studio.core.impronte import impronta
+
+    return impronta(
+        {
+            "contenuto": elemento.get("contenuto"),
+            "ruolo": elemento.get("ruolo"),
+            "timing": elemento.get("timing"),
+            "stile": elemento.get("stile"),
+            "geometria": elemento.get("geometria"),
+            "engine": elemento.get("engine"),
+        }
+    )
+
+
 def verifica_unico_disegnatore(
     elementi: Iterable[Mapping[str, Any]],
     *,
     disponibili: Sequence[str] = ("nativo",),
 ) -> dict[str, Any]:
-    """Verifica che nessun elemento abbia due responsabili del disegno."""
-    elenco = list(elementi)
-    per_elemento = disegnatori(elenco, disponibili=disponibili)
-    motori_per_id: dict[str, set[str]] = {}
-    for voce in per_elemento:
-        motori_per_id.setdefault(str(voce.get("id")), set()).add(str(voce.get("engine")))
-    doppioni = [ident for ident, motori in motori_per_id.items() if len(motori) > 1]
+    """Un ID attivo = un solo strato disegnato (V05).
+
+    Tre casi, tutti dichiarati:
+
+    * due elementi con lo **stesso ID e contenuto identico** → una sola copia disegnata
+      (``deduplicati``): non si perde nulla, non si disegna due volte;
+    * due elementi con lo **stesso ID e contenuto diverso** → errore (``doppioni``):
+      è un duplicato accidentale, non si cancella niente e non si sceglie in silenzio;
+    * un elemento **disattivato** non produce alcuno strato.
+    """
+    elenco = [dict(e) for e in elementi]
+    per_id: dict[str, list[Mapping[str, Any]]] = {}
+    for elemento in elenco:
+        per_id.setdefault(str(elemento.get("id") or ""), []).append(elemento)
+
+    disegnatori: list[dict[str, Any]] = []
+    doppioni: list[str] = []
+    deduplicati: list[str] = []
+    disattivati: list[str] = []
+    for ident, gruppo in per_id.items():
+        attivi = [e for e in gruppo if bool(e.get("attivo", True))]
+        if not attivi:
+            disattivati.append(ident)
+            continue
+        if len(attivi) > 1:
+            if len({_impronta_elemento(e) for e in attivi}) == 1:
+                deduplicati.append(ident)
+            else:
+                doppioni.append(ident)
+        disegnatori.append(
+            {
+                "id": ident,
+                "copie": len(attivi),
+                "layer": 1,
+                **engine_effettivo(attivi[0], disponibili=disponibili),
+            }
+        )
     return {
         "ok": not doppioni,
         "elementi": len(elenco),
-        "disegnatori": per_elemento,
+        "strati": len(disegnatori),
+        "disegnatori": disegnatori,
         "doppioni": doppioni,
-        "fallback": [v for v in per_elemento if v.get("fallback")],
+        "deduplicati": deduplicati,
+        "disattivati": disattivati,
+        "fallback": [v for v in disegnatori if v.get("fallback")],
     }
 
 
@@ -624,9 +1007,13 @@ def schema() -> dict[str, Any]:
             "id": "stringa stabile, conservata se presente",
             "scena": "intero o null",
             "ruolo": list(RUOLI),
-            "contenuto": "stringa (può essere vuota: l'elemento resta dichiarato)",
+            "contenuto": "stringa (può essere vuota: l'elemento resta dichiarato); nel file: testo/text",
             "attivo": "booleano",
-            "stile": "dizionario della baseline, conservato integralmente",
+            "stile": {
+                "campi": sorted(CAMPI_STILE),
+                "sinonimi": {k: list(v) for k, v in CAMPI_STILE.items()},
+                "font_motore": "traduzione dichiarata del font (SPEC §2.3)",
+            },
             "geometria": sorted(DEFAULT["geometria"].keys()),
             "timing": {
                 "in": "secondi dall'inizio della scena, o assoluti se riferimento=assoluto",
@@ -638,7 +1025,12 @@ def schema() -> dict[str, Any]:
             "template": "null oppure {id, versione, override}",
             "provenienza": "per campo: manuale | json | preset | default",
         },
-        "precedenza": ["manuale", "json", "preset", "default"],
-        "alias_piatti": dict(ALIAS_PIATTI),
+        "precedenza": list(PRECEDENZA),
+        "piatto_su_annidato": True,
+        "conflitti_dichiarati_in": "origine.conflitti",
+        "alias_piatti": {**dict(ALIAS_PIATTI), "text": "contenuto", "style": "stile"},
+        "traduzione_font": dict(TRADUZIONE_FONT),
         "un_solo_disegnatore": True,
     }
+
+

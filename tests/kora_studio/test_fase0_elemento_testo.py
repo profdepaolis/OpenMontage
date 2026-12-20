@@ -90,8 +90,9 @@ def test_conflitto_piatto_annidato_viene_dichiarato():
     conflitti = {c["campo"]: c for c in esito["conflitti"]}
     assert conflitti["contenuto"]["valore_piatto"] == "Piatto"
     assert conflitti["contenuto"]["valore_annidato"] == "Annidato"
-    assert conflitti["contenuto"]["vince"] == "annidato"
-    assert esito["elementi"][0]["contenuto"] == "Annidato"
+    # Fase 0-bis (V03): SPEC_JSON_3.7.5.1 §2.1 — a parità di forma vince il campo piatto
+    assert conflitti["contenuto"]["vince"] == "piatto"
+    assert esito["elementi"][0]["contenuto"] == "Piatto"
 
 
 def test_chiavi_ignorate_vengono_elencate():

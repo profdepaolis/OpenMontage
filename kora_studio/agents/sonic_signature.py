@@ -22,7 +22,7 @@ import hashlib
 import json
 import shutil
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Mapping, Optional
 
 from kora_studio.config import DATA_DIR
 
@@ -183,6 +183,14 @@ def elenco_varianti(base: Optional[Path] = None) -> list[dict[str, Any]]:
     return voci
 
 
+def _sha_asset(ufficiale: Optional[Mapping[str, Any]]) -> Optional[str]:
+    """SHA-256 del file ufficiale, o ``None`` se non c'è: serve a dimostrare che non cambia."""
+    file = Path(str((ufficiale or {}).get("file") or ""))
+    if not file.is_file():
+        return None
+    return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
 def percorso_variante(ident: str, base: Optional[Path] = None) -> Optional[Path]:
     """Il file audio di una variante, solo se sta DENTRO la cartella varianti."""
     if not ident or "/" in ident or "\\" in ident or ".." in ident:
@@ -201,48 +209,72 @@ def percorso_variante(ident: str, base: Optional[Path] = None) -> Optional[Path]
     return file if file.is_file() else None
 
 
-def approva_variante(ident: str, *, base: Optional[Path] = None) -> dict[str, Any]:
-    """Promuove una variante a firma ufficiale. **Unico** modo per sostituirla.
+def approva_variante(
+    ident: str,
+    *,
+    base: Optional[Path] = None,
+    nome: Optional[str] = None,
+) -> dict[str, Any]:
+    """Approva una variante **in libreria**. L'asset ufficiale non viene sostituito.
 
-    3.7.4 — l'asset ufficiale precedente non viene distrutto: resta come
-    `ufficiale_precedente_<data>.mp3` accanto al nuovo, così il ritorno è possibile.
+    Fase 0-bis (V01) — questa funzione era la porta che copiava la variante sul
+    percorso istituzionale (``ufficiale_precedente_<timbro>``). Ora è un **adattatore
+    minimo** del contratto unico ``kora_studio.core.firma_resolver.approva_in_libreria``:
+
+    * la variante diventa una voce della libreria, con SHA-256 e file propri;
+    * l'asset ufficiale non è mai destinazione di scrittura (il contratto verifica
+      l'impronta prima e dopo e qui si riporta l'esito);
+    * l'id ``istituzionale`` resta riservato: la libreria lo rifiuta.
+
+    La forma della risposta conserva i campi storici (``ok``, ``file``, ``sha256``,
+    ``meta``) e aggiunge la dichiarazione esplicita di cosa è successo.
     """
-    import datetime
-
     audio = percorso_variante(ident, base)
     if audio is None:
-        return {"ok": False, "motivo": f"variante non trovata: {ident}"}
-    meta_variante = json.loads(
-        (cartella_varianti(base) / ident / "meta.json").read_text(encoding="utf-8")
+        return {"ok": False, "promozione": False, "motivo": f"variante non trovata: {ident}"}
+
+    from kora_studio.core import firma_resolver
+
+    prima = asset_attuale(base)
+    sha_prima = _sha_asset(prima)
+    cartella_audio = cartella(base)
+    contratto = firma_resolver.approva_in_libreria(
+        ident, base=cartella_audio.parent, nome=nome
     )
+
     ufficiale = asset_attuale(base)
-    if ufficiale and Path(str(ufficiale.get("file") or "")).is_file():
-        vecchio = Path(str(ufficiale["file"]))
-        timbro = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-        shutil.copyfile(
-            vecchio, cartella(base) / f"ufficiale_precedente_{timbro}{vecchio.suffix.lower()}"
-        )
-    finale = cartella(base) / f"{NOME_ASSET}{audio.suffix.lower() or '.mp3'}"
-    shutil.copyfile(audio, finale)
-    meta = {
-        "file": str(finale),
-        "durata_sec": meta_variante.get("durata_sec"),
-        "testo": meta_variante.get("testo"),
-        "profilo": meta_variante.get("profilo"),
-        "voice_id": meta_variante.get("voice_id"),
-        "modello": meta_variante.get("modello"),
-        "velocita": meta_variante.get("velocita"),
-        "emozione": meta_variante.get("emozione") or "",
-        "impronta": meta_variante.get("impronta"),
-        "approvato": True,
-        "da_cache": False,
-        "generato_il": meta_variante.get("generato_il"),
-        "approvata_il": datetime.datetime.now().isoformat(timespec="seconds"),
-        "da_variante": ident,
-        "sha256": hashlib.sha256(finale.read_bytes()).hexdigest(),
+    # l'invariante si misura qui: se il contratto non lo dichiara (per esempio quando
+    # rifiuta una variante già in libreria) il confronto lo fa comunque l'adattatore
+    invariato = _sha_asset(ufficiale) == sha_prima and (
+        contratto.get("istituzionale_invariato") is not False
+    )
+    gia_presente = (not contratto.get("ok")) and "stesso SHA-256" in str(contratto.get("motivo") or "")
+    esito: dict[str, Any] = {
+        "ok": bool(contratto.get("ok")) or gia_presente,
+        "promozione": False,
+        "archiviata_in_libreria": bool(contratto.get("ok")),
+        "gia_in_libreria": gia_presente,
+        "sostituzione_ufficiale": False,
+        "istituzionale_invariato": invariato,
+        "variante": ident,
+        "file": (ufficiale or {}).get("file"),
+        "sha256": (contratto.get("istituzionale_dopo") or {}).get("sha256_effettivo"),
+        "meta": leggi_meta(base) or {},
+        "istituzionale_prima": contratto.get("istituzionale_prima"),
+        "istituzionale_dopo": contratto.get("istituzionale_dopo"),
+        "nota": (
+            "la variante è approvata in libreria: l'asset ufficiale non si sostituisce "
+            "(Q3, Fase 0-bis V01). Per montarla, scegli la firma nel progetto."
+        ),
     }
-    scrivi_meta(meta, base)
-    return {"ok": True, "file": str(finale), "sha256": meta["sha256"], "meta": meta}
+    if contratto.get("ok"):
+        esito["firma"] = contratto.get("firma")
+    else:
+        esito["motivo"] = contratto.get("motivo") or "registrazione in libreria non riuscita"
+    if not invariato:
+        esito["ok"] = False
+        esito["motivo"] = "l'asset ufficiale è cambiato durante l'operazione: anomalia da segnalare"
+    return esito
 
 
 def percorso_meta(base: Optional[Path] = None) -> Path:
@@ -668,8 +700,20 @@ def approva(base: Optional[Path] = None, *, approvato: bool = True) -> dict[str,
     return {"ok": True, "file": meta["file"], "approvato": meta["approvato"]}
 
 
-def carica_esterno(percorso: Path, *, base: Optional[Path] = None, testo: Optional[str] = None) -> dict[str, Any]:
-    """Firma registrata dall'utente (studio, attore, mastering): si usa così com'è."""
+def carica_esterno(
+    percorso: Path,
+    *,
+    base: Optional[Path] = None,
+    testo: Optional[str] = None,
+    consenti_sostituzione_ufficiale: bool = False,
+) -> dict[str, Any]:
+    """Firma registrata dall'utente (studio, attore, mastering): si usa così com'è.
+
+    Fase 0-bis (V01): se l'asset ufficiale attuale **è** la firma istituzionale
+    approvata, questa funzione non lo sovrascrive. La sostituzione dell'istituzionale
+    richiede una decisione esplicita (``consenti_sostituzione_ufficiale=True``), che
+    nessun percorso dell'applicazione usa: il default è «non toccare».
+    """
     origine = Path(percorso)
     if not origine.is_file():
         return {"ok": False, "motivo": f"file non trovato: {origine}"}
@@ -677,6 +721,24 @@ def carica_esterno(percorso: Path, *, base: Optional[Path] = None, testo: Option
         return {
             "ok": False,
             "motivo": f"formato non ammesso ({origine.suffix}): usa {', '.join(ESTENSIONI_AMMESSE)}",
+        }
+    attuale = asset_attuale(base)
+    file_attuale = Path(str((attuale or {}).get("file") or ""))
+    sha_attuale = (
+        hashlib.sha256(file_attuale.read_bytes()).hexdigest()
+        if file_attuale.is_file()
+        else None
+    )
+    if sha_attuale == SHA256_UFFICIALE and not consenti_sostituzione_ufficiale:
+        return {
+            "ok": False,
+            "bloccato_da": "fase0bis/Q3",
+            "motivo": (
+                "l'asset ufficiale è la firma istituzionale approvata: non si sostituisce "
+                "importando un file. La nuova firma va aggiunta alla libreria e scelta nel "
+                "progetto; la sostituzione dell'istituzionale richiede una decisione esplicita."
+            ),
+            "alternativa": "signature_library.registra_importazione",
         }
     finale = cartella(base) / f"{NOME_ASSET}{origine.suffix.lower()}"
     shutil.copyfile(origine, finale)

@@ -52,9 +52,11 @@ DIPENDENZE: dict[str, tuple[str, ...]] = {
     "video": (),
     "audio": (),
     "piano": ("testi", "video", "audio"),
+    # l'anteprima è un artefatto **indipendente**: mostra piano e tracce audio, non il mix
     "anteprima": ("piano", "video", "audio"),
     "mix": ("audio",),
-    "render": ("piano", "mix"),
+    # il render compone l'immagine dell'anteprima e il suono del mix (V09: grafo allineato)
+    "render": ("piano", "anteprima", "mix"),
     "export": ("render",),
 }
 
@@ -64,11 +66,14 @@ PRODOTTI: dict[str, tuple[str, ...]] = {
     "video": ("piano", "anteprima", "render", "export"),
     "audio": ("piano", "anteprima", "mix", "render", "export"),
     "piano": ("anteprima", "render", "export"),
-    "anteprima": ("anteprima",),
+    "anteprima": ("render", "export"),
     "mix": ("render", "export"),
     "render": ("export",),
     "export": (),
 }
+
+#: Target di normalizzazione del suono: entrano nell'impronta del mix (V09).
+NORMALIZZAZIONE_DEFAULT: dict[str, Any] = {"lufs": -14.0, "true_peak_db": -1.0}
 
 
 # --------------------------------------------------------------------------- #
@@ -103,8 +108,38 @@ def nodo_testi(elementi: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
 
 
 def nodo_video(scene: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
-    """Payload del nodo ``video``: scene, clip, trim, inquadratura, transizioni."""
-    return {"scene": [dict(s) for s in scene]}
+    """Payload del nodo ``video``: scene, clip, trim, inquadratura, transizioni.
+
+    Se la scena dichiara l'hash del contenuto dell'asset (``sha256`` o ``asset_sha256``),
+    entra nell'impronta: cambiare due file con lo stesso nome non passa più inosservato (V09).
+    """
+    pulite: list[dict[str, Any]] = []
+    for scena in scene:
+        voce = dict(scena)
+        if voce.get("sha256") is None and voce.get("asset_sha256") is not None:
+            voce["sha256"] = voce.get("asset_sha256")
+        pulite.append(voce)
+    return {"scene": pulite}
+
+
+def _voce_audio(voce: Optional[Mapping[str, Any]]) -> dict[str, Any]:
+    """Una traccia audio nel payload: tempi e hash, non solo il nome."""
+    if not isinstance(voce, Mapping):
+        return {}
+    campi = (
+        "id",
+        "asset",
+        "file",
+        "sha256",
+        "inizio_sec",
+        "fine_sec",
+        "durata_sec",
+        "volume",
+        "ducking_musica",
+        "fade_in_sec",
+        "fade_out_sec",
+    )
+    return {campo: voce[campo] for campo in campi if campo in voce}
 
 
 def nodo_audio(
@@ -113,17 +148,31 @@ def nodo_audio(
     voiceover: Optional[Mapping[str, Any]] = None,
     musica: Optional[Mapping[str, Any]] = None,
     ambienti: Optional[Mapping[str, Any]] = None,
+    durata_reel_sec: Optional[float] = None,
+    normalizzazione: Optional[Mapping[str, Any]] = None,
 ) -> dict[str, Any]:
     """Payload del nodo ``audio``.
 
-    La firma entra con **asset effettivo e hash** (F0.2): se cambia il file scelto,
-    cambia l'impronta; se cambia solo il nome mostrato, non cambia.
+    La firma entra con **asset effettivo, hash e parametri di montaggio** (F0.2, V08):
+    se cambia il file scelto cambia l'impronta; se cambia il nome mostrato no.
+
+    Con ``durata_reel_sec`` l'impronta dell'audio dipende anche dalla **durata del Reel**:
+    accorciare o allungare una scena sposta la firma e il mix, quindi il mix va rifatto
+    (V09). I parametri di normalizzazione (LUFS, true peak) fanno parte dell'impronta:
+    cambiare la normalizzazione **senza** cambiare gli asset invalida comunque il mix.
     """
+    firma_pulita = _voce_audio(firma)
+    if isinstance(firma, Mapping):
+        for campo in ("firma_id", "versione", "posizione", "punto_sec", "secondo", "ingresso_sec"):
+            if campo in firma:
+                firma_pulita[campo] = firma[campo]
     return {
-        "firma": dict(firma or {}),
-        "voiceover": dict(voiceover or {}),
-        "musica": dict(musica or {}),
-        "ambienti": dict(ambienti or {}),
+        "durata_reel_sec": round(float(durata_reel_sec), 4) if durata_reel_sec is not None else None,
+        "normalizzazione": dict(normalizzazione or NORMALIZZAZIONE_DEFAULT),
+        "firma": firma_pulita,
+        "voiceover": _voce_audio(voiceover),
+        "musica": _voce_audio(musica),
+        "ambienti": _voce_audio(ambienti),
     }
 
 
@@ -259,6 +308,44 @@ def revisione_necessaria(
     }
 
 
+def verifica_grafo() -> dict[str, Any]:
+    """Il grafo dichiarato è coerente con sé stesso? (usato dai collaudi, Fase 0-bis)
+
+    Controlla che ogni dipendenza venga prima del nodo, che non ci siano dipendenze
+    sconosciute e che i prodotti finali siano la chiusura delle dipendenze inverse.
+    """
+    errori: list[str] = []
+    for nome in NODI:
+        for dipendenza in DIPENDENZE[nome]:
+            if dipendenza not in NODI:
+                errori.append(f"{nome}: dipendenza sconosciuta «{dipendenza}»")
+            elif NODI.index(dipendenza) >= NODI.index(nome):
+                errori.append(f"{nome}: dipendenza «{dipendenza}» non precede il nodo")
+    for nome in NODI:
+        attesi = {
+            altro
+            for altro in NODI
+            if nome in DIPENDENZE[altro] or any(nome in DIPENDENZE[x] for x in DIPENDENZE[altro])
+        }
+        dichiarati = set(PRODOTTI[nome])
+        # ogni discendente deve comparire fra i prodotti, e nient'altro
+        discendenti: set[str] = set()
+        frontiera = {nome}
+        while frontiera:
+            corrente = frontiera.pop()
+            for altro in NODI:
+                if corrente in DIPENDENZE[altro] and altro not in discendenti:
+                    discendenti.add(altro)
+                    frontiera.add(altro)
+        if dichiarati != discendenti:
+            errori.append(
+                f"{nome}: prodotti dichiarati {sorted(dichiarati)} diversi dai discendenti "
+                f"{sorted(discendenti)}"
+            )
+        _ = attesi
+    return {"ok": not errori, "errori": errori, "protocollo": PROTOCOLLO}
+
+
 def panoramica() -> dict[str, Any]:
     """Il grafo in forma leggibile: serve a documentazione, GUI e rapporti."""
     return {
@@ -281,6 +368,7 @@ def nodi_da_progetto(
     voiceover: Optional[Mapping[str, Any]] = None,
     musica: Optional[Mapping[str, Any]] = None,
     ambienti: Optional[Mapping[str, Any]] = None,
+    normalizzazione: Optional[Mapping[str, Any]] = None,
 ) -> dict[str, Any]:
     """Costruisce i tre payload di base a partire da un progetto (sola lettura).
 
@@ -325,6 +413,9 @@ def nodi_da_progetto(
                 )
     if elementi is not None:
         testi = [dict(e) for e in elementi]
+    durata_reel = 0.0
+    for voce in scene:
+        durata_reel += float(voce.get("durata_sec") or 0.0)
     return {
         "testi": nodo_testi(testi),
         "video": nodo_video(scene),
@@ -333,5 +424,7 @@ def nodi_da_progetto(
             voiceover=voiceover,
             musica=musica,
             ambienti=ambienti,
+            durata_reel_sec=durata_reel or None,
+            normalizzazione=normalizzazione,
         ),
     }
