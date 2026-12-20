@@ -26,6 +26,8 @@
 #    --rapporto FILE.json  rapporto del dry-run da approvare (default: ultimo)
 #    --backup DIR          backup da usare per --migra / --rollback
 #    --no-avvio            non avvia il backend alla fine di --applica
+#    --porta N             porta del backend (default: KORA_PORT, altrimenti 8020).
+#                          Per una copia isolata usare una porta libera, es. --porta 8021
 #    --ripara-dipendenze   SOLO su richiesta esplicita: installa i moduli mancanti
 #    --sì / --si           non chiede conferma (le domande restano una sola volta)
 #    --out FILE            dove scrivere il rapporto JSON di --verifica
@@ -38,7 +40,13 @@
 #    · nessun progetto viene cancellato: il rollback sposta, non elimina;
 #    · nessuna modifica a .env, config.yaml e .kora_master.key;
 #    · tutti i collaudi usano ESPLICITAMENTE .venv/bin/python, con le fixture
-#      e le risorse incluse nel pacchetto.
+#      e le risorse incluse nel pacchetto;
+#    · il backend si avvia SOLO con l'interprete della .venv dell'installazione,
+#      MAI attraverso start.sh/setup.sh: nessuna dipendenza viene installata o
+#      aggiornata da sola;
+#    · sulla porta del backend operativo (8020) non si uccide e non si avvia
+#      nulla che non appartenga a --cartella: un processo estraneo fa fermare
+#      lo script senza inviargli alcun segnale.
 #
 #  Codici di uscita: 0 = PASS · 1 = errore bloccante · 2 = PASS con avvisi
 #                    3 = migrazione rifiutata (il progetto è cambiato dopo il dry-run)
@@ -61,6 +69,8 @@ DIAGNOSI_DOPO=""
 #: 3.7.5.2 — diagnosi della firma prima e dopo (sola lettura)
 FIRMA_PRIMA=""
 FIRMA_DOPO=""
+#: porta del backend OPERATIVO: non viene mai occupata né fermata per una prova.
+PORTA_OPERATIVA=8020
 PORTA="${KORA_PORT:-8020}"
 SERVER_URL="http://127.0.0.1:${PORTA}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
@@ -104,6 +114,7 @@ while [ $# -gt 0 ]; do
     --backup-dir) BACKUP_ARG="${2:-}"; shift 2 ;;
     --out)        OUT_VERIFICA="${2:-}"; shift 2 ;;
     --no-avvio)   AVVIA=0; shift ;;
+    --porta)      PORTA="${2:-}"; SERVER_URL="http://127.0.0.1:${PORTA}"; shift 2 ;;
     --ripara-dipendenze) RIPARA=1; shift ;;
     --approva)    APPROVA=1; shift ;;
     --ripristina-dati) RIPRISTINA_DATI=1; shift ;;
@@ -500,10 +511,36 @@ fi
 
 # la firma: si cerca l'asset con l'impronta ufficiale. Non si scrive, non si rigenera.
 firma_sha_ufficiale() { # stampa "percorso<TAB>sha" del file che corrisponde
-  local f s
-  for f in "$DATI/brand/sonic_signature"/*.wav "$DATI/brand/sonic_signature"/*.mp3 \
-           "$DATI/brand/sonic_signature"/*.m4a "$CARTELLA/assets/kora/audio"/*.wav \
-           "$CARTELLA/assets/kora/audio"/*.mp3; do
+  local f s dichiarato
+  local -a candidati=()
+  # 3.7.5.3 · addendum correttivo: l'asset reale è kora_sonic_signature.mp3.
+  # Si parte dal file DICHIARATO dal meta, poi dal nome dell'asset con qualunque
+  # estensione: nessuna estensione è più data per scontata.
+  if [ -f "$DATI/brand/sonic_signature/meta.json" ] && [ -x "$VENVPY" ]; then
+    dichiarato="$("$VENVPY" - "$DATI/brand/sonic_signature/meta.json" <<'PY' 2>/dev/null
+import json, os, sys
+try:
+    dati = json.load(open(sys.argv[1], encoding="utf-8"))
+except Exception:
+    raise SystemExit(0)
+for chiave in ("file", "asset", "percorso", "path", "nome_file"):
+    valore = dati.get(chiave)
+    if isinstance(valore, str) and valore:
+        print(os.path.basename(valore)); break
+PY
+)"
+    if [ -n "${dichiarato:-}" ] && [ -f "$DATI/brand/sonic_signature/$dichiarato" ]; then
+      candidati+=("$DATI/brand/sonic_signature/$dichiarato")
+    fi
+  fi
+  for f in "$DATI/brand/sonic_signature/kora_sonic_signature".* \
+           "$CARTELLA/assets/kora/audio/kora_sonic_signature".* \
+           "$DATI/brand/sonic_signature"/*.mp3 "$DATI/brand/sonic_signature"/*.wav \
+           "$DATI/brand/sonic_signature"/*.m4a "$CARTELLA/assets/kora/audio"/*.mp3 \
+           "$CARTELLA/assets/kora/audio"/*.wav; do
+    [ -f "$f" ] && candidati+=("$f")
+  done
+  for f in "${candidati[@]}"; do
     [ -f "$f" ] || continue
     s="$(sha_file "$f")"
     if [ "$s" = "$FIRMA_SHA" ]; then printf '%s' "$f"; return 0; fi
@@ -808,6 +845,39 @@ verifica_contenuto() {
   else
     esito WARN "Collaudo o fixture assenti dal pacchetto" "--collaudo non sarà disponibile"
   fi
+  # 3.7.5.3 · addendum correttivo: i test e le fixture che la procedura usa
+  # devono ESSERE nel pacchetto, non solo nei documenti.
+  local n_test="" mancanti=""
+  n_test="$(find "$SORGENTE/app/tests" -type f 2>/dev/null | wc -l | tr -d ' ')"
+  if [ "${n_test:-0}" -ge 250 ] && [ -f "$SORGENTE/app/tests/conftest.py" ]; then
+    esito PASS "Test inclusi nel pacchetto" "$n_test file · tests/conftest.py presente"
+  else
+    esito FAIL "Test assenti o incompleti nel pacchetto" "${n_test:-0} file"
+    return 1
+  fi
+  for nome_test in test_fase0ter_v11.py test_fase0ter_v12.py test_fase0ter_v13.py \
+                    test_fase0ter_v14.py test_moduloA_v20.py test_moduloA_v21.py test_moduloA_v22.py; do
+    [ -f "$SORGENTE/app/tests/kora_studio/$nome_test" ] || mancanti="$mancanti $nome_test"
+  done
+  if [ -z "$mancanti" ]; then
+    esito PASS "I sette moduli nuovi sono nel pacchetto" "V11–V14 · A20–A22"
+  else
+    esito FAIL "Moduli di test mancanti dal pacchetto" "$mancanti"
+    return 1
+  fi
+  if [ -d "$SORGENTE/app/tests/fixtures" ]; then
+    esito PASS "Fixture dei test incluse" "$(conta "$SORGENTE/app/tests/fixtures") file"
+  else
+    esito WARN "Fixture dei test assenti" "tests/fixtures"
+  fi
+  if [ -f "$SORGENTE/app/tools/collaudo_3753/diagnosi_progetti_tipografia.py" ] \
+     && [ -f "$SORGENTE/app/tools/collaudo_3753/confronta_rapporti.py" ] \
+     && [ -f "$SORGENTE/app/tools/collaudo_3753/aggiorna_manifest.py" ]; then
+    esito PASS "Strumenti 3753 inclusi" "diagnosi · confronto · manifest"
+  else
+    esito FAIL "Strumenti 3753 mancanti dal pacchetto" "tools/collaudo_3753"
+    return 1
+  fi
   return 0
 }
 
@@ -932,23 +1002,52 @@ crea_backup_manutenzione() {
 }
 
 # =================================================================== 10. rollback
+porta_in_uso() { [ -n "$(pids_di_porta)" ]; }
+
+e_di_questa_cartella() { # pid → 0 se cwd o eseguibile stanno dentro --cartella
+  local cwd esec
+  cwd="$(cwd_del_pid "$1")"
+  [ -n "$cwd" ] && cwd="$(cd "$cwd" 2>/dev/null && pwd)"
+  esec="$(eseguibile_del_pid "$1")"
+  if [ -n "$cwd" ] && [ "${cwd#"$CARTELLA"}" != "$cwd" ]; then return 0; fi
+  if [ -n "$esec" ] && [ "${esec#"$CARTELLA"/.venv/}" != "$esec" ]; then return 0; fi
+  return 1
+}
+
 ferma_processi() {
-  local pids p attesa=0
+  local pids p attesa=0 nostri="" estranei="" residui=""
   pids="$(pids_di_porta | tr '\n' ' ')"
   if [ -z "$pids" ]; then esito PASS "Nessun processo KORA attivo sulla porta $PORTA"; return 0; fi
-  info "chiudo: $pids"
+  # 3.7.5.3 · addendum correttivo: si chiude SOLO ciò che appartiene a --cartella.
+  for p in $pids; do
+    if e_di_questa_cartella "$p"; then nostri="$nostri $p"; else estranei="$estranei $p"; fi
+  done
+  if [ -n "${estranei// /}" ]; then
+    esito FAIL "Sulla porta $PORTA c'è un processo estraneo a questa cartella" "pid$(printf ' %s' $estranei) · nessun segnale inviato"
+    info "il backend operativo resta in esecuzione: per una copia isolata usa --porta 8021 --no-avvio"
+    return 1
+  fi
+  info "chiudo:$nostri"
+  pids="$nostri"
   for p in $pids; do kill -TERM "$p" 2>/dev/null; done
   while [ "$attesa" -lt 20 ]; do
-    [ -z "$(pids_di_porta)" ] && break
+    residui=""
+    for p in $pids; do kill -0 "$p" 2>/dev/null && residui="$residui $p"; done
+    [ -z "${residui// /}" ] && break
     sleep 0.5; attesa=$((attesa+1))
   done
-  pids="$(pids_di_porta | tr '\n' ' ')"
-  if [ -n "$pids" ]; then
-    esito WARN "Chiusura ordinata insufficiente" "SIGKILL ai residui"
-    for p in $pids; do kill -KILL "$p" 2>/dev/null; done
+  # il SIGKILL resta sugli STESSI pid: la porta non si rilegge, così un processo
+  # estraneo comparso nel frattempo non viene mai segnalato né ucciso.
+  residui=""
+  for p in $pids; do kill -0 "$p" 2>/dev/null && residui="$residui $p"; done
+  if [ -n "${residui// /}" ]; then
+    esito WARN "Chiusura ordinata insufficiente" "SIGKILL ai residui:$(printf ' %s' $residui)"
+    for p in $residui; do kill -KILL "$p" 2>/dev/null; done
     sleep 1
   fi
-  if [ -z "$(pids_di_porta)" ]; then esito PASS "Processi chiusi"; else esito FAIL "Processi ancora attivi"; return 1; fi
+  residui=""
+  for p in $pids; do kill -0 "$p" 2>/dev/null && residui="$residui $p"; done
+  if [ -z "${residui// /}" ]; then esito PASS "Processi chiusi"; else esito FAIL "Processi ancora attivi"; return 1; fi
 }
 
 ripristina_codice() { # dir_backup
@@ -975,6 +1074,9 @@ ripristina_codice() { # dir_backup
   for nome in start.sh setup.sh verifica.sh requirements.txt requirements-dev.txt README.md; do
     [ -f "$servizio/$nome" ] && cp -p "$servizio/$nome" "$CARTELLA/$nome" 2>/dev/null
   done
+  # 3.7.5.3 · addendum correttivo: il rollback rimette anche la VERSIONE dichiarata,
+  # altrimenti l'installazione direbbe 3.7.5.3 eseguendo il codice 3.7.5.2.
+  [ -f "$servizio/VERSIONE" ] && cp -p "$servizio/VERSIONE" "$CARTELLA/VERSIONE" 2>/dev/null
   chmod +x "$CARTELLA/start.sh" "$CARTELLA/setup.sh" "$CARTELLA/verifica.sh" 2>/dev/null
   chmod +x "$CARTELLA"/aggiorna_kora*.sh 2>/dev/null
   STATO_CODICE="ripristinato da $(basename "$dir")"
@@ -1261,10 +1363,17 @@ if [ "$MODALITA" = "applica" ]; then
     titolo "16" "Avvio e verifica del processo sulla porta $PORTA"
     LOG_SERVER="$DATI/logs/aggiornamento_${STAMP}.log"
     mkdir -p "$(dirname "$LOG_SERVER")"
-    if command -v setsid >/dev/null 2>&1; then
-      nohup setsid env KORA_PORT="$PORTA" bash "$CARTELLA/start.sh" </dev/null >"$LOG_SERVER" 2>&1 &
+    # 3.7.5.3 · addendum correttivo: si avvia l'interprete della .venv, non start.sh
+    # (start.sh lancia setup.sh quando manca qualcosa, cioè installerebbe dipendenze).
+    if porta_in_uso; then
+      esito FAIL "Porta $PORTA già occupata: nessun avvio" "nessun segnale inviato ai processi esistenti"
+      info "per la copia isolata: --porta 8021 (o un'altra porta libera) e --no-avvio"
     else
-      nohup env KORA_PORT="$PORTA" bash "$CARTELLA/start.sh" </dev/null >"$LOG_SERVER" 2>&1 &
+      if command -v setsid >/dev/null 2>&1; then
+        ( cd "$CARTELLA" && exec setsid env KORA_PORT="$PORTA" "$VENVPY" -m kora_studio serve --host 127.0.0.1 --port "$PORTA" ) </dev/null >"$LOG_SERVER" 2>&1 &
+      else
+        ( cd "$CARTELLA" && exec env KORA_PORT="$PORTA" "$VENVPY" -m kora_studio serve --host 127.0.0.1 --port "$PORTA" ) </dev/null >"$LOG_SERVER" 2>&1 &
+      fi
     fi
     PID_AVVIATO=$!
     disown "$PID_AVVIATO" 2>/dev/null || true

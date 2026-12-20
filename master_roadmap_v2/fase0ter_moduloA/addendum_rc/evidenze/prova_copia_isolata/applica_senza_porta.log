@@ -1,0 +1,95 @@
+
+[1m1[0m Installazione
+   [32mPASS[0m Presente: kora_studio
+   [32mPASS[0m Presente: kora_data
+   [32mPASS[0m Presente: assets
+   [32mPASS[0m Presente: .venv
+   [32mPASS[0m Presente: start.sh
+   ·  /tmp/copiaisolata3753.STiiLR/installazione_finta
+   [33mWARN[0m Sistema non macOS · Linux 6.1.158+: ambiente di collaudo
+
+[1m2[0m Ambiente Python esistente (.venv riusata)
+   [32mPASS[0m Python della .venv · 3.11.2 · /tmp/copiaisolata3753.STiiLR/installazione_finta/.venv/bin/python
+   [32mPASS[0m pip della .venv disponibile · 26.3.1
+
+[1m3[0m Dipendenze (verificate, NON aggiornate)
+   [32mPASS[0m Import: pyyaml
+   [32mPASS[0m Import: pydantic
+   [32mPASS[0m Import: jsonschema
+   [32mPASS[0m Import: python-dotenv
+   [32mPASS[0m Import: Pillow
+   [32mPASS[0m Import: numpy
+   [32mPASS[0m Import: requests
+   [32mPASS[0m Import: fastapi
+   [32mPASS[0m Import: uvicorn
+   [33mWARN[0m ffmpeg assente · brew install ffmpeg
+   [33mWARN[0m ffprobe assente · brew install ffmpeg
+   [32mPASS[0m Spazio libero · 15165 MB
+
+[1m4[0m Versione installata
+   [32mPASS[0m Versione del codice in cartella · 3.7.5.2
+
+[1m5[0m Dati, credenziali e firma sonora (sola lettura)
+   ·  progetti 0 · vault 0 file · database si
+   [33mWARN[0m Firma ufficiale non trovata in questa cartella · nessun file con SHA-256 d7d6ebae…52b2: non sarà toccata
+   ·  .env presente (contenuto mai letto né stampato) · Cartesia: chiave assente
+   [32mPASS[0m config.yaml presente · sarà conservato com'è
+   [32mPASS[0m Database integro (integrity_check) · /tmp/copiaisolata3753.STiiLR/installazione_finta/kora_data/kora_studio.db
+   ·  progetti nel database: 1
+   [32mPASS[0m Progetto prj_5a32d5e07a presente · revisione 6
+
+[1m6[0m Processo in esecuzione sulla porta 8020
+   ·  processi in ascolto: 208031
+   ·  pid 208031 · cwd /tmp/copiaisolata3753.STiiLR/dummy.XF7p8R · eseguibile /usr/bin/python3.11
+   [33mWARN[0m Sulla porta 8020 c'è un processo che non risulta di questa cartella · pid 208031
+   [33mWARN[0m Processo in ascolto ma il backend non risponde · http://127.0.0.1:8020/api/health
+
+[1m7[0m Interfaccia già compilata
+   [32mPASS[0m Interfaccia presente · kora_studio/frontend/out/index.html · 22975 byte
+   [32mPASS[0m Risorse _next presenti · 33 file
+
+[1m8[0m Protezione del backup stabile 3.7.5
+   [33mWARN[0m Backup stabile 3.7.5 non trovato · ~/KORA_backup_3.7.5_20261218-222156: niente da proteggere
+
+[1m9[0m Stili importati nei progetti esistenti (sola lettura)
+   ·  progetti: 1 · database ca9fe71f4b78c113… (sola lettura)
+   ·     · prj_5a32d5e07a · Progetto di prova · rev 6 · testi 0 (con stile 0, importati senza stile 0) · stili presenti
+   ·     rapporto: /tmp/kora_375.1AMynU/tipografia_verifica.json
+   [32mPASS[0m Stili importati nei progetti (verifica, sola lettura) · tipografia_verifica.json
+
+[1m9-bis[0m Firma sonora dei progetti (sola lettura)
+   [33mWARN[0m Diagnosi della firma (verifica) non riuscita · vedi /tmp/kora_375.1AMynU/diagnosi_firma_verifica.log
+   [32mPASS[0m Collaudo della firma (13 prove + protezione asset) · collaudo_firma_verifica.json
+
+[1m8[0m Pacchetto ufficiale
+   [32mPASS[0m Archivio leggibile · KORA_3.7.5.3_aggiornamento_macOS_Intel.zip · 3699 KB
+   [32mPASS[0m Pacchetto estratto · KORA_3.7.5.3_aggiornamento_macOS_Intel.zip
+
+[1m9[0m Contenuto del pacchetto
+   [32mPASS[0m Impronte SHA-256 del pacchetto · 1014 file verificati
+   [32mPASS[0m Il pacchetto dichiara la versione · 3.7.5.3
+   [32mPASS[0m Interfaccia compilata inclusa nel pacchetto · 47 file
+   [32mPASS[0m Collaudo e fixture inclusi · 10 file
+   [32mPASS[0m Test inclusi nel pacchetto · 293 file · tests/conftest.py presente
+   [32mPASS[0m I sette moduli nuovi sono nel pacchetto · V11–V14 · A20–A22
+   [32mPASS[0m Fixture dei test incluse · 1 file
+   [32mPASS[0m Strumenti 3753 inclusi · diagnosi · confronto · manifest
+
+[1m9b[0m Protezione del backup stabile 3.7.5 e impronta dei dati
+   [33mWARN[0m Backup stabile 3.7.5 non trovato · ~/KORA_backup_3.7.5_20261218-222156: niente da proteggere
+   [32mPASS[0m Impronta di kora_data registrata (prima) · progetti, esportazioni, materiali, firma · d7cc6d088e144ef7…
+   ·  progetti: 1 · database ca9fe71f4b78c113… (sola lettura)
+   ·     · prj_5a32d5e07a · Progetto di prova · rev 6 · testi 0 (con stile 0, importati senza stile 0) · stili presenti
+   ·     rapporto: /tmp/kora_375.1AMynU/tipografia_prima.json
+   [32mPASS[0m Stili importati nei progetti (prima, sola lettura) · tipografia_prima.json
+   [33mWARN[0m Diagnosi della firma (prima) non riuscita · vedi /tmp/kora_375.1AMynU/diagnosi_firma_prima.log
+
+[1m10[0m Chiusura controllata del backend
+   [31mFAIL[0m Sulla porta 8020 c'è un processo estraneo a questa cartella · pid 208031 · nessun segnale inviato
+   ·  il backend operativo resta in esecuzione: per una copia isolata usa --porta 8021 --no-avvio
+
+[1mRIEPILOGO[0m  KORA Studio Light 3.7.5.3 · /tmp/copiaisolata3753.STiiLR/installazione_finta
+   PASS 37 · FAIL 1 · WARN 10
+   Dati:     kora_data non è mai stata sostituita
+   Tipografia: tipografia a posto (nessun testo da importare)
+   Esito: FAIL — le righe FAIL qui sopra dicono cosa non è andato.

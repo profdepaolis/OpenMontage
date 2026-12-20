@@ -1,0 +1,23 @@
+== prova della copia isolata · pacchetto KORA_3.7.5.3_aggiornamento_macOS_Intel.zip
+PASS Porta 8021 libera · porta dedicata alla copia
+   nota: la porta 8020 è libera in questa sandbox; il controllo di non interferenza usa comunque un finto backend
+PASS Installazione finta pronta · codice 3.7.5.2 · impronta 4f004a9aa3ce…
+PASS Finto backend operativo in ascolto · porta 8020 · pid 208031
+PASS Il backend operativo non è stato fermato · pid 208031 ancora vivo
+PASS Lo script si è fermato dichiarando il processo estraneo · exit 1
+PASS Codice della copia intatto dopo lo STOP · nessuna sostituzione avvenuta
+PASS Codice sostituito sulla copia · VERSIONE 3.7.5.3 · exit 0
+PASS --no-avvio rispettato · nessun backend avviato
+PASS Nessuna dipendenza installata o aggiornata · nessun pip install nel log
+PASS Test e fixture arrivati sulla copia · 293 file
+PASS Asset della firma della copia intatto · 2b1f6bc4b300…
+PASS Database della copia identico byte per byte · ca9fe71f4b78…
+PASS Strumenti 3753 presenti sulla copia · diagnosi · confronto · manifest
+PASS Backup dell'applicazione disponibile · KORA_backup_3.7.5.3_20261220-170030
+PASS Rollback riporta la versione di partenza · VERSIONE 3.7.5.2 · exit 1
+PASS Albero del codice identico a prima, byte per byte · 4f004a9aa3ce…
+PASS Firma della copia intatta anche dopo il rollback · 2b1f6bc4b300…
+PASS Nessun riferimento assoluto all'installazione in uso · installazione_in_uso non citato
+PASS config.yaml della copia senza percorsi assoluti · nessuna chiave con /Users o /home
+
+19 controlli · 19 PASS · 0 FAIL

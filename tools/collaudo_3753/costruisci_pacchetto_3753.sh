@@ -20,7 +20,8 @@ set -uo pipefail
 
 RADICE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DEST="${1:-$RADICE/consegna_3.7.5.3}"
-NOME="KORA_3.7.5.3_aggiornamento_macOS_Intel"
+# il nome si può cambiare (es. «_rc2» per la ricostruzione dell'addendum correttivo)
+NOME="${KORA_PACCHETTO:-KORA_3.7.5.3_aggiornamento_macOS_Intel}"
 LAVORO="$(mktemp -d "${TMPDIR:-/tmp}/pkg3753.XXXXXX")"
 PKG="$LAVORO/$NOME"
 
@@ -51,6 +52,10 @@ done
 cp "$RADICE/tools/collaudo_3753/diagnosi_progetti_tipografia.py" "$PKG/collaudo/"
 cp "$RADICE/tools/collaudo_3753/confronta_rapporti.py" "$PKG/collaudo/"
 cp "$RADICE/tools/collaudo_3753/aggiorna_manifest.py" "$PKG/collaudo/"
+# addendum correttivo RC: verifica del pacchetto e prova della copia isolata
+cp "$RADICE/tools/collaudo_3753/verifica_pacchetto.py" "$PKG/collaudo/"
+cp "$RADICE/tools/collaudo_3753/prova_copia_isolata_3753.sh" "$PKG/collaudo/"
+chmod +x "$PKG/collaudo/prova_copia_isolata_3753.sh"
 chmod +x "$PKG/collaudo/attiva_firma_progetto.py" "$PKG/collaudo/collaudo_firma_3752.py"
 cp "$RADICE/tests/kora_studio/fixtures/prj_5a32d5e07a_estratto.json" "$PKG/collaudo/fixtures/" 2>/dev/null || true
 cp "$RADICE/assets/kora/logo/LOGO KORA.PNG" "$PKG/collaudo/fixtures/" 2>/dev/null || true
@@ -89,13 +94,28 @@ Che cosa cambia nella 3.7.5.3 (Fase 0-ter + Modulo A):
 diagnosi_progetti_tipografia.py (3753) è la diagnosi tipografica con la regola
 esplicita; confronta_rapporti.py è il confronto per campo; aggiorna_manifest.py
 scrive e verifica il manifest senza filtri improvvisati.
+
+Addendum correttivo RC (documento 07):
+
+    python verifica_pacchetto.py --zip ../KORA_3.7.5.3_aggiornamento_macOS_Intel.zip
+
+verifica manifest interno, SHA256SUMS e corrispondenza al commit dichiarato;
+
+    bash prova_copia_isolata_3753.sh --zip ../KORA_3.7.5.3_aggiornamento_macOS_Intel.zip
+
+prova, su una copia finta, la non interferenza con la porta 8020, l'applicazione
+con --no-avvio sulla porta 8021 e il rollback verificato byte per byte. Nessuna
+delle due tocca l'installazione in uso.
 TXT
 
 # --- 3. documenti, versione, script ------------------------------------------
 # il documento che dichiara l'impronta dell'archivio resta fuori, come il .sha256
-for f in "$RADICE"/master_roadmap_v2/fase0ter_moduloA/0[0-6]_*.md; do
+for f in "$RADICE"/master_roadmap_v2/fase0ter_moduloA/0[0-7]_*.md; do
   [ -f "$f" ] && cp "$f" "$PKG/documenti/"
 done
+# addendum correttivo RC: il documento vive nella sottocartella dell'addendum
+[ -f "$RADICE/master_roadmap_v2/fase0ter_moduloA/addendum_rc/07_ADDENDUM_CORRETTIVO_RC.md" ] \
+  && cp "$RADICE/master_roadmap_v2/fase0ter_moduloA/addendum_rc/07_ADDENDUM_CORRETTIVO_RC.md" "$PKG/documenti/"
 printf '3.7.5.3\n' >"$PKG/VERSIONE"
 cp "$RADICE/aggiorna_kora_3.7.5.3.sh" "$PKG/aggiorna_kora_3.7.5.3.sh"
 chmod +x "$PKG/aggiorna_kora_3.7.5.3.sh"
