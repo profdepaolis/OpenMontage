@@ -39,7 +39,7 @@ Resta nella cartella anche il pacchetto **RC3** (`8971a30d…`, id `1fdZWqCYwfr7
 | `03_PROCEDURA_COLLAUDO_MAC_RC4.md` | procedura aggiornata per il collaudo Mac Intel sulla copia RC2 isolata | `1umoNd8ZlwsGe3N5ouzJqyR1M9b0V9Ub3` | 7 490 |
 | `04_EVIDENZE_RC4.md` | indice delle evidenze, prove riproducibili, confronto dell'intera suite, cifre del pacchetto | `1nCnCqtJTmBaPNdJz4VI086uW2yl2tJ-0` | 5 950 |
 | `01_pytest_rc4_rc3.xml` | JUnit delle 22 prove (6 RC4 + 16 RC3) | `1uY0oz4EyKkB_ZkSGVAdp_kRuu0GMJT4T` | 3 208 |
-| `LINK_DRIVE_RC4.md` | questo file | `1o_BCPRRG0TSQqDJxFSfl6EEByrn_z3vM` | 3 088 |
+| `LINK_DRIVE_RC4.md` | questo file | `1o_BCPRRG0TSQqDJxFSfl6EEByrn_z3vM` | 3 174 |
 
 Commit e diff integrali, tabella degli strumenti eseguiti (verifica e applicazione), esiti, rapporti,
 log delle due esecuzioni, A/B della regola tipografica e confronto dell'intera suite sono nel
