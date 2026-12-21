@@ -75,4 +75,5 @@ spiegato e corretto.
 | commit di build | `4e59a52` |
 | file nel pacchetto | 1034 + manifest |
 | voci dell'archivio | 1136 (cartella compresa) |
+| verifica rifatta sul commit finale `fc779ba` | `ok: true`, 1006/1006 identici, 0 file estranei |
 | verifica contro il commit | 1006 file identici, 0 diversi, 0 estranei |
