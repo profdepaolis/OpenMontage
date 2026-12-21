@@ -1,0 +1,55 @@
+{
+  "protocollo": "kora-confronto-junit/1",
+  "quando": "2026-12-21T08:23:08+00:00",
+  "conteggi": {
+    "prima": {
+      "passato": 853,
+      "saltato": 33,
+      "fallito": 92,
+      "errore": 8,
+      "totale": 986
+    },
+    "dopo": {
+      "passato": 869,
+      "saltato": 33,
+      "fallito": 92,
+      "errore": 8,
+      "totale": 1002
+    },
+    "comuni": 985,
+    "cambiati": 0,
+    "peggiorati": 0,
+    "migliorati": 0,
+    "solo_prima": 0,
+    "solo_dopo": 16
+  },
+  "cambiati": [],
+  "solo_prima": [],
+  "solo_dopo": [
+    "tests.kora_studio.test_rc3_mac::test_mac01_la_causa_e_la_fixture_non_il_motore",
+    "tests.kora_studio.test_rc3_mac::test_mac01_livello_a_diciannove_prove_passano",
+    "tests.kora_studio.test_rc3_mac::test_mac01_livello_b_harness_con_fixture",
+    "tests.kora_studio.test_rc3_mac::test_mac01_livello_b_rifiuta_un_asset_diverso",
+    "tests.kora_studio.test_rc3_mac::test_mac01_livello_b_senza_asset_dichiara_not_tested",
+    "tests.kora_studio.test_rc3_mac::test_mac02_il_collaudo_3752_non_ha_piu_lattesa_rigida_nelluso",
+    "tests.kora_studio.test_rc3_mac::test_mac02_lattesa_viene_dal_parametro_o_dal_pacchetto",
+    "tests.kora_studio.test_rc3_mac::test_mac02_le_versioni_dichiarate_concordano",
+    "tests.kora_studio.test_rc3_mac::test_mac03_il_codice_di_uscita_non_si_perde_dietro_gli_echo",
+    "tests.kora_studio.test_rc3_mac::test_mac03_verifica_su_cartella_senza_installazione_esce_1_e_conserva_le_evidenze",
+    "tests.kora_studio.test_rc3_mac::test_mac04_le_evidenze_non_contengono_credenziali",
+    "tests.kora_studio.test_rc3_mac::test_mac05_sha256_verificato_e_montabile_sono_coerenti",
+    "tests.kora_studio.test_rc3_mac::test_mac05_una_firma_alterata_non_si_monta_per_nessuna_via",
+    "tests.kora_studio.test_rc3_tipografia::test_le_quattro_categorie_sono_distinte",
+    "tests.kora_studio.test_rc3_tipografia::test_tre_progetti_storici_senza_perdita_non_finiscono_da_reimportare",
+    "tests.kora_studio.test_rc3_tipografia::test_zero_testi_senza_stile_non_e_da_reimportare"
+  ],
+  "esclusi": [
+    {
+      "prova": "tests.kora_studio.test_v374_revisioni_cestino::test_un_progetto_in_produzione_non_si_puo_cestinare",
+      "prima": "passato",
+      "dopo": "passato"
+    }
+  ],
+  "verdetto": "identita_conservata",
+  "nota": "confronto per identità (classe::nome): i conteggi totali dipendono dall'ambiente e non sono usati come prova"
+}

@@ -59,7 +59,8 @@ def test_il_confronto_e_per_campo_non_booleano() -> None:
 def test_il_riepilogo_usa_il_verdetto_della_regola() -> None:
     testo = AGGIONA.read_text(encoding="utf-8")
     assert "verdetto_tipografia" in testo
-    assert "tipografia a posto (nessun testo da importare)" in testo
+    # MAC-06 (3.7.5.3): anche il valore di riserva dell'installer segue la regola nuova
+    assert "tipografia a posto (nessuna perdita effettiva di stile)" in testo
 
 
 def test_nessun_manifest_con_il_filtro_sbagliato() -> None:

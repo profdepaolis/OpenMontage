@@ -1,0 +1,26 @@
+{
+  "protocollo": "kora-confronto-pacchetti/1",
+  "quando": "2026-12-21T07:34:19+00:00",
+  "primo": {
+    "file": "KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip",
+    "byte": 3876775,
+    "voci": 1032
+  },
+  "secondo": {
+    "file": "KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip",
+    "byte": 3876775,
+    "voci": 1032
+  },
+  "conteggi": {
+    "comuni": 1032,
+    "identici": 1032,
+    "differenti": 0,
+    "solo_nel_primo": 0,
+    "solo_nel_secondo": 0
+  },
+  "differenti": [],
+  "solo_nel_primo": [],
+  "solo_nel_secondo": [],
+  "verdetto": "identici",
+  "nota": "il confronto è sui contenuti (SHA-256 dei byte decompressi): gli orari di compressione non producono differenze"
+}

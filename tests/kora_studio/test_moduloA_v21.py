@@ -170,7 +170,9 @@ def test_il_confronto_dichiara_i_campi_non_confrontabili() -> None:
     dopo = {**prima}
     esito = confronta(prima, dopo)
     assert esito["verdetto"] == "identici"
-    assert esito["regola_da_reimportare"] == "testi_senza_stile > 0"
+    # MAC-06 (3.7.5.3): la regola non è più «esistono testi senza stile», ma
+    # «esiste una perdita effettiva»; il confronto dichiara la stessa regola
+    assert esito["regola_da_reimportare"] == "perdita_effettiva > 0"
 
     cambiata = {
         "progetti": [{"id": "p1", "testi": 3, "testi_con_stile": 1, "testi_senza_stile": 2,
@@ -224,8 +226,11 @@ def test_la_diagnosi_dichiara_lo_strumento_e_la_regola(tmp_path: Path) -> None:
     assert rapporto["versione_diagnosi"] == "3.7.5.3"
     assert rapporto["strumento_sha256"]
     assert rapporto["interprete"]
-    assert rapporto["riepilogo"]["regola_da_reimportare"] == "testi_senza_stile > 0"
-    assert rapporto["riepilogo"]["verdetto"] == "tipografia a posto (nessun testo da importare)"
+    # MAC-06 (3.7.5.3): regola corretta — tre progetti storici senza perdita
+    # effettiva non devono più finire «da reimportare»
+    assert rapporto["riepilogo"]["regola_da_reimportare"] == "perdita_effettiva > 0"
+    # MAC-06 (3.7.5.3): il verdetto parla di perdita effettiva, non di testi da importare
+    assert rapporto["riepilogo"]["verdetto"] == "tipografia a posto (nessuna perdita effettiva di stile)"
     assert rapporto["riepilogo"]["da_reimportare"] == []
 
 

@@ -13,6 +13,8 @@ o a un test che si può rieseguire.
 | MAC-04 | log e rapporti persi; cartella temporanea mai rimossa | nessuna conservazione, nessun `trap`; pulizia assente | `prepara_evidenze` (transcript integrale) + `conserva_evidenze` su `trap EXIT`: log, esiti, riepilogo, JSON, codice di uscita, backup, comando di rollback; pulizia **dopo** | test `test_mac03_verifica_…evidenze` e `test_mac04_le_evidenze_non_contengono_credenziali` | corretto |
 | MAC-05 | timore che il ramo 526–539 permetta il montaggio senza hash verificato | nessuna anomalia: il gate `integro` (riga 516) precede il ramo; `sha256_verificato` ridondante ma coerente | **nessuna modifica**; documentazione delle condizioni d'accesso + test anti-bypass | test `test_mac05_*` | verificato, motore intatto |
 | §8 | tre progetti storici «da reimportare» con zero testi senza stile | regola binaria: qualunque assenza di stile ⇒ reimportare | quattro categorie (`perdita_effettiva`, `stile_ereditato`, `assenza_intenzionale`, `non_verificabile`); reimport solo con perdita effettiva | `06`; test `test_rc3_tipografia.py` | corretto sullo strumento; dato reale `NOT_TESTED` qui |
+| §8-bis | due prove preesistenti e il valore di riserva dell'installer citavano la **vecchia** regola (`testi_senza_stile > 0`) e la vecchia dicitura del verdetto | MAC-06 ha cambiato regola e dicitura; le prove misuravano la regola vecchia | aspettative aggiornate in `test_moduloA_v21.py` (2 punti) e `test_moduloA_v22.py` (1), valore di riserva dell'installer e di `confronta_rapporti.py` allineati; **nessuna asserzione disattivata** | `12_confronto_per_identita.json` (regressione trovata e poi `identita_conservata`) | corretto |
+| §3-bis | due build RC3 con impronte diverse: «sono pacchetti diversi?» | nessuna differenza di contenuto: solo la riga del commit nel manifest | nessuna correzione al pacchetto; nuovo strumento `confronta_pacchetti.py` e artefatto ufficiale ricostruito da un commit antenato del ramo pubblicato | `10_confronto_due_build.json` (`solo_manifest`), `10bis_ricostruzione_vs_ufficiale.json` (`identici`) | chiarito |
 | §12 | rischio di dichiarare «pronta per la produzione» | pressione implicita del mandato | nessuna installazione sul Mac del PO, nessuna approvazione, nessun Modulo B | questo rapporto | rispettato |
 
 ## Che cosa **non** è stato fatto (e per quale motivo)
@@ -35,5 +37,14 @@ o a un test che si può rieseguire.
 | `tests/kora_studio/test_rc3_tipografia.py` | 3 | 3 PASS |
 | **totale** | **16** | **16 PASS** (JUnit: `evidenze/07_pytest_rc3.xml`) |
 
-Nessun test preesistente è stato modificato, disattivato o cancellato: le 2962
-prove comuni restano per identità (il codice di produzione non è cambiato).
+Le 16 prove sono **aggiunte**: nel confronto per identità `tests/kora_studio` passa
+da 986 a 1002 prove, con **985 prove comuni dall'esito invariato**, **0 sparite** e
+verdetto `identita_conservata` (`evidenze/12_confronto_per_identita.json`).
+
+Tre aspettative di **due file preesistenti** sono state aggiornate (riga §8-bis):
+fissavano la regola e la dicitura che la MAC-06 ha corretto. Nessuna prova è stata
+disattivata, saltata o cancellata, e nessuna prova è stata toccata per far tornare
+un conteggio: la correzione è dichiarata, con l'evidenza che l'ha trovata.
+
+Il codice di produzione non è cambiato (0 file in `kora_studio/`): le 92 FAIL e le
+8 ERROR d'ambiente sono le stesse di prima, prova per prova.

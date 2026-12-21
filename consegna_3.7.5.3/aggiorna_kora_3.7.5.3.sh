@@ -404,7 +404,7 @@ PY
       # 3.7.5.3 (A.3) — la regola è dichiarata dallo strumento: si reimporta **solo**
       # se ci sono testi senza stile. Con zero testi il verdetto lo dice, e non si
       # spaventa l'utente con un avviso che non ha contenuto.
-      echo "   Tipografia: ${verdetto_tipografia:-tipografia a posto (nessun testo da importare)}"
+      echo "   Tipografia: ${verdetto_tipografia:-tipografia a posto (nessuna perdita effettiva di stile)}"
     fi
   fi
   if [ "$FAIL" -gt 0 ]; then

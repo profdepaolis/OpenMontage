@@ -106,8 +106,10 @@ def confronta(prima: dict[str, Any], dopo: dict[str, Any]) -> dict[str, Any]:
         "cambiati": len(cambiati),
         "verdetto": "identici" if not cambiati else "diversi",
         "verdetto_tipografia": (dopo.get("riepilogo") or {}).get("verdetto"),
+        # la regola di riferimento è quella della diagnosi 3.7.5.3 (MAC-06):
+        # non basta «esistono testi senza stile», serve una perdita effettiva
         "regola_da_reimportare": (dopo.get("riepilogo") or {}).get("regola_da_reimportare")
-        or "testi_senza_stile > 0",
+        or "perdita_effettiva > 0",
         "diagnosi_prima": {
             k: prima.get(k) for k in ("versione_diagnosi", "strumento_sha256", "interprete", "cartella_codice")
         },

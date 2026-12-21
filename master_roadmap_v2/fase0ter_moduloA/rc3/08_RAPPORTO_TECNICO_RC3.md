@@ -74,7 +74,7 @@ prima e dopo, senza distribuirlo e senza trasferirlo da nessuna parte.
 | B2 | ascolto isolato: una sorgente, hash uguale a quello approvato |
 | B3 | durata approvata, inizio nell'outro, posizioni intro/secondi |
 | B4 | `verifica_istituzionale().integro`, hash invariato prima/dopo |
-| B5 | **rendering effettivo** con FFmpeg: il mix dura 17 s, la firma si sente dove dice il piano e non prima |
+| B5 | **composizione audio** con FFmpeg: il grafo `adelay`+`volume`+`amix` del Mixer scrive `mix_con_firma.wav`; durata ±0,2 s rispetto al piano e `volumedetect` mostrano che la firma si sente dove dice il piano e non prima. **Non** è un rendering video: nessun MP4 end-to-end in questa consegna |
 | B6 | anti-bypass: 1 byte alterato con meta complice, file assente ⇒ nessuna via monta |
 | B7 | l'asset originale non è stato modificato |
 
@@ -223,7 +223,7 @@ database in sola lettura (`mode=ro`) e confronta l'impronta prima e dopo.
 | 3 | correzione minima e circoscritta | **PASS** | 4 file di strumenti/installer, 0 file di `kora_studio/` |
 | 4 | ripetizione delle 19 prove firma | **PASS** | `02_livelloA.json` 19/19 |
 | 5 | test con l'asset autentico | **NOT_TESTED** | asset assente qui; comando pronto (§2.3) |
-| 6 | confronto PRE/POST per identità | **PASS (RC2)** | `addendum_rc/evidenze/confronto_finale.md`; RC3 aggiunge 16 test, tutti PASS, e non tocca il codice |
+| 6 | confronto PRE/POST per identità | **PASS** | `12_confronto_per_identita.json`: 985 prove comuni con esito invariato, 16 nuove tutte PASS, 0 sparite, verdetto `identita_conservata` (uno strumento nuovo, `confronta_junit.py`, e una regressione trovata e corretta: §11.3) |
 | 7 | codici di uscita 0/2/1 | **PASS** | §4; `05_mac03_ab_applica.md`; test MAC-03 |
 | 8 | log conservati anche in errore | **PASS** | §5; test MAC-04 |
 | 9 | installer + rollback su copia isolata | **PASS** | `08_prova_copia_isolata_rc3.json` 19/19 |
@@ -241,6 +241,7 @@ pacchetto non può contenere la propria impronta.
 | `verifica_pacchetto.py` | `ok: true` — manifest 1031 voci, `SHA256SUMS` 1030 righe, 1002 file identici a quelli del commit, 0 diversi, 0 assenti |
 | `prova_copia_isolata_3753.sh` | 19 controlli · 19 PASS · 0 FAIL |
 | JUnit delle prove RC3 | 16 PASS (`evidenze/07_pytest_rc3.xml`) |
+| confronto PRE/POST per identità | `evidenze/12_confronto_per_identita.json` — `identita_conservata` |
 
 Manifest interno `MANIFEST_SHA256.md`, `SHA256SUMS`, `VERSIONE`, e in
 `documenti/` i documenti 00–07 più `rc3_08…`, `rc3_09…`, `rc3_10…`.
@@ -263,3 +264,83 @@ RC3. Nessun asset istituzionale, nessun dato reale, nessuna chiave.
    dipenda da questi elementi è stata dichiarata superata.
 5. `IMPRONTA_BACKUP_STABILE` e il backup stabile 3.7.5 restano intatti: mai
    scritti, mai spostati (verifica nell'installer).
+6. Il confronto per identità ha trovato **una** regressione, già corretta: vedi
+   §11.3. Non resta aperta, ma è dichiarata perché è la prova che il confronto
+   serve — se le prove fossero state solo contate, non si sarebbe vista.
+
+## 11. Repliche sulle evidenze distributive
+
+### 11.1 Le due build della RC3 hanno lo stesso contenuto
+
+Due pacchetti `.zip` della 3.7.5.3 sono stati prodotti in momenti diversi, con
+impronte diverse:
+
+| build | commit nel manifest | byte | SHA-256 dell'archivio |
+|---|---|---|---|
+| D | `bfdb9a1` | 3 876 774 | `97d50172…14f5` |
+| E | `fdf3a4e` | 3 876 775 | `2370e3be…12b1` |
+
+Confrontate voce per voce sul SHA-256 dei byte decompressi
+(`tools/collaudo_3753/confronta_pacchetti.py`, evidenza
+`10_confronto_due_build.json`): **1032 voci comuni, 1031 identiche, 1 diversa**,
+nessun file aggiunto o rimosso, verdetto **`solo_manifest`**. L'unica differenza è
+la riga che dichiara il commit del motore, in un file di 114 577 byte da entrambe
+le parti.
+
+Che l'impronta dell'archivio non sia un'identità del contenuto è dimostrato:
+ricostruendo la build E dal commit `fdf3a4e` si ottiene un archivio di **3 876 775
+byte** — la stessa dimensione — con SHA-256 `d5b8e312…`, diversa da `2370e3be…`,
+ma **1032 voci su 1032 identiche** al pacchetto ufficiale
+(`10bis_ricostruzione_vs_ufficiale.json`: verdetto `identici`). Gli orari di
+compressione entrano nell'archivio; il contenuto è riproducibile.
+
+### 11.2 Perché il percorso GitHub dava 404
+
+Il manifest della build E cita `fdf3a4e`, che **non è raggiungibile sul ramo
+pubblicato**: la storia pubblicata passa da `491e36c` a `389a6c7`, e `fdf3a4e`
+(come `bfdb9a1`) è un fratello abbandonato. Non è perdita di dati — i commit
+esistono ancora nel repository locale — ma un riferimento che GitHub non può
+risolvere.
+
+Rimedio: l'artefatto ufficiale **non** si corregge ritoccando il manifest, si
+ricostruisce da un commit che sia **antenato del ramo pubblicato**, e si verifica
+con `verifica_pacchetto.py --commit <sha>`. Così il riferimento nel manifest si
+risolve per chiunque abbia il ramo.
+
+### 11.3 Confronto PRE/POST per identità, e la regressione che ha trovato
+
+Strumento nuovo: `tools/collaudo_3753/confronta_junit.py` — confronta due JUnit
+per identità (`classe::nome`), non per conteggi; una prova dichiarata instabile si
+può togliere dal giudizio con `--escludi`, e resta elencata.
+
+| voce | PRE | POST |
+|---|---|---|
+| `tests/kora_studio` (986 → 1002) | 853 P · 92 F · 33 S · 8 E | 869 P · 92 F · 33 S · 8 E |
+| prove comuni con esito invariato | — | **985 / 985** |
+| prove nuove, tutte PASS | — | **16** |
+| prove sparite | — | **0** |
+| verdetto | — | **`identita_conservata`** |
+
+La prima esecuzione del confronto dà **una** regressione:
+`test_moduloA_v21::test_la_diagnosi_dichiara_lo_strumento_e_la_regola`
+passava prima e falliva dopo. Causa accertata: il test preesistente fissava la
+**vecchia** regola (`testi_senza_stile > 0`) e la vecchia dicitura del verdetto
+(«nessun testo da importare»), che la MAC-06 ha sostituito con
+`perdita_effettiva > 0` e «nessuna perdita effettiva di stile». Non era il motore
+a rompersi: era la prova che misurava la regola corretta.
+
+Correzione: aspettative aggiornate in `test_moduloA_v21.py` (due punti) e
+`test_moduloA_v22.py` (uno), valore di riserva dell'installer allineato alla nuova
+dicitura, valore di riserva di `confronta_rapporti.py` allineato alla nuova
+regola. Nessuna asserzione è stata disattivata o cancellata. Dopo la correzione la
+suite è stata rieseguita per intero: **92 FAIL d'ambiente come nel PRE**, 869 PASS
+(+16), e il confronto per identità dà `identita_conservata` con exit 0.
+
+### 11.4 Correzioni documentali
+
+| osservazione | correzione |
+|---|---|
+| «B5 = rendering» ambiguo | B5 è **composizione audio**: il grafo `adelay`+`volume`+`amix` scrive `mix_con_firma.wav`; nessun MP4 end-to-end in questa consegna (dichiarato nel §2.3 e nella tabella di `10_PROCEDURE_RC3.md` §3) |
+| impronta verificata dopo l'estrazione | `10_PROCEDURE_RC3.md` §1: **prima** `shasum -a 256 -c`, poi `unzip`; un archivio non verificato non si apre |
+| baseline citata con un nome fisso | `BACKUP` dichiarato dall'operatore e verificato (`VERSIONE` = 3.7.5.2), non indovinato |
+| isolamento e dati | tre regole in testa a `10_PROCEDURE_RC3.md`: percorsi isolati sotto `~/KORA_prova_3.7.5.3`, dati originali in sola lettura con impronta prima/dopo, nessuna chiamata ai provider |
