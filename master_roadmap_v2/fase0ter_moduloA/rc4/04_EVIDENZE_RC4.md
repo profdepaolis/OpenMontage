@@ -9,8 +9,9 @@ macOS: nessun esito Mac è dichiarato.
 | # | file | che cosa prova |
 |---|---|---|
 | 01 | `01_pytest_rc4_rc3.xml` · `01_pytest_rc4_rc3.txt` | 22 prove: le 6 nuove d'integrazione + le 16 della RC3 (13 MAC + 3 tipografia). Nessuna regressione dai rename e dalla risoluzione unica |
-| 02 | `02_verifica_pacchetto_rc4.json` | lo ZIP corrisponde al commit `fd47b20`: 1006 file identici, 0 diversi, 0 non nel commit; manifest 1035 righe ok; `SHA256SUMS` 1034 righe ok |
-| 04 | `04_commit_RC4.txt` · `04_diff_RC4.patch` | il commit e il diff integrale (6 file, +692/−128) |
+| 02 | `02_verifica_pacchetto_rc4.json` | lo ZIP corrisponde al commit `4e59a52`: 1006 file identici, 0 diversi, 0 file estranei; manifest 1035 righe ok; `SHA256SUMS` 1034 righe ok |
+| 03 | `03_prova_copia_isolata_RC4.json` | la prova della copia isolata sul pacchetto ufficiale: 19 controlli, 19 PASS, 0 FAIL |
+| 04 | `04_commit_RC4.txt` · `04_diff_RC4.patch` | i due commit della RC4 e il diff integrale da `eab4786` a `4e59a52` (installer, quattro strumenti, una prova aggiornata, sei prove nuove) |
 | 05 | `05_strumenti_eseguiti_verifica.tsv` | PRE: percorso assoluto, versione e SHA-256 dei 3 strumenti eseguiti dal **pacchetto** |
 | 06 | `06_strumenti_eseguiti_applica.tsv` | POST: i 10 strumenti eseguiti, con i controlli «dopo» presi dall'**installazione** |
 | 07 | `07_esiti_verifica.txt` | PRE: 25 PASS · 0 FAIL · 7 WARN, riga per riga |
@@ -22,6 +23,8 @@ macOS: nessun esito Mac è dichiarato.
 | 13 | `13_collaudo_installazione_applica.json` | collaudo dell'installazione dopo l'applicazione: 33 PASS · 1 FAIL · 2 NOT_TESTED, con il solo FAIL d'ambiente (`preferences_json`) |
 | 14 | `14_log_verifica.txt` · `15_log_applica.txt` | transcript integrale delle due esecuzioni (righe «strumento ·» comprese) |
 | 16 | `16_ab_regola_tipografia.json` | A/B sullo stesso database: il 3.7.5.2 segnala `prj_4775e0f274` da reimportare, il 3.7.5.3 lo classifica `stile_ereditato` e non chiede nulla |
+| 17 | `17_suite_intera_RC4.txt` | l'intera suite `tests/` sulla RC4: conteggi finali e comando |
+| 18 | `18_confronto_suite_intera.json` | confronto per identità dell'intera suite fra RC3 (`eab4786`) e RC4: un solo scarto — una prova dell'installer — e la correzione dell'aspettativa al commit `4e59a52` |
 
 Le sei prove d'integrazione (file `tests/kora_studio/test_rc4_installer_strumenti.py`):
 
@@ -43,14 +46,16 @@ Le sei prove d'integrazione (file `tests/kora_studio/test_rc4_installer_strument
 
 # 2. il pacchetto corrisponde al commit
 .venv/bin/python tools/collaudo_3753/verifica_pacchetto.py \
-    --zip /tmp/build_rc4/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip --commit fd47b20
+    --zip /tmp/build_rc4b/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip --commit 4e59a52
 
 # 3. copia isolata, con il pacchetto esplicito
 bash tools/collaudo_3753/prova_copia_isolata_3753.sh \
-    --zip /tmp/build_rc4/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip
+    --zip /tmp/build_rc4b/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip
 ```
 
 Esiti misurati: **22 passed** · `ok: true` (1006/1006) · **19 PASS · 0 FAIL**.
+In più, il confronto per identità dell'intera suite (`18`): gli stessi FAIL della RC3, meno quello
+spiegato e corretto.
 
 ## 3. Che cosa *non* è provato qui
 
@@ -65,9 +70,9 @@ Esiti misurati: **22 passed** · `ok: true` (1006/1006) · **19 PASS · 0 FAIL**
 | voce | valore |
 |---|---|
 | nome | `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip` |
-| byte | 3 898 008 |
-| SHA-256 | `bd7d3c141c33b43d5c94ae8dee32c55ca25b86fb15c652a29f2863edf0893d8c` |
-| commit di build | `fd47b20` |
+| byte | 3 898 206 |
+| SHA-256 | `710a468cd6ffcb74b0d8fdb0ea0fa01706bda97c5a356efd0c825b8f4a085906` |
+| commit di build | `4e59a52` |
 | file nel pacchetto | 1034 + manifest |
 | voci dell'archivio | 1136 (cartella compresa) |
 | verifica contro il commit | 1006 file identici, 0 diversi, 0 estranei |

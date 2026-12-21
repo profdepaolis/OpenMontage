@@ -1,0 +1,7 @@
+Intera suite (tests/) sulla RC4 — commit 340d5f9, prima della correzione dell'aspettativa
+comando: .venv/bin/python -m pytest tests -q --continue-on-collection-errors
+esito:   189 failed, 3239 passed, 195 skipped, 5 warnings, 20 errors, 1 subtests passed in 993.30s (0:16:33)
+
+I FAIL sono quelli d'ambiente già presenti nella RC3 (registri degli strumenti senza le
+credenziali, ffmpeg/node assenti, fixture non incluse): il confronto per identità è in
+18_confronto_suite_intera.json.

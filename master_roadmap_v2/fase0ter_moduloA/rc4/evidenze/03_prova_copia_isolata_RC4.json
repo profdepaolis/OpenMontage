@@ -1,0 +1,105 @@
+{
+  "protocollo": "kora-prova-copia-isolata/1",
+  "versione": "3.7.5.3",
+  "pacchetto": "KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip",
+  "impronta_codice_partenza": "4f004a9aa3ce218b5c6e00fc927a03834fbfc8b1759ace1247245ca614f033e5",
+  "pass": 19,
+  "fail": 0,
+  "esiti": [
+    {
+      "esito": "PASS",
+      "prova": "Porta 8021 libera",
+      "dettaglio": "porta dedicata alla copia"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Installazione finta pronta",
+      "dettaglio": "codice 3.7.5.2 · impronta 4f004a9aa3ce…"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Finto backend operativo in ascolto",
+      "dettaglio": "porta 8020 · pid 50684"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Il backend operativo non è stato fermato",
+      "dettaglio": "pid 50684 ancora vivo"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Lo script si è fermato dichiarando il processo estraneo",
+      "dettaglio": "exit 1"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Codice della copia intatto dopo lo STOP",
+      "dettaglio": "nessuna sostituzione avvenuta"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Codice sostituito sulla copia",
+      "dettaglio": "VERSIONE 3.7.5.3 · exit 1"
+    },
+    {
+      "esito": "PASS",
+      "prova": "--no-avvio rispettato",
+      "dettaglio": "nessun backend avviato"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Nessuna dipendenza installata o aggiornata",
+      "dettaglio": "nessun pip install nel log"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Test e fixture arrivati sulla copia",
+      "dettaglio": "296 file"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Asset della firma della copia intatto",
+      "dettaglio": "2b1f6bc4b300…"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Database della copia identico byte per byte",
+      "dettaglio": "ca9fe71f4b78…"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Strumenti 3753 presenti sulla copia",
+      "dettaglio": "diagnosi · confronto · manifest"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Backup dell'applicazione disponibile",
+      "dettaglio": "KORA_backup_3.7.5.3_20261221-105617"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Rollback riporta la versione di partenza",
+      "dettaglio": "VERSIONE 3.7.5.2 · exit 1"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Albero del codice identico a prima, byte per byte",
+      "dettaglio": "4f004a9aa3ce…"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Firma della copia intatta anche dopo il rollback",
+      "dettaglio": "2b1f6bc4b300…"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Nessun riferimento assoluto all'installazione in uso",
+      "dettaglio": "installazione_in_uso non citato"
+    },
+    {
+      "esito": "PASS",
+      "prova": "config.yaml della copia senza percorsi assoluti",
+      "dettaglio": "nessuna chiave con /Users o /home"
+    }
+  ]
+}

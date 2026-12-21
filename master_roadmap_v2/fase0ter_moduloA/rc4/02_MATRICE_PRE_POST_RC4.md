@@ -1,6 +1,6 @@
 # Matrice PRE / POST — quale strumento esegue l'installer, e con quale esito
 
-Due esecuzioni reali dell'installer RC4 (`fd47b20`) su una **destinazione RC2 ricostruita**: database
+Due esecuzioni reali dell'installer RC4 (`4e59a52`) su una **destinazione RC2 ricostruita**: database
 con i tre progetti storici del Mac, `tools/collaudo_3752/` presente, `tools/collaudo_3753/`
 **assente**. È la condizione in cui il difetto si manifestava.
 
@@ -37,7 +37,7 @@ L'unico 3.7.5.2 ammesso è `diagnosi_firma_3752.py`, che è dichiarato e non agg
 
 ## 2. Confronto con la RC3 (prima) sullo stesso scenario
 
-| fase | RC3 (`eab4786`) | RC4 (`fd47b20`) |
+| fase | RC3 (`eab4786`) | RC4 (`4e59a52`) |
 |---|---|---|
 | PRE · collaudo della firma | `$CARTELLA/tools/collaudo_3752/collaudo_firma_3752.py` → **16 PASS · 3 FAIL** (protocollo `kora-collaudo-firma/1`, versione 3.7.5.2) | `…/app/tools/collaudo_3753/collaudo_firma_3753.py` → **19 PASS · 0 FAIL** (protocollo `kora-collaudo-firma/3`, versione 3.7.5.3) |
 | PRE · diagnosi tipografica | vecchio strumento, regola binaria → progetti «da reimportare» | `…/app/tools/collaudo_3753/diagnosi_progetti_tipografia.py`, MAC-06 → `da_reimportare: []` |

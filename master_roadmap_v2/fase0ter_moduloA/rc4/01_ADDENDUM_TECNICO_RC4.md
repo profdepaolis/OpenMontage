@@ -1,9 +1,9 @@
 # Addendum tecnico RC4 — correzione della selezione degli strumenti diagnostici
 
 **Release**: KORA Studio Light **3.7.5.3** (stessa release; RC4 è un correttivo dell'installer)
-**Commit**: `fd47b20` — ramo `arena/36db4987-openmontage`
+**Commit**: `4e59a52` — ramo `arena/36db4987-openmontage` (le correzioni sono in `fd47b20`, l'aspettativa di una prova RC3 in `4e59a52`)
 **Pacchetto ufficiale**: `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip`
-**Byte**: 3 898 008 · **SHA-256**: `bd7d3c141c33b43d5c94ae8dee32c55ca25b86fb15c652a29f2863edf0893d8c`
+**Byte**: 3 898 206 · **SHA-256**: `710a468cd6ffcb74b0d8fdb0ea0fa01706bda97c5a356efd0c825b8f4a085906`
 **Data**: 2026-11-19 · **Ambito**: circoscritto all'installer e alle prove; nessuna funzione nuova.
 
 ---
@@ -144,7 +144,8 @@ strumenti lo ha verificato (lo faceva davvero, prima di questa correzione).
 |---|---|---|
 | sei prove d'integrazione sull'installer vero | `pytest tests/kora_studio/test_rc4_installer_strumenti.py` | **6 PASS** |
 | 16 prove RC3 (nessuna regressione) | `pytest tests/kora_studio/test_rc3_mac.py test_rc3_tipografia.py` | **16 PASS** |
-| pacchetto contro il commit | `verifica_pacchetto.py --commit fd47b20` | `ok: true` · 1006/1006 file identici · manifest 1035 · somme 1034 |
+| pacchetto contro il commit | `verifica_pacchetto.py --commit 4e59a52` | `ok: true` · 1006/1006 file identici · 0 file estranei · manifest 1035 · somme 1034 |
+| intera suite, confronto per identità | `pytest tests -q` su `eab4786` e su `340d5f9` | RC3 **188 F · 3234 P · 195 S · 20 E** / RC4 **189 F · 3239 P · 195 S · 20 E**: l'unica differenza era una prova dell'installer, spiegata in §6 |
 | copia isolata (RC3) | `prova_copia_isolata_3753.sh --zip …_rc4.zip` | **19 PASS · 0 FAIL** |
 | verifica preventiva su destinazione RC2 senza il 3753 | `--verifica --da-zip` | PASS 25 · FAIL 0 · WARN 7 · uscita **2** |
 | applicazione su copia della stessa destinazione | `--applica --no-avvio --sì --porta 8021` | PASS 56 · FAIL 1 · WARN 14 · uscita **1** |
@@ -159,7 +160,32 @@ suoi WARN in questo ambiente. Sul Mac, dove il database è quello reale, la colo
 
 ---
 
-## 5. Limiti e ciò che resta da fare (al PO)
+## 5. Una prova della RC3 ha cambiato aspettativa (e perché)
+
+L'intera suite è stata eseguita due volte, sugli stessi interpreti e dipendenze: su `eab4786` (RC3) e
+sulla RC4. Il confronto per identità ha trovato **una sola** differenza oltre alle sei prove nuove:
+
+```
+tests/kora_studio/test_moduloA_v22.py::test_la_diagnosi_prima_usa_il_codice_del_pacchetto_nuovo
+```
+
+Quella prova verificava l'*ordine* di ricerca: `tools/collaudo_3753/diagnosi_progetti_tipografia.py`
+doveva comparire **prima** di `tools/collaudo_3752/diagnosi_progetti_tipografia.py`. Era un modo
+indiretto di dire «non ripiegare sul vecchio» — ma il vecchio percorso adesso non compare affatto,
+perché il ripiego è stato rimosso: la prova falliva cercando una stringa che non deve più esistere.
+
+L'aspettativa è stata aggiornata (commit `4e59a52`) a un invariante **più forte**, non più debole:
+
+```python
+assert "tools/collaudo_3752/diagnosi_progetti_tipografia.py" not in testo
+```
+
+Nessuna prova è stata disattivata, saltata o resa vuota: se qualcuno reintroducesse il ripiego, quella
+riga fallisce. Il file `test_moduloA_v22.py` passa intero (9 prove). Conteggi attesi dopo la
+correzione: **188 FAIL · 3240 PASS** (3234 + 6 prove RC4 nuove + la prova tornata verde), cioè gli
+stessi FAIL della RC3.
+
+## 6. Limiti e ciò che resta da fare (al PO)
 
 1. `collaudo_firma_3753.py` livello A resta una prova *di motore*: il livello B (asset autentico)
    resta `NOT_TESTED` con uscita 2 ed è dichiarato tale.

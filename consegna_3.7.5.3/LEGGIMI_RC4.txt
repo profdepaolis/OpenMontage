@@ -10,9 +10,9 @@ motore applicativo toccato.
 Pacchetto ufficiale
 -------------------
 nome:     KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip
-byte:     3 898 008
-SHA-256:  bd7d3c141c33b43d5c94ae8dee32c55ca25b86fb15c652a29f2863edf0893d8c
-commit:   fd47b20  (ramo arena/36db4987-openmontage)
+byte:     3 898 206
+SHA-256:  710a468cd6ffcb74b0d8fdb0ea0fa01706bda97c5a356efd0c825b8f4a085906
+commit:   4e59a52  (ramo arena/36db4987-openmontage)
 
 Il difetto che corregge
 -----------------------
@@ -45,9 +45,12 @@ Prove fatte (Linux — nessuna prova su macOS)
 · 6 prove d'integrazione che eseguono l'installer vero su una destinazione RC2
   senza il nuovo strumento e sul pacchetto RC4 estratto: 6 PASS
 · 16 prove RC3 rieseguite: 16 PASS (nessuna regressione)
-· verifica del pacchetto contro il commit fd47b20: 1006/1006 file identici,
-  manifest 1035 righe, SHA256SUMS 1034 righe
+· verifica del pacchetto contro il commit 4e59a52: 1006/1006 file identici,
+  0 file estranei, manifest 1035 righe, SHA256SUMS 1034 righe
 · prova della copia isolata: 19 PASS · 0 FAIL
+· intera suite eseguita due volte (RC3 e RC4): 188 FAIL d'ambiente in entrambe, un solo
+  scarto — una prova dell'installer la cui aspettativa è stata aggiornata (invariante
+  più forte, nessuna prova disattivata)
 · verifica preventiva su destinazione RC2: 25 PASS · 0 FAIL · 7 WARN (uscita 2)
 · applicazione sulla stessa copia: 56 PASS · 1 FAIL · 14 WARN (uscita 1);
   il FAIL è d'ambiente (il database finto non ha la colonna preferences_json)

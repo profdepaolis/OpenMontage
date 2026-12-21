@@ -1,39 +1,3 @@
-commit fd47b20ad801edc3d319596e237a420c0797a8b8
-Author: profdepaolis <184934181+profdepaolis@users.noreply.github.com>
-Date:   Mon Dec 21 10:19:40 2026 +0000
-
-    RC4 (3.7.5.3): gli strumenti diagnostici si risolvono una volta sola
-    
-    Difetto deterministico del collaudo su Mac Intel: la verifica preventiva
-    eseguiva `tools/collaudo_3752/collaudo_firma_3752.py` — il vecchio collaudo —
-    perché il 3.7.5.3 si cercava accanto al percorso ricevuto. Il nuovo sta in
-    `app/tools/collaudo_3753/` (pacchetto) e `tools/collaudo_3753/`
-    (installazione). Stesso difetto sulla diagnosi tipografica, che si fermava al
-    3.7.5.2 e non applicava la classificazione MAC-06.
-    
-    Installer:
-    - `risolvi_strumento` unico punto di ricerca, con preferenza dichiarata
-      (pacchetto per la verifica preventiva, installazione per i controlli dopo);
-    - la verifica preventiva estrae il pacchetto per usare gli strumenti 3.7.5.3
-      anche su un'installazione che non li contiene;
-    - `richiedi_strumento` scrive il percorso in una variabile del processo
-      chiamante: un FAIL non può più finire in una subshell e lasciare il codice
-      di uscita a 2 (avvisi) invece di 1;
-    - strumento assente = FAIL esplicito, nessun ripiego tacito al 3.7.5.2;
-    - percorso assoluto, versione dichiarata e SHA-256 in
-      `strumenti_eseguiti.tsv`, nel riepilogo e nel rapporto JSON;
-    - la cartella dello script conta come sorgente solo se è un pacchetto.
-    
-    Strumenti: `VERSIONE_STRUMENTO` dichiarata (3.7.5.3 nei tre del 3753,
-    3.7.5.2 nell'unico non aggiornato).
-    
-    Prove: tests/kora_studio/test_rc4_installer_strumenti.py — sei prove che
-    eseguono l'installer vero su una destinazione RC2 senza il nuovo strumento e
-    sul pacchetto RC4: PRE dal pacchetto, POST dall'installazione, --verifica,
-    --applica --no-avvio, FAIL esplicito, contratto dei codici di uscita.
-    
-    Co-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>
-
 diff --git a/aggiorna_kora_3.7.5.3.sh b/aggiorna_kora_3.7.5.3.sh
 index 8e7ba3c..93e79bc 100755
 --- a/aggiorna_kora_3.7.5.3.sh
@@ -614,6 +578,2877 @@ index 8e7ba3c..93e79bc 100755
    verifica_backup_stabile
  
  
+diff --git a/consegna_3.7.5.3/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip.sha256 b/consegna_3.7.5.3/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip.sha256
+new file mode 100644
+index 0000000..a8f2d84
+--- /dev/null
++++ b/consegna_3.7.5.3/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip.sha256
+@@ -0,0 +1 @@
++bd7d3c141c33b43d5c94ae8dee32c55ca25b86fb15c652a29f2863edf0893d8c  KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip
+diff --git a/consegna_3.7.5.3/LEGGIMI_RC4.txt b/consegna_3.7.5.3/LEGGIMI_RC4.txt
+new file mode 100644
+index 0000000..a7e76ba
+--- /dev/null
++++ b/consegna_3.7.5.3/LEGGIMI_RC4.txt
+@@ -0,0 +1,62 @@
++KORA Studio Light 3.7.5.3 — pacchetto ufficiale RC4 (correzione dell'installer)
++================================================================================
++
++Che cos'è
++---------
++È lo stesso aggiornamento 3.7.5.3 della RC3, con una sola cosa corretta: quali
++strumenti diagnostici esegue l'installer. Nessuna funzione nuova, nessun file del
++motore applicativo toccato.
++
++Pacchetto ufficiale
++-------------------
++nome:     KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip
++byte:     3 898 008
++SHA-256:  bd7d3c141c33b43d5c94ae8dee32c55ca25b86fb15c652a29f2863edf0893d8c
++commit:   fd47b20  (ramo arena/36db4987-openmontage)
++
++Il difetto che corregge
++-----------------------
++Nella verifica preventiva della RC3 l'installer eseguiva
++tools/collaudo_3752/collaudo_firma_3752.py — il vecchio collaudo — perché il
++nuovo collaudo 3.7.5.3 si cercava accanto al vecchio. Ne uscivano i tre FAIL
++noti (16 PASS · 3 FAIL, protocollo kora-collaudo-firma/1) dentro un collaudo
++che sembrava riuscito. Lo stesso valeva per la diagnosi tipografica, che non
++applicava la classificazione MAC-06 e continuava a dire «tre progetti da
++reimportare» con zero testi senza stile.
++
++Che cosa cambia (solo installer)
++--------------------------------
++1. gli strumenti si cercano in un solo punto, e in verifica preventiva vengono
++   dal pacchetto (app/tools/collaudo_3753/), non dall'installazione;
++2. dopo l'applicazione si usano gli strumenti dell'installazione aggiornata;
++3. se lo strumento richiesto manca: FAIL esplicito, uscita 1, nessun ripiego
++   tacito al 3.7.5.2 (l'unico 3.7.5.2 rimasto è la diagnosi della firma, che è
++   dichiarata: non è stata aggiornata);
++4. ogni strumento eseguito lascia percorso assoluto, versione e SHA-256 in
++   strumenti_eseguiti.tsv, nel riepilogo e nel rapporto delle evidenze.
++
++Che cosa non cambia
++-------------------
++Modalità e opzioni, codici di uscita 0/1/2/3, backup, rollback, evidenze
++persistenti, firma sonora, kora_data, .env: identici alla RC3.
++
++Prove fatte (Linux — nessuna prova su macOS)
++--------------------------------------------
++· 6 prove d'integrazione che eseguono l'installer vero su una destinazione RC2
++  senza il nuovo strumento e sul pacchetto RC4 estratto: 6 PASS
++· 16 prove RC3 rieseguite: 16 PASS (nessuna regressione)
++· verifica del pacchetto contro il commit fd47b20: 1006/1006 file identici,
++  manifest 1035 righe, SHA256SUMS 1034 righe
++· prova della copia isolata: 19 PASS · 0 FAIL
++· verifica preventiva su destinazione RC2: 25 PASS · 0 FAIL · 7 WARN (uscita 2)
++· applicazione sulla stessa copia: 56 PASS · 1 FAIL · 14 WARN (uscita 1);
++  il FAIL è d'ambiente (il database finto non ha la colonna preferences_json)
++
++Il superamento del collaudo su Mac Intel non è dichiarato: spetta al Product
++Owner. La procedura aggiornata è in 03_PROCEDURA_COLLAUDO_MAC_RC4.md.
++
++Dove
++----
++Cartella Drive RC3: 1Rdp_JxkEB7utokv8SaWXSULyMGmlnjmj
++Il pacchetto RC3 (8971a30d…) resta nella stessa cartella: è la base della RC4 e
++la sua build superata non va installata.
+diff --git a/consegna_3.7.5.3/LINK_DRIVE_RC4.md b/consegna_3.7.5.3/LINK_DRIVE_RC4.md
+new file mode 100644
+index 0000000..24d4208
+--- /dev/null
++++ b/consegna_3.7.5.3/LINK_DRIVE_RC4.md
+@@ -0,0 +1,44 @@
++# Consegna RC4 — dove sta tutto (Drive)
++
++Cartella Drive della consegna RC3 (la stessa, come richiesto):
++**`1Rdp_JxkEB7utokv8SaWXSULyMGmlnjmj`**
++
++## Pacchetto ufficiale RC4
++
++| voce | valore |
++|---|---|
++| nome | `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip` |
++| byte | **3 898 008** |
++| SHA-256 | **`bd7d3c141c33b43d5c94ae8dee32c55ca25b86fb15c652a29f2863edf0893d8c`** |
++| MD5 (controllo di trasferimento) | `4b387fe1ef980743928299f3a36f0e4b` |
++| commit di build | `fd47b20` |
++| id Drive | `1r00ilchtfssdQHD8BLXTuo2mf5rBJrfF` |
++| `.sha256` | id `1Gs2Xfa77axb0Qza0eMVzkwGFATXvQf0S` (113 B) |
++
++Nella cartella restano il pacchetto RC3 (`8971a30d…`, id `1fdZWqCYwfr7W1LDaN8NSN3BKfUN01TU8`) e le
++due build marcate `SUPERATO_…`: servono come storia, **non** vanno installate.
++
++## Documenti RC4
++
++| file | contenuto | id Drive | byte |
++|---|---|---|---|
++| `LEGGIMI_RC4.txt` | che cos'è, cifre, difetto corretto, che cosa cambia e che cosa no, prove | `1aBy5YavzyX8uVCH_m2MgM-UH8ZrXWXk8` | 3 016 |
++| `01_ADDENDUM_TECNICO_RC4.md` | il difetto e le sette correzioni (C1–C7), ciò che non cambia, prove, limiti | `1y2gLm1_dUwS3m1Ci16-SwQqtAex6exH2` | 8 892 |
++| `02_MATRICE_PRE_POST_RC4.md` | matrice PRE/POST: percorso · versione · SHA-256 per ogni ruolo; confronto con la RC3; FAIL/WARN spiegati; codici di uscita | `19LO3hDp1EYzLeHspgXfw9G9bK7Hw9gRv` | 8 232 |
++| `03_PROCEDURA_COLLAUDO_MAC_RC4.md` | procedura aggiornata per il collaudo Mac Intel sulla copia RC2 isolata | `1umoNd8ZlwsGe3N5ouzJqyR1M9b0V9Ub3` | 7 490 |
++| `04_EVIDENZE_RC4.md` | indice delle evidenze, prove riproducibili, cifre del pacchetto | `1nCnCqtJTmBaPNdJz4VI086uW2yl2tJ-0` | 5 201 |
++| `01_pytest_rc4_rc3.xml` | JUnit delle 22 prove (6 RC4 + 16 RC3) | `1uY0oz4EyKkB_ZkSGVAdp_kRuu0GMJT4T` | 3 208 |
++
++Commit e diff integrali sono nel repository, in
++`master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/` (`04_commit_RC4.txt`, `04_diff_RC4.patch`), insieme
++alle evidenze delle due esecuzioni reali dell'installer (strumenti eseguiti, esiti, rapporti, log).
++
++## Come si verifica il trasferimento
++
++```bash
++shasum -a 256 KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip
++# bd7d3c141c33b43d5c94ae8dee32c55ca25b86fb15c652a29f2863edf0893d8c
++```
++
++Un'impronta diversa = download da rifare. Il collaudo su Mac Intel resta da eseguire e il suo esito
++è del Product Owner: qui non si dichiara alcun superamento.
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/01_ADDENDUM_TECNICO_RC4.md b/master_roadmap_v2/fase0ter_moduloA/rc4/01_ADDENDUM_TECNICO_RC4.md
+new file mode 100644
+index 0000000..82a299d
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/01_ADDENDUM_TECNICO_RC4.md
+@@ -0,0 +1,169 @@
++# Addendum tecnico RC4 — correzione della selezione degli strumenti diagnostici
++
++**Release**: KORA Studio Light **3.7.5.3** (stessa release; RC4 è un correttivo dell'installer)
++**Commit**: `fd47b20` — ramo `arena/36db4987-openmontage`
++**Pacchetto ufficiale**: `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip`
++**Byte**: 3 898 008 · **SHA-256**: `bd7d3c141c33b43d5c94ae8dee32c55ca25b86fb15c652a29f2863edf0893d8c`
++**Data**: 2026-11-19 · **Ambito**: circoscritto all'installer e alle prove; nessuna funzione nuova.
++
++---
++
++## 1. Il difetto, come si è manifestato
++
++Il collaudo reale su Mac Intel (macOS 15.8.1, x86_64, Python 3.12.10) della RC3 ha prodotto,
++nella verifica preventiva, **29 PASS · 1 FAIL · 2 WARN**, con tre FAIL dentro il collaudo della firma:
++
++```
++FAIL  firma attiva + voce spenta
++FAIL  ascolto isolato della firma
++FAIL  durata della firma nell'outro
++protocollo kora-collaudo-firma/1 · versione 3.7.5.2 → 16 PASS · 3 FAIL
++```
++
++Quei tre FAIL non erano un difetto del motore: era **il vecchio strumento** a essere stato eseguito.
++L'installer chiamava
++
++```bash
++collaudo_firma "$CARTELLA/tools/collaudo_3752/collaudo_firma_3752.py"
++```
++
++e la funzione `collaudo_firma` cercava `collaudo_firma_3753.py` **nella stessa directory del
++percorso ricevuto** (`$CARTELLA/tools/collaudo_3752/`), dove il nuovo strumento non c'è. Il 3753 sta in
++`app/tools/collaudo_3753/` dentro il pacchetto e in `$CARTELLA/tools/collaudo_3753/` dopo
++l'applicazione. Il vecchio esisteva, quindi la ricerca «riusciva» — e il collaudo sbagliato passava
++inosservato: nessun errore, solo tre FAIL attribuiti al prodotto.
++
++Lo stesso schema colpiva la diagnosi tipografica: eseguita la versione **3.7.5.2**, non applicava la
++classificazione MAC-06 e continuava a segnalare *tre progetti da reimportare* con zero testi senza
++stile.
++
++---
++
++## 2. Le correzioni (tutte nell'installer, più la versione dichiarata negli strumenti)
++
++### C1 — Una sola risoluzione: `risolvi_strumento`
++
++```bash
++risolvi_strumento() { # relativo [nome-piatto] [preferenza: pacchetto|installazione]
++```
++
++Ordine dichiarato, mai casuale:
++
++| preferenza | ordine dei candidati |
++|---|---|
++| `pacchetto` (verifica preventiva, diagnosi «prima») | `$SORGENTE/app/tools/<rel>` → `$SORGENTE/tools/<rel>` → `$SORGENTE/collaudo/<piatto>` → `$COLLAUDO_DIR/...` → installazione → cartella dello script |
++| `installazione` (controlli «dopo») | `$CARTELLA/tools/<rel>` → `$CARTELLA/collaudo/<piatto>` → `$CARTELLA/collaudo_3.7.5.2/<piatto>` → `$COLLAUDO_DIR/...` → pacchetto → cartella dello script |
++
++Ogni percorso restituito è **assoluto** (`cd` + `pwd`), non una stringa costruita a mano.
++
++### C2 — La verifica preventiva estrae il pacchetto
++
++`--verifica` chiama `assicura_sorgente || true` prima della sezione 9: se è stato dato `--da-zip`
++(o c'è lo ZIP accanto allo script) il pacchetto viene estratto e gli strumenti 3.7.5.3 si eseguono
++**dal pacchetto**, anche su un'installazione che non li contiene ancora. `prepara_sorgente` è
++diventata idempotente e silenziabile (`SILENZIOSO=1` + `esito_se_verbose`), così l'estrazione di
++servizio non aggiunge righe al rapporto.
++
++### C3 — Dopo l'applicazione si usano gli strumenti installati
++
++I controlli «dopo» chiedono `preferenza="installazione"`: la diagnosi tipografica, la diagnosi della
++firma e il collaudo della firma (che passa `installazione` come secondo argomento) girano sul codice
++appena sostituito, con lo strumento che sta **in quella installazione**.
++
++### C4 — Niente ripiego silenzioso
++
++`richiedi_strumento` non restituisce più il percorso su stdout: lo scrive in una variabile indicata
++dal chiamante.
++
++```bash
++richiedi_strumento() { # variabile relativo piatto descrizione [preferenza]
++  ...
++  esito FAIL "Strumento di collaudo richiesto e non trovato: $descrizione" \
++        "cercato «$rel» nel pacchetto, nell'installazione e accanto allo script · nessun ripiego al 3.7.5.2"
++```
++
++Il motivo è concreto ed è stato misurato: chiamata dentro `$( … )`, la funzione girava in una
++**subshell**; la riga FAIL finiva negli esiti ma il contatore `FAIL` del processo principale no, e
++l'installer usciva con **2** («PASS con avvisi») invece di **1**. La prova
++`test_strumento_mancante_e_un_errore_esplicito` misura esattamente questo (`returncode == 1`).
++
++Resta un solo strumento legittimamente 3.7.5.2 — `diagnosi_firma_3752.py` — perché è l'unico non
++aggiornato, e lo dichiara (`VERSIONE_STRUMENTO = "3.7.5.2"`).
++
++### C5 — MAC-06 applicata davvero
++
++La diagnosi tipografica eseguita in verifica preventiva è ora `diagnosi_progetti_tipografia.py`
++versione **3.7.5.3**: regola `perdita_effettiva > 0`, quattro categorie, `da_reimportare` vuoto sui
++tre progetti storici. Prova A/B sullo stesso database, in `evidenze/16_ab_regola_tipografia.json`:
++
++| strumento | regola | `da_reimportare` |
++|---|---|---|
++| 3.7.5.2 | qualunque testo senza stile | `prj_4775e0f274` |
++| 3.7.5.3 | `perdita_effettiva > 0` | *(nessuno)* — `prj_4775e0f274` = `stile_ereditato`, `prj_0614530f2c` = `assenza_intenzionale` |
++
++### C6 — Percorso, versione, SHA-256 di ciò che è stato eseguito
++
++`registra_strumento` scrive una riga in `strumenti_eseguiti.tsv`
++(`ruolo ⇥ percorso assoluto ⇥ versione ⇥ sha256`), la stampa nel log e la riporta nel riepilogo. Il
++file viene conservato nelle evidenze e il rapporto JSON contiene l'array `strumenti_eseguiti`. La
++versione è quella **dichiarata** dallo strumento (`VERSIONE_STRUMENTO`), non quella del pacchetto:
++
++| strumento | versione dichiarata |
++|---|---|
++| `tools/collaudo_3753/collaudo_firma_3753.py` | 3.7.5.3 |
++| `tools/collaudo_3753/diagnosi_progetti_tipografia.py` | 3.7.5.3 |
++| `tools/collaudo_3753/confronta_rapporti.py` | 3.7.5.3 |
++| `tools/collaudo_3752/diagnosi_firma_3752.py` | 3.7.5.2 (unico non aggiornato) |
++
++### C7 — La cartella dello script non «presta» strumenti
++
++`QUI_SCRIPT` conta come sorgente solo se **è** un pacchetto (`VERSIONE` + `app/`). Senza questa
++condizione un repository accanto allo script avrebbe potuto coprire l'assenza dello strumento: è la
++stessa sostituzione silenziosa della C4, solo con un'altra forma. La prova sul pacchetto senza
++strumenti lo ha verificato (lo faceva davvero, prima di questa correzione).
++
++---
++
++## 3. Che cosa **non** è cambiato
++
++* nessuna funzione nuova: le modalità (`--verifica`, `--applica`, `--migra`, `--collaudo`,
++  `--rollback`) e le opzioni restano quelle della RC3;
++* nessun file del motore applicativo toccato (`kora_studio/core/firma_resolver.py`,
++  `kora_studio/agents/{director,mixer,sonic_signature}.py` intatti);
++* firma sonora, `.env`, `config.yaml`, `kora_data` mai scritti; backup stabile 3.7.5 mai toccato;
++* codici di uscita invariati (0/1/2/3) e contratto del riepilogo invariato — ora rispettato anche nel
++  caso «strumento mancante»;
++* evidenze persistenti, `trap EXIT`, rollback: identici alla RC3. Si aggiunge solo
++  `strumenti_eseguiti.tsv`.
++
++---
++
++## 4. Prove eseguite (questa macchina: Linux, nessun macOS)
++
++| prova | comando | esito |
++|---|---|---|
++| sei prove d'integrazione sull'installer vero | `pytest tests/kora_studio/test_rc4_installer_strumenti.py` | **6 PASS** |
++| 16 prove RC3 (nessuna regressione) | `pytest tests/kora_studio/test_rc3_mac.py test_rc3_tipografia.py` | **16 PASS** |
++| pacchetto contro il commit | `verifica_pacchetto.py --commit fd47b20` | `ok: true` · 1006/1006 file identici · manifest 1035 · somme 1034 |
++| copia isolata (RC3) | `prova_copia_isolata_3753.sh --zip …_rc4.zip` | **19 PASS · 0 FAIL** |
++| verifica preventiva su destinazione RC2 senza il 3753 | `--verifica --da-zip` | PASS 25 · FAIL 0 · WARN 7 · uscita **2** |
++| applicazione su copia della stessa destinazione | `--applica --no-avvio --sì --porta 8021` | PASS 56 · FAIL 1 · WARN 14 · uscita **1** |
++
++Il FAIL dell'applicazione è **d'ambiente e dichiarato**: il database finto della prova non ha la
++colonna `preferences_json`, quindi la prova «ciclo migrazione su copia» del collaudo
++dell'installazione fallisce (`no such column: preferences_json`). Non è una regressione: la stessa
++riga fallisce identica con la RC3, ed è la ragione per cui la diagnosi della firma 3.7.5.2 emette i
++suoi WARN in questo ambiente. Sul Mac, dove il database è quello reale, la colonna c'è.
++
++**Nessun collaudo Mac Intel è stato eseguito qui** e nessun esito Mac è dichiarato.
++
++---
++
++## 5. Limiti e ciò che resta da fare (al PO)
++
++1. `collaudo_firma_3753.py` livello A resta una prova *di motore*: il livello B (asset autentico)
++   resta `NOT_TESTED` con uscita 2 ed è dichiarato tale.
++2. Le sei prove d'integrazione girano su Linux: riproducono la **struttura** dello ZIP e dell'RC2,
++   non il sistema operativo. La conferma su macOS 15.8.1 spetta al collaudo del PO
++   (`03_PROCEDURA_COLLAUDO_MAC_RC4.md`).
++3. Nessuna dichiarazione di superamento: il giudizio sul collaudo Mac è del Product Owner.
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/02_MATRICE_PRE_POST_RC4.md b/master_roadmap_v2/fase0ter_moduloA/rc4/02_MATRICE_PRE_POST_RC4.md
+new file mode 100644
+index 0000000..da100e1
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/02_MATRICE_PRE_POST_RC4.md
+@@ -0,0 +1,103 @@
++# Matrice PRE / POST — quale strumento esegue l'installer, e con quale esito
++
++Due esecuzioni reali dell'installer RC4 (`fd47b20`) su una **destinazione RC2 ricostruita**: database
++con i tre progetti storici del Mac, `tools/collaudo_3752/` presente, `tools/collaudo_3753/`
++**assente**. È la condizione in cui il difetto si manifestava.
++
++* PRE = `--verifica --cartella … --da-zip …_rc4.zip` → `PASS 25 · FAIL 0 · WARN 7` · uscita **2**
++* POST = `--applica --no-avvio --sì --porta 8021 --cartella … --da-zip …_rc4.zip` → `PASS 56 · FAIL 1 · WARN 14` · uscita **1**
++
++Evidenze: `evidenze/05_strumenti_eseguiti_verifica.tsv`, `evidenze/06_strumenti_eseguiti_applica.tsv`,
++`evidenze/07_esiti_verifica.txt`, `evidenze/08_esiti_applica.txt`, `evidenze/14_log_verifica.txt`,
++`evidenze/15_log_applica.txt`.
++
++## 1. Strumento eseguito, per ruolo
++
++«origine» = dove l'installer è andato a prenderlo: **P** = pacchetto estratto (`$SORGENTE`),
++**I** = installazione (`$CARTELLA`), **C** = cartella di collaudo (`$COLLAUDO_DIR`).
++
++| fase | ruolo nel log | origine | percorso (relativo alla radice indicata) | versione | SHA-256 | esito |
++|---|---|---|---|---|---|---|
++| PRE | diagnosi tipografica (verifica) | **P** | `app/tools/collaudo_3753/diagnosi_progetti_tipografia.py` | 3.7.5.3 | `70b37da243b6571325e4698ee9863d72d45a4ed95f9c912b293c10585f0fb1bd` | PASS |
++| PRE | diagnosi firma (verifica) | **P** | `app/tools/collaudo_3752/diagnosi_firma_3752.py` | 3.7.5.2 | `062fc6031245365f17f3dc88cb9a9dfaa83cd67d2a549edc3d614b6e1a16bfbe` | WARN *ambiente* |
++| PRE | collaudo firma (livello A) | **P** | `app/tools/collaudo_3753/collaudo_firma_3753.py` | 3.7.5.3 | `bcf19aa0ae4510661c8f863a73e61b92ed45b4a3acdf7588f3136d4dbda15ba6` | PASS (19/19) |
++| POST | diagnosi tipografica (verifica) | **P** | `app/tools/collaudo_3753/diagnosi_progetti_tipografia.py` | 3.7.5.3 | `70b37da2…b1bd` | PASS |
++| POST | diagnosi firma (verifica) | **P** | `app/tools/collaudo_3752/diagnosi_firma_3752.py` | 3.7.5.2 | `062fc603…bfbe` | WARN *ambiente* |
++| POST | collaudo firma (livello A) | **P** | `app/tools/collaudo_3753/collaudo_firma_3753.py` | 3.7.5.3 | `bcf19aa0…5ba6` | PASS |
++| POST | diagnosi tipografica (prima) | **P** | `app/tools/collaudo_3753/diagnosi_progetti_tipografia.py` | 3.7.5.3 | `70b37da2…b1bd` | PASS |
++| POST | diagnosi firma (prima) | **P** | `app/tools/collaudo_3752/diagnosi_firma_3752.py` | 3.7.5.2 | `062fc603…bfbe` | WARN *ambiente* |
++| POST | diagnosi tipografica (dopo) | **I** | `tools/collaudo_3753/diagnosi_progetti_tipografia.py` | 3.7.5.3 | `70b37da2…b1bd` | PASS |
++| POST | confronto progetti prima/dopo | **P** | `app/tools/collaudo_3753/confronta_rapporti.py` | 3.7.5.3 | `85e1eda9fc07e9eb…` | PASS |
++| POST | diagnosi firma (dopo) | **I** | `tools/collaudo_3752/diagnosi_firma_3752.py` | 3.7.5.2 | `062fc603…bfbe` | WARN *ambiente* |
++| POST | collaudo firma (livello A) | **I** | `tools/collaudo_3753/collaudo_firma_3753.py` | 3.7.5.3 | `bcf19aa0…5ba6` | PASS |
++| POST | collaudo dell'installazione | **P** | `app/tools/collaudo_3753/collaudo_installazione_3753.py` | 3.7.5.3 | `f5236a302abdca31…` | FAIL *ambiente* (33 PASS · 1 FAIL · 2 NOT_TESTED) |
++
++Nessuna riga rimanda a `collaudo_firma_3752.py`: il vecchio collaudo **non viene più eseguito**.
++L'unico 3.7.5.2 ammesso è `diagnosi_firma_3752.py`, che è dichiarato e non aggiornato.
++
++## 2. Confronto con la RC3 (prima) sullo stesso scenario
++
++| fase | RC3 (`eab4786`) | RC4 (`fd47b20`) |
++|---|---|---|
++| PRE · collaudo della firma | `$CARTELLA/tools/collaudo_3752/collaudo_firma_3752.py` → **16 PASS · 3 FAIL** (protocollo `kora-collaudo-firma/1`, versione 3.7.5.2) | `…/app/tools/collaudo_3753/collaudo_firma_3753.py` → **19 PASS · 0 FAIL** (protocollo `kora-collaudo-firma/3`, versione 3.7.5.3) |
++| PRE · diagnosi tipografica | vecchio strumento, regola binaria → progetti «da reimportare» | `…/app/tools/collaudo_3753/diagnosi_progetti_tipografia.py`, MAC-06 → `da_reimportare: []` |
++| POST · controlli «dopo» | strumenti cercati in `$CARTELLA/collaudo_3.7.5.2/`, vecchio collaudo possibile | strumenti cercati **prima** in `$CARTELLA/tools/collaudo_3753/` (installazione) |
++| strumento assente | nessun FAIL: si eseguiva ciò che si trovava | **FAIL esplicito**, `exit 1` (prova `test_strumento_mancante_e_un_errore_esplicito`) |
++| tracciamento | rapporto dello strumento, nessun elenco degli eseguiti | `strumenti_eseguiti.tsv` + campo `strumenti_eseguiti` nel rapporto delle evidenze |
++
++## 3. Inventario degli esiti non-PASS (e perché non sono del prodotto)
++
++### PRE — 7 WARN, 0 FAIL
++
++| WARN | causa | del prodotto? |
++|---|---|---|
++| Sistema non macOS | questa macchina è Linux: l'installer lo dichiara | no, ambiente |
++| ffmpeg assente · ffprobe assente | non installati in questa sandbox | no, ambiente |
++| Firma ufficiale non trovata in questa cartella | la destinazione di prova non ha l'asset istituzionale | no, dati di prova |
++| Nessun processo sulla porta 8020 | backend non avviato | no, atteso |
++| Backup stabile 3.7.5 non trovato | non esiste in questa sandbox | no, ambiente |
++| Diagnosi della firma (verifica) non riuscita | database finto senza colonna `preferences_json` | no, dati di prova |
++
++Sette righe: `ffmpeg` e `ffprobe` occupano una riga della tabella ma sono **due** voci distinte.
++
++### POST — 14 WARN, 1 FAIL
++
++Alle precedenti si aggiungono: `Backend non avviato · richiesto --no-avvio` (**comportamento
++richiesto**, non un difetto), `Firma ufficiale non presente in questa installazione`,
++`Confronto della firma prima/dopo · rapporti di diagnosi mancanti` (conseguenza dei database finti).
++L'unico FAIL è `Collaudo dell'installazione`, con dettaglio nel suo rapporto:
++`progetto reale: ciclo migrazione su copia · no such column: preferences_json` — **ambiente**, non
++prodotto: la stessa prova fallisce identica con il pacchetto RC3 sullo stesso database finto.
++
++## 4. Contratto dei codici di uscita (verificato)
++
++| esecuzione | conteggi | uscita attesa | uscita misurata |
++|---|---|---|---|
++| PRE | 25 PASS · 0 FAIL · 7 WARN | 2 | **2** |
++| POST | 56 PASS · 1 FAIL · 14 WARN | 1 | **1** |
++| pacchetto senza strumenti 3753 | FAIL «Strumento di collaudo richiesto e non trovato» | 1 | **1** (prima della correzione C4: 2) |
++
++La regola misurata dai test è quella del riepilogo: `FAIL>0 → 1`, altrimenti `WARN>0 → 2`, altrimenti
++`0`; `3` resta riservato alla migrazione rifiutata. Il test
++`test_applicazione_usa_gli_strumenti_dell_installazione` confronta il codice del processo con quello
++scritto in `codice_uscita.txt` e con i conteggi del rapporto.
++
++## 5. Opzioni verificate una per una
++
++| opzione | dove è provata | che cosa si è visto |
++|---|---|---|
++| `--verifica` | 3 test (`verifica_preventiva`), matrice §1 | strumenti dal pacchetto; nessuna scrittura in `kora_data` |
++| `--applica` | `test_applicazione_…` | `VERSIONE` → 3.7.5.3; strumenti «dopo» dall'installazione |
++| `--no-avvio` | stesso test | `WARN Backend non avviato · richiesto --no-avvio`, `Avvio saltato (--no-avvio)` |
++| `--da-zip` | tutti | pacchetto estratto, `SORGENTE` usata per PRE |
++| `--evidenze` | tutti | `strumenti_eseguiti.tsv`, `esiti.txt`, `rapporto_installer.json`, `codice_uscita.txt` |
++| `--porta 8021` | POST | nessun contatto con la porta operativa 8020 |
++| `--sì` | POST | nessuna domanda interattiva |
++| `--collaudo` | `prova_copia_isolata_3753.sh` (19/19) | percorso `COLLAUDO_DIR` invariato |
++| `--rollback` | `prova_copia_isolata_3753.sh` | VERSIONE torna 3.7.5.2, albero identico byte per byte |
++| `--verifica` **senza** pacchetto | prova manuale (script copiato in una cartella vuota) | `FAIL Pacchetto non trovato` e due `FAIL Strumento di collaudo richiesto e non trovato` · uscita **1**: la verifica preventiva senza pacchetto non finge di funzionare |
++
++Ultima riga in dettaglio: la verifica preventiva **richiede** il pacchetto, perché è dal pacchetto che
++devono venire gli strumenti 3.7.5.3. Se nessuno ZIP è disponibile (`--da-zip` assente e nessun
++`*_rc4.zip` accanto allo script), l'installer non ripiega sull'installazione: lo dichiara e si ferma.
++Nell'uso reale il pacchetto c'è sempre — lo script sta dentro lo ZIP estratto.
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/03_PROCEDURA_COLLAUDO_MAC_RC4.md b/master_roadmap_v2/fase0ter_moduloA/rc4/03_PROCEDURA_COLLAUDO_MAC_RC4.md
+new file mode 100644
+index 0000000..d01e444
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/03_PROCEDURA_COLLAUDO_MAC_RC4.md
+@@ -0,0 +1,152 @@
++# Procedura di collaudo su Mac Intel — pacchetto RC4 (3.7.5.3)
++
++Questa procedura sostituisce, per la sola parte «installer», quella della RC3. Non cambia nulla del
++prodotto: serve a verificare che l'installer esegua **gli strumenti 3.7.5.3** e non i vecchi.
++
++**Pacchetto**: `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip`
++**Byte**: 3 898 008
++**SHA-256**: `bd7d3c141c33b43d5c94ae8dee32c55ca25b86fb15c652a29f2863edf0893d8c`
++**Commit di build**: `fd47b20`
++
++> Si lavora **sulla copia RC2 isolata**. L'installazione 3.7.5.2 originale non va toccata e non va
++> fermata; la copia ascolta su una porta diversa (8021) e non avvia il backend (`--no-avvio`).
++
++---
++
++## 0. Integrità, prima di tutto
++
++```bash
++cd ~/Downloads
++shasum -a 256 KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip
++# atteso: bd7d3c141c33b43d5c94ae8dee32c55ca25b86fb15c652a29f2863edf0893d8c
++
++rm -rf /tmp/kora_rc4 && mkdir -p /tmp/kora_rc4
++unzip -q KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip -d /tmp/kora_rc4
++cd /tmp/kora_rc4/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4
++
++# impronte interne: devono passare tutte (SHA256SUMS) e il manifest deve essere coerente
++shasum -a 256 -c SHA256SUMS | tail -3
++```
++
++Atteso dalla RC3 (misure comparabili): `SHA256SUMS` 1034/1034 · manifest 1035 righe. Un solo FAIL qui
++significa pacchetto corrotto: fermarsi e rifare il download.
++
++## 1. Verifica preventiva sulla copia isolata
++
++```bash
++bash aggiorna_kora_3.7.5.3.sh --verifica \
++  --cartella "$HOME/Documents/Kora Studio Light (copia RC2)" \
++  --da-zip "$PWD"/*_rc4.zip \
++  --evidenze "$HOME/KORA_evidenze_RC4/verifica"
++```
++
++**Che cosa deve comparire nel log** (è il cuore della RC4). Tre righe «strumento · …», con questi
++nomi di file e queste versioni:
++
++| riga | file atteso | versione |
++|---|---|---|
++| diagnosi tipografica (verifica) | `…/app/tools/collaudo_3753/diagnosi_progetti_tipografia.py` | **3.7.5.3** |
++| collaudo firma (livello A) | `…/app/tools/collaudo_3753/collaudo_firma_3753.py` | **3.7.5.3** |
++| diagnosi firma (verifica) | `…/app/tools/collaudo_3752/diagnosi_firma_3752.py` | 3.7.5.2 *(unico non aggiornato, dichiarato)* |
++
++In nessun punto deve comparire `collaudo_firma_3752.py`.
++Il collaudo della firma deve riportare **protocollo `kora-collaudo-firma/3`, 19 PASS · 0 FAIL**
++(nella RC3 erano 16 PASS e 3 FAIL, ed erano quelli del vecchio strumento).
++
++Sulla tipografia deve comparire `Tipografia: tipografia a posto (nessuna perdita effettiva di stile)`
++e **nessuna riga** «Da reimportare (stili persi prima della 3.7.5.2)». Se i tre progetti storici
++ricompaiono, la diagnosi eseguita non è quella del 3.7.5.3: annotare percorso e versione dalla riga
++«strumento ·» prima di ogni altra cosa.
++
++Esiti attesi: **0 FAIL**; i WARN ammessi sono quelli d'ambiente elencati in
++`02_MATRICE_PRE_POST_RC4.md` §3. Uscita attesa: **2** se ci sono WARN, **0** se non ce ne sono.
++Uscita 1 = fermarsi: è un FAIL, non un avviso.
++
++### Controllo delle evidenze (non basta lo schermo)
++
++```bash
++cd "$HOME/KORA_evidenze_RC4/verifica"
++cat strumenti_eseguiti.tsv          # ruolo · percorso assoluto · versione · sha256
++python3 - <<'PY'
++import json
++r = json.load(open("rapporto_installer.json", encoding="utf-8"))
++for v in r["strumenti_eseguiti"]:
++    print(v["versione"], v["percorso"][-55:], v["sha256"][:16] + "…")
++PY
++```
++
++Atteso: le impronte `bcf19aa0ae451066…` (collaudo firma 3753) e `70b37da243b65713…` (diagnosi
++tipografica 3753), identiche a quelle del pacchetto.
++
++## 2. Applicazione sulla copia (porta 8021, nessun avvio)
++
++```bash
++bash aggiorna_kora_3.7.5.3.sh --applica --no-avvio --sì --porta 8021 \
++  --cartella "$HOME/Documents/Kora Studio Light (copia RC2)" \
++  --da-zip "$PWD"/*_rc4.zip \
++  --evidenze "$HOME/KORA_evidenze_RC4/applica"
++```
++
++**Che cosa deve cambiare rispetto alla verifica preventiva.** Nelle righe «strumento ·» i controlli
++**dopo** devono puntare **dentro la copia**, non nel pacchetto:
++
++| riga | percorso atteso | versione |
++|---|---|---|
++| diagnosi tipografica (dopo) | `<copia>/tools/collaudo_3753/diagnosi_progetti_tipografia.py` | 3.7.5.3 |
++| collaudo firma (livello A) — seconda occorrenza | `<copia>/tools/collaudo_3753/collaudo_firma_3753.py` | 3.7.5.3 |
++
++e la riga `VERSIONE` della copia deve dire `3.7.5.3`.
++
++Da verificare, in ordine:
++
++1. `WARN Backend non avviato · richiesto --no-avvio` presente; nessun processo sulla 8021 e nessun
++   contatto con la 8020 (il backend operativo resta com'era);
++2. i due collaudi della firma (prima e dopo) sono **entrambi** 19 PASS · 0 FAIL;
++3. il confronto prima/dopo dichiara `identico` (o l'elenco dei campi cambiati, se il database reale
++   ne ha);
++4. firma sonora e `kora_data` intatte: la sezione «Dati» del riepilogo dice
++   `kora_data non è mai stata sostituita` e il confronto dell'asset non segnala differenze;
++5. uscita: **0** se non ci sono FAIL né WARN, **2** se ci sono solo avvisi. Un FAIL obbligatorio
++   (per esempio `Collaudo dell'installazione`) porta **1**: annotare quale prova e il suo dettaglio.
++
++> Differenza attesa rispetto alla mia prova su Linux: qui il database è quello reale, quindi la prova
++> «ciclo migrazione su copia» del collaudo dell'installazione **non** deve fallire con
++> `no such column: preferences_json` — quel FAIL è dell'ambiente finto, non del prodotto.
++
++## 3. Rollback di sicurezza (dimostrazione, poi ritorno alla copia aggiornata)
++
++```bash
++bash aggiorna_kora_3.7.5.3.sh --rollback --cartella "$HOME/Documents/Kora Studio Light (copia RC2)" \
++  --evidenze "$HOME/KORA_evidenze_RC4/rollback"
++```
++
++Atteso: `VERSIONE` torna `3.7.5.2`; albero del codice identico a prima dell'applicazione; firma
++sonora e `kora_data` intatte. La prova automatica RC3 `prova_copia_isolata_3753.sh --zip` lo misura
++già su Linux (19 PASS · 0 FAIL) e resta valida.
++
++## 4. Che cosa riportare (per il giudizio del PO)
++
++Raccogliere e allegare, senza riassunti interpretativi:
++
++* `shasum -a 256` dello ZIP scaricato e l'esito di `SHASUMS`/manifest;
++* `strumenti_eseguiti.tsv` di **entrambe** le esecuzioni (verifica e applica);
++* `rapporto_installer.json` di entrambe, `esiti.txt`, `codice_uscita.txt`;
++* `collaudo_firma_verifica.json` e `collaudo_firma_<data>.json`: protocollo e conteggi;
++* `tipografia_verifica.json`: `riepilogo.da_reimportare` e le quattro categorie;
++* l'elenco integrale dei FAIL e dei WARN con la loro causa.
++
++**Il superamento del collaudo non è dichiarato da questo documento**: il giudizio è del Product
++Owner. La RC4 si limita a mettere l'installer nella condizione di eseguire gli strumenti giusti e di
++dichiarare, con percorso/versione/SHA-256, che cosa ha eseguito.
++
++---
++
++## Appendice — se qualcosa non torna
++
++| sintomo | che cosa significa | che cosa fare |
++|---|---|---|
++| compare `collaudo_firma_3752.py` | è stato eseguito un installer diverso da RC4 | `grep -c 'risolvi_strumento' aggiorna_kora_3.7.5.3.sh` deve dare ≥ 1; verificare lo SHA-256 del pacchetto |
++| `FAIL Strumento di collaudo richiesto e non trovato` | il pacchetto non contiene `app/tools/collaudo_3753/` | pacchetto incompleto: rifare il download e ricontrollare `SHA256SUMS` |
++| collaudo firma con `protocollo …-firma/1` | è il rapporto del vecchio strumento | fermarsi e riportare; non è un difetto del motore |
++| «Da reimportare» sui tre progetti storici | diagnosi 3.7.5.2 in esecuzione | idem: annotare la riga «strumento ·» e fermarsi |
++| uscita 1 con soli WARN | non deve accadere: il codice segue il riepilogo | conservare `esiti.txt` e `codice_uscita.txt` e riportare |
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/04_EVIDENZE_RC4.md b/master_roadmap_v2/fase0ter_moduloA/rc4/04_EVIDENZE_RC4.md
+new file mode 100644
+index 0000000..2643ede
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/04_EVIDENZE_RC4.md
+@@ -0,0 +1,73 @@
++# Evidenze RC4 — elenco, che cosa prova ciascun file, come si rifà
++
++Cartella: `master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/`.
++Tutti i file sono prodotti da esecuzioni reali su questa macchina (Linux), **non** da esecuzioni su
++macOS: nessun esito Mac è dichiarato.
++
++## 1. Contenuto
++
++| # | file | che cosa prova |
++|---|---|---|
++| 01 | `01_pytest_rc4_rc3.xml` · `01_pytest_rc4_rc3.txt` | 22 prove: le 6 nuove d'integrazione + le 16 della RC3 (13 MAC + 3 tipografia). Nessuna regressione dai rename e dalla risoluzione unica |
++| 02 | `02_verifica_pacchetto_rc4.json` | lo ZIP corrisponde al commit `fd47b20`: 1006 file identici, 0 diversi, 0 non nel commit; manifest 1035 righe ok; `SHA256SUMS` 1034 righe ok |
++| 04 | `04_commit_RC4.txt` · `04_diff_RC4.patch` | il commit e il diff integrale (6 file, +692/−128) |
++| 05 | `05_strumenti_eseguiti_verifica.tsv` | PRE: percorso assoluto, versione e SHA-256 dei 3 strumenti eseguiti dal **pacchetto** |
++| 06 | `06_strumenti_eseguiti_applica.tsv` | POST: i 10 strumenti eseguiti, con i controlli «dopo» presi dall'**installazione** |
++| 07 | `07_esiti_verifica.txt` | PRE: 25 PASS · 0 FAIL · 7 WARN, riga per riga |
++| 08 | `08_esiti_applica.txt` | POST: 56 PASS · 1 FAIL · 14 WARN, riga per riga |
++| 09 | `09_tipografia_verifica_RC4.json` | MAC-06 applicata: `regola_da_reimportare = "perdita_effettiva > 0"`, `da_reimportare: []`, tre progetti classificati `con_stile` / `stile_ereditato` / `assenza_intenzionale` |
++| 10 | `10_collaudo_firma_verifica_RC4.json` | il collaudo della firma in verifica preventiva è il **3.7.5.3**: protocollo `kora-collaudo-firma/3`, 19 PASS · 0 FAIL, `strumento: collaudo_firma_3753.py`, `codice_uscita: 0` |
++| 11 | `11_rapporto_verifica_RC4.json` | evidenze della verifica: conteggi, codice di uscita, array `strumenti_eseguiti` |
++| 12 | `12_rapporto_applica_RC4.json` | evidenze dell'applicazione: conteggi, codice di uscita, array `strumenti_eseguiti` |
++| 13 | `13_collaudo_installazione_applica.json` | collaudo dell'installazione dopo l'applicazione: 33 PASS · 1 FAIL · 2 NOT_TESTED, con il solo FAIL d'ambiente (`preferences_json`) |
++| 14 | `14_log_verifica.txt` · `15_log_applica.txt` | transcript integrale delle due esecuzioni (righe «strumento ·» comprese) |
++| 16 | `16_ab_regola_tipografia.json` | A/B sullo stesso database: il 3.7.5.2 segnala `prj_4775e0f274` da reimportare, il 3.7.5.3 lo classifica `stile_ereditato` e non chiede nulla |
++
++Le sei prove d'integrazione (file `tests/kora_studio/test_rc4_installer_strumenti.py`):
++
++| prova | che cosa misura |
++|---|---|
++| `test_verifica_preventiva_esegue_il_collaudo_3753_del_pacchetto` | PRE: `collaudo_firma_3753.py` dal pacchetto, versione 3.7.5.3, SHA-256 a 64 caratteri, **nessun** `collaudo_firma_3752.py`; rapporto `…-firma/3` con 19 PASS |
++| `test_verifica_preventiva_applica_la_classificazione_mac06` | PRE: diagnosi tipografica 3.7.5.3 dal pacchetto, `da_reimportare == []`, quattro categorie presenti per ogni progetto |
++| `test_il_vecchio_strumento_vedrebbe_da_reimportare_e_il_nuovo_no` | A/B causale: la differenza è nella **regola**, non nei dati |
++| `test_applicazione_usa_gli_strumenti_dell_installazione` | POST: «dopo» dall'installazione, ferita la seconda volta sull'installazione, `--no-avvio` rispettato, contratto dei codici di uscita |
++| `test_strumento_mancante_e_un_errore_esplicito` | pacchetto senza `collaudo_3753/` ⇒ FAIL «Strumento di collaudo richiesto e non trovato» e uscita **1** |
++| `test_installer_non_passa_piu_il_vecchio_collaudo` | guardia sul testo: il corpo di `collaudo_firma()` non cita più il 3.7.5.2 |
++
++## 2. Le prove in una riga (riproducibili)
++
++```bash
++# 1. le prove d'integrazione (6) e le prove RC3 (16)
++.venv/bin/python -m pytest tests/kora_studio/test_rc4_installer_strumenti.py \
++    tests/kora_studio/test_rc3_mac.py tests/kora_studio/test_rc3_tipografia.py -v
++
++# 2. il pacchetto corrisponde al commit
++.venv/bin/python tools/collaudo_3753/verifica_pacchetto.py \
++    --zip /tmp/build_rc4/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip --commit fd47b20
++
++# 3. copia isolata, con il pacchetto esplicito
++bash tools/collaudo_3753/prova_copia_isolata_3753.sh \
++    --zip /tmp/build_rc4/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip
++```
++
++Esiti misurati: **22 passed** · `ok: true` (1006/1006) · **19 PASS · 0 FAIL**.
++
++## 3. Che cosa *non* è provato qui
++
++* macOS 15.8.1 / Mac Intel: nessuna esecuzione. La procedura per il PO è in
++  `03_PROCEDURA_COLLAUDO_MAC_RC4.md`;
++* la firma sonora **autentica** (livello B): resta `NOT_TESTED`, uscita 2, come nella RC3 — il
++  collaudo di livello A prova il motore con la costante sostituita nel solo processo di prova;
++* il backend in esecuzione e le chiamate ai provider: fuori mandato, nessuna chiamata eseguita.
++
++## 4. Cifre del pacchetto ufficiale
++
++| voce | valore |
++|---|---|
++| nome | `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip` |
++| byte | 3 898 008 |
++| SHA-256 | `bd7d3c141c33b43d5c94ae8dee32c55ca25b86fb15c652a29f2863edf0893d8c` |
++| commit di build | `fd47b20` |
++| file nel pacchetto | 1034 + manifest |
++| voci dell'archivio | 1136 (cartella compresa) |
++| verifica contro il commit | 1006 file identici, 0 diversi, 0 estranei |
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/01_pytest_rc4_rc3.txt b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/01_pytest_rc4_rc3.txt
+new file mode 100644
+index 0000000..f1dc965
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/01_pytest_rc4_rc3.txt
+@@ -0,0 +1,31 @@
++============================= test session starts ==============================
++platform linux -- Python 3.11.2, pytest-9.2.0, pluggy-1.7.0 -- /home/user/OpenMontage/.venv/bin/python
++rootdir: /home/user/OpenMontage
++plugins: anyio-4.16.0, cov-7.1.0
++collecting ... collected 22 items
++
++tests/kora_studio/test_rc4_installer_strumenti.py::test_verifica_preventiva_esegue_il_collaudo_3753_del_pacchetto PASSED [  4%]
++tests/kora_studio/test_rc4_installer_strumenti.py::test_verifica_preventiva_applica_la_classificazione_mac06 PASSED [  9%]
++tests/kora_studio/test_rc4_installer_strumenti.py::test_il_vecchio_strumento_vedrebbe_da_reimportare_e_il_nuovo_no PASSED [ 13%]
++tests/kora_studio/test_rc4_installer_strumenti.py::test_applicazione_usa_gli_strumenti_dell_installazione PASSED [ 18%]
++tests/kora_studio/test_rc4_installer_strumenti.py::test_strumento_mancante_e_un_errore_esplicito PASSED [ 22%]
++tests/kora_studio/test_rc4_installer_strumenti.py::test_installer_non_passa_piu_il_vecchio_collaudo PASSED [ 27%]
++tests/kora_studio/test_rc3_mac.py::test_mac01_livello_a_diciannove_prove_passano PASSED [ 31%]
++tests/kora_studio/test_rc3_mac.py::test_mac01_la_causa_e_la_fixture_non_il_motore PASSED [ 36%]
++tests/kora_studio/test_rc3_mac.py::test_mac01_livello_b_senza_asset_dichiara_not_tested PASSED [ 40%]
++tests/kora_studio/test_rc3_mac.py::test_mac01_livello_b_rifiuta_un_asset_diverso PASSED [ 45%]
++tests/kora_studio/test_rc3_mac.py::test_mac01_livello_b_harness_con_fixture PASSED [ 50%]
++tests/kora_studio/test_rc3_mac.py::test_mac02_lattesa_viene_dal_parametro_o_dal_pacchetto PASSED [ 54%]
++tests/kora_studio/test_rc3_mac.py::test_mac02_le_versioni_dichiarate_concordano PASSED [ 59%]
++tests/kora_studio/test_rc3_mac.py::test_mac02_il_collaudo_3752_non_ha_piu_lattesa_rigida_nelluso PASSED [ 63%]
++tests/kora_studio/test_rc3_mac.py::test_mac03_il_codice_di_uscita_non_si_perde_dietro_gli_echo PASSED [ 68%]
++tests/kora_studio/test_rc3_mac.py::test_mac03_verifica_su_cartella_senza_installazione_esce_1_e_conserva_le_evidenze PASSED [ 72%]
++tests/kora_studio/test_rc3_mac.py::test_mac04_le_evidenze_non_contengono_credenziali PASSED [ 77%]
++tests/kora_studio/test_rc3_mac.py::test_mac05_una_firma_alterata_non_si_monta_per_nessuna_via PASSED [ 81%]
++tests/kora_studio/test_rc3_mac.py::test_mac05_sha256_verificato_e_montabile_sono_coerenti PASSED [ 86%]
++tests/kora_studio/test_rc3_tipografia.py::test_le_quattro_categorie_sono_distinte PASSED [ 90%]
++tests/kora_studio/test_rc3_tipografia.py::test_zero_testi_senza_stile_non_e_da_reimportare PASSED [ 95%]
++tests/kora_studio/test_rc3_tipografia.py::test_tre_progetti_storici_senza_perdita_non_finiscono_da_reimportare PASSED [100%]
++
++- generated xml file: /home/user/OpenMontage/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/01_pytest_rc4_rc3.xml -
++============================= 22 passed in 22.81s ==============================
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/01_pytest_rc4_rc3.xml b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/01_pytest_rc4_rc3.xml
+new file mode 100644
+index 0000000..63536f6
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/01_pytest_rc4_rc3.xml
+@@ -0,0 +1 @@
++<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="22" time="22.721" timestamp="2026-12-21T10:21:23.622636+00:00" hostname="e2b.local"><testcase classname="tests.kora_studio.test_rc4_installer_strumenti" name="test_verifica_preventiva_esegue_il_collaudo_3753_del_pacchetto" time="4.096" /><testcase classname="tests.kora_studio.test_rc4_installer_strumenti" name="test_verifica_preventiva_applica_la_classificazione_mac06" time="0.001" /><testcase classname="tests.kora_studio.test_rc4_installer_strumenti" name="test_il_vecchio_strumento_vedrebbe_da_reimportare_e_il_nuovo_no" time="0.092" /><testcase classname="tests.kora_studio.test_rc4_installer_strumenti" name="test_applicazione_usa_gli_strumenti_dell_installazione" time="9.133" /><testcase classname="tests.kora_studio.test_rc4_installer_strumenti" name="test_strumento_mancante_e_un_errore_esplicito" time="1.315" /><testcase classname="tests.kora_studio.test_rc4_installer_strumenti" name="test_installer_non_passa_piu_il_vecchio_collaudo" time="0.001" /><testcase classname="tests.kora_studio.test_rc3_mac" name="test_mac01_livello_a_diciannove_prove_passano" time="1.920" /><testcase classname="tests.kora_studio.test_rc3_mac" name="test_mac01_la_causa_e_la_fixture_non_il_motore" time="3.154" /><testcase classname="tests.kora_studio.test_rc3_mac" name="test_mac01_livello_b_senza_asset_dichiara_not_tested" time="0.002" /><testcase classname="tests.kora_studio.test_rc3_mac" name="test_mac01_livello_b_rifiuta_un_asset_diverso" time="0.002" /><testcase classname="tests.kora_studio.test_rc3_mac" name="test_mac01_livello_b_harness_con_fixture" time="1.357" /><testcase classname="tests.kora_studio.test_rc3_mac" name="test_mac02_lattesa_viene_dal_parametro_o_dal_pacchetto" time="0.002" /><testcase classname="tests.kora_studio.test_rc3_mac" name="test_mac02_le_versioni_dichiarate_concordano" time="0.001" /><testcase classname="tests.kora_studio.test_rc3_mac" name="test_mac02_il_collaudo_3752_non_ha_piu_lattesa_rigida_nelluso" time="0.001" /><testcase classname="tests.kora_studio.test_rc3_mac" name="test_mac03_il_codice_di_uscita_non_si_perde_dietro_gli_echo" time="0.001" /><testcase classname="tests.kora_studio.test_rc3_mac" name="test_mac03_verifica_su_cartella_senza_installazione_esce_1_e_conserva_le_evidenze" time="0.043" /><testcase classname="tests.kora_studio.test_rc3_mac" name="test_mac04_le_evidenze_non_contengono_credenziali" time="0.044" /><testcase classname="tests.kora_studio.test_rc3_mac" name="test_mac05_una_firma_alterata_non_si_monta_per_nessuna_via" time="1.346" /><testcase classname="tests.kora_studio.test_rc3_mac" name="test_mac05_sha256_verificato_e_montabile_sono_coerenti" time="0.001" /><testcase classname="tests.kora_studio.test_rc3_tipografia" name="test_le_quattro_categorie_sono_distinte" time="0.044" /><testcase classname="tests.kora_studio.test_rc3_tipografia" name="test_zero_testi_senza_stile_non_e_da_reimportare" time="0.044" /><testcase classname="tests.kora_studio.test_rc3_tipografia" name="test_tre_progetti_storici_senza_perdita_non_finiscono_da_reimportare" time="0.044" /></testsuite></testsuites>
+\ No newline at end of file
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/02_verifica_pacchetto_rc4.json b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/02_verifica_pacchetto_rc4.json
+new file mode 100644
+index 0000000..6250197
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/02_verifica_pacchetto_rc4.json
+@@ -0,0 +1,30 @@
++{
++  "protocollo": "kora-verifica-pacchetto/1",
++  "pacchetto": "KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip",
++  "sha256_pacchetto": "bd7d3c141c33b43d5c94ae8dee32c55ca25b86fb15c652a29f2863edf0893d8c",
++  "byte": 3898008,
++  "voci_archivio": 1136,
++  "cartella_radice": "KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4",
++  "manifest": {
++    "presente": true,
++    "ok": true,
++    "righe": 1035,
++    "errori": []
++  },
++  "somme": {
++    "presente": true,
++    "ok": true,
++    "righe": 1034,
++    "errori": []
++  },
++  "commit": {
++    "ok": true,
++    "commit": "fd47b20",
++    "file_nel_pacchetto": 1006,
++    "identici": 1006,
++    "diversi": [],
++    "non_nel_commit": [],
++    "esclusi_per_progetto": 2547
++  },
++  "ok": true
++}
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/04_commit_RC4.txt b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/04_commit_RC4.txt
+new file mode 100644
+index 0000000..003f730
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/04_commit_RC4.txt
+@@ -0,0 +1,8 @@
++fd47b20 RC4 (3.7.5.3): gli strumenti diagnostici si risolvono una volta sola
++ aggiorna_kora_3.7.5.3.sh                           | 420 ++++++++++++++-------
++ tests/kora_studio/test_rc4_installer_strumenti.py  | 388 +++++++++++++++++++
++ tools/collaudo_3752/diagnosi_firma_3752.py         |   3 +
++ tools/collaudo_3753/collaudo_firma_3753.py         |   3 +
++ tools/collaudo_3753/confronta_rapporti.py          |   3 +
++ .../collaudo_3753/diagnosi_progetti_tipografia.py  |   3 +
++ 6 files changed, 692 insertions(+), 128 deletions(-)
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/04_diff_RC4.patch b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/04_diff_RC4.patch
+new file mode 100644
+index 0000000..a0d6b59
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/04_diff_RC4.patch
+@@ -0,0 +1,1066 @@
++commit fd47b20ad801edc3d319596e237a420c0797a8b8
++Author: profdepaolis <184934181+profdepaolis@users.noreply.github.com>
++Date:   Mon Dec 21 10:19:40 2026 +0000
++
++    RC4 (3.7.5.3): gli strumenti diagnostici si risolvono una volta sola
++    
++    Difetto deterministico del collaudo su Mac Intel: la verifica preventiva
++    eseguiva `tools/collaudo_3752/collaudo_firma_3752.py` — il vecchio collaudo —
++    perché il 3.7.5.3 si cercava accanto al percorso ricevuto. Il nuovo sta in
++    `app/tools/collaudo_3753/` (pacchetto) e `tools/collaudo_3753/`
++    (installazione). Stesso difetto sulla diagnosi tipografica, che si fermava al
++    3.7.5.2 e non applicava la classificazione MAC-06.
++    
++    Installer:
++    - `risolvi_strumento` unico punto di ricerca, con preferenza dichiarata
++      (pacchetto per la verifica preventiva, installazione per i controlli dopo);
++    - la verifica preventiva estrae il pacchetto per usare gli strumenti 3.7.5.3
++      anche su un'installazione che non li contiene;
++    - `richiedi_strumento` scrive il percorso in una variabile del processo
++      chiamante: un FAIL non può più finire in una subshell e lasciare il codice
++      di uscita a 2 (avvisi) invece di 1;
++    - strumento assente = FAIL esplicito, nessun ripiego tacito al 3.7.5.2;
++    - percorso assoluto, versione dichiarata e SHA-256 in
++      `strumenti_eseguiti.tsv`, nel riepilogo e nel rapporto JSON;
++    - la cartella dello script conta come sorgente solo se è un pacchetto.
++    
++    Strumenti: `VERSIONE_STRUMENTO` dichiarata (3.7.5.3 nei tre del 3753,
++    3.7.5.2 nell'unico non aggiornato).
++    
++    Prove: tests/kora_studio/test_rc4_installer_strumenti.py — sei prove che
++    eseguono l'installer vero su una destinazione RC2 senza il nuovo strumento e
++    sul pacchetto RC4: PRE dal pacchetto, POST dall'installazione, --verifica,
++    --applica --no-avvio, FAIL esplicito, contratto dei codici di uscita.
++    
++    Co-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>
++
++diff --git a/aggiorna_kora_3.7.5.3.sh b/aggiorna_kora_3.7.5.3.sh
++index 8e7ba3c..93e79bc 100755
++--- a/aggiorna_kora_3.7.5.3.sh
+++++ b/aggiorna_kora_3.7.5.3.sh
++@@ -57,6 +57,20 @@
++ #  Ogni esecuzione conserva le evidenze (log, rapporti, attesi/effettivi, codice
++ #  di uscita, backup e istruzioni di rollback) in --evidenze, sia in PASS sia in
++ #  FAIL, e solo dopo ripulisce la cartella temporanea (RC3, MAC-04).
+++#
+++#  RC4 — correzione circoscritta (stessa release 3.7.5.3, nessuna funzione nuova):
+++#    · gli strumenti diagnostici si risolvono in UN SOLO punto (`risolvi_strumento`):
+++#      prima dal pacchetto (verifica preventiva), poi dall'installazione appena
+++#      aggiornata (controlli «dopo»). Prima si cercava il 3.7.5.3 *accanto* al
+++#      vecchio 3.7.5.2 e si finiva per eseguire il vecchio collaudo della firma;
+++#    · la verifica preventiva estrae il pacchetto (`--da-zip`) per eseguire gli
+++#      strumenti 3.7.5.3 anche su un'installazione che non li contiene ancora;
+++#    · strumento richiesto e assente = FAIL esplicito: nessun ripiego tacito al
+++#      3.7.5.2, che è ammesso solo dove è dichiarato (diagnosi della firma);
+++#    · percorso assoluto, versione dichiarata e SHA-256 di ogni strumento eseguito
+++#      finiscono in `strumenti_eseguiti.tsv`, nel riepilogo e nel rapporto JSON;
+++#    · la cartella dello script conta come sorgente solo se È un pacchetto
+++#      (VERSIONE + app/): un repository non presta strumenti all'installazione.
++ # =============================================================================
++ set -uo pipefail
++ 
++@@ -91,6 +105,8 @@ REGISTRAZIONE=0
++ PASS=0; FAIL=0; WARN=0
++ 
++ MODALITA=""
+++#: 1 = le preparazioni di servizio non aggiungono esiti al rapporto (RC4)
+++SILENZIOSO=0
++ CARTELLA=""
++ ZIP_ARG=""
++ RAPPORTO=""
++@@ -166,6 +182,9 @@ esito() { # tipo testo [dettaglio]
++   esac
++   printf '%s\t%s\t%s\n' "$tipo" "$testo" "$dettaglio" >>"$ESITI"
++ }
+++#: come `esito`, ma senza effetto quando la preparazione è di servizio (RC4):
+++#: cercare il pacchetto per scegliere uno strumento non è una prova da contare.
+++esito_se_verbose() { [ "$SILENZIOSO" -eq 1 ] && return 0; esito "$@"; }
++ abbrevia() { case "$1" in "$HOME"/*) printf '~/%s' "${1#"$HOME"/}" ;; *) printf '%s' "$1" ;; esac; }
++ sha_file() {
++   if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | awk '{print $1}'
++@@ -173,6 +192,115 @@ sha_file() {
++ }
++ dim()   { wc -c <"$1" 2>/dev/null | tr -d ' '; }
++ conta() { find "$1" -type f 2>/dev/null | wc -l | tr -d ' '; }
+++
+++# ============================================================================
+++# 0-bis. STRUMENTI DIAGNOSTICI — una sola risoluzione (RC4)
+++# ----------------------------------------------------------------------------
+++# Il difetto della RC3: il collaudo della firma veniva chiesto come
+++# `$CARTELLA/tools/collaudo_3752/collaudo_firma_3752.py`, e il ripiego al 3753
+++# guardava SOLO accanto a quel file (`tools/collaudo_3752/`). Il nuovo collaudo
+++# sta invece in `app/tools/collaudo_3753/` dentro il pacchetto e in
+++# `tools/collaudo_3753/` dentro l'installazione: non veniva mai guardato, e la
+++# verifica preventiva eseguiva il vecchio strumento (16 PASS · 3 FAIL).
+++# Stessa cosa per la diagnosi tipografica: si fermava al 3752 dell'installazione
+++# e non applicava la classificazione MAC-06.
+++#
+++# Qui la ricerca è in un punto solo, nell'ordine giusto:
+++#   1. pacchetto estratto  (app/tools/… · tools/… · collaudo/…)
+++#   2. installazione       (tools/… · collaudo/… · collaudo_3.7.5.2/…)
+++#   3. cartella dello script (app/tools/… · tools/… · collaudo/…)
+++# e uno strumento richiesto e assente è un FAIL esplicito: nessun ripiego
+++# silenzioso a una versione precedente.
+++# ============================================================================
+++QUI_SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
+++#: lo script può stare DENTRO il pacchetto estratto (allora la sua cartella è il
+++#: pacchetto: VERSIONE + app/) oppure dentro l'installazione o in un repository.
+++#: Nei secondi due casi non è una sorgente di strumenti: usarlo come ripiego
+++#: sarebbe la sostituzione silenziosa che il mandato vieta.
+++QUI_SCRIPT_E_PACCHETTO=0
+++if [ -n "$QUI_SCRIPT" ] && [ -f "$QUI_SCRIPT/VERSIONE" ] && [ -d "$QUI_SCRIPT/app" ]; then
+++  QUI_SCRIPT_E_PACCHETTO=1
+++fi
+++STRUMENTI_TSV="$LAVORO/strumenti_eseguiti.tsv"
+++: >"$STRUMENTI_TSV"
+++#: cartella di collaudo in uso (collaudo_3.7.5.2 dell'installazione), se c'è
+++COLLAUDO_DIR=""
+++
+++risolvi_strumento() { # relativo [nome-piatto] [preferenza: pacchetto|installazione]
+++  # L'ordine non è un dettaglio: la diagnosi «prima» deve usare lo strumento del
+++  # PACCHETTO (l'installazione non ce l'ha ancora), la diagnosi «dopo» quello
+++  # dell'INSTALLAZIONE appena aggiornata. Si dichiara chi viene prima, e il
+++  # percorso scelto finisce nel log con versione e SHA-256.
+++  local rel="$1" piatto="${2:-$(basename "$1")}" preferenza="${3:-pacchetto}" candidato
+++  local -a ordine=()
+++  local -a dal_pacchetto=(
+++    "${SORGENTE:-}/app/tools/$rel"
+++    "${SORGENTE:-}/tools/$rel"
+++    "${SORGENTE:-}/collaudo/$piatto"
+++  )
+++  local -a dall_installazione=(
+++    "${CARTELLA:-}/tools/$rel"
+++    "${CARTELLA:-}/collaudo/$piatto"
+++    "${CARTELLA:-}/collaudo_3.7.5.2/$piatto"
+++  )
+++  local -a dal_collaudo=(
+++    "${COLLAUDO_DIR:-}/$rel"
+++    "${COLLAUDO_DIR:-}/$piatto"
+++  )
+++  # la cartella dello script vale solo se È un pacchetto (non un repository)
+++  local -a dallo_script=()
+++  if [ "${QUI_SCRIPT_E_PACCHETTO:-0}" -eq 1 ]; then
+++    dallo_script=(
+++      "${QUI_SCRIPT:-}/app/tools/$rel"
+++      "${QUI_SCRIPT:-}/tools/$rel"
+++      "${QUI_SCRIPT:-}/collaudo/$piatto"
+++    )
+++  fi
+++  if [ "$preferenza" = "installazione" ]; then
+++    ordine=("${dall_installazione[@]}" "${dal_collaudo[@]}" "${dal_pacchetto[@]}" "${dallo_script[@]}")
+++  else
+++    ordine=("${dal_pacchetto[@]}" "${dal_collaudo[@]}" "${dall_installazione[@]}" "${dallo_script[@]}")
+++  fi
+++  for candidato in "${ordine[@]}"; do
+++    case "$candidato" in ""|/app/*|/tools/*|/collaudo/*|/collaudo_3.7.5.2/*) continue ;; esac
+++    [ -f "$candidato" ] || continue
+++    ( cd "$(dirname "$candidato")" && printf '%s/%s' "$(pwd)" "$(basename "$candidato")" )
+++    return 0
+++  done
+++  return 1
+++}
+++
+++versione_strumento() { # file → versione dichiarata dallo strumento (o "n/d")
+++  local versione
+++  versione="$(grep -m1 -E '^VERSIONE(_STRUMENTO|_DIAGNOSI)?[[:space:]]*=' "$1" 2>/dev/null \
+++              | sed 's/^[^=]*=[[:space:]]*//' | sed 's/[^0-9A-Za-z._-]//g')"
+++  printf '%s' "${versione:-n/d}"
+++}
+++
+++registra_strumento() { # ruolo percorso → riga nella tabella e nel log
+++  local ruolo="$1" percorso="$2" versione impronta
+++  versione="$(versione_strumento "$percorso")"
+++  impronta="$(sha_file "$percorso")"
+++  printf '%s\t%s\t%s\t%s\n' "$ruolo" "$percorso" "$versione" "${impronta:-}" >>"$STRUMENTI_TSV"
+++  info "strumento · $ruolo · $percorso · versione $versione · sha256 ${impronta:0:16}…"
+++}
+++
+++richiedi_strumento() { # variabile relativo piatto descrizione [preferenza]
+++  # Scrive il percorso nella variabile indicata e torna 0; se lo strumento non
+++  # c'è, registra un FAIL e torna 1. Il nome della variabile è il primo
+++  # argomento perché il FAIL deve essere contato **nel processo dell'installer**:
+++  # chiamata dentro «$( )» finirebbe in una subshell, la riga comparirebbe negli
+++  # esiti ma il conteggio no — e il codice di uscita direbbe 2 (avvisi) invece 1.
+++  local __variabile="$1" rel="$2" piatto="$3" descrizione="$4" preferenza="${5:-pacchetto}" percorso
+++  if percorso="$(risolvi_strumento "$rel" "$piatto" "$preferenza")" && [ -n "$percorso" ]; then
+++    printf -v "$__variabile" '%s' "$percorso"
+++    return 0
+++  fi
+++  printf -v "$__variabile" '%s' ""
+++  esito FAIL "Strumento di collaudo richiesto e non trovato: $descrizione" \
+++        "cercato «$rel» nel pacchetto, nell'installazione e accanto allo script · nessun ripiego al 3.7.5.2"
+++  return 1
+++}
++ impronta_cartella() { # dir [escludi…] → sha256 di (percorso, dimensione, mtime)
++   local dir="$1"; shift
++   [ -d "$dir" ] || { printf ''; return 0; }
++@@ -225,54 +353,45 @@ verifica_backup_stabile() { # registra la prima volta, confronta poi
++ diagnosi_tipografia() { # file_rapporto etichetta
++   local out="$1" etichetta="$2" strumento="" testo
++   mkdir -p "$(dirname "$out")"
++-  # 3.7.5.3 (A.1) — lo strumento del **pacchetto nuovo** viene prima: la diagnosi
++-  # «prima» deve descrivere lo stato con il codice che lo leggerà dopo.
++-  for strumento in "${SORGENTE:-}/tools/collaudo_3753/diagnosi_progetti_tipografia.py" \
++-                   "$CARTELLA/tools/collaudo_3753/diagnosi_progetti_tipografia.py" \
++-                   "$CARTELLA/tools/collaudo_3752/diagnosi_progetti_tipografia.py" \
++-                   "$CARTELLA/collaudo_3.7.5.2/diagnosi_progetti_tipografia.py" \
++-                   "${SORGENTE:-}/collaudo/diagnosi_progetti_tipografia.py" \
++-                   "$(cd "$(dirname "$0")" 2>/dev/null && pwd)/collaudo/diagnosi_progetti_tipografia.py"; do
++-    [ -f "$strumento" ] && break
++-    strumento=""
++-  done
++-  if [ -z "$strumento" ]; then
++-    esito WARN "Stili importati nei progetti ($etichetta)" "strumento di diagnosi non trovato"
++-    return 0
++-  fi
+++  # RC4 (§5 del mandato): la diagnosi è quella del 3.7.5.3 — l'unica che applica
+++  # la classificazione MAC-06. Il ripiego al diagnosi_progetti_tipografia.py del
+++  # 3.7.5.2 è stato rimosso: era lui a dire «tre progetti da reimportare» con
+++  # zero testi importati senza stile.
+++  local preferenza="pacchetto"
+++  [ "$etichetta" = "dopo" ] && preferenza="installazione"
+++  richiedi_strumento strumento "collaudo_3753/diagnosi_progetti_tipografia.py" \
+++      "diagnosi_progetti_tipografia.py" "diagnosi tipografica 3.7.5.3 (MAC-06)" "$preferenza" || return 1
+++  registra_strumento "diagnosi tipografica ($etichetta)" "$strumento"
++   if testo="$(env -u CARTESIA_API_KEY "$VENVPY" "$strumento" --db "$DB" --out "$out" --cartella "$CARTELLA" 2>"$LAVORO/diagnosi_$etichetta.log")"; then
++     printf '%s\n' "$testo" | grep -v '^ *$' | sed 's/^/   ·  /'
++-    esito PASS "Stili importati nei progetti ($etichetta, sola lettura)" "$(basename "$out")"
+++    esito PASS "Stili importati nei progetti ($etichetta, sola lettura)" "$(basename "$out") · $(basename "$strumento")"
++     return 0
++   fi
++   esito WARN "Diagnosi della tipografia ($etichetta) non riuscita" "vedi $LAVORO/diagnosi_$etichetta.log"
++   return 0
++ }
+++
++ diagnosi_firma() { # file_rapporto etichetta
++   # 3.7.5.2 — sola lettura: dice, progetto per progetto, se la firma si monta,
++   # perché, con quale origine e con quale SHA-256 dell'asset approvato.
++   local out="$1" etichetta="$2" strumento="" testo
++   mkdir -p "$(dirname "$out")"
++-  for strumento in "${SORGENTE:-}/tools/collaudo_3752/diagnosi_firma_3752.py" \
++-                   "$CARTELLA/tools/collaudo_3752/diagnosi_firma_3752.py" \
++-                   "$CARTELLA/collaudo_3.7.5.2/diagnosi_firma_3752.py" \
++-                   "${SORGENTE:-}/collaudo/diagnosi_firma_3752.py" \
++-                   "$(cd "$(dirname "$0")" 2>/dev/null && pwd)/collaudo/diagnosi_firma_3752.py"; do
++-    [ -f "$strumento" ] && break
++-    strumento=""
++-  done
++-  if [ -z "$strumento" ]; then
++-    esito WARN "Firma sonora nei progetti ($etichetta)" "strumento di diagnosi non trovato"
++-    return 0
++-  fi
+++  # RC4: anche questo strumento passa dalla risoluzione unica; il 3.7.5.2 è
+++  # l'unico che fa questa diagnosi, quindi è richiesto esplicitamente.
+++  local preferenza="pacchetto"
+++  [ "$etichetta" = "dopo" ] && preferenza="installazione"
+++  richiedi_strumento strumento "collaudo_3752/diagnosi_firma_3752.py" \
+++      "diagnosi_firma_3752.py" "diagnosi della firma nei progetti" "$preferenza" || return 1
+++  registra_strumento "diagnosi firma ($etichetta)" "$strumento"
++   if testo="$(env -u CARTESIA_API_KEY "$VENVPY" "$strumento" --db "$DB" --cartella "$CARTELLA" --out "$out" 2>"$LAVORO/diagnosi_firma_$etichetta.log")"; then
++     printf '%s\n' "$testo" | grep -v '^ *$' | sed 's/^/   ·  /'
++-    esito PASS "Firma sonora nei progetti ($etichetta, sola lettura)" "$(basename "$out")"
+++    esito PASS "Firma sonora nei progetti ($etichetta, sola lettura)" "$(basename "$out") · $(basename "$strumento")"
++     return 0
++   fi
++   esito WARN "Diagnosi della firma ($etichetta) non riuscita" "vedi $LAVORO/diagnosi_firma_$etichetta.log"
++   return 0
++ }
+++
++ confronta_firma() { # rapporti prima/dopo: nessuno stato deve cambiare
++   local verdetto
++   if [ ! -s "${FIRMA_PRIMA:-}" ] || [ ! -s "${FIRMA_DOPO:-}" ]; then
++@@ -299,30 +418,34 @@ PY
++     || esito WARN "Firma: qualche progetto ha cambiato stato" "$verdetto (atteso: nessuno: l'installer non decide la firma)"
++   return 0
++ }
++-collaudo_firma() { # collaudo isolato della firma (ambiente temporaneo)
++-  local instrumento="$1" out="$2" cartella_coll f
++-  [ -f "$instrumento" ] || { esito WARN "Collaudo della firma" "strumento assente"; return 0; }
++-  # 3.7.5.3 RC3 (MAC-01): se il pacchetto porta il collaudo di livello A, si usa
++-  # quello: stessa batteria di prove, con la fixture dichiarata coerente solo nel
++-  # processo di prova. Il 3.7.5.2 resta come ripiego, dichiarato nel dettaglio.
++-  cartella_coll="$(dirname "$instrumento")"
++-  if [ -f "$cartella_coll/collaudo_firma_3753.py" ]; then
++-    instrumento="$cartella_coll/collaudo_firma_3753.py"
++-  fi
++-  if env -u CARTESIA_API_KEY "$VENVPY" "$instrumento" --cartella "$CARTELLA" --out "$out" >>"$LAVORO/collaudo_firma.log" 2>&1; then
+++collaudo_firma() { # file_rapporto [preferenza: pacchetto|installazione]
+++  local out="$1" preferenza="${2:-pacchetto}" strumento f
+++  # RC4 (§1–§4 del mandato): si esegue il collaudo 3.7.5.3 e SOLO quello. La
+++  # RC3 riceveva il percorso del 3.7.5.2 e cercava il nuovo accanto a quello
+++  # (`tools/collaudo_3752/`), dove non c'è: finiva sul vecchio strumento, con i
+++  # tre FAIL già noti. Ora la scelta passa dalla risoluzione unica, che guarda
+++  # `app/tools/collaudo_3753/` del pacchetto e `tools/collaudo_3753/`
+++  # dell'installazione, e un'assenza è un FAIL esplicito.
+++  [ -n "${VENVPY:-}" ] && [ -x "$VENVPY" ] || { esito FAIL "Collaudo della firma: interprete assente" "$VENVPY"; return 1; }
+++  richiedi_strumento strumento "collaudo_3753/collaudo_firma_3753.py" \
+++      "collaudo_firma_3753.py" "collaudo della firma livello A (3.7.5.3)" "$preferenza" || return 1
+++  registra_strumento "collaudo firma (livello A)" "$strumento"
+++  if env -u CARTESIA_API_KEY "$VENVPY" "$strumento" --cartella "$CARTELLA" --out "$out" >>"$LAVORO/collaudo_firma.log" 2>&1; then
++     f="$(sed -n 's/.*"FAIL": \([0-9]*\).*/\1/p' "$out" 2>/dev/null | head -1)"
++     if [ "${f:-0}" -gt 0 ]; then
++       # lo strumento è uscito con 0 ma il rapporto dichiara FAIL: vale il rapporto
++-      esito FAIL "Collaudo della firma non superato" "${f} prove FAIL · $(basename "$out")"
+++      esito FAIL "Collaudo della firma non superato" "${f} prove FAIL · $(basename "$out") · $(basename "$strumento")"
++       return 1
++     fi
++-    esito PASS "Collaudo della firma (prove del 3.7.5.2, fixture coerente nel processo di prova)" "$(basename "$out")"
+++    esito PASS "Collaudo della firma (livello A 3.7.5.3, fixture coerente nel processo di prova)" \
+++          "$(basename "$out") · $(basename "$strumento") · versione $(versione_strumento "$strumento")"
++   else
++-    esito FAIL "Collaudo della firma non superato" "vedi $LAVORO/collaudo_firma.log · $(basename "$out")"
+++    esito FAIL "Collaudo della firma non superato" "vedi $LAVORO/collaudo_firma.log · $(basename "$out") · $(basename "$strumento")"
++     return 1
++   fi
++   return 0
++ }
+++
++ confronta_tipografia() { # diagnosi prima / diagnosi dopo
++   local verdetto
++   if [ ! -s "${DIAGNOSI_PRIMA:-}" ] || [ ! -s "${DIAGNOSI_DOPO:-}" ]; then
++@@ -332,12 +455,11 @@ confronta_tipografia() { # diagnosi prima / diagnosi dopo
++   # 3.7.5.3 (A.2) — confronto **esplicito**: per ogni campo, identico · cambiato ·
++   # non_confrontabile(motivo). Il confronto booleano della 3.7.5.2 non diceva *cosa*
++   # era cambiato né quali campi non fossero confrontabili.
++-  local strumento="${SORGENTE:-}/tools/collaudo_3753/confronta_rapporti.py"
++-  [ -f "$strumento" ] || strumento="$CARTELLA/tools/collaudo_3753/confronta_rapporti.py"
++-  if [ ! -f "$strumento" ]; then
++-    esito WARN "Confronto dei progetti prima/dopo" "strumento di confronto non trovato"
++-    return 0
++-  fi
+++  # RC4: risoluzione unica; se manca è un FAIL esplicito, non un WARN silenzioso
+++  local strumento
+++  richiedi_strumento strumento "collaudo_3753/confronta_rapporti.py" \
+++      "confronta_rapporti.py" "confronto per campo dei progetti (3.7.5.3)" || return 1
+++  registra_strumento "confronto progetti prima/dopo" "$strumento"
++   CONFRONTO_JSON="$LAVORO/confronto_${STAMP}.json"
++   verdetto="$(env -u CARTESIA_API_KEY "$VENVPY" "$strumento" "$DIAGNOSI_PRIMA" "$DIAGNOSI_DOPO" --out "$CONFRONTO_JSON" 2>"$LAVORO/confronto.log")"
++   case "$verdetto" in
++@@ -419,6 +541,21 @@ PY
++   return 0
++ }
++ 
+++strumenti_in_json() { # RC4: la tabella degli strumenti in JSON, per il rapporto
+++  local tsv="${STRUMENTI_TSV:-}"
+++  [ -s "$tsv" ] || { printf '[]'; return 0; }
+++  "${VENVPY:-python3}" - "$tsv" <<'PY' 2>/dev/null || printf '[]'
+++import json, sys
+++voci = []
+++for riga in open(sys.argv[1], encoding="utf-8"):
+++    parti = riga.rstrip("\n").split("\t")
+++    if len(parti) >= 4 and parti[0]:
+++        voci.append({"ruolo": parti[0], "percorso": parti[1],
+++                     "versione": parti[2], "sha256": parti[3]})
+++print(json.dumps(voci, ensure_ascii=False))
+++PY
+++}
+++
++ json_escape() { # testo → stringa JSON valida (virgolette e barre fuggite)
++   printf '%s' "$1" | tr '\n\r\t' '   ' | sed -e 's/[\\"]/\\&/g'
++ }
++@@ -433,6 +570,8 @@ conserva_evidenze() { # codice di uscita
++     cp -p "$f" "$EVIDENZE/" 2>/dev/null || true
++   done
++   cp -p "$ESITI" "$EVIDENZE/esiti.txt" 2>/dev/null || true
+++  # RC4 (punto 6): percorso assoluto, versione e SHA-256 dello strumento eseguito
+++  cp -p "$STRUMENTI_TSV" "$EVIDENZE/strumenti_eseguiti.tsv" 2>/dev/null || true
++ 
++   commit="sconosciuto"
++   if [ -n "${SORGENTE:-}" ] && [ -f "$SORGENTE/COMMIT" ]; then
++@@ -470,6 +609,12 @@ conserva_evidenze() { # codice di uscita
++     printf 'rollback:          %s\n' "$rollback"
++     printf 'transcript:        %s\n' "$transcript"
++     printf 'credenziali:       nessuna chiave, nessun .env, nessun file di dati copiato qui\n'
+++    printf '\nstrumenti eseguiti (percorso assoluto · versione · sha256):\n'
+++    if [ -s "$STRUMENTI_TSV" ]; then
+++      awk -F '\t' '{ printf "  · %s: %s · versione %s · sha256 %s\n", $1, $2, $3, substr($4, 1, 16) }' "$STRUMENTI_TSV"
+++    else
+++      printf '  · nessuno\n'
+++    fi
++     printf '\nfile conservati:\n'
++     ls -1 "$EVIDENZE" 2>/dev/null | sed 's/^/  · /'
++   } >"$EVIDENZE/riepilogo.txt" 2>/dev/null || true
++@@ -488,6 +633,8 @@ conserva_evidenze() { # codice di uscita
++     printf '  "backup": "%s",\n' "$(json_escape "$backup")"
++     printf '  "rollback": "%s",\n' "$(json_escape "$rollback")"
++     printf '  "registrazione_integrale": %s,\n' "$REGISTRAZIONE"
+++    strumenti_json="$(strumenti_in_json)"
+++    printf '  "strumenti_eseguiti": %s,\n' "${strumenti_json:-[]}"
++     printf '  "contiene_credenziali": false\n'
++     printf '}\n'
++   } >"$EVIDENZE/rapporto_installer.json" 2>/dev/null || true
++@@ -501,6 +648,82 @@ conserva_evidenze() { # codice di uscita
++ }
++ trap 'codice_rc3=$?; conserva_evidenze "$codice_rc3"' EXIT
++ 
+++# ================================================= 0-ter. il pacchetto (RC4)
+++# Le funzioni stanno qui, prima delle sezioni che scelgono gli strumenti:
+++# la verifica preventiva (sezione 9) deve poter estrarre il pacchetto per
+++# eseguire gli strumenti 3.7.5.3 prima che sia stato applicato.
+++trova_zip() {
+++  local base qui
+++  if [ -n "$ZIP_ARG" ]; then
+++    [ -f "$ZIP_ARG" ] || { esito FAIL "Pacchetto indicato non trovato" "$ZIP_ARG"; return 1; }
+++    ZIP_FILE="$ZIP_ARG"; return 0
+++  fi
+++  qui="$(cd "$(dirname "$0")" && pwd)"
+++  for base in "$qui/$ZIP_NOME" "$qui" "$HOME/Downloads/$ZIP_NOME" "$HOME/Desktop/$ZIP_NOME"; do
+++    if [ -d "$base" ] && [ -f "$base/app/kora_studio/api/app.py" ]; then SORGENTE_LOCALE="$base"; return 0; fi
+++    if [ -f "$base" ]; then
+++      case "$base" in *.crdownload|*.part) continue ;; esac
+++      [ -s "$base" ] || continue
+++      ZIP_FILE="$base"; return 0
+++    fi
+++  done
+++  for base in "$HOME/Downloads/KORA_3.7.5.2"*.zip "$HOME/Desktop/KORA_3.7.5.2"*.zip; do
+++    [ -f "$base" ] || continue
+++    case "$base" in *.crdownload|*.part) continue ;; esac
+++    [ -s "$base" ] || continue
+++    ZIP_FILE="$base"; return 0
+++  done
+++  esito FAIL "Pacchetto non trovato" "mettilo accanto a questo script, in ~/Downloads, oppure usa --da-zip"
+++  return 1
+++}
+++
+++prepara_sorgente() { # imposta SORGENTE (idempotente; silenziabile con SILENZIOSO=1)
+++  # RC4: chi cerca uno strumento può aver bisogno del pacchetto prima delle
+++  # sezioni che lo preparano. Se è già pronto si riusa: niente seconda estrazione.
+++  if [ -n "${SORGENTE:-}" ] && [ -d "${SORGENTE:-}/app" ]; then return 0; fi
+++  SORGENTE=""
+++  if [ -n "${SORGENTE_LOCALE:-}" ]; then
+++    SORGENTE="$SORGENTE_LOCALE"
+++    esito_se_verbose PASS "Pacchetto già estratto accanto allo script" "$(abbrevia "$SORGENTE")"
+++    return 0
+++  fi
+++  ZIP_FILE=""
+++  trova_zip || return 1
+++  if [ -n "${SORGENTE_LOCALE:-}" ]; then
+++    SORGENTE="$SORGENTE_LOCALE"
+++    esito_se_verbose PASS "Pacchetto già estratto accanto allo script" "$(abbrevia "$SORGENTE")"
+++    return 0
+++  fi
+++  [ -n "$ZIP_FILE" ] || { esito_se_verbose FAIL "Nessun pacchetto"; return 1; }
+++  local dim_zip
+++  dim_zip="$(dim "$ZIP_FILE")"
+++  if [ -z "$dim_zip" ] || [ "$dim_zip" -lt 500000 ]; then
+++    esito_se_verbose FAIL "Il file non è il pacchetto" "${dim_zip:-0} byte: è una pagina web, non l'archivio"
+++    info "apri il link, scarica l'archivio e rilancia lo stesso comando"
+++    return 1
+++  fi
+++  unzip -tqq "$ZIP_FILE" >/dev/null 2>&1 || { esito_se_verbose FAIL "Archivio danneggiato" "unzip -t fallito"; return 1; }
+++  esito_se_verbose PASS "Archivio leggibile" "$(basename "$ZIP_FILE") · $((dim_zip/1024)) KB"
+++  mkdir -p "$LAVORO/estratto"
+++  unzip -q "$ZIP_FILE" -d "$LAVORO/estratto" || { esito_se_verbose FAIL "Estrazione non riuscita"; return 1; }
+++  SORGENTE="$(dirname "$(find "$LAVORO/estratto" -maxdepth 3 -name aggiorna_kora_3.7.5.3.sh 2>/dev/null | head -1)")"
+++  [ -f "$SORGENTE/app/kora_studio/api/app.py" ] || { esito_se_verbose FAIL "Pacchetto senza applicazione" "$SORGENTE"; return 1; }
+++  esito_se_verbose PASS "Pacchetto estratto" "$(basename "$ZIP_FILE")"
+++  return 0
+++}
+++
+++#: RC4 — il pacchetto serve anche alla sola verifica preventiva, per scegliere
+++#: gli strumenti 3.7.5.3 che l'installazione 3.7.5.2 non ha ancora.
+++assicura_sorgente() {
+++  [ -n "${SORGENTE:-}" ] && return 0
+++  local prima="$SILENZIOSO"
+++  SILENZIOSO=1
+++  prepara_sorgente >/dev/null 2>&1
+++  local esito_prep=$?
+++  SILENZIOSO="$prima"
+++  return "$esito_prep"
+++}
+++
++ # ===================================================== 1. installazione trovata
++ trova_installazione() {
++   local c
++@@ -839,11 +1062,16 @@ fi
++ titolo "8" "Protezione del backup stabile 3.7.5"
++ verifica_backup_stabile
++ titolo "9" "Stili importati nei progetti esistenti (sola lettura)"
+++# RC4: la verifica preventiva deve eseguire gli strumenti 3.7.5.3 che stanno nel
+++# PACCHETTO, non quelli (vecchi) dell'installazione di destinazione. Se il
+++# pacchetto non è a portata di mano si continua con quello che c'è: la scelta
+++# resta esplicita e, se lo strumento manca del tutto, è un FAIL dichiarato.
+++assicura_sorgente || true
++ diagnosi_tipografia "$LAVORO/tipografia_verifica.json" verifica
++ DIAGNOSI_DOPO="$LAVORO/tipografia_verifica.json"
++ titolo "9-bis" "Firma sonora dei progetti (sola lettura)"
++ diagnosi_firma "$LAVORO/firma_verifica.json" verifica
++-collaudo_firma "$CARTELLA/tools/collaudo_3752/collaudo_firma_3752.py" "$LAVORO/collaudo_firma_verifica.json" || true
+++collaudo_firma "$LAVORO/collaudo_firma_verifica.json" || true
++ 
++ if [ "$MODALITA" = "verifica" ]; then
++   titolo "Rapporto" "verifica non distruttiva"
++@@ -879,64 +1107,6 @@ PY
++   exit $?
++ fi
++ 
++-# ================================================================ 8. il pacchetto
++-trova_zip() {
++-  local base qui
++-  if [ -n "$ZIP_ARG" ]; then
++-    [ -f "$ZIP_ARG" ] || { esito FAIL "Pacchetto indicato non trovato" "$ZIP_ARG"; return 1; }
++-    ZIP_FILE="$ZIP_ARG"; return 0
++-  fi
++-  qui="$(cd "$(dirname "$0")" && pwd)"
++-  for base in "$qui/$ZIP_NOME" "$qui" "$HOME/Downloads/$ZIP_NOME" "$HOME/Desktop/$ZIP_NOME"; do
++-    if [ -d "$base" ] && [ -f "$base/app/kora_studio/api/app.py" ]; then SORGENTE_LOCALE="$base"; return 0; fi
++-    if [ -f "$base" ]; then
++-      case "$base" in *.crdownload|*.part) continue ;; esac
++-      [ -s "$base" ] || continue
++-      ZIP_FILE="$base"; return 0
++-    fi
++-  done
++-  for base in "$HOME/Downloads/KORA_3.7.5.2"*.zip "$HOME/Desktop/KORA_3.7.5.2"*.zip; do
++-    [ -f "$base" ] || continue
++-    case "$base" in *.crdownload|*.part) continue ;; esac
++-    [ -s "$base" ] || continue
++-    ZIP_FILE="$base"; return 0
++-  done
++-  esito FAIL "Pacchetto non trovato" "mettilo accanto a questo script, in ~/Downloads, oppure usa --da-zip"
++-  return 1
++-}
++-
++-prepara_sorgente() { # imposta SORGENTE
++-  SORGENTE=""
++-  if [ -n "${SORGENTE_LOCALE:-}" ]; then
++-    SORGENTE="$SORGENTE_LOCALE"
++-    esito PASS "Pacchetto già estratto accanto allo script" "$(abbrevia "$SORGENTE")"
++-    return 0
++-  fi
++-  ZIP_FILE=""
++-  trova_zip || return 1
++-  if [ -n "${SORGENTE_LOCALE:-}" ]; then
++-    SORGENTE="$SORGENTE_LOCALE"
++-    esito PASS "Pacchetto già estratto accanto allo script" "$(abbrevia "$SORGENTE")"
++-    return 0
++-  fi
++-  [ -n "$ZIP_FILE" ] || { esito FAIL "Nessun pacchetto"; return 1; }
++-  local dim_zip
++-  dim_zip="$(dim "$ZIP_FILE")"
++-  if [ -z "$dim_zip" ] || [ "$dim_zip" -lt 500000 ]; then
++-    esito FAIL "Il file non è il pacchetto" "${dim_zip:-0} byte: è una pagina web, non l'archivio"
++-    info "apri il link, scarica l'archivio e rilancia lo stesso comando"
++-    return 1
++-  fi
++-  unzip -tqq "$ZIP_FILE" >/dev/null 2>&1 || { esito FAIL "Archivio danneggiato" "unzip -t fallito"; return 1; }
++-  esito PASS "Archivio leggibile" "$(basename "$ZIP_FILE") · $((dim_zip/1024)) KB"
++-  mkdir -p "$LAVORO/estratto"
++-  unzip -q "$ZIP_FILE" -d "$LAVORO/estratto" || { esito FAIL "Estrazione non riuscita"; return 1; }
++-  SORGENTE="$(dirname "$(find "$LAVORO/estratto" -maxdepth 3 -name aggiorna_kora_3.7.5.3.sh 2>/dev/null | head -1)")"
++-  [ -f "$SORGENTE/app/kora_studio/api/app.py" ] || { esito FAIL "Pacchetto senza applicazione" "$SORGENTE"; return 1; }
++-  esito PASS "Pacchetto estratto" "$(basename "$ZIP_FILE")"
++-  return 0
++-}
++-
++ verifica_contenuto() {
++   local f vers_zip
++   if [ -f "$SORGENTE/SHA256SUMS" ]; then
++@@ -1271,28 +1441,23 @@ if [ "$MODALITA" = "backup" ]; then
++ fi
++ 
++ # =============================================================== 12. il collaudo
++-esegui_collaudo() {
+++esegui_collaudo() { # cartella di collaudo (contiene gli strumenti e le fixture)
++   local coll="$1" out="$LAVORO/collaudo_installazione.json" strumento p f w
++-  # 3.7.5.3 RC3 (MAC-02): l'attesa di versione NON si prende dall'installazione
++-  # verificata. Si usa lo strumento 3.7.5.3, che riceve --versione-attesa dal
++-  # pacchetto; se non c'è, resta il 3.7.5.2 con la sua costante, dichiarato.
++-  if [ -f "$coll/collaudo_installazione_3753.py" ]; then
++-    strumento="$coll/collaudo_installazione_3753.py"
++-  elif [ -f "$coll/collaudo_installazione_3752.py" ]; then
++-    strumento="$coll/collaudo_installazione_3752.py"
++-  else
++-    esito WARN "Collaudo non disponibile" "file assente"
++-    return 0
+++  # RC4: risoluzione unica anche qui. Lo strumento 3.7.5.3 è quello che riceve
+++  # --versione-attesa dal pacchetto; il 3.7.5.2 non è più un ripiego tacito: se
+++  # il nuovo manca, l'esito è un FAIL dichiarato.
+++  COLLAUDO_DIR="$coll"
+++  if ! richiedi_strumento strumento "collaudo_3753/collaudo_installazione_3753.py" \
+++         "collaudo_installazione_3753.py" "collaudo dell'installazione 3.7.5.3 (MAC-02)"; then
+++    COLLAUDO_DIR=""
+++    return 1
++   fi
+++  COLLAUDO_DIR=""
+++  registra_strumento "collaudo dell'installazione" "$strumento"
++   info "interprete: $(abbrevia "$VENVPY") (esplicito)"
++-  info "strumento: $(basename "$strumento")"
++-  local attesa_arg=""
++-  case "$strumento" in
++-    *collaudo_installazione_3753.py) attesa_arg="--versione-attesa $VERSIONE" ;;
++-  esac
++-  # shellcheck disable=SC2086
++   if env -u CARTESIA_API_KEY KORA_DATA_DIR="$DATI" \
++-       "$VENVPY" "$strumento" $attesa_arg --cartella "$CARTELLA" --fixtures "$coll/fixtures" --out "$out" >"$LAVORO/collaudo.log" 2>&1; then
+++       "$VENVPY" "$strumento" --versione-attesa "$VERSIONE" \
+++       --cartella "$CARTELLA" --fixtures "$coll/fixtures" --out "$out" >"$LAVORO/collaudo.log" 2>&1; then
++     p="$(sed -n 's/.*"PASS": \([0-9]*\).*/\1/p' "$out" 2>/dev/null | head -1)"
++     f="$(sed -n 's/.*"FAIL": \([0-9]*\).*/\1/p' "$out" 2>/dev/null | head -1)"
++     w="$(sed -n 's/.*"WARN": \([0-9]*\).*/\1/p' "$out" 2>/dev/null | head -1)"
++@@ -1311,7 +1476,6 @@ esegui_collaudo() {
++     sed -n '1,40p' "$LAVORO/collaudo.log" | sed 's/^/      /'
++     return 1
++   fi
++-  if grep -q "il processo usa il codice nuovo\|0 chiamate" "$out" 2>/dev/null; then :; fi
++   return 0
++ }
++ 
++@@ -1502,7 +1666,7 @@ if [ "$MODALITA" = "applica" ]; then
++   FIRMA_DOPO="$DATI/logs/aggiornamento_3.7.5.2/firma_progetti_${STAMP}.json"
++   diagnosi_firma "$FIRMA_DOPO" dopo
++   confronta_firma
++-  collaudo_firma "$CARTELLA/tools/collaudo_3752/collaudo_firma_3752.py" "$DATI/logs/aggiornamento_3.7.5.2/collaudo_firma_${STAMP}.json" || true
+++  collaudo_firma "$DATI/logs/aggiornamento_3.7.5.2/collaudo_firma_${STAMP}.json" installazione || true
++   verifica_backup_stabile
++ 
++ 
++diff --git a/tests/kora_studio/test_rc4_installer_strumenti.py b/tests/kora_studio/test_rc4_installer_strumenti.py
++new file mode 100644
++index 0000000..b647a29
++--- /dev/null
+++++ b/tests/kora_studio/test_rc4_installer_strumenti.py
++@@ -0,0 +1,388 @@
+++"""RC4 — la selezione degli strumenti diagnostici dell'installer (prove di integrazione).
+++
+++Il difetto che queste prove riproducono non si vede leggendo un singolo script: si
+++vede solo eseguendo **l'installer vero** su una destinazione che il nuovo strumento
+++non ce l'ha ancora.
+++
+++Sul Mac Intel la verifica preventiva della RC3 ha eseguito
+++`$CARTELLA/tools/collaudo_3752/collaudo_firma_3752.py` — il vecchio collaudo — e ha
+++prodotto i tre FAIL già noti (16 PASS · 3 FAIL). La causa: il 3753 si cercava solo
+++*accanto* al percorso ricevuto (`tools/collaudo_3752/`), mentre nel pacchetto sta in
+++`app/tools/collaudo_3753/` e nell'installazione in `tools/collaudo_3753/`. Stessa
+++cosa per la diagnosi tipografica, che si fermava al 3752 e non applicava la
+++classificazione MAC-06.
+++
+++Qui si esegue l'installer su una **destinazione RC2 ricostruita** (con
+++`tools/collaudo_3752/` e senza `tools/collaudo_3753/`) e su un **pacchetto RC4
+++estratto**, cioè la struttura reale dello ZIP:
+++
+++* verifica preventiva (`--verifica`) → strumenti 3.7.5.3 del **pacchetto**;
+++* applicazione (`--applica --no-avvio`) → strumenti 3.7.5.3 dell'**installazione**
+++  appena aggiornata, compreso il collaudo dopo la sostituzione;
+++* strumento mancante → **FAIL esplicito**, non un ripiego silenzioso al 3.7.5.2;
+++* percorso assoluto · versione · SHA-256 dell'esecutato ⇒ in
+++  `strumenti_eseguiti.tsv` e nel rapporto, non solo a schermo.
+++"""
+++
+++from __future__ import annotations
+++
+++import json
+++import os
+++import shutil
+++import sqlite3
+++import subprocess
+++import sys
+++import zipfile
+++from pathlib import Path
+++
+++import pytest
+++
+++RADICE = Path(__file__).resolve().parents[2]
+++INSTALLER = RADICE / "aggiorna_kora_3.7.5.3.sh"
+++COSTRUISCI = RADICE / "tools/collaudo_3753" / "costruisci_pacchetto_3753.sh"
+++STRUMENTO_3752 = RADICE / "tools" / "collaudo_3752" / "diagnosi_progetti_tipografia.py"
+++STRUMENTO_3753 = RADICE / "tools" / "collaudo_3753" / "diagnosi_progetti_tipografia.py"
+++
+++NOME_PACCHETTO = "KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4"
+++
+++#: i tre identificativi storici del Mac: nessuno dei tre ha una perdita effettiva
+++PROGETTI_STORICI = {
+++    "prj_5a32d5e07a": ("Progetto con stile", [{"testo": "Con stile", "inizio": 0, "fine": 2,
+++                                               "id": "el:1", "stile_origine": "dichiarato",
+++                                               "stile": {"famiglia": "space_grotesk", "dimensione": 73}}]),
+++    "prj_4775e0f274": ("Progetto con stile ereditato", [{"testo": "Stile piatto", "inizio": 0, "fine": 2,
+++                                                         "famiglia": "serif", "dimensione": 48}]),
+++    "prj_0614530f2c": ("Progetto senza stile dichiarato", [{"testo": "Nessuno stile", "inizio": 0, "fine": 2}]),
+++}
+++
+++
+++# --------------------------------------------------------------------------- #
+++# ambiente: pacchetto vero e destinazione RC2 senza il nuovo strumento
+++# --------------------------------------------------------------------------- #
+++def _strumenti_disponibili() -> bool:
+++    return shutil.which("zip") is not None and shutil.which("unzip") is not None
+++
+++
+++@pytest.fixture(scope="module")
+++def pacchetto_rc4(tmp_path_factory) -> Path:
+++    """Lo ZIP ufficiale, costruito dalla procedura di consegna (non a mano)."""
+++    if not _strumenti_disponibili():
+++        pytest.skip("zip/unzip non disponibili: la prova richiede l'archivio vero")
+++    destinazione = tmp_path_factory.mktemp("pacchetto_rc4")
+++    esito = subprocess.run(
+++        ["bash", str(COSTRUISCI), str(destinazione)],
+++        cwd=str(RADICE),
+++        env={**os.environ, "KORA_PACCHETTO": NOME_PACCHETTO},
+++        capture_output=True,
+++        text=True,
+++        timeout=900,
+++    )
+++    zip_path = destinazione / f"{NOME_PACCHETTO}.zip"
+++    assert zip_path.is_file(), esito.stdout + esito.stderr
+++    # struttura reale: app/ (codice e strumenti), collaudo/ (copia piatta), VERSIONE
+++    with zipfile.ZipFile(zip_path) as archivio:
+++        nomi = archivio.namelist()
+++    assert f"{NOME_PACCHETTO}/app/tools/collaudo_3753/collaudo_firma_3753.py" in nomi
+++    assert f"{NOME_PACCHETTO}/collaudo/collaudo_firma_3753.py" in nomi
+++    return zip_path
+++
+++
+++def _database_storico(percorso: Path) -> None:
+++    connessione = sqlite3.connect(percorso)
+++    connessione.execute(
+++        "CREATE TABLE projects (id TEXT PRIMARY KEY, title TEXT, storyboard_json TEXT, current_version INTEGER)"
+++    )
+++    for identificativo, (titolo, testi) in PROGETTI_STORICI.items():
+++        scena = [{
+++            "scene_number": 1, "start_frame": 0, "end_frame": 90, "duration_frames": 90,
+++            "start_sec": 0.0, "end_sec": 3.0, "duration_sec": 3.0, "narrative_goal": "prova",
+++            "spoken_text": "", "screen_texts": testi,
+++        }]
+++        connessione.execute(
+++            "INSERT INTO projects VALUES (?, ?, ?, ?)",
+++            (identificativo, titolo, json.dumps(scena), 6),
+++        )
+++    connessione.commit()
+++    connessione.close()
+++
+++
+++def _destinazione_rc2(percorso: Path) -> Path:
+++    """Ricostruisce una 3.7.5.2 sul modello di quella del Mac: senza il 3753."""
+++    if percorso.exists():
+++        shutil.rmtree(percorso)
+++    percorso.mkdir(parents=True)
+++    for cartella in ("kora_studio", "lib", "tools", "pipeline_defs", "schemas", "skills", "styles"):
+++        shutil.copytree(
+++            RADICE / cartella,
+++            percorso / cartella,
+++            ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache"),
+++        )
+++    # il difetto da riprodurre: la destinazione RC2 NON ha il nuovo strumento
+++    shutil.rmtree(percorso / "tools" / "collaudo_3753", ignore_errors=True)
+++    assert not (percorso / "tools" / "collaudo_3753").exists()
+++    assert (percorso / "tools" / "collaudo_3752" / "collaudo_firma_3752.py").is_file()
+++    for nome in ("start.sh", "verifica.sh", "README.md", "requirements.txt"):
+++        if (RADICE / nome).is_file():
+++            shutil.copy2(RADICE / nome, percorso / nome)
+++    (percorso / "VERSIONE").write_text("3.7.5.2\n", encoding="utf-8")
+++    (percorso / "assets").mkdir()
+++    (percorso / "kora_data").mkdir()
+++    _database_storico(percorso / "kora_data" / "kora_studio.db")
+++    (percorso / ".env").write_text("KORA_TEST=1\n", encoding="utf-8")
+++    # la .venv della copia: nella sandbox è l'ambiente di collaudo
+++    (percorso / ".venv").symlink_to(RADICE / ".venv", target_is_directory=True)
+++    return percorso
+++
+++
+++@pytest.fixture(scope="module")
+++def modello_rc2(tmp_path_factory) -> Path:
+++    return _destinazione_rc2(tmp_path_factory.mktemp("modello") / "installazione")
+++
+++
+++@pytest.fixture()
+++def destinazione(modello_rc2: Path, tmp_path: Path) -> Path:
+++    """Una copia usa e getta del modello: ogni prova parte dallo stesso stato."""
+++    copia = tmp_path / "installazione"
+++    shutil.copytree(modello_rc2, copia, symlinks=True)
+++    return copia
+++
+++
+++def _esegui(args: list[str], casa: Path, evidenze: Path, timeout: int = 900):
+++    ambiente = {chiave: valore for chiave, valore in os.environ.items() if chiave != "CARTESIA_API_KEY"}
+++    ambiente["HOME"] = str(casa)
+++    casa.mkdir(parents=True, exist_ok=True)
+++    return subprocess.run(
+++        ["bash", str(INSTALLER), *args, "--evidenze", str(evidenze)],
+++        cwd=str(RADICE),
+++        env=ambiente,
+++        capture_output=True,
+++        text=True,
+++        timeout=timeout,
+++    )
+++
+++
+++def _letture(evidenze: Path) -> dict:
+++    """Evidenze conservate: tabella degli strumenti, esiti, rapporto, codice."""
+++    strumenti = []
+++    tsv = evidenze / "strumenti_eseguiti.tsv"
+++    assert tsv.is_file(), f"tabella degli strumenti assente in {evidenze}"
+++    for riga in tsv.read_text(encoding="utf-8").splitlines():
+++        parti = riga.split("\t")
+++        if len(parti) >= 4:
+++            strumenti.append({"ruolo": parti[0], "percorso": parti[1],
+++                              "versione": parti[2], "sha256": parti[3]})
+++    rapporto = {}
+++    if (evidenze / "rapporto_installer.json").is_file():
+++        rapporto = json.loads((evidenze / "rapporto_installer.json").read_text(encoding="utf-8"))
+++    esiti = []
+++    if (evidenze / "esiti.txt").is_file():
+++        for riga in (evidenze / "esiti.txt").read_text(encoding="utf-8").splitlines():
+++            parti = riga.split("\t")
+++            if len(parti) >= 2:
+++                esiti.append((parti[0], parti[1], parti[2] if len(parti) > 2 else ""))
+++    codice = None
+++    if (evidenze / "codice_uscita.txt").is_file():
+++        codice = int((evidenze / "codice_uscita.txt").read_text(encoding="utf-8").strip() or -1)
+++    return {"strumenti": strumenti, "rapporto": rapporto, "esiti": esiti, "codice": codice}
+++
+++
+++# --------------------------------------------------------------------------- #
+++# 1. verifica preventiva: gli strumenti vengono dal PACCHETTO, non dai vecchi
+++# --------------------------------------------------------------------------- #
+++@pytest.fixture(scope="module")
+++def verifica_preventiva(pacchetto_rc4: Path, modello_rc2: Path, tmp_path_factory):
+++    evidenze = tmp_path_factory.mktemp("evidenze_verifica")
+++    destinazione = tmp_path_factory.mktemp("verifica") / "installazione"
+++    shutil.copytree(modello_rc2, destinazione, symlinks=True)
+++    casa = tmp_path_factory.mktemp("casa_verifica")
+++    esito = _esegui(
+++        ["--verifica", "--cartella", str(destinazione), "--da-zip", str(pacchetto_rc4)],
+++        casa, evidenze,
+++    )
+++    return {"esito": esito, "evidenze": evidenze, "destinazione": destinazione,
+++            "letture": _letture(evidenze)}
+++
+++
+++def test_verifica_preventiva_esegue_il_collaudo_3753_del_pacchetto(verifica_preventiva):
+++    """Il difetto del Mac: prima eseguiva `collaudo_firma_3752.py`. Ora il 3753."""
+++    strumenti = verifica_preventiva["letture"]["strumenti"]
+++    firma = [v for v in strumenti if v["ruolo"].startswith("collaudo firma")]
+++    assert firma, f"nessun collaudo della firma registrato: {strumenti}"
+++    percorso = firma[0]["percorso"]
+++    assert Path(percorso).name == "collaudo_firma_3753.py", f"strumento sbagliato: {percorso}"
+++    assert "/app/tools/collaudo_3753/" in percorso, (
+++        "in verifica preventiva il collaudo deve venire dal PACCHETTO estratto: " + percorso
+++    )
+++    assert firma[0]["versione"] == "3.7.5.3"
+++    assert len(firma[0]["sha256"]) == 64
+++
+++    # nessun vecchio collaudo è stato eseguito
+++    assert all("collaudo_firma_3752.py" not in v["percorso"] for v in strumenti)
+++    assert "collaudo_firma_3752.py" not in verifica_preventiva["esito"].stdout
+++
+++    rapporto = json.loads(
+++        (verifica_preventiva["evidenze"] / "collaudo_firma_verifica.json").read_text(encoding="utf-8")
+++    )
+++    assert rapporto["protocollo"] == "kora-collaudo-firma/3"
+++    assert rapporto["strumento"] == "collaudo_firma_3753.py"
+++    assert rapporto["conteggi"]["FAIL"] == 0, rapporto["conteggi"]
+++    assert rapporto["conteggi"]["PASS"] == 19, rapporto["conteggi"]
+++    assert rapporto["codice_uscita"] == 0
+++
+++
+++def test_verifica_preventiva_applica_la_classificazione_mac06(verifica_preventiva):
+++    """La diagnosi tipografica in verifica preventiva è quella del 3.7.5.3."""
+++    strumenti = verifica_preventiva["letture"]["strumenti"]
+++    diagnosi = [v for v in strumenti if v["ruolo"].startswith("diagnosi tipografica")]
+++    assert diagnosi, f"nessuna diagnosi tipografica registrata: {strumenti}"
+++    assert Path(diagnosi[0]["percorso"]).name == "diagnosi_progetti_tipografia.py"
+++    assert "/app/tools/collaudo_3753/" in diagnosi[0]["percorso"]
+++    assert diagnosi[0]["versione"] == "3.7.5.3"
+++
+++    rapporto = json.loads(
+++        (verifica_preventiva["evidenze"] / "tipografia_verifica.json").read_text(encoding="utf-8")
+++    )
+++    assert rapporto["versione_diagnosi"] == "3.7.5.3"
+++    riepilogo = rapporto["riepilogo"]
+++    assert riepilogo["regola_da_reimportare"] == "perdita_effettiva > 0"
+++    # i tre progetti storici del Mac: nessuno «da reimportare»
+++    assert riepilogo["da_reimportare"] == [], riepilogo
+++    assert riepilogo["classificazione"]["perdita_effettiva"] == 0
+++    assert {p["id"] for p in rapporto["progetti"]} == set(PROGETTI_STORICI)
+++    for progetto in rapporto["progetti"]:
+++        assert progetto["reimport_consigliato"] is False
+++        assert set(progetto["classificazione_testi"]) == {
+++            "perdita_effettiva", "stile_ereditato", "assenza_intenzionale", "non_verificabile"
+++        }
+++
+++
+++def test_il_vecchio_strumento_vedrebbe_da_reimportare_e_il_nuovo_no(tmp_path):
+++    """Prova causale, sullo stesso database: il difetto era la REGOLA, non i dati."""
+++    db = tmp_path / "kora.db"
+++    connessione = sqlite3.connect(db)
+++    connessione.execute(
+++        "CREATE TABLE projects (id TEXT PRIMARY KEY, title TEXT, storyboard_json TEXT, current_version INTEGER)"
+++    )
+++    for identificativo, (titolo, testi) in PROGETTI_STORICI.items():
+++        scena = [{"scene_number": 1, "start_frame": 0, "end_frame": 90, "duration_frames": 90,
+++                  "start_sec": 0.0, "end_sec": 3.0, "duration_sec": 3.0, "narrative_goal": "prova",
+++                  "spoken_text": "", "screen_texts": testi}]
+++        connessione.execute("INSERT INTO projects VALUES (?, ?, ?, ?)",
+++                            (identificativo, titolo, json.dumps(scena), 6))
+++    connessione.commit()
+++    connessione.close()
+++
+++    def esegui(strumento: Path, out: Path) -> dict:
+++        esito = subprocess.run(
+++            [sys.executable, str(strumento), "--db", str(db), "--out", str(out)],
+++            capture_output=True, text=True, timeout=180,
+++        )
+++        assert esito.returncode == 0, esito.stderr + esito.stdout
+++        return json.loads(out.read_text(encoding="utf-8"))
+++
+++    vecchio = esegui(STRUMENTO_3752, tmp_path / "vecchio.json")
+++    nuovo = esegui(STRUMENTO_3753, tmp_path / "nuovo.json")
+++
+++    # il 3.7.5.2 dichiara da reimportare i progetti che hanno testi senza stile
+++    vecchio_da_reimportare = (vecchio.get("riepilogo") or {}).get("da_reimportare") or []
+++    assert vecchio_da_reimportare, f"il 3.7.5.2 non segnala nulla: {json.dumps(vecchio)[:400]}"
+++    assert {v["id"] for v in vecchio_da_reimportare} == {
+++        "prj_4775e0f274"
+++    }, "atteso: il progetto con stile dichiarato in forma grezza"
+++    assert any(p.get("reimport_consigliato") for p in vecchio.get("progetti") or [])
+++
+++    # il 3.7.5.3 classifica: nessuna perdita effettiva ⇒ niente reimport
+++    assert nuovo["riepilogo"]["da_reimportare"] == []
+++    assert nuovo["riepilogo"]["regola_da_reimportare"] == "perdita_effettiva > 0"
+++
+++
+++# --------------------------------------------------------------------------- #
+++# 2. applicazione: dopo la sostituzione si usano gli strumenti INSTALLATI
+++# --------------------------------------------------------------------------- #
+++def test_applicazione_usa_gli_strumenti_dell_installazione(pacchetto_rc4: Path, destinazione: Path,
+++                                                            tmp_path: Path):
+++    evidenze = tmp_path / "evidenze_applica"
+++    casa = tmp_path / "casa"
+++    esito = _esegui(
+++        ["--applica", "--no-avvio", "--sì", "--porta", "8021",
+++         "--cartella", str(destinazione), "--da-zip", str(pacchetto_rc4)],
+++        casa, evidenze,
+++    )
+++    letture = _letture(evidenze)
+++    strumenti = letture["strumenti"]
+++
+++    assert (destinazione / "VERSIONE").read_text(encoding="utf-8").strip() == "3.7.5.3"
+++
+++    # PRE (prima) dal pacchetto, POST (dopo) dall'installazione aggiornata
+++    prima = [v for v in strumenti if v["ruolo"] == "diagnosi tipografica (prima)"]
+++    dopo = [v for v in strumenti if v["ruolo"] == "diagnosi tipografica (dopo)"]
+++    assert prima and dopo, [v["ruolo"] for v in strumenti]
+++    assert "/app/tools/collaudo_3753/" in prima[0]["percorso"]
+++    assert dopo[0]["percorso"].startswith(str(destinazione)), dopo[0]["percorso"]
+++    assert "/tools/collaudo_3753/" in dopo[0]["percorso"]
+++    assert prima[0]["versione"] == dopo[0]["versione"] == "3.7.5.3"
+++
+++    # il collaudo della firma gira DUE volte (prima e dopo) e sempre col 3753
+++    firme = [v for v in strumenti if v["ruolo"].startswith("collaudo firma")]
+++    assert len(firme) == 2, firme
+++    assert all(Path(v["percorso"]).name == "collaudo_firma_3753.py" for v in firme)
+++    assert firme[-1]["percorso"].startswith(str(destinazione))
+++    assert all("collaudo_firma_3752.py" not in v["percorso"] for v in strumenti)
+++
+++    # --no-avvio rispettato, e nessun avvio mascherato
+++    assert any(e[0] == "WARN" and e[1] == "Backend non avviato" for e in letture["esiti"])
+++    assert "Avvio saltato (--no-avvio)" in esito.stdout
+++
+++    # gli strumenti eseguiti sono anche nel rapporto JSON, con percorso e impronta
+++    rapporto = letture["rapporto"]
+++    assert rapporto["strumenti_eseguiti"], "rapporto senza strumenti_eseguiti"
+++    assert all(len(v["sha256"]) == 64 for v in rapporto["strumenti_eseguiti"])
+++
+++    # contratto dei codici di uscita (RC3) ancora rispettato
+++    conteggi = rapporto["conteggi"]
+++    atteso = 1 if conteggi["FAIL"] > 0 else (2 if conteggi["WARN"] > 0 else 0)
+++    assert letture["codice"] == esito.returncode == atteso, (conteggi, letture["codice"], esito.returncode)
+++
+++
+++# --------------------------------------------------------------------------- #
+++# 3. strumento mancante = errore esplicito (nessun ripiego silenzioso)
+++# --------------------------------------------------------------------------- #
+++def test_strumento_mancante_e_un_errore_esplicito(destinazione: Path, tmp_path: Path):
+++    """Un pacchetto senza gli strumenti 3753 non deve «ripiegare» in silenzio."""
+++    radice = tmp_path / "estratto" / "KORA_senza_strumenti"
+++    (radice / "app" / "kora_studio" / "api").mkdir(parents=True)
+++    (radice / "app" / "kora_studio" / "api" / "app.py").write_text("# sola presenza\n", encoding="utf-8")
+++    (radice / "VERSIONE").write_text("3.7.5.3\n", encoding="utf-8")
+++    shutil.copy2(INSTALLER, radice / "aggiorna_kora_3.7.5.3.sh")
+++    zip_path = tmp_path / "pacchetto_senza_strumenti.zip"
+++    with zipfile.ZipFile(zip_path, "w") as archivio:
+++        for percorso in radice.rglob("*"):
+++            archivio.write(percorso, percorso.relative_to(radice.parent))
+++
+++    evidenze = tmp_path / "evidenze_mancante"
+++    esito = _esegui(["--verifica", "--cartella", str(destinazione), "--da-zip", str(zip_path)],
+++                    tmp_path / "casa", evidenze)
+++    letture = _letture(evidenze)
+++    mancanti = [e for e in letture["esiti"] if e[0] == "FAIL" and "Strumento di collaudo richiesto" in e[1]]
+++    assert mancanti, f"nessun FAIL esplicito: {letture['esiti']}"
+++    assert any("collaudo_firma_3753.py" in e[2] for e in mancanti)
+++    assert esito.returncode == 1
+++    assert letture["codice"] == 1
+++
+++
+++# --------------------------------------------------------------------------- #
+++# 4. il difetto non può tornare: guardia sul testo dell'installer
+++# --------------------------------------------------------------------------- #
+++def test_installer_non_passa_piu_il_vecchio_collaudo():
+++    testo = INSTALLER.read_text(encoding="utf-8")
+++    assert 'collaudo_firma "$CARTELLA/tools/collaudo_3752/collaudo_firma_3752.py"' not in testo
+++    assert "collaudo_firma_3753.py" in testo
+++    assert "richiedi_strumento" in testo
+++
+++    # nessun ramo «se manca il 3753 uso il 3752» dentro il collaudo della firma
+++    avvio = testo.index("collaudo_firma() {")
+++    fine = testo.index("confronta_tipografia() {")
+++    assert avvio < fine, "ordine delle funzioni cambiato: aggiorna questa guardia"
+++    corpo = testo[avvio:fine]
+++    assert "collaudo_firma_3752.py" not in corpo, "il collaudo della firma cita ancora il 3.7.5.2"
+++    assert "collaudo_firma_3753.py" in corpo
++diff --git a/tools/collaudo_3752/diagnosi_firma_3752.py b/tools/collaudo_3752/diagnosi_firma_3752.py
++index e29631b..29d5c92 100644
++--- a/tools/collaudo_3752/diagnosi_firma_3752.py
+++++ b/tools/collaudo_3752/diagnosi_firma_3752.py
++@@ -29,6 +29,9 @@ import sys
++ from datetime import datetime, timezone
++ from pathlib import Path
++ 
+++#: versione dello strumento, dichiarata nel log dell'installer (RC4)
+++VERSIONE_STRUMENTO = "3.7.5.2"
+++
++ 
++ def sha_file(percorso: Path | None) -> str | None:
++     if not percorso or not Path(percorso).is_file():
++diff --git a/tools/collaudo_3753/collaudo_firma_3753.py b/tools/collaudo_3753/collaudo_firma_3753.py
++index 087e52a..a992aab 100644
++--- a/tools/collaudo_3753/collaudo_firma_3753.py
+++++ b/tools/collaudo_3753/collaudo_firma_3753.py
++@@ -44,6 +44,9 @@ from pathlib import Path
++ from typing import Any, Iterator
++ 
++ PROTOCOLLO = "kora-collaudo-firma/3"
+++#: dichiarata qui perché l'installer la scrive nel log accanto a percorso e
+++#: SHA-256 dello strumento eseguito (RC4): è la versione che si sta provando.
+++VERSIONE_STRUMENTO = "3.7.5.3"
++ LIVELLO = "A"
++ STRUMENTO_3752 = "collaudo_firma_3752.py"
++ 
++diff --git a/tools/collaudo_3753/confronta_rapporti.py b/tools/collaudo_3753/confronta_rapporti.py
++index e6db1e2..ca606ac 100644
++--- a/tools/collaudo_3753/confronta_rapporti.py
+++++ b/tools/collaudo_3753/confronta_rapporti.py
++@@ -23,6 +23,9 @@ import sys
++ from pathlib import Path
++ from typing import Any
++ 
+++#: versione dello strumento, dichiarata nel log dell'installer (RC4)
+++VERSIONE_STRUMENTO = "3.7.5.3"
+++
++ #: i campi per progetto che si possono confrontare davvero
++ CAMPI_CONFRONTABILI = (
++     "testi",
++diff --git a/tools/collaudo_3753/diagnosi_progetti_tipografia.py b/tools/collaudo_3753/diagnosi_progetti_tipografia.py
++index 2521169..0f7351c 100644
++--- a/tools/collaudo_3753/diagnosi_progetti_tipografia.py
+++++ b/tools/collaudo_3753/diagnosi_progetti_tipografia.py
++@@ -35,6 +35,9 @@ import sys
++ from pathlib import Path
++ from typing import Any
++ 
+++#: versione dello strumento, dichiarata nel log dell'installer (RC4)
+++VERSIONE_STRUMENTO = "3.7.5.3"
+++
++ #: campi che il protocollo `kora-reel/2` scrive piatti nel testo
++ CAMPI_STILE = (
++     "famiglia", "font", "dimensione", "peso", "colore", "colore_hex", "opacita",
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/05_strumenti_eseguiti_verifica.tsv b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/05_strumenti_eseguiti_verifica.tsv
+new file mode 100644
+index 0000000..d372099
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/05_strumenti_eseguiti_verifica.tsv
+@@ -0,0 +1,3 @@
++diagnosi tipografica (verifica)	/tmp/kora_375.URAqg7/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/diagnosi_progetti_tipografia.py	3.7.5.3	70b37da243b6571325e4698ee9863d72d45a4ed95f9c912b293c10585f0fb1bd
++diagnosi firma (verifica)	/tmp/kora_375.URAqg7/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3752/diagnosi_firma_3752.py	3.7.5.2	062fc6031245365f17f3dc88cb9a9dfaa83cd67d2a549edc3d614b6e1a16bfbe
++collaudo firma (livello A)	/tmp/kora_375.URAqg7/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/collaudo_firma_3753.py	3.7.5.3	bcf19aa0ae4510661c8f863a73e61b92ed45b4a3acdf7588f3136d4dbda15ba6
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/06_strumenti_eseguiti_applica.tsv b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/06_strumenti_eseguiti_applica.tsv
+new file mode 100644
+index 0000000..db062a7
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/06_strumenti_eseguiti_applica.tsv
+@@ -0,0 +1,10 @@
++diagnosi tipografica (verifica)	/tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/diagnosi_progetti_tipografia.py	3.7.5.3	70b37da243b6571325e4698ee9863d72d45a4ed95f9c912b293c10585f0fb1bd
++diagnosi firma (verifica)	/tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3752/diagnosi_firma_3752.py	3.7.5.2	062fc6031245365f17f3dc88cb9a9dfaa83cd67d2a549edc3d614b6e1a16bfbe
++collaudo firma (livello A)	/tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/collaudo_firma_3753.py	3.7.5.3	bcf19aa0ae4510661c8f863a73e61b92ed45b4a3acdf7588f3136d4dbda15ba6
++diagnosi tipografica (prima)	/tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/diagnosi_progetti_tipografia.py	3.7.5.3	70b37da243b6571325e4698ee9863d72d45a4ed95f9c912b293c10585f0fb1bd
++diagnosi firma (prima)	/tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3752/diagnosi_firma_3752.py	3.7.5.2	062fc6031245365f17f3dc88cb9a9dfaa83cd67d2a549edc3d614b6e1a16bfbe
++diagnosi tipografica (dopo)	/tmp/rc4_ev/installazione_app/tools/collaudo_3753/diagnosi_progetti_tipografia.py	3.7.5.3	70b37da243b6571325e4698ee9863d72d45a4ed95f9c912b293c10585f0fb1bd
++confronto progetti prima/dopo	/tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/confronta_rapporti.py	3.7.5.3	85e1eda9fc07e9ebb341e3a731a2d40a56803ff8c7461fac6bfadce03a224993
++diagnosi firma (dopo)	/tmp/rc4_ev/installazione_app/tools/collaudo_3752/diagnosi_firma_3752.py	3.7.5.2	062fc6031245365f17f3dc88cb9a9dfaa83cd67d2a549edc3d614b6e1a16bfbe
++collaudo firma (livello A)	/tmp/rc4_ev/installazione_app/tools/collaudo_3753/collaudo_firma_3753.py	3.7.5.3	bcf19aa0ae4510661c8f863a73e61b92ed45b4a3acdf7588f3136d4dbda15ba6
++collaudo dell'installazione	/tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/collaudo_installazione_3753.py	3.7.5.3	f5236a302abdca31f96484665f3ebdb7368ef70dacaee2675c5eeb4207aa06e2
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/07_esiti_verifica.txt b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/07_esiti_verifica.txt
+new file mode 100644
+index 0000000..ae923bf
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/07_esiti_verifica.txt
+@@ -0,0 +1,32 @@
++PASS	Presente: kora_studio	
++PASS	Presente: kora_data	
++PASS	Presente: assets	
++PASS	Presente: .venv	
++PASS	Presente: start.sh	
++WARN	Sistema non macOS	Linux 6.1.158+: ambiente di collaudo
++PASS	Python della .venv	3.11.2 · /tmp/rc4_ev/installazione/.venv/bin/python
++PASS	pip della .venv disponibile	26.3.1
++PASS	Import: pyyaml	
++PASS	Import: pydantic	
++PASS	Import: jsonschema	
++PASS	Import: python-dotenv	
++PASS	Import: Pillow	
++PASS	Import: numpy	
++PASS	Import: requests	
++PASS	Import: fastapi	
++PASS	Import: uvicorn	
++WARN	ffmpeg assente	brew install ffmpeg
++WARN	ffprobe assente	brew install ffmpeg
++PASS	Spazio libero	18237 MB
++PASS	Versione del codice in cartella	3.7.5.3
++WARN	Firma ufficiale non trovata in questa cartella	nessun file con SHA-256 d7d6ebae…52b2: non sarà toccata
++PASS	config.yaml presente	sarà conservato com'è
++PASS	Database integro (integrity_check)	/tmp/rc4_ev/installazione/kora_data/kora_studio.db
++PASS	Progetto prj_5a32d5e07a presente	revisione 6
++WARN	Nessun processo sulla porta 8020	il backend non è avviato (non è un errore)
++PASS	Interfaccia presente	kora_studio/frontend/out/index.html · 22975 byte
++PASS	Risorse _next presenti	33 file
++WARN	Backup stabile 3.7.5 non trovato	~/KORA_backup_3.7.5_20261218-222156: niente da proteggere
++PASS	Stili importati nei progetti (verifica, sola lettura)	tipografia_verifica.json · diagnosi_progetti_tipografia.py
++WARN	Diagnosi della firma (verifica) non riuscita	vedi /tmp/kora_375.URAqg7/diagnosi_firma_verifica.log
++PASS	Collaudo della firma (livello A 3.7.5.3, fixture coerente nel processo di prova)	collaudo_firma_verifica.json · collaudo_firma_3753.py · versione 3.7.5.3
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/08_esiti_applica.txt b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/08_esiti_applica.txt
+new file mode 100644
+index 0000000..003acfc
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/08_esiti_applica.txt
+@@ -0,0 +1,71 @@
++PASS	Presente: kora_studio	
++PASS	Presente: kora_data	
++PASS	Presente: assets	
++PASS	Presente: .venv	
++PASS	Presente: start.sh	
++WARN	Sistema non macOS	Linux 6.1.158+: ambiente di collaudo
++PASS	Python della .venv	3.11.2 · /tmp/rc4_ev/installazione_app/.venv/bin/python
++PASS	pip della .venv disponibile	26.3.1
++PASS	Import: pyyaml	
++PASS	Import: pydantic	
++PASS	Import: jsonschema	
++PASS	Import: python-dotenv	
++PASS	Import: Pillow	
++PASS	Import: numpy	
++PASS	Import: requests	
++PASS	Import: fastapi	
++PASS	Import: uvicorn	
++WARN	ffmpeg assente	brew install ffmpeg
++WARN	ffprobe assente	brew install ffmpeg
++PASS	Spazio libero	18031 MB
++PASS	Versione del codice in cartella	3.7.5.3
++WARN	Firma ufficiale non trovata in questa cartella	nessun file con SHA-256 d7d6ebae…52b2: non sarà toccata
++PASS	config.yaml presente	sarà conservato com'è
++PASS	Database integro (integrity_check)	/tmp/rc4_ev/installazione_app/kora_data/kora_studio.db
++PASS	Progetto prj_5a32d5e07a presente	revisione 6
++WARN	Nessun processo sulla porta 8021	il backend non è avviato (non è un errore)
++PASS	Interfaccia presente	kora_studio/frontend/out/index.html · 22975 byte
++PASS	Risorse _next presenti	33 file
++WARN	Backup stabile 3.7.5 non trovato	~/KORA_backup_3.7.5_20261218-222156: niente da proteggere
++PASS	Stili importati nei progetti (verifica, sola lettura)	tipografia_verifica.json · diagnosi_progetti_tipografia.py
++WARN	Diagnosi della firma (verifica) non riuscita	vedi /tmp/kora_375.BZw0HC/diagnosi_firma_verifica.log
++PASS	Collaudo della firma (livello A 3.7.5.3, fixture coerente nel processo di prova)	collaudo_firma_verifica.json · collaudo_firma_3753.py · versione 3.7.5.3
++PASS	Impronte SHA-256 del pacchetto	1034 file verificati
++PASS	Il pacchetto dichiara la versione	3.7.5.3
++PASS	Interfaccia compilata inclusa nel pacchetto	47 file
++PASS	Collaudo e fixture inclusi	15 file
++PASS	Test inclusi nel pacchetto	296 file · tests/conftest.py presente
++PASS	I sette moduli nuovi sono nel pacchetto	V11–V14 · A20–A22
++PASS	Fixture dei test incluse	1 file
++PASS	Strumenti 3753 inclusi	diagnosi · confronto · manifest
++WARN	Backup stabile 3.7.5 non trovato	~/KORA_backup_3.7.5_20261218-222156: niente da proteggere
++PASS	Impronta di kora_data registrata (prima)	progetti, esportazioni, materiali, firma · afe7e43efb3a8cdd…
++PASS	Stili importati nei progetti (prima, sola lettura)	tipografia_prima.json · diagnosi_progetti_tipografia.py
++WARN	Diagnosi della firma (prima) non riuscita	vedi /tmp/kora_375.BZw0HC/diagnosi_firma_prima.log
++PASS	Nessun processo KORA attivo sulla porta 8021	
++PASS	Dati e materiali copiati	dati.tar.gz · 5276851 byte
++PASS	Copia calda del database verificata	integrity_check=ok progetti=3 
++PASS	Backup completo e verificato	~/KORA_backup_3.7.5.3_20261221-102057 · codice 66805110 byte
++PASS	Codice sostituito sul posto	kora_data, assets, .env, config.yaml e .venv non toccati
++PASS	Versione in cartella	3.7.5.3
++PASS	Interfaccia compilata in cartella	47 file
++PASS	Tutti i moduli richiesti importabili con la .venv	nessuna dipendenza aggiornata
++PASS	Backup dei dati nel formato di manutenzione	database, progetti, materiali, configurazioni, firma
++WARN	Firma ufficiale non presente in questa installazione	niente da confrontare
++PASS	.env e credenziali intatti	
++PASS	config.yaml intatto	
++PASS	Materiali conservati	0 file
++PASS	Progetti conservati	0
++PASS	Nessuna chiamata a Cartesia	in tutto l'aggiornamento: chiave rimossa dai sottoprocessi
++PASS	kora_data identica prima e dopo (log esclusi)	afe7e43efb3a8cdd… · nessun progetto toccato
++PASS	Database identico byte per byte prima e dopo	6718fa9f9271a323… · nessuna revisione scritta
++PASS	Stili importati nei progetti (dopo, sola lettura)	tipografia_progetti_20261221-102057.json · diagnosi_progetti_tipografia.py
++PASS	Progetti e stili identici prima e dopo	confronto per campo, non per uguaglianza grezza · /tmp/kora_375.BZw0HC/confronto_20261221-102057.json
++WARN	Diagnosi della firma (dopo) non riuscita	vedi /tmp/kora_375.BZw0HC/diagnosi_firma_dopo.log
++WARN	Confronto della firma prima/dopo	rapporti di diagnosi mancanti
++PASS	Collaudo della firma (livello A 3.7.5.3, fixture coerente nel processo di prova)	collaudo_firma_20261221-102057.json · collaudo_firma_3753.py · versione 3.7.5.3
++WARN	Backup stabile 3.7.5 non trovato	~/KORA_backup_3.7.5_20261218-222156: niente da proteggere
++WARN	Backend non avviato	richiesto --no-avvio
++PASS	Collaudo e fixture copiati nell'installazione	15 file
++FAIL	Collaudo dell'installazione	vedi /tmp/kora_375.BZw0HC/collaudo.log
++PASS	Dry-run eseguito (nessuna scrittura)	/tmp/rc4_ev/installazione_app/kora_data/logs/aggiornamento_3.7.5.2/dry_run_prj_5a32d5e07a_20261221-102057.json
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/09_tipografia_verifica_RC4.json b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/09_tipografia_verifica_RC4.json
+new file mode 100644
+index 0000000..ecfec85
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/09_tipografia_verifica_RC4.json
+@@ -0,0 +1,101 @@
++{
++  "protocollo": "kora-diagnosi-tipografia/1",
++  "modalita": "sola lettura (mode=ro): nessun progetto modificato, nessun file scritto nei dati",
++  "versione_diagnosi": "3.7.5.3",
++  "strumento_file": "/tmp/kora_375.URAqg7/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/diagnosi_progetti_tipografia.py",
++  "strumento_sha256": "70b37da243b6571325e4698ee9863d72d45a4ed95f9c912b293c10585f0fb1bd",
++  "interprete": "/tmp/rc4_ev/installazione/.venv/bin/python",
++  "pythonpath_primo": "/tmp/rc4_ev/installazione",
++  "cartella_codice": "/tmp/rc4_ev/installazione",
++  "versione_codice": "3.7.5.3",
++  "database": "/tmp/rc4_ev/installazione/kora_data/kora_studio.db",
++  "integrity_check": "ok",
++  "sha256_database_prima": "6718fa9f9271a3237abf5504393004cd0ce413f158d8c7f92caefaf1ad4663f3",
++  "sha256_database_dopo": "6718fa9f9271a3237abf5504393004cd0ce413f158d8c7f92caefaf1ad4663f3",
++  "progetti": [
++    {
++      "id": "prj_5a32d5e07a",
++      "titolo": "prj_5a32d5e07a",
++      "revisione": 6,
++      "scene": 1,
++      "classificazione_progetto": "con_stile",
++      "classificazione_testi": {
++        "perdita_effettiva": 0,
++        "stile_ereditato": 0,
++        "assenza_intenzionale": 0,
++        "non_verificabile": 0
++      },
++      "classificazione_nota": "tutti i testi hanno uno stile canonico",
++      "testi": 1,
++      "testi_con_stile": 1,
++      "testi_senza_stile": 0,
++      "importati_senza_stile": 0,
++      "testi_dichiarati_non_canonici": 0,
++      "regola_da_reimportare": "perdita_effettiva > 0",
++      "reimport_consigliato": false,
++      "verdetto_tipografia": "tipografia a posto (nessuna perdita effettiva)",
++      "esempi_senza_stile": []
++    },
++    {
++      "id": "prj_4775e0f274",
++      "titolo": "prj_4775e0f274",
++      "revisione": 6,
++      "scene": 1,
++      "classificazione_progetto": "stile_ereditato",
++      "classificazione_testi": {
++        "perdita_effettiva": 0,
++        "stile_ereditato": 1,
++        "assenza_intenzionale": 0,
++        "non_verificabile": 0
++      },
++      "classificazione_nota": "lo stile è dichiarato in forma grezza: non è perso, non è canonico",
++      "testi": 1,
++      "testi_con_stile": 0,
++      "testi_senza_stile": 1,
++      "importati_senza_stile": 0,
++      "testi_dichiarati_non_canonici": 1,
++      "regola_da_reimportare": "perdita_effettiva > 0",
++      "reimport_consigliato": false,
++      "verdetto_tipografia": "tipografia a posto: 1 stile ereditato",
++      "esempi_senza_stile": []
++    },
++    {
++      "id": "prj_0614530f2c",
++      "titolo": "prj_0614530f2c",
++      "revisione": 6,
++      "scene": 1,
++      "classificazione_progetto": "assenza_intenzionale",
++      "classificazione_testi": {
++        "perdita_effettiva": 0,
++        "stile_ereditato": 0,
++        "assenza_intenzionale": 1,
++        "non_verificabile": 0
++      },
++      "classificazione_nota": "nessuno stile dichiarato: non c'era niente da perdere",
++      "testi": 1,
++      "testi_con_stile": 0,
++      "testi_senza_stile": 1,
++      "importati_senza_stile": 0,
++      "testi_dichiarati_non_canonici": 0,
++      "regola_da_reimportare": "perdita_effettiva > 0",
++      "reimport_consigliato": false,
++      "verdetto_tipografia": "tipografia a posto: 1 assenza intenzionale",
++      "esempi_senza_stile": []
++    }
++  ],
++  "riepilogo": {
++    "progetti": 3,
++    "regola_da_reimportare": "perdita_effettiva > 0",
++    "testi_senza_stile": 2,
++    "classificazione": {
++      "perdita_effettiva": 0,
++      "stile_ereditato": 1,
++      "assenza_intenzionale": 1,
++      "non_verificabile": 0
++    },
++    "verdetto": "tipografia a posto (nessuna perdita effettiva di stile)",
++    "da_reimportare": [],
++    "nota": "il difetto D1 (importazione che perdeva lo stile) è corretto solo per le importazioni fatte dalla 3.7.5.1 in poi: un progetto importato prima conserva elementi con stile vuoto, e il JSON va reimportato per riavere gli stili dichiarati"
++  },
++  "confronto_json": {}
++}
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/10_collaudo_firma_verifica_RC4.json b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/10_collaudo_firma_verifica_RC4.json
+new file mode 100644
+index 0000000..a8f906f
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/10_collaudo_firma_verifica_RC4.json
+@@ -0,0 +1,128 @@
++{
++  "protocollo": "kora-collaudo-firma/3",
++  "livello": "A",
++  "versione": "3.7.5.3",
++  "quando": "2026-12-21T10:20:57+00:00",
++  "installazione": "/tmp/rc4_ev/installazione",
++  "interprete": "/tmp/rc4_ev/installazione/.venv/bin/python",
++  "strumento": "collaudo_firma_3753.py",
++  "strumento_3752": "/tmp/kora_375.URAqg7/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3752/collaudo_firma_3752.py",
++  "sostituzione_costante": {
++    "originale": "d7d6ebae185d64c80a28b2bcfa0963357f98cb5e616d3a1e37da6e59a59852b2",
++    "sostituto": "f665dfab32a179ccace640ec6a3c468742dfcab8d4b48d0464e51370c7ce8ba3",
++    "punti": [
++      "kora_studio.agents.sonic_signature.SHA256_UFFICIALE",
++      "kora_studio.core.firma_resolver.SHA_ISTITUZIONALE"
++    ],
++    "durata": "solo questo processo, solo durante la prova",
++    "codice_di_produzione_modificato": false
++  },
++  "costante_ripristinata": true,
++  "prove_totali": 19,
++  "conteggi": {
++    "PASS": 19,
++    "FAIL": 0,
++    "WARN": 0,
++    "NOT_TESTED": 0
++  },
++  "codice_uscita": 0,
++  "esito": "PASS",
++  "prove": [
++    {
++      "prova": "1. firma attiva + voce spenta",
++      "esito": "PASS",
++      "dettaglio": "la firma si monta con la voce spenta, 0 chiamate"
++    },
++    {
++      "prova": "2. firma spenta + voce attiva",
++      "esito": "PASS",
++      "dettaglio": "la voce resta, la firma no"
++    },
++    {
++      "prova": "3. firma e voce attive insieme",
++      "esito": "PASS",
++      "dettaglio": "due elementi indipendenti, entrambi nel piano"
++    },
++    {
++      "prova": "4. firma e voce disattivate",
++      "esito": "PASS",
++      "dettaglio": "nessuna delle due, dichiarato"
++    },
++    {
++      "prova": "5. import JSON senza dichiarazione di firma",
++      "esito": "PASS",
++      "dettaglio": "nessuna scelta → firma istituzionale approvata (A.4)"
++    },
++    {
++      "prova": "6. import JSON con firma esplicitamente disattivata",
++      "esito": "PASS",
++      "dettaglio": "una disattivazione dichiarata vince sulla predefinita"
++    },
++    {
++      "prova": "6-bis. dichiarazione del reel_spec (Teaser 02)",
++      "esito": "PASS",
++      "dettaglio": "il Teaser 02: la dichiarazione del JSON non si butta più"
++    },
++    {
++      "prova": "7. recupero di un progetto esistente dal Mixer",
++      "esito": "PASS",
++      "dettaglio": "la decisione diventa del progetto, con revisione"
++    },
++    {
++      "prova": "8. persistenza dopo salvataggio e riavvio",
++      "esito": "PASS",
++      "dettaglio": "sopravvive al riavvio; «non specificata» toglie la chiave"
++    },
++    {
++      "prova": "9. ascolto isolato della firma",
++      "esito": "PASS",
++      "dettaglio": "con la firma accesa c'è una sorgente; spenta, il motivo è dichiarato"
++    },
++    {
++      "prova": "10. invalidazione della cache audio/video al cambio firma",
++      "esito": "PASS",
++      "dettaglio": "mix e anteprima cambiano impronta; il mix vecchio risulta obsoleto"
++    },
++    {
++      "prova": "11. durata della firma disponibile nell'outro",
++      "esito": "PASS",
++      "dettaglio": "2.586 s dentro l'outro (12 → 17 s), posizioni intro/fine/secondi dichiarate"
++    },
++    {
++      "prova": "12. integrità SHA-256 dell'asset e parametri approvati",
++      "esito": "PASS",
++      "dettaglio": "SHA-256 f665dfab32a179cc… coerente; asset mai riscritto"
++    },
++    {
++      "prova": "13. nessuna regressione tipografica rispetto alla 3.7.5.1",
++      "esito": "PASS",
++      "dettaglio": "stessi testi, stesso contrasto: la firma sta in un altro blocco"
++    },
++    {
++      "prova": "P1. la libreria cita l'asset approvato senza copiarlo",
++      "esito": "PASS",
++      "dettaglio": "la libreria cita l'asset approvato, non lo duplica"
++    },
++    {
++      "prova": "P2. la sintesi del Sonic Signature Studio è spenta",
++      "esito": "PASS",
++      "dettaglio": "sintesi spenta: nessuna chiamata, preventivo dichiarato"
++    },
++    {
++      "prova": "P3. importazione di un audio esterno",
++      "esito": "PASS",
++      "dettaglio": "import conservativo, id istituzionale non sovrascrivibile"
++    },
++    {
++      "prova": "P4. predefinita per i nuovi Reel (A.4)",
++      "esito": "PASS",
++      "dettaglio": "predefinita modificabile, senza toccare i progetti"
++    },
++    {
++      "prova": "P5. incoerenza preferenze del brand ↔ asset approvato",
++      "esito": "PASS",
++      "dettaglio": "l'incoerenza brand↔asset è dichiarata, non corretta a sorpresa"
++    }
++  ],
++  "nota": "le diciannove prove sono quelle del collaudo 3.7.5.2: qui la fixture sintetica è coerente con la costante attesa solo per la durata del processo, quindi il valore delle prove è «il motore funziona quando la fixture è coerente». Il montaggio dell'asset autentico è il livello B."
++}
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/11_rapporto_verifica_RC4.json b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/11_rapporto_verifica_RC4.json
+new file mode 100644
+index 0000000..f13cb90
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/11_rapporto_verifica_RC4.json
+@@ -0,0 +1,16 @@
++{
++  "protocollo": "kora-evidenze-installer/1",
++  "versione": "3.7.5.3",
++  "modalita": "verifica",
++  "cartella": "/tmp/rc4_ev/installazione",
++  "quando": "2026-12-21T10:20:57Z",
++  "ambiente": "Linux 6.1.158+ x86_64 · bash 5.2.15(1)-release · Python 3.11.2",
++  "commit_pacchetto": "sconosciuto",
++  "conteggi": {"PASS": 25, "FAIL": 0, "WARN": 7},
++  "codice_uscita": 2,
++  "backup": "nessuno",
++  "rollback": "nessun backup: nessun rollback applicabile",
++  "registrazione_integrale": 1,
++  "strumenti_eseguiti": [{"ruolo": "diagnosi tipografica (verifica)", "percorso": "/tmp/kora_375.URAqg7/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/diagnosi_progetti_tipografia.py", "versione": "3.7.5.3", "sha256": "70b37da243b6571325e4698ee9863d72d45a4ed95f9c912b293c10585f0fb1bd"}, {"ruolo": "diagnosi firma (verifica)", "percorso": "/tmp/kora_375.URAqg7/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3752/diagnosi_firma_3752.py", "versione": "3.7.5.2", "sha256": "062fc6031245365f17f3dc88cb9a9dfaa83cd67d2a549edc3d614b6e1a16bfbe"}, {"ruolo": "collaudo firma (livello A)", "percorso": "/tmp/kora_375.URAqg7/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/collaudo_firma_3753.py", "versione": "3.7.5.3", "sha256": "bcf19aa0ae4510661c8f863a73e61b92ed45b4a3acdf7588f3136d4dbda15ba6"}],
++  "contiene_credenziali": false
++}
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/12_rapporto_applica_RC4.json b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/12_rapporto_applica_RC4.json
+new file mode 100644
+index 0000000..70360ef
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/12_rapporto_applica_RC4.json
+@@ -0,0 +1,16 @@
++{
++  "protocollo": "kora-evidenze-installer/1",
++  "versione": "3.7.5.3",
++  "modalita": "applica",
++  "cartella": "/tmp/rc4_ev/installazione_app",
++  "quando": "2026-12-21T10:21:10Z",
++  "ambiente": "Linux 6.1.158+ x86_64 · bash 5.2.15(1)-release · Python 3.11.2",
++  "commit_pacchetto": "sconosciuto",
++  "conteggi": {"PASS": 56, "FAIL": 1, "WARN": 14},
++  "codice_uscita": 1,
++  "backup": "/tmp/rc4_ev/home_applica/KORA_backup_3.7.5.3_20261221-102057",
++  "rollback": "bash aggiorna_kora_3.7.5.3.sh --rollback /tmp/rc4_ev/home_applica/KORA_backup_3.7.5.3_20261221-102057 --ripristina-dati",
++  "registrazione_integrale": 1,
++  "strumenti_eseguiti": [{"ruolo": "diagnosi tipografica (verifica)", "percorso": "/tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/diagnosi_progetti_tipografia.py", "versione": "3.7.5.3", "sha256": "70b37da243b6571325e4698ee9863d72d45a4ed95f9c912b293c10585f0fb1bd"}, {"ruolo": "diagnosi firma (verifica)", "percorso": "/tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3752/diagnosi_firma_3752.py", "versione": "3.7.5.2", "sha256": "062fc6031245365f17f3dc88cb9a9dfaa83cd67d2a549edc3d614b6e1a16bfbe"}, {"ruolo": "collaudo firma (livello A)", "percorso": "/tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/collaudo_firma_3753.py", "versione": "3.7.5.3", "sha256": "bcf19aa0ae4510661c8f863a73e61b92ed45b4a3acdf7588f3136d4dbda15ba6"}, {"ruolo": "diagnosi tipografica (prima)", "percorso": "/tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/diagnosi_progetti_tipografia.py", "versione": "3.7.5.3", "sha256": "70b37da243b6571325e4698ee9863d72d45a4ed95f9c912b293c10585f0fb1bd"}, {"ruolo": "diagnosi firma (prima)", "percorso": "/tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3752/diagnosi_firma_3752.py", "versione": "3.7.5.2", "sha256": "062fc6031245365f17f3dc88cb9a9dfaa83cd67d2a549edc3d614b6e1a16bfbe"}, {"ruolo": "diagnosi tipografica (dopo)", "percorso": "/tmp/rc4_ev/installazione_app/tools/collaudo_3753/diagnosi_progetti_tipografia.py", "versione": "3.7.5.3", "sha256": "70b37da243b6571325e4698ee9863d72d45a4ed95f9c912b293c10585f0fb1bd"}, {"ruolo": "confronto progetti prima/dopo", "percorso": "/tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/confronta_rapporti.py", "versione": "3.7.5.3", "sha256": "85e1eda9fc07e9ebb341e3a731a2d40a56803ff8c7461fac6bfadce03a224993"}, {"ruolo": "diagnosi firma (dopo)", "percorso": "/tmp/rc4_ev/installazione_app/tools/collaudo_3752/diagnosi_firma_3752.py", "versione": "3.7.5.2", "sha256": "062fc6031245365f17f3dc88cb9a9dfaa83cd67d2a549edc3d614b6e1a16bfbe"}, {"ruolo": "collaudo firma (livello A)", "percorso": "/tmp/rc4_ev/installazione_app/tools/collaudo_3753/collaudo_firma_3753.py", "versione": "3.7.5.3", "sha256": "bcf19aa0ae4510661c8f863a73e61b92ed45b4a3acdf7588f3136d4dbda15ba6"}, {"ruolo": "collaudo dell'installazione", "percorso": "/tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/collaudo_installazione_3753.py", "versione": "3.7.5.3", "sha256": "f5236a302abdca31f96484665f3ebdb7368ef70dacaee2675c5eeb4207aa06e2"}],
++  "contiene_credenziali": false
++}
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/13_collaudo_installazione_applica.json b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/13_collaudo_installazione_applica.json
+new file mode 100644
+index 0000000..355fd4c
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/13_collaudo_installazione_applica.json
+@@ -0,0 +1,198 @@
++{
++  "protocollo": "kora-collaudo-installazione/1",
++  "versione": "3.7.5.3",
++  "cartella": "/tmp/rc4_ev/installazione_app",
++  "interprete": "/tmp/rc4_ev/installazione_app/.venv/bin/python",
++  "fixtures": "/tmp/rc4_ev/installazione_app/collaudo_3.7.5.2/fixtures",
++  "conteggi": {
++    "PASS": 33,
++    "FAIL": 1,
++    "NOT_TESTED": 2
++  },
++  "prove": [
++    {
++      "esito": "PASS",
++      "prova": "interprete .venv/bin/python",
++      "dettaglio": "in esecuzione: /tmp/rc4_ev/installazione_app/.venv/bin/python"
++    },
++    {
++      "esito": "PASS",
++      "prova": "versione del codice",
++      "dettaglio": "dichiarata: 3.7.5.3"
++    },
++    {
++      "esito": "PASS",
++      "prova": "codice 3.7.5.2: fonte canonica della decisione",
++      "dettaglio": "kora_studio/agents/firma.py · «kora-firma-sonora/1» trovato"
++    },
++    {
++      "esito": "PASS",
++      "prova": "codice 3.7.5.2: decisione a tre stati",
++      "dettaglio": "kora_studio/agents/firma.py · «def decisione» trovato"
++    },
++    {
++      "esito": "PASS",
++      "prova": "codice 3.7.5.2: libreria delle firme",
++      "dettaglio": "kora_studio/agents/signature_library.py · «kora-signature-library/1» trovato"
++    },
++    {
++      "esito": "PASS",
++      "prova": "codice 3.7.5.2: sintesi spenta (nessuna chiamata)",
++      "dettaglio": "kora_studio/agents/signature_library.py · «SINTESI_ABILITATA = False» trovato"
++    },
++    {
++      "esito": "PASS",
++      "prova": "codice 3.7.5.2: comando per progetto nel Mixer",
++      "dettaglio": "kora_studio/agents/mixer.py · «def imposta_firma» trovato"
++    },
++    {
++      "esito": "PASS",
++      "prova": "codice 3.7.5.2: impronta della firma nella cache",
++      "dettaglio": "kora_studio/agents/director.py · «def firma_impronta» trovato"
++    },
++    {
++      "esito": "PASS",
++      "prova": "codice 3.7.5.2: nodo audio nell'impronta del render",
++      "dettaglio": "kora_studio/agents/render_state.py · «\"audio\"» trovato"
++    },
++    {
++      "esito": "PASS",
++      "prova": "codice 3.7.5.2: rotta per progetto",
++      "dettaglio": "kora_studio/api/app.py · «/api/projects/{project_id}/firma» trovato"
++    },
++    {
++      "esito": "PASS",
++      "prova": "codice 3.7.5.2: vocabolario delle famiglie (3.7.5.1)",
++      "dettaglio": "kora_studio/agents/testi.py · «FAMIGLIE_DA_PROTOCOLLO» trovato"
++    },
++    {
++      "esito": "PASS",
++      "prova": "codice 3.7.5.2: importazione dei campi piatti (3.7.5.1)",
++      "dettaglio": "kora_studio/agents/testi.py · «def stile_da_import» trovato"
++    },
++    {
++      "esito": "PASS",
++      "prova": "codice 3.7.5.2: precedenza per campo e per ambito (3.7.5.1)",
++      "dettaglio": "kora_studio/agents/typography.py · «_FORZA_AMBITO» trovato"
++    },
++    {
++      "esito": "PASS",
++      "prova": "codice 3.7.5.2: contrasto su autorizzazione (3.7.5.1)",
++      "dettaglio": "kora_studio/agents/text_contrast.py · «autorizzazione» trovato"
++    },
++    {
++      "esito": "PASS",
++      "prova": "firma: stati dichiarati",
++      "dettaglio": "non_specificata · attiva · disattivata"
++    },
++    {
++      "esito": "PASS",
++      "prova": "firma: predefinita dei nuovi Reel accesa (A.4)",
++      "dettaglio": "True"
++    },
++    {
++      "esito": "PASS",
++      "prova": "firma: decisione senza scrittura e senza chiamate",
++      "dettaglio": "stato non_specificata · origine predefinita_brand · 0 chiamate"
++    },
++    {
++      "esito": "PASS",
++      "prova": "libreria: sintesi spenta",
++      "dettaglio": "nessuna sintesi da questa versione"
++    },
++    {
++      "esito": "PASS",
++      "prova": "libreria: la sintesi rifiuta (0 chiamate)",
++      "dettaglio": "sintesi non disponibile in questa versione: l'architettura della libreria è pron"
++    },
++    {
++      "esito": "PASS",
++      "prova": "interfaccia compilata",
++      "dettaglio": "index.html 22975 byte"
++    },
++    {
++      "esito": "PASS",
++      "prova": "risorse _next",
++      "dettaglio": "33 file"
++    },
++    {
++      "esito": "PASS",
++      "prova": "moduli Python importabili con questa .venv",
++      "dettaglio": "tutti"
++    },
++    {
++      "esito": "PASS",
++      "prova": "database integro",
++      "dettaglio": "integrity_check: ok"
++    },
++    {
++      "esito": "PASS",
++      "prova": "progetti nel database",
++      "dettaglio": "3 progetti"
++    },
++    {
++      "esito": "NOT_TESTED",
++      "prova": "firma sonora ufficiale",
++      "dettaglio": "nessun file audio della firma in questa installazione"
++    },
++    {
++      "esito": "PASS",
++      "prova": ".env presente e non letto",
++      "dettaglio": "sha256 a1a1eff072fbcd78… · contenuto mai aperto"
++    },
++    {
++      "esito": "PASS",
++      "prova": "chiave Cartesia assente nell'ambiente di collaudo",
++      "dettaglio": "nessuna chiamata possibile"
++    },
++    {
++      "esito": "PASS",
++      "prova": "stili importati nei progetti esistenti",
++      "dettaglio": "3 progetti · testi con stile 1 · importati senza stile 0 · da reimportare: prj_4775e0f274"
++    },
++    {
++      "esito": "PASS",
++      "prova": "progetto reale presente",
++      "dettaglio": "prj_5a32d5e07a · revisione 6"
++    },
++    {
++      "esito": "PASS",
++      "prova": "progetto reale: dry-run eseguito",
++      "dettaglio": "scene da migrare 1 · già migrate 0 · elementi da creare 1 · da verificare 0 · scrive False"
++    },
++    {
++      "esito": "FAIL",
++      "prova": "progetto reale: ciclo migrazione su copia",
++      "dettaglio": "no such column: preferences_json"
++    },
++    {
++      "esito": "PASS",
++      "prova": "database reale non modificato dal collaudo",
++      "dettaglio": "6718fa9f9271a323… letto e basta"
++    },
++    {
++      "esito": "PASS",
++      "prova": "fixture del progetto incluse",
++      "dettaglio": "prj_5a32d5e07a_estratto.json · revisione 61"
++    },
++    {
++      "esito": "PASS",
++      "prova": "fixture: ciclo completo dry-run → migrazione → rollback",
++      "dettaglio": "13 eventi · revisione 61→62 · 2 revisioni conservate"
++    },
++    {
++      "esito": "PASS",
++      "prova": "importazione 3.7.5.2: campi piatti conservati",
++      "dettaglio": "posizione bottom · dimensione 73 · famiglia space_grotesk · colore #B59A62 · conflitti 0"
++    },
++    {
++      "esito": "NOT_TESTED",
++      "prova": "Teaser 02 ricostruito: gli stili arrivano nell'elemento",
++      "dettaglio": "fixture non inclusa"
++    }
++  ],
++  "versione_attesa": "3.7.5.3",
++  "fonte_versione_attesa": "parametro --versione-attesa",
++  "versione_strumento": "3.7.5.3",
++  "codice_uscita": 1
++}
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/14_log_verifica.txt b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/14_log_verifica.txt
+new file mode 100644
+index 0000000..4d69945
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/14_log_verifica.txt
+@@ -0,0 +1,78 @@
++
++[1m1[0m Installazione
++   [32mPASS[0m Presente: kora_studio
++   [32mPASS[0m Presente: kora_data
++   [32mPASS[0m Presente: assets
++   [32mPASS[0m Presente: .venv
++   [32mPASS[0m Presente: start.sh
++   ·  /tmp/rc4_ev/installazione
++   [33mWARN[0m Sistema non macOS · Linux 6.1.158+: ambiente di collaudo
++
++[1m2[0m Ambiente Python esistente (.venv riusata)
++   [32mPASS[0m Python della .venv · 3.11.2 · /tmp/rc4_ev/installazione/.venv/bin/python
++   [32mPASS[0m pip della .venv disponibile · 26.3.1
++
++[1m3[0m Dipendenze (verificate, NON aggiornate)
++   [32mPASS[0m Import: pyyaml
++   [32mPASS[0m Import: pydantic
++   [32mPASS[0m Import: jsonschema
++   [32mPASS[0m Import: python-dotenv
++   [32mPASS[0m Import: Pillow
++   [32mPASS[0m Import: numpy
++   [32mPASS[0m Import: requests
++   [32mPASS[0m Import: fastapi
++   [32mPASS[0m Import: uvicorn
++   [33mWARN[0m ffmpeg assente · brew install ffmpeg
++   [33mWARN[0m ffprobe assente · brew install ffmpeg
++   [32mPASS[0m Spazio libero · 18237 MB
++
++[1m4[0m Versione installata
++   [32mPASS[0m Versione del codice in cartella · 3.7.5.3
++   ·  la 3.7.5.3 risulta già in cartella
++
++[1m5[0m Dati, credenziali e firma sonora (sola lettura)
++   ·  progetti 0 · vault 0 file · database si
++   [33mWARN[0m Firma ufficiale non trovata in questa cartella · nessun file con SHA-256 d7d6ebae…52b2: non sarà toccata
++   ·  .env presente (contenuto mai letto né stampato) · Cartesia: chiave assente
++   [32mPASS[0m config.yaml presente · sarà conservato com'è
++   [32mPASS[0m Database integro (integrity_check) · /tmp/rc4_ev/installazione/kora_data/kora_studio.db
++   ·  progetti nel database: 3
++   [32mPASS[0m Progetto prj_5a32d5e07a presente · revisione 6
++
++[1m6[0m Processo in esecuzione sulla porta 8020
++   [33mWARN[0m Nessun processo sulla porta 8020 · il backend non è avviato (non è un errore)
++
++[1m7[0m Interfaccia già compilata
++   [32mPASS[0m Interfaccia presente · kora_studio/frontend/out/index.html · 22975 byte
++   [32mPASS[0m Risorse _next presenti · 33 file
++
++[1m8[0m Protezione del backup stabile 3.7.5
++   [33mWARN[0m Backup stabile 3.7.5 non trovato · ~/KORA_backup_3.7.5_20261218-222156: niente da proteggere
++
++[1m9[0m Stili importati nei progetti esistenti (sola lettura)
++   ·  strumento · diagnosi tipografica (verifica) · /tmp/kora_375.URAqg7/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/diagnosi_progetti_tipografia.py · versione 3.7.5.3 · sha256 70b37da243b65713…
++   ·  progetti: 3 · database 6718fa9f9271a323… (sola lettura)
++   ·     · prj_5a32d5e07a · prj_5a32d5e07a · rev 6 · testi 1 (con stile 1, senza stile 0) · classificazione: con_stile (tutti i testi hanno uno stile canonico) · non da reimportare
++   ·     · prj_4775e0f274 · prj_4775e0f274 · rev 6 · testi 1 (con stile 0, senza stile 1) · classificazione: stile_ereditato (lo stile è dichiarato in forma grezza: non è perso, non è canonico) · non da reimportare
++   ·     · prj_0614530f2c · prj_0614530f2c · rev 6 · testi 1 (con stile 0, senza stile 1) · classificazione: assenza_intenzionale (nessuno stile dichiarato: non c'era niente da perdere) · non da reimportare
++   ·     rapporto: /tmp/kora_375.URAqg7/tipografia_verifica.json
++   [32mPASS[0m Stili importati nei progetti (verifica, sola lettura) · tipografia_verifica.json · diagnosi_progetti_tipografia.py
++
++[1m9-bis[0m Firma sonora dei progetti (sola lettura)
++   ·  strumento · diagnosi firma (verifica) · /tmp/kora_375.URAqg7/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3752/diagnosi_firma_3752.py · versione 3.7.5.2 · sha256 062fc6031245365f…
++   [33mWARN[0m Diagnosi della firma (verifica) non riuscita · vedi /tmp/kora_375.URAqg7/diagnosi_firma_verifica.log
++   ·  strumento · collaudo firma (livello A) · /tmp/kora_375.URAqg7/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/collaudo_firma_3753.py · versione 3.7.5.3 · sha256 bcf19aa0ae451066…
++   [32mPASS[0m Collaudo della firma (livello A 3.7.5.3, fixture coerente nel processo di prova) · collaudo_firma_verifica.json · collaudo_firma_3753.py · versione 3.7.5.3
++
++[1mRapporto[0m verifica non distruttiva
++Traceback (most recent call last):
++  File "<stdin>", line 24, in <module>
++FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rc4_ev/home_verifica/KORA_verifica_3.7.5.2_20261221-102054.json'
++
++[1mRIEPILOGO[0m  KORA Studio Light 3.7.5.3 · /tmp/rc4_ev/installazione
++   PASS 25 · FAIL 0 · WARN 7
++   Dati:     kora_data non è mai stata sostituita
++   Tipografia: tipografia a posto (nessuna perdita effettiva di stile)
++   Esito: PASS con 7 avvisi.
++
++   ·  evidenze conservate in /tmp/rc4_ev/ev_verifica (codice di uscita 2)
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/15_log_applica.txt b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/15_log_applica.txt
+new file mode 100644
+index 0000000..0b68844
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/15_log_applica.txt
+@@ -0,0 +1,221 @@
++
++[1m1[0m Installazione
++   [32mPASS[0m Presente: kora_studio
++   [32mPASS[0m Presente: kora_data
++   [32mPASS[0m Presente: assets
++   [32mPASS[0m Presente: .venv
++   [32mPASS[0m Presente: start.sh
++   ·  /tmp/rc4_ev/installazione_app
++   [33mWARN[0m Sistema non macOS · Linux 6.1.158+: ambiente di collaudo
++
++[1m2[0m Ambiente Python esistente (.venv riusata)
++   [32mPASS[0m Python della .venv · 3.11.2 · /tmp/rc4_ev/installazione_app/.venv/bin/python
++   [32mPASS[0m pip della .venv disponibile · 26.3.1
++
++[1m3[0m Dipendenze (verificate, NON aggiornate)
++   [32mPASS[0m Import: pyyaml
++   [32mPASS[0m Import: pydantic
++   [32mPASS[0m Import: jsonschema
++   [32mPASS[0m Import: python-dotenv
++   [32mPASS[0m Import: Pillow
++   [32mPASS[0m Import: numpy
++   [32mPASS[0m Import: requests
++   [32mPASS[0m Import: fastapi
++   [32mPASS[0m Import: uvicorn
++   [33mWARN[0m ffmpeg assente · brew install ffmpeg
++   [33mWARN[0m ffprobe assente · brew install ffmpeg
++   [32mPASS[0m Spazio libero · 18031 MB
++
++[1m4[0m Versione installata
++   [32mPASS[0m Versione del codice in cartella · 3.7.5.3
++   ·  la 3.7.5.3 risulta già in cartella
++
++[1m5[0m Dati, credenziali e firma sonora (sola lettura)
++   ·  progetti 0 · vault 0 file · database si
++   [33mWARN[0m Firma ufficiale non trovata in questa cartella · nessun file con SHA-256 d7d6ebae…52b2: non sarà toccata
++   ·  .env presente (contenuto mai letto né stampato) · Cartesia: chiave assente
++   [32mPASS[0m config.yaml presente · sarà conservato com'è
++   [32mPASS[0m Database integro (integrity_check) · /tmp/rc4_ev/installazione_app/kora_data/kora_studio.db
++   ·  progetti nel database: 3
++   [32mPASS[0m Progetto prj_5a32d5e07a presente · revisione 6
++
++[1m6[0m Processo in esecuzione sulla porta 8021
++   [33mWARN[0m Nessun processo sulla porta 8021 · il backend non è avviato (non è un errore)
++
++[1m7[0m Interfaccia già compilata
++   [32mPASS[0m Interfaccia presente · kora_studio/frontend/out/index.html · 22975 byte
++   [32mPASS[0m Risorse _next presenti · 33 file
++
++[1m8[0m Protezione del backup stabile 3.7.5
++   [33mWARN[0m Backup stabile 3.7.5 non trovato · ~/KORA_backup_3.7.5_20261218-222156: niente da proteggere
++
++[1m9[0m Stili importati nei progetti esistenti (sola lettura)
++   ·  strumento · diagnosi tipografica (verifica) · /tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/diagnosi_progetti_tipografia.py · versione 3.7.5.3 · sha256 70b37da243b65713…
++   ·  progetti: 3 · database 6718fa9f9271a323… (sola lettura)
++   ·     · prj_5a32d5e07a · prj_5a32d5e07a · rev 6 · testi 1 (con stile 1, senza stile 0) · classificazione: con_stile (tutti i testi hanno uno stile canonico) · non da reimportare
++   ·     · prj_4775e0f274 · prj_4775e0f274 · rev 6 · testi 1 (con stile 0, senza stile 1) · classificazione: stile_ereditato (lo stile è dichiarato in forma grezza: non è perso, non è canonico) · non da reimportare
++   ·     · prj_0614530f2c · prj_0614530f2c · rev 6 · testi 1 (con stile 0, senza stile 1) · classificazione: assenza_intenzionale (nessuno stile dichiarato: non c'era niente da perdere) · non da reimportare
++   ·     rapporto: /tmp/kora_375.BZw0HC/tipografia_verifica.json
++   [32mPASS[0m Stili importati nei progetti (verifica, sola lettura) · tipografia_verifica.json · diagnosi_progetti_tipografia.py
++
++[1m9-bis[0m Firma sonora dei progetti (sola lettura)
++   ·  strumento · diagnosi firma (verifica) · /tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3752/diagnosi_firma_3752.py · versione 3.7.5.2 · sha256 062fc6031245365f…
++   [33mWARN[0m Diagnosi della firma (verifica) non riuscita · vedi /tmp/kora_375.BZw0HC/diagnosi_firma_verifica.log
++   ·  strumento · collaudo firma (livello A) · /tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/collaudo_firma_3753.py · versione 3.7.5.3 · sha256 bcf19aa0ae451066…
++   [32mPASS[0m Collaudo della firma (livello A 3.7.5.3, fixture coerente nel processo di prova) · collaudo_firma_verifica.json · collaudo_firma_3753.py · versione 3.7.5.3
++
++[1m8[0m Pacchetto ufficiale
++
++[1m9[0m Contenuto del pacchetto
++   [32mPASS[0m Impronte SHA-256 del pacchetto · 1034 file verificati
++   [32mPASS[0m Il pacchetto dichiara la versione · 3.7.5.3
++   [32mPASS[0m Interfaccia compilata inclusa nel pacchetto · 47 file
++   [32mPASS[0m Collaudo e fixture inclusi · 15 file
++   [32mPASS[0m Test inclusi nel pacchetto · 296 file · tests/conftest.py presente
++   [32mPASS[0m I sette moduli nuovi sono nel pacchetto · V11–V14 · A20–A22
++   [32mPASS[0m Fixture dei test incluse · 1 file
++   [32mPASS[0m Strumenti 3753 inclusi · diagnosi · confronto · manifest
++
++[1m9b[0m Protezione del backup stabile 3.7.5 e impronta dei dati
++   [33mWARN[0m Backup stabile 3.7.5 non trovato · ~/KORA_backup_3.7.5_20261218-222156: niente da proteggere
++   [32mPASS[0m Impronta di kora_data registrata (prima) · progetti, esportazioni, materiali, firma · afe7e43efb3a8cdd…
++   ·  strumento · diagnosi tipografica (prima) · /tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/diagnosi_progetti_tipografia.py · versione 3.7.5.3 · sha256 70b37da243b65713…
++   ·  progetti: 3 · database 6718fa9f9271a323… (sola lettura)
++   ·     · prj_5a32d5e07a · prj_5a32d5e07a · rev 6 · testi 1 (con stile 1, senza stile 0) · classificazione: con_stile (tutti i testi hanno uno stile canonico) · non da reimportare
++   ·     · prj_4775e0f274 · prj_4775e0f274 · rev 6 · testi 1 (con stile 0, senza stile 1) · classificazione: stile_ereditato (lo stile è dichiarato in forma grezza: non è perso, non è canonico) · non da reimportare
++   ·     · prj_0614530f2c · prj_0614530f2c · rev 6 · testi 1 (con stile 0, senza stile 1) · classificazione: assenza_intenzionale (nessuno stile dichiarato: non c'era niente da perdere) · non da reimportare
++   ·     rapporto: /tmp/kora_375.BZw0HC/tipografia_prima.json
++   [32mPASS[0m Stili importati nei progetti (prima, sola lettura) · tipografia_prima.json · diagnosi_progetti_tipografia.py
++   ·  strumento · diagnosi firma (prima) · /tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3752/diagnosi_firma_3752.py · versione 3.7.5.2 · sha256 062fc6031245365f…
++   [33mWARN[0m Diagnosi della firma (prima) non riuscita · vedi /tmp/kora_375.BZw0HC/diagnosi_firma_prima.log
++
++[1m10[0m Chiusura controllata del backend
++   [32mPASS[0m Nessun processo KORA attivo sulla porta 8021
++
++[1m11[0m Backup completo (bloccante)
++   [32mPASS[0m Dati e materiali copiati · dati.tar.gz · 5276851 byte
++   [32mPASS[0m Copia calda del database verificata · integrity_check=ok progetti=3 
++   [32mPASS[0m Backup completo e verificato · ~/KORA_backup_3.7.5.3_20261221-102057 · codice 66805110 byte
++
++[1m12[0m Sostituzione del codice sul posto
++   ·  kora_studio sostituita
++   ·  lib sostituita
++   ·  tools sostituita
++   ·  pipeline_defs sostituita
++   ·  schemas sostituita
++   ·  skills sostituita
++   ·  styles sostituita
++   ·  tests sostituita
++   [32mPASS[0m Codice sostituito sul posto · kora_data, assets, .env, config.yaml e .venv non toccati
++
++[1m13[0m Verifica del codice nuovo (con la .venv esistente)
++   [32mPASS[0m Versione in cartella · 3.7.5.3
++   [32mPASS[0m Interfaccia compilata in cartella · 47 file
++   [32mPASS[0m Tutti i moduli richiesti importabili con la .venv · nessuna dipendenza aggiornata
++
++[1m14[0m Backup dei dati nel formato di manutenzione (serve alla migrazione)
++   [32mPASS[0m Backup dei dati nel formato di manutenzione · database, progetti, materiali, configurazioni, firma
++
++[1m15[0m Conservazione di dati, credenziali e firma
++   [33mWARN[0m Firma ufficiale non presente in questa installazione · niente da confrontare
++   [32mPASS[0m .env e credenziali intatti
++   [32mPASS[0m config.yaml intatto
++   [32mPASS[0m Materiali conservati · 0 file
++   [32mPASS[0m Progetti conservati · 0
++   [32mPASS[0m Nessuna chiamata a Cartesia · in tutto l'aggiornamento: chiave rimossa dai sottoprocessi
++
++[1m15b[0m I progetti esistenti non sono stati riscritti
++   [32mPASS[0m kora_data identica prima e dopo (log esclusi) · afe7e43efb3a8cdd… · nessun progetto toccato
++   [32mPASS[0m Database identico byte per byte prima e dopo · 6718fa9f9271a323… · nessuna revisione scritta
++   ·  strumento · diagnosi tipografica (dopo) · /tmp/rc4_ev/installazione_app/tools/collaudo_3753/diagnosi_progetti_tipografia.py · versione 3.7.5.3 · sha256 70b37da243b65713…
++   ·  progetti: 3 · database 6718fa9f9271a323… (sola lettura)
++   ·     · prj_5a32d5e07a · prj_5a32d5e07a · rev 6 · testi 1 (con stile 1, senza stile 0) · classificazione: con_stile (tutti i testi hanno uno stile canonico) · non da reimportare
++   ·     · prj_4775e0f274 · prj_4775e0f274 · rev 6 · testi 1 (con stile 0, senza stile 1) · classificazione: stile_ereditato (lo stile è dichiarato in forma grezza: non è perso, non è canonico) · non da reimportare
++   ·     · prj_0614530f2c · prj_0614530f2c · rev 6 · testi 1 (con stile 0, senza stile 1) · classificazione: assenza_intenzionale (nessuno stile dichiarato: non c'era niente da perdere) · non da reimportare
++   ·     rapporto: /tmp/rc4_ev/installazione_app/kora_data/logs/aggiornamento_3.7.5.2/tipografia_progetti_20261221-102057.json
++   [32mPASS[0m Stili importati nei progetti (dopo, sola lettura) · tipografia_progetti_20261221-102057.json · diagnosi_progetti_tipografia.py
++   ·  strumento · confronto progetti prima/dopo · /tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/confronta_rapporti.py · versione 3.7.5.3 · sha256 85e1eda9fc07e9eb…
++   [32mPASS[0m Progetti e stili identici prima e dopo · confronto per campo, non per uguaglianza grezza · /tmp/kora_375.BZw0HC/confronto_20261221-102057.json
++   ·  strumento · diagnosi firma (dopo) · /tmp/rc4_ev/installazione_app/tools/collaudo_3752/diagnosi_firma_3752.py · versione 3.7.5.2 · sha256 062fc6031245365f…
++   [33mWARN[0m Diagnosi della firma (dopo) non riuscita · vedi /tmp/kora_375.BZw0HC/diagnosi_firma_dopo.log
++   [33mWARN[0m Confronto della firma prima/dopo · rapporti di diagnosi mancanti
++   ·  strumento · collaudo firma (livello A) · /tmp/rc4_ev/installazione_app/tools/collaudo_3753/collaudo_firma_3753.py · versione 3.7.5.3 · sha256 bcf19aa0ae451066…
++   [32mPASS[0m Collaudo della firma (livello A 3.7.5.3, fixture coerente nel processo di prova) · collaudo_firma_20261221-102057.json · collaudo_firma_3753.py · versione 3.7.5.3
++   [33mWARN[0m Backup stabile 3.7.5 non trovato · ~/KORA_backup_3.7.5_20261218-222156: niente da proteggere
++
++[1m16[0m Avvio saltato (--no-avvio)
++   [33mWARN[0m Backend non avviato · richiesto --no-avvio
++
++[1m17[0m Collaudo con .venv/bin/python
++   [32mPASS[0m Collaudo e fixture copiati nell'installazione · 15 file
++   ·  strumento · collaudo dell'installazione · /tmp/kora_375.BZw0HC/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/collaudo_installazione_3753.py · versione 3.7.5.3 · sha256 f5236a302abdca31…
++   ·  interprete: /tmp/rc4_ev/installazione_app/.venv/bin/python (esplicito)
++   [31mFAIL[0m Collaudo dell'installazione · vedi /tmp/kora_375.BZw0HC/collaudo.log
++      versione attesa: 3.7.5.3 — fonte: parametro --versione-attesa
++      controlli: quelli del collaudo 3.7.5.2, invariati (strumento: collaudo_installazione_3752.py)
++      
++      collaudo dell'installazione: /tmp/rc4_ev/installazione_app
++      interprete: /tmp/rc4_ev/installazione_app/.venv/bin/python
++      
++         [32mPASS[0m interprete .venv/bin/python · in esecuzione: /tmp/rc4_ev/installazione_app/.venv/bin/python
++         [32mPASS[0m versione del codice · dichiarata: 3.7.5.3
++         [32mPASS[0m codice 3.7.5.2: fonte canonica della decisione · kora_studio/agents/firma.py · «kora-firma-sonora/1» trovato
++         [32mPASS[0m codice 3.7.5.2: decisione a tre stati · kora_studio/agents/firma.py · «def decisione» trovato
++         [32mPASS[0m codice 3.7.5.2: libreria delle firme · kora_studio/agents/signature_library.py · «kora-signature-library/1» trovato
++         [32mPASS[0m codice 3.7.5.2: sintesi spenta (nessuna chiamata) · kora_studio/agents/signature_library.py · «SINTESI_ABILITATA = False» trovato
++         [32mPASS[0m codice 3.7.5.2: comando per progetto nel Mixer · kora_studio/agents/mixer.py · «def imposta_firma» trovato
++         [32mPASS[0m codice 3.7.5.2: impronta della firma nella cache · kora_studio/agents/director.py · «def firma_impronta» trovato
++         [32mPASS[0m codice 3.7.5.2: nodo audio nell'impronta del render · kora_studio/agents/render_state.py · «"audio"» trovato
++         [32mPASS[0m codice 3.7.5.2: rotta per progetto · kora_studio/api/app.py · «/api/projects/{project_id}/firma» trovato
++         [32mPASS[0m codice 3.7.5.2: vocabolario delle famiglie (3.7.5.1) · kora_studio/agents/testi.py · «FAMIGLIE_DA_PROTOCOLLO» trovato
++         [32mPASS[0m codice 3.7.5.2: importazione dei campi piatti (3.7.5.1) · kora_studio/agents/testi.py · «def stile_da_import» trovato
++         [32mPASS[0m codice 3.7.5.2: precedenza per campo e per ambito (3.7.5.1) · kora_studio/agents/typography.py · «_FORZA_AMBITO» trovato
++         [32mPASS[0m codice 3.7.5.2: contrasto su autorizzazione (3.7.5.1) · kora_studio/agents/text_contrast.py · «autorizzazione» trovato
++         [32mPASS[0m firma: stati dichiarati · non_specificata · attiva · disattivata
++         [32mPASS[0m firma: predefinita dei nuovi Reel accesa (A.4) · True
++         [32mPASS[0m firma: decisione senza scrittura e senza chiamate · stato non_specificata · origine predefinita_brand · 0 chiamate
++         [32mPASS[0m libreria: sintesi spenta · nessuna sintesi da questa versione
++         [32mPASS[0m libreria: la sintesi rifiuta (0 chiamate) · sintesi non disponibile in questa versione: l'architettura della libreria è pron
++         [32mPASS[0m interfaccia compilata · index.html 22975 byte
++         [32mPASS[0m risorse _next · 33 file
++         [32mPASS[0m moduli Python importabili con questa .venv · tutti
++         [32mPASS[0m database integro · integrity_check: ok
++         [32mPASS[0m progetti nel database · 3 progetti
++         [33mNOT_TESTED[0m firma sonora ufficiale · nessun file audio della firma in questa installazione
++         [32mPASS[0m .env presente e non letto · sha256 a1a1eff072fbcd78… · contenuto mai aperto
++         [32mPASS[0m chiave Cartesia assente nell'ambiente di collaudo · nessuna chiamata possibile
++         [32mPASS[0m stili importati nei progetti esistenti · 3 progetti · testi con stile 1 · importati senza stile 0 · da reimportare: prj_4775e0f274
++         [32mPASS[0m progetto reale presente · prj_5a32d5e07a · revisione 6
++         [32mPASS[0m progetto reale: dry-run eseguito · scene da migrare 1 · già migrate 0 · elementi da creare 1 · da verificare 0 · scrive False
++         [31mFAIL[0m progetto reale: ciclo migrazione su copia · no such column: preferences_json
++         [32mPASS[0m database reale non modificato dal collaudo · 6718fa9f9271a323… letto e basta
++         [32mPASS[0m fixture del progetto incluse · prj_5a32d5e07a_estratto.json · revisione 61
++         [32mPASS[0m fixture: ciclo completo dry-run → migrazione → rollback · 13 eventi · revisione 61→62 · 2 revisioni conservate
++
++[1m18[0m Dry-run della migrazione (prj_5a32d5e07a) — NESSUNA SCRITTURA
++   ·  comando: .venv/bin/python -m kora_studio.manutenzione dry-run --progetto prj_5a32d5e07a
++   [32mPASS[0m Dry-run eseguito (nessuna scrittura) · /tmp/rc4_ev/installazione_app/kora_data/logs/aggiornamento_3.7.5.2/dry_run_prj_5a32d5e07a_20261221-102057.json
++   ·  progetto   : prj_5a32d5e07a — prj_5a32d5e07a
++   ·  revisione  : 6
++   ·  impronta   : 05fe000be7a54489
++   ·  scene_da_migrare   : 1
++   ·  scene_gia_migrate  : 0
++   ·  elementi_da_creare : 1
++   ·  ambigue            : 0
++   ·  stato da materializzare: 8
++   ·  scrive    : False
++
++[1mRIEPILOGO[0m  KORA Studio Light 3.7.5.3 · /tmp/rc4_ev/installazione_app
++   PASS 56 · FAIL 1 · WARN 14
++   Backup:   /tmp/rc4_ev/home_applica/KORA_backup_3.7.5.3_20261221-102057/MANIFEST.txt
++   Rollback: bash "/home/user/OpenMontage/aggiorna_kora_3.7.5.3.sh" --rollback "/tmp/rc4_ev/home_applica/KORA_backup_3.7.5.3_20261221-102057" --cartella "/tmp/rc4_ev/installazione_app"
++   Dati:     kora_data non è mai stata sostituita
++   Tipografia: tipografia a posto (nessuna perdita effettiva di stile)
++   Esito: FAIL — le righe FAIL qui sopra dicono cosa non è andato.
++
++  Il progetto NON è stato migrato. Per applicare, dopo aver letto il rapporto:
++     bash "/home/user/OpenMontage/aggiorna_kora_3.7.5.3.sh" --migra --rapporto "/tmp/rc4_ev/installazione_app/kora_data/logs/aggiornamento_3.7.5.2/dry_run_prj_5a32d5e07a_20261221-102057.json" --cartella "/tmp/rc4_ev/installazione_app"
++  e, se il rapporto va bene:
++     bash "/home/user/OpenMontage/aggiorna_kora_3.7.5.3.sh" --migra --approva --rapporto "/tmp/rc4_ev/installazione_app/kora_data/logs/aggiornamento_3.7.5.2/dry_run_prj_5a32d5e07a_20261221-102057.json" --cartella "/tmp/rc4_ev/installazione_app"
++
++   ·  evidenze conservate in /tmp/rc4_ev/ev_applica (codice di uscita 1)
+diff --git a/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/16_ab_regola_tipografia.json b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/16_ab_regola_tipografia.json
+new file mode 100644
+index 0000000..7e495fc
+--- /dev/null
++++ b/master_roadmap_v2/fase0ter_moduloA/rc4/evidenze/16_ab_regola_tipografia.json
+@@ -0,0 +1,89 @@
++{
++ "prova": "la stessa installazione (tre progetti storici) letta dai due strumenti",
++ "3.7.5.2": {
++  "strumento": "tools/collaudo_3752/diagnosi_progetti_tipografia.py",
++  "regola": "qualunque testo senza stile ⇒ da reimportare",
++  "da_reimportare": [
++   {
++    "id": "prj_4775e0f274",
++    "titolo": "prj_4775e0f274",
++    "importati_senza_stile": 0,
++    "testi_dichiarati_non_canonici": 1
++   }
++  ],
++  "per_progetto": [
++   {
++    "id": "prj_5a32d5e07a",
++    "testi": 1,
++    "testi_senza_stile": 0,
++    "testi_dichiarati_non_canonici": 0,
++    "reimport_consigliato": false
++   },
++   {
++    "id": "prj_4775e0f274",
++    "testi": 1,
++    "testi_senza_stile": 1,
++    "testi_dichiarati_non_canonici": 1,
++    "reimport_consigliato": true
++   },
++   {
++    "id": "prj_0614530f2c",
++    "testi": 1,
++    "testi_senza_stile": 1,
++    "testi_dichiarati_non_canonici": 0,
++    "reimport_consigliato": false
++   }
++  ]
++ },
++ "3.7.5.3": {
++  "strumento": "tools/collaudo_3753/diagnosi_progetti_tipografia.py",
++  "regola": "perdita_effettiva > 0",
++  "da_reimportare": [],
++  "classificazione": {
++   "perdita_effettiva": 0,
++   "stile_ereditato": 1,
++   "assenza_intenzionale": 1,
++   "non_verificabile": 0
++  },
++  "verdetto": "tipografia a posto (nessuna perdita effettiva di stile)",
++  "per_progetto": [
++   {
++    "id": "prj_5a32d5e07a",
++    "testi": 1,
++    "testi_senza_stile": 0,
++    "classificazione_testi": {
++     "perdita_effettiva": 0,
++     "stile_ereditato": 0,
++     "assenza_intenzionale": 0,
++     "non_verificabile": 0
++    },
++    "reimport_consigliato": false
++   },
++   {
++    "id": "prj_4775e0f274",
++    "testi": 1,
++    "testi_senza_stile": 1,
++    "classificazione_testi": {
++     "perdita_effettiva": 0,
++     "stile_ereditato": 1,
++     "assenza_intenzionale": 0,
++     "non_verificabile": 0
++    },
++    "reimport_consigliato": false
++   },
++   {
++    "id": "prj_0614530f2c",
++    "testi": 1,
++    "testi_senza_stile": 1,
++    "classificazione_testi": {
++     "perdita_effettiva": 0,
++     "stile_ereditato": 0,
++     "assenza_intenzionale": 1,
++     "non_verificabile": 0
++    },
++    "reimport_consigliato": false
++   }
++  ]
++ },
++ "conclusione": "il sintomo del Mac («tre progetti da reimportare con zero testi senza stile») è della regola, non dei dati: il 3.7.5.2 segnala prj_4775e0f274, il 3.7.5.3 lo classifica stile_ereditato e non chiede alcun reimport"
++}
+diff --git a/tests/kora_studio/test_moduloA_v22.py b/tests/kora_studio/test_moduloA_v22.py
+index 9239612..a733936 100644
+--- a/tests/kora_studio/test_moduloA_v22.py
++++ b/tests/kora_studio/test_moduloA_v22.py
+@@ -45,9 +45,15 @@ def test_lo_script_dichiara_la_versione_e_il_pacchetto() -> None:
+ def test_la_diagnosi_prima_usa_il_codice_del_pacchetto_nuovo() -> None:
+     testo = AGGIONA.read_text(encoding="utf-8")
+     assert "tools/collaudo_3753/diagnosi_progetti_tipografia.py" in testo
+-    prima_del_vecchio = testo.index("tools/collaudo_3753/diagnosi_progetti_tipografia.py")
+-    vecchio = testo.index("tools/collaudo_3752/diagnosi_progetti_tipografia.py")
+-    assert prima_del_vecchio < vecchio, "lo strumento nuovo deve essere cercato per primo"
++    # RC4: l'aspettativa cambia perché cambia il codice, non perché la prova è
++    # stata indebolita. Prima si verificava un *ordine* di ricerca (3753 prima
++    # del 3752) perché il ripiego esisteva; adesso il ripiego sulla diagnosi
++    # del 3.7.5.2 è stato rimosso — era lui a dire «tre progetti da
++    # reimportare» con zero testi senza stile. L'invariante nuovo è più forte:
++    # quel percorso non deve comparire affatto nell'installer.
++    assert "tools/collaudo_3752/diagnosi_progetti_tipografia.py" not in testo, (
++        "la diagnosi tipografica non deve poter ripiegare sullo strumento 3.7.5.2"
++    )
+ 
+ 
+ def test_il_confronto_e_per_campo_non_booleano() -> None:
 diff --git a/tests/kora_studio/test_rc4_installer_strumenti.py b/tests/kora_studio/test_rc4_installer_strumenti.py
 new file mode 100644
 index 0000000..b647a29
