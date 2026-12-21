@@ -1,0 +1,55 @@
+KORA Studio Light 3.7.5.3 — RC3
+Aggiornamento per macOS Intel — deposito del 2026-11-19
+================================================================
+
+CHE COSA C'E' IN QUESTA CARTELLA
+--------------------------------
+  KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip      il pacchetto (usare QUESTO)
+  KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip.sha256   la sua impronta
+  08_RAPPORTO_TECNICO_RC3.md     rapporto tecnico (che cosa è stato corretto e come si prova)
+  09_MATRICE_RC3.md              matrice anomalia · causa · correzione · prova
+  10_PROCEDURE_RC3.md            come si aggiorna e si collauda la copia isolata
+  11_EVIDENZE_RC3.md             indice delle 19 evidenze, con SHA-256
+  07_pytest_rc3.xml              JUnit delle 16 prove aggiunte
+  SUPERATO_97d5017_...zip        build precedente, conservata: NON va usata per installare
+
+CIFRE UFFICIALI DEL PACCHETTO (una sola build ufficiale)
+-------------------------------------------------------
+  file      KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip
+  byte      3 888 282
+  sha256    336413082eee4485213a920837e7e576d63f9e05061aa29e4383b849b25080f2
+  commit    d46ed0c  (antenato del ramo pubblicato arena/36db4987-openmontage)
+  verifica  verifica_pacchetto.py --commit d46ed0c  ->  ok: true,
+            1005 file identici all'albero del commit, 0 diversi, 0 assenti
+  prova     prova_copia_isolata_3753.sh -> 19 controlli, 19 PASS, 0 FAIL
+
+PRIMA DI APRIRE L'ARCHIVIO
+--------------------------
+  shasum -a 256 -c KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip.sha256
+  # deve rispondere: ..._rc3.zip: OK
+Poi si estrae, e si lavora su una COPIA isolata: mai sull'installazione in uso.
+La procedura completa è in 10_PROCEDURE_RC3.md.
+
+CHE COSA E' CAMBIATO IN QUESTA REVISIONE (rispetto al deposito precedente)
+--------------------------------------------------------------------------
+1. Una sola build ufficiale. Le due impronte circolate prima (97d5017... e
+   2370e3be...) erano lo stesso contenuto: la sola differenza era la riga del
+   commit nel manifest (1031 voci identiche su 1032, nessun file in più o in meno).
+   Il confronto è rifacibile con tools/collaudo_3753/confronta_pacchetti.py.
+2. Il manifest cita ora il commit d46ed0c, che è un antenato del ramo pubblicato:
+   il riferimento si risolve (prima citava un commit non più sul ramo, da cui il 404).
+3. Confronto PRE/POST per identità su tests/kora_studio: 985 prove comuni con
+   esito invariato, 16 nuove tutte PASS, 0 sparite. È stata trovata UNA
+   regressione (due prove preesistenti misuravano la vecchia regola tipografica,
+   corretta dalla MAC-06): corretta e dichiarata, non nascosta.
+4. Documenti corretti: la prova B5 è una composizione AUDIO (mix su WAV), non un
+   rendering video; l'impronta si verifica PRIMA di estrarre; la baseline 3.7.5.2
+   si dichiara, non si indovina; percorsi isolati, dati in sola lettura, nessuna
+   chiamata ai provider.
+
+CHE COSA NON E' STATO FATTO
+---------------------------
+  Nessuna installazione sul Mac del PO, nessuna dichiarazione «pronta per la
+  produzione», nessun Modulo B. Le prove che richiedono il Mac (asset autentico,
+  ffmpeg, database vero) restano NOT_TESTED finché non le esegue chi ha la macchina:
+  il comando è pronto in 10_PROCEDURE_RC3.md §3.

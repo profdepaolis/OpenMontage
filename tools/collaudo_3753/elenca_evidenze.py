@@ -44,6 +44,7 @@ DESCRIZIONI = {
     "08_prova_copia_isolata_rc3.log": "log della prova su copia isolata",
     "09_verifiche_pacchetto.json": "verifica del pacchetto contro l'albero del commit: manifest, SHA256SUMS, file identici/diversi/assenti",
     "10_confronto_due_build.json": "confronto delle due build RC3 per SHA-256 delle voci: 1031 identiche, 1 diversa (il manifest), verdetto `solo_manifest`",
+    "10_confronto_due_build.md": "versione leggibile del confronto: perché le impronte degli archivi differiscono e che cosa si confronta al loro posto",
     "10bis_ricostruzione_vs_ufficiale.json": "ricostruzione della build dal commit contro il pacchetto ufficiale: 1032 voci identiche (l'impronta dell'archivio non è deterministica, il contenuto sì)",
     "12_pre_pytest_389a6c7_antenato.xml": "JUnit PRE: `tests/kora_studio` sull'albero di partenza (986 prove)",
     "12_post_pytest_389a6c7.xml": "JUnit POST definitivo: `tests/kora_studio` sull'albero corretto (1002 prove)",
@@ -59,7 +60,7 @@ def sha256(percorso: Path) -> str:
     return impronta.hexdigest()
 
 
-def genera(cartella: Path, uscita: Path) -> Path:
+def genera(cartella: Path, uscita: Path, data: str) -> Path:
     file_evidenze = sorted(
         percorso
         for percorso in cartella.iterdir()
@@ -68,7 +69,7 @@ def genera(cartella: Path, uscita: Path) -> Path:
     righe = [
         "# 11 — Evidenze RC3, elenco verificabile",
         "",
-        f"Generato da `tools/collaudo_3753/elenca_evidenze.py` il {date.today().isoformat()} "
+        f"Generato da `tools/collaudo_3753/elenca_evidenze.py` il {data} "
         f"· cartella `rc3/evidenze/` · **{len(file_evidenze)} file**.",
         "",
         "Ogni riga si verifica con `shasum -a 256 <file>` dalla cartella `rc3/evidenze/`: "
@@ -79,8 +80,9 @@ def genera(cartella: Path, uscita: Path) -> Path:
     ]
     for percorso in file_evidenze:
         descrizione = DESCRIZIONI.get(percorso.name, "—")
+        dimensione = f"{percorso.stat().st_size:,}".replace(",", ".")
         righe.append(
-            f"| `{percorso.name}` | {percorso.stat().st_size:,} | `{sha256(percorso)}` | {descrizione} |".replace(",", ".")
+            f"| `{percorso.name}` | {dimensione} | `{sha256(percorso)}` | {descrizione} |"
         )
     righe += [
         "",
@@ -97,12 +99,17 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Elenco verificabile delle evidenze RC3")
     parser.add_argument("--cartella", type=Path, default=CARTELLA_PREDEFINITA)
     parser.add_argument("--out", type=Path, default=USCITA_PREDEFINITA)
+    parser.add_argument(
+        "--data",
+        default=date.today().isoformat(),
+        help="data da scrivere nell'intestazione (default: oggi secondo la macchina)",
+    )
     args = parser.parse_args(argv)
 
     if not args.cartella.is_dir():
         print(f"cartella assente: {args.cartella}")
         return 2
-    uscita = genera(args.cartella, args.out)
+    uscita = genera(args.cartella, args.out, args.data)
     print(f"scritto: {uscita} · {uscita.stat().st_size} byte")
     return 0
 

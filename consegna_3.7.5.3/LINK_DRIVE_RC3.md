@@ -1,63 +1,72 @@
 # Deposito RC3 — KORA Studio Light 3.7.5.3
 
 Cartella Drive ufficiale: `1eFLI_WOkdm7lKhW2llsBxxPKZ_G_i6E2`
-Sottocartella **dedicata** (nuova, nessun file sovrascritto):
-[`RC3 — 3.7.5.3 (2026-11-19)`](https://drive.google.com/drive/folders/1Rdp_JxkEB7utokv8SaWXSULyMGmlnjmj)
+Sottocartella **dedicata**: [`RC3 — 3.7.5.3 (2026-11-19)`](https://drive.google.com/drive/folders/1Rdp_JxkEB7utokv8SaWXSULyMGmlnjmj)
+· cartella precedente dell'addendum RC `1E9lRzzm-ahTvEIBrLlIKc9m02fK2WEOK`: intatta.
 
-## Pacchetto
+## Artefatto ufficiale — uno solo
 
 | voce | valore |
 |---|---|
 | file | `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip` |
-| **build depositata su Drive** | 3 876 774 byte · SHA-256 `97d50172610021eb2b88be9afebb1adda21663765c302cd181cf040dcf2314f5` |
-| Drive file id | `12Ctc4WwyIGHexxfXEKqxRoyohB2wwxwZ` |
-| **build nel repository** | 3 876 775 byte · SHA-256 `2370e3be8367dbfb1214d903300b0778a2ef73932625285deb4b6e3c442712b1` |
-| ramo | `arena/36db4987-openmontage`, base `491e36c`; il commit del pacchetto è quello che contiene questo file (`git log -1 -- consegna_3.7.5.3/LINK_DRIVE_RC3.md`) |
-| riga «commit» nel manifest | riferimento del **commit di build**, non più raggiungibile perché gli amend successivi hanno riscritto il ramo. La corrispondenza va letta sui file, non su quella riga: `verifica_pacchetto.py` dà `ok: true` con 1002 file identici all'albero del tip, 0 diversi, 0 assenti. |
+| byte | **3 888 282** |
+| SHA-256 | `336413082eee4485213a920837e7e576d63f9e05061aa29e4383b849b25080f2` |
+| commit di build | `d46ed0c` — **antenato** del ramo pubblicato `arena/36db4987-openmontage` |
+| Drive file id | `1FTb6l5jwk8ZvCGptcHs30VBy63sTlQVa` |
+| `.sha256` (Drive) | `1fSQlzivGQu39sQuokBJ_ZtQZgOx4nutB` |
+| `verifica_pacchetto.py --commit d46ed0c` | `ok: true` — 1005 file identici all'albero del commit, 0 diversi, 0 assenti |
+| `prova_copia_isolata_3753.sh` | 19 controlli · 19 PASS · 0 FAIL |
 
-> **Perché due impronte.** Il pacchetto è stato ricostruito dopo il commit
-> finale, per far coincidere la riga del commit nel manifest con l'albero
-> pubblicato. Il codice, l'installer, gli strumenti di collaudo e i documenti
-> dentro i due archivi sono gli stessi; cambia la sola intestazione del
-> manifest (`MANIFEST_SHA256.md`: commit e data di scrittura). Entrambe le
-> build passano `verifica_pacchetto.py` (`ok: true`, 1002 file identici al
-> commit) e `prova_copia_isolata_3753.sh` (19/19). Il servizio Drive ha
-> rifiutato il nuovo trasferimento per limite di quota di questa sessione: la
-> build depositata resta quella con SHA-256 `97d5017…`, coerente con il file
-> `.sha256` accanto e con `LEGGIMI_RC3.txt`. Chi preferisce la ricostruzione
-> esatta al commit `fdf3a4e` la prende dal repository e verifica il proprio
-> `.sha256`; nessuna delle due è più «corretta» dell'altra quanto al contenuto
-> funzionale, e questo è dichiarato invece di essere nascosto.
+Il pacchetto non contiene la propria impronta (autoreferenzialità): le cifre stanno
+qui e nel file `.sha256` accanto, e sono le stesse del deposito.
+
+### Perché questa cifra e non `97d5017…` o `2370e3be…`
+
+Sono la **stessa release**: due build prodotte in momenti diversi, con la riga del
+commit nel manifest diversa e nient'altro. Confronto sui byte decompressi
+(`confronta_pacchetti.py`, evidenza `10_confronto_due_build.json`): 1032 voci comuni,
+**1031 identiche**, 1 diversa (`MANIFEST_SHA256.md`, 114 577 byte da entrambe le parti),
+nessun file aggiunto o rimosso — verdetto `solo_manifest`.
+
+L'impronta di un `.zip` non è un'identità del contenuto: ricostruendo la build dal
+commit si ottengono gli stessi byte di contenuto ma un archivio con SHA-256 diverso
+(`10bis_ricostruzione_vs_ufficiale.json`: **1032 voci su 1032 identiche**). Per questo
+la verifica si fa sui file (`verifica_pacchetto.py`) e il confronto fra pacchetti sulle
+voci (`confronta_pacchetti.py`).
+
+Le due build precedenti **non sono cancellate**: quella da 3 876 774 byte è rinominata
+`SUPERATO_97d5017_…` nella stessa cartella, con descrizione che dice di non usarla per
+installare. Così la storia resta leggibile e non c'è ambiguità su che cosa si installa.
 
 ## Contenuto della sottocartella
 
 | file | Drive id | nota |
 |---|---|---|
-| `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip` | `12Ctc4WwyIGHexxfXEKqxRoyohB2wwxwZ` | pacchetto completo |
-| `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip.sha256` | `1W1f6-5Mtng_QgsAPH2Yo01hGMtpFS-_R` | impronta |
-| `08_RAPPORTO_TECNICO_RC3.md` | `1YoAEm41hory8AFC5quJcvXKChVeIz13K` | rapporto consolidato |
+| `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip` | `1FTb6l5jwk8ZvCGptcHs30VBy63sTlQVa` | pacchetto ufficiale (3 888 282 byte) |
+| `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip.sha256` | `1fSQlzivGQu39sQuokBJ_ZtQZgOx4nutB` | impronta ufficiale |
+| `LEGGIMI_RC3.txt` | `1GdgSUcB9XscEHPeKbMfhe8WTuWovRM0b` | indice rapido, cifre ufficiali, che cosa è cambiato |
+| `08_RAPPORTO_TECNICO_RC3.md` | `1YoAEm41hory8AFC5quJcvXKChVeIz13K` | rapporto consolidato (§11: repliche sulle evidenze) |
 | `09_MATRICE_RC3.md` | `1rLx2ndBhnujiHciubjUZNcqmOqswTNSy` | matrice anomalie/cause/correzioni/prove |
 | `10_PROCEDURE_RC3.md` | `1kFzdYHEbxD8C5B7yYJlAo2dk8q-DtECW` | copia isolata, collaudo Mac, rollback |
-| `11_EVIDENZE_RC3.md` | `1tiCmo582g8Rpo6Spz7UDeNRI0c2Mh5sJ` | indice delle evidenze con SHA-256 |
-| `07_pytest_rc3.xml` | `1yNlMwpSZOGVbTc3W_gVxXpsNd7ZcobOc` | JUnit delle 16 prove |
-| `LEGGIMI_RC3.txt` | `1GdgSUcB9XscEHPeKbMfhe8WTuWovRM0b` | indice rapido |
+| `11_EVIDENZE_RC3.md` | `1tiCmo582g8Rpo6Spz7UDeNRI0c2Mh5sJ` | indice delle 19 evidenze con SHA-256 |
+| `07_pytest_rc3.xml` | `1yNlMwpSZOGVbTc3W_gVxXpsNd7ZcobOc` | JUnit delle 16 prove RC3 |
+| `SUPERATO_97d5017_…_rc3.zip` | `12Ctc4WwyIGHexxfXEKqxRoyohB2wwxwZ` | build superata, conservata |
+| `SUPERATO_97d5017_…_rc3.zip.sha256` | `1W1f6-5Mtng_QgsAPH2Yo01hGMtpFS-_R` | impronta della build superata |
 
-## Che cosa non è stato caricato come file separato
+## Che cosa non è caricato come file separato
 
-* `aggiorna_kora_3.7.5.3.sh` da solo: il servizio ha rifiutato ulteriori
-  trasferimenti di file in questa sessione (*rate limit*), dopo il pacchetto e
-  la sua impronta. Lo script è **dentro** il pacchetto (radice
-  `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3/aggiorna_kora_3.7.5.3.sh`) e nel
-  repository al commit `fdf3a4e`; è identico byte per byte (verificato da
-  `verifica_pacchetto.py`: 1002 file identici al commit).
-* i file di evidenza grezzi (JSON e log) restano nel repository sotto
-  `master_roadmap_v2/fase0ter_moduloA/rc3/evidenze/`: `11_EVIDENZE_RC3.md` ne
-  riporta contenuto e SHA-256, così restano verificabili. Se serve la copia
-  integrale sulla cartella Drive, si può ripetere il caricamento in una
-  sessione successiva senza toccare nulla di quanto già depositato.
+* i file di evidenza grezzi (JSON, log, JUnit) restano nel repository sotto
+  `master_roadmap_v2/fase0ter_moduloA/rc3/evidenze/`: `11_EVIDENZE_RC3.md` ne riporta
+  contenuto e SHA-256, e si rigenera con `tools/collaudo_3753/elenca_evidenze.py`;
+* l'installer da solo non è più un file separato: è **dentro** il pacchetto
+  (radice `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3/aggiorna_kora_3.7.5.3.sh`) e nel
+  repository; `verifica_pacchetto.py` garantisce che sia identico al commit.
+  (Nel deposito precedente il caricamento separato era stato rifiutato per limite di
+  quota della sessione: qui non serve ripeterlo.)
 
 ## Release precedenti
 
-Intatte: la cartella `1eFLI_WOkdm7lKhW2llsBxxPKZ_G_i6E2` conserva i 14 file
-della consegna RC2 e la cartella `1E9lRzzm-ahTvEIBrLlIKc9m02fK2WEOK` dell'addendum
-RC non è stata toccata. Il deposito RC3 è una sottocartella nuova.
+Intatte: la cartella `1eFLI_WOkdm7lKhW2llsBxxPKZ_G_i6E2` conserva i 14 file della
+consegna RC2 e la cartella `1E9lRzzm-ahTvEIBrLlIKc9m02fK2WEOK` dell'addendum RC non è
+stata toccata. Nessun file delle release precedenti è stato spostato o rinominato:
+le uniche rinomine riguardano i due file superati di questa stessa cartella.
