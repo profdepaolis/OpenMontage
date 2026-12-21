@@ -45,9 +45,15 @@ def test_lo_script_dichiara_la_versione_e_il_pacchetto() -> None:
 def test_la_diagnosi_prima_usa_il_codice_del_pacchetto_nuovo() -> None:
     testo = AGGIONA.read_text(encoding="utf-8")
     assert "tools/collaudo_3753/diagnosi_progetti_tipografia.py" in testo
-    prima_del_vecchio = testo.index("tools/collaudo_3753/diagnosi_progetti_tipografia.py")
-    vecchio = testo.index("tools/collaudo_3752/diagnosi_progetti_tipografia.py")
-    assert prima_del_vecchio < vecchio, "lo strumento nuovo deve essere cercato per primo"
+    # RC4: l'aspettativa cambia perché cambia il codice, non perché la prova è
+    # stata indebolita. Prima si verificava un *ordine* di ricerca (3753 prima
+    # del 3752) perché il ripiego esisteva; adesso il ripiego sulla diagnosi
+    # del 3.7.5.2 è stato rimosso — era lui a dire «tre progetti da
+    # reimportare» con zero testi senza stile. L'invariante nuovo è più forte:
+    # quel percorso non deve comparire affatto nell'installer.
+    assert "tools/collaudo_3752/diagnosi_progetti_tipografia.py" not in testo, (
+        "la diagnosi tipografica non deve poter ripiegare sullo strumento 3.7.5.2"
+    )
 
 
 def test_il_confronto_e_per_campo_non_booleano() -> None:
