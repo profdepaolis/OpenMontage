@@ -11,7 +11,8 @@ CHE COSA C'E' IN QUESTA CARTELLA
   10_PROCEDURE_RC3.md            come si aggiorna e si collauda la copia isolata
   11_EVIDENZE_RC3.md             indice delle 19 evidenze, con SHA-256
   07_pytest_rc3.xml              JUnit delle 16 prove aggiunte
-  SUPERATO_97d5017_...zip        build precedente, conservata: NON va usata per installare
+  SUPERATO_97d5017_...zip        build precedente, conservata: NON va usata
+  SUPERATO_3364130_...zip        altra build precedente, conservata: NON va usata
 
 CIFRE UFFICIALI DEL PACCHETTO (una sola build ufficiale)
 -------------------------------------------------------
@@ -35,6 +36,8 @@ CHE COSA E' CAMBIATO IN QUESTA REVISIONE (rispetto al deposito precedente)
 1. Una sola build ufficiale. Le due impronte circolate prima (97d5017... e
    2370e3be...) erano lo stesso contenuto: la sola differenza era la riga del
    commit nel manifest (1031 voci identiche su 1032, nessun file in più o in meno).
+   La build intermedia 3364130... differiva dall'ufficiale per un solo strumento
+   di elenco delle evidenze: anche quella resta come SUPERATO_.
    Il confronto è rifacibile con tools/collaudo_3753/confronta_pacchetti.py.
 2. Il manifest cita ora il commit b71de0c, che è un antenato del ramo pubblicato:
    il riferimento si risolve (prima citava un commit non più sul ramo, da cui il 404).

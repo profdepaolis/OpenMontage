@@ -12,8 +12,8 @@ Sottocartella **dedicata**: [`RC3 — 3.7.5.3 (2026-11-19)`](https://drive.googl
 | byte | **3 888 582** |
 | SHA-256 | `8971a30d18af27c91c072c399a40d439c7391616ed41b3df16b31cf2b877b2cd` |
 | commit di build | `b71de0c` — **antenato** del ramo pubblicato `arena/36db4987-openmontage` |
-| Drive file id | `1FTb6l5jwk8ZvCGptcHs30VBy63sTlQVa` |
-| `.sha256` (Drive) | `1fSQlzivGQu39sQuokBJ_ZtQZgOx4nutB` |
+| Drive file id | `1fdZWqCYwfr7W1LDaN8NSN3BKfUN01TU8` |
+| `.sha256` (Drive) | `1m5K-oPoHDK1PZdmEvluhKWg0hn_1ct7w` |
 | `verifica_pacchetto.py --commit b71de0c` | `ok: true` — 1005 file identici all'albero del commit, 0 diversi, 0 assenti |
 | `prova_copia_isolata_3753.sh` | 19 controlli · 19 PASS · 0 FAIL |
 
@@ -34,16 +34,18 @@ commit si ottengono gli stessi byte di contenuto ma un archivio con SHA-256 dive
 la verifica si fa sui file (`verifica_pacchetto.py`) e il confronto fra pacchetti sulle
 voci (`confronta_pacchetti.py`).
 
-Le due build precedenti **non sono cancellate**: quella da 3 876 774 byte è rinominata
-`SUPERATO_97d5017_…` nella stessa cartella, con descrizione che dice di non usarla per
-installare. Così la storia resta leggibile e non c'è ambiguità su che cosa si installa.
+Le build precedenti **non sono cancellate**: quella da 3 876 774 byte
+(`SUPERATO_97d5017_…`) e quella intermedia da 3 888 282 byte (`SUPERATO_3364130_…`,
+identica all'ufficiale tranne un unico strumento di elenco delle evidenze) restano
+nella stessa cartella, con descrizione che dice di non usarle per installare. Così la
+storia resta leggibile e non c'è ambiguità su che cosa si installa.
 
 ## Contenuto della sottocartella
 
 | file | Drive id | nota |
 |---|---|---|
 | `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip` | `1FTb6l5jwk8ZvCGptcHs30VBy63sTlQVa` | pacchetto ufficiale (3 888 582 byte) |
-| `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip.sha256` | `1fSQlzivGQu39sQuokBJ_ZtQZgOx4nutB` | impronta ufficiale |
+| `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip.sha256` | `1m5K-oPoHDK1PZdmEvluhKWg0hn_1ct7w` | impronta ufficiale |
 | `LEGGIMI_RC3.txt` | `1GdgSUcB9XscEHPeKbMfhe8WTuWovRM0b` | indice rapido, cifre ufficiali, che cosa è cambiato |
 | `08_RAPPORTO_TECNICO_RC3.md` | `1YoAEm41hory8AFC5quJcvXKChVeIz13K` | rapporto consolidato (§11: repliche sulle evidenze) |
 | `09_MATRICE_RC3.md` | `1rLx2ndBhnujiHciubjUZNcqmOqswTNSy` | matrice anomalie/cause/correzioni/prove |
@@ -52,6 +54,8 @@ installare. Così la storia resta leggibile e non c'è ambiguità su che cosa si
 | `07_pytest_rc3.xml` | `1yNlMwpSZOGVbTc3W_gVxXpsNd7ZcobOc` | JUnit delle 16 prove RC3 |
 | `SUPERATO_97d5017_…_rc3.zip` | `12Ctc4WwyIGHexxfXEKqxRoyohB2wwxwZ` | build superata, conservata |
 | `SUPERATO_97d5017_…_rc3.zip.sha256` | `1W1f6-5Mtng_QgsAPH2Yo01hGMtpFS-_R` | impronta della build superata |
+| `SUPERATO_3364130_…_rc3.zip` | `1FTb6l5jwk8ZvCGptcHs30VBy63sTlQVa` | build superata (3 888 282 byte), conservata |
+| `SUPERATO_3364130_…_rc3.zip.sha256` | `1fSQlzivGQu39sQuokBJ_ZtQZgOx4nutB` | impronta della build superata |
 
 ## Che cosa non è caricato come file separato
 
