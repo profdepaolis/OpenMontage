@@ -16,10 +16,10 @@ CHE COSA C'E' IN QUESTA CARTELLA
 CIFRE UFFICIALI DEL PACCHETTO (una sola build ufficiale)
 -------------------------------------------------------
   file      KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip
-  byte      3 888 282
-  sha256    336413082eee4485213a920837e7e576d63f9e05061aa29e4383b849b25080f2
-  commit    d46ed0c  (antenato del ramo pubblicato arena/36db4987-openmontage)
-  verifica  verifica_pacchetto.py --commit d46ed0c  ->  ok: true,
+  byte      3 888 582
+  sha256    8971a30d18af27c91c072c399a40d439c7391616ed41b3df16b31cf2b877b2cd
+  commit    b71de0c  (antenato del ramo pubblicato arena/36db4987-openmontage)
+  verifica  verifica_pacchetto.py --commit b71de0c  ->  ok: true,
             1005 file identici all'albero del commit, 0 diversi, 0 assenti
   prova     prova_copia_isolata_3753.sh -> 19 controlli, 19 PASS, 0 FAIL
 
@@ -36,7 +36,7 @@ CHE COSA E' CAMBIATO IN QUESTA REVISIONE (rispetto al deposito precedente)
    2370e3be...) erano lo stesso contenuto: la sola differenza era la riga del
    commit nel manifest (1031 voci identiche su 1032, nessun file in più o in meno).
    Il confronto è rifacibile con tools/collaudo_3753/confronta_pacchetti.py.
-2. Il manifest cita ora il commit d46ed0c, che è un antenato del ramo pubblicato:
+2. Il manifest cita ora il commit b71de0c, che è un antenato del ramo pubblicato:
    il riferimento si risolve (prima citava un commit non più sul ramo, da cui il 404).
 3. Confronto PRE/POST per identità su tests/kora_studio: 985 prove comuni con
    esito invariato, 16 nuove tutte PASS, 0 sparite. È stata trovata UNA

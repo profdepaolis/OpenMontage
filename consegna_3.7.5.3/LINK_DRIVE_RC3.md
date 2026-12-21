@@ -9,12 +9,12 @@ Sottocartella **dedicata**: [`RC3 — 3.7.5.3 (2026-11-19)`](https://drive.googl
 | voce | valore |
 |---|---|
 | file | `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip` |
-| byte | **3 888 282** |
-| SHA-256 | `336413082eee4485213a920837e7e576d63f9e05061aa29e4383b849b25080f2` |
-| commit di build | `d46ed0c` — **antenato** del ramo pubblicato `arena/36db4987-openmontage` |
+| byte | **3 888 582** |
+| SHA-256 | `8971a30d18af27c91c072c399a40d439c7391616ed41b3df16b31cf2b877b2cd` |
+| commit di build | `b71de0c` — **antenato** del ramo pubblicato `arena/36db4987-openmontage` |
 | Drive file id | `1FTb6l5jwk8ZvCGptcHs30VBy63sTlQVa` |
 | `.sha256` (Drive) | `1fSQlzivGQu39sQuokBJ_ZtQZgOx4nutB` |
-| `verifica_pacchetto.py --commit d46ed0c` | `ok: true` — 1005 file identici all'albero del commit, 0 diversi, 0 assenti |
+| `verifica_pacchetto.py --commit b71de0c` | `ok: true` — 1005 file identici all'albero del commit, 0 diversi, 0 assenti |
 | `prova_copia_isolata_3753.sh` | 19 controlli · 19 PASS · 0 FAIL |
 
 Il pacchetto non contiene la propria impronta (autoreferenzialità): le cifre stanno
@@ -42,7 +42,7 @@ installare. Così la storia resta leggibile e non c'è ambiguità su che cosa si
 
 | file | Drive id | nota |
 |---|---|---|
-| `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip` | `1FTb6l5jwk8ZvCGptcHs30VBy63sTlQVa` | pacchetto ufficiale (3 888 282 byte) |
+| `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip` | `1FTb6l5jwk8ZvCGptcHs30VBy63sTlQVa` | pacchetto ufficiale (3 888 582 byte) |
 | `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc3.zip.sha256` | `1fSQlzivGQu39sQuokBJ_ZtQZgOx4nutB` | impronta ufficiale |
 | `LEGGIMI_RC3.txt` | `1GdgSUcB9XscEHPeKbMfhe8WTuWovRM0b` | indice rapido, cifre ufficiali, che cosa è cambiato |
 | `08_RAPPORTO_TECNICO_RC3.md` | `1YoAEm41hory8AFC5quJcvXKChVeIz13K` | rapporto consolidato (§11: repliche sulle evidenze) |

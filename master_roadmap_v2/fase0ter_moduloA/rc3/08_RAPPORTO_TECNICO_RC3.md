@@ -238,14 +238,14 @@ pacchetto non può contenere la propria impronta.
 
 | verifica | risultato |
 |---|---|
-| `verifica_pacchetto.py --commit d46ed0c` | `ok: true` — manifest 1034 voci, `SHA256SUMS` 1033 righe, **1005 file identici** a quelli del commit, 0 diversi, 0 assenti |
+| `verifica_pacchetto.py --commit b71de0c` | `ok: true` — manifest 1034 voci, `SHA256SUMS` 1033 righe, **1005 file identici** a quelli del commit, 0 diversi, 0 assenti |
 | `prova_copia_isolata_3753.sh` | 19 controlli · 19 PASS · 0 FAIL |
 | JUnit delle prove RC3 | 16 PASS (`evidenze/07_pytest_rc3.xml`) |
 | confronto PRE/POST per identità | `evidenze/12_confronto_per_identita.json` — `identita_conservata` |
 
-Il pacchetto ufficiale è **uno solo**: 3 888 282 byte, SHA-256
-`336413082eee4485213a920837e7e576d63f9e05061aa29e4383b849b25080f2`, build dal
-commit `d46ed0c` (antenato del ramo pubblicato: il riferimento nel manifest si
+Il pacchetto ufficiale è **uno solo**: 3 888 582 byte, SHA-256
+`8971a30d18af27c91c072c399a40d439c7391616ed41b3df16b31cf2b877b2cd`, build dal
+commit `b71de0c` (antenato del ramo pubblicato: il riferimento nel manifest si
 risolve). Le due build precedenti restano sul Drive come `SUPERATO_97d5017_…`.
 
 Manifest interno `MANIFEST_SHA256.md`, `SHA256SUMS`, `VERSIONE`, e in

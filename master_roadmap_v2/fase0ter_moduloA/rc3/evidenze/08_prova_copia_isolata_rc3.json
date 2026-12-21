@@ -19,12 +19,12 @@
     {
       "esito": "PASS",
       "prova": "Finto backend operativo in ascolto",
-      "dettaglio": "porta 8020 · pid 17484"
+      "dettaglio": "porta 8020 · pid 18825"
     },
     {
       "esito": "PASS",
       "prova": "Il backend operativo non è stato fermato",
-      "dettaglio": "pid 17484 ancora vivo"
+      "dettaglio": "pid 18825 ancora vivo"
     },
     {
       "esito": "PASS",
@@ -74,7 +74,7 @@
     {
       "esito": "PASS",
       "prova": "Backup dell'applicazione disponibile",
-      "dettaglio": "KORA_backup_3.7.5.3_20261221-082339"
+      "dettaglio": "KORA_backup_3.7.5.3_20261221-082543"
     },
     {
       "esito": "PASS",

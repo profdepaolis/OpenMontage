@@ -16,9 +16,9 @@ Ogni riga si verifica con `shasum -a 256 <file>` dalla cartella `rc3/evidenze/`:
 | `05_mac03_ab_applica.md` | 1.634 | `31186b369ce95620d39967033c98af3a21bd5da2d7b426ce0de0f6be417929dc` | MAC-03 A/B: `--applica` esce 0 prima della correzione, 1 dopo, con gli stessi conteggi |
 | `06_tipografia_classificazione.json` | 3.810 | `5dc3a058ab8ad999167dcdce2802bae1c73e98c3323b8929bd02d0500fb9c804` | MAC-06: classificazione dei tre progetti storici su fixture sintetica, nessuno da reimportare |
 | `07_pytest_rc3.xml` | 2.326 | `9a80444d37253e2b115001b1b01bae29ff378172bac120b163a894ca40e1953b` | JUnit delle 16 prove nuove della RC3 (13 MAC + 3 tipografia), tutte PASS |
-| `08_prova_copia_isolata_rc3.json` | 2.917 | `64db15c2f2d9eea5d75eb03594e3101f56f7d88056e2ee0d22b5dca7a7f9a0f2` | installer e rollback su copia isolata: 19 controlli, 19 PASS |
-| `08_prova_copia_isolata_rc3.log` | 1.602 | `5ce8726fccc6f70e35e5d037a8b80c47c7eaa239491b27272953e8a743312f15` | log della prova su copia isolata |
-| `09_verifiche_pacchetto.json` | 707 | `59cc63604f4b1b051174094b8473e9d38989ff61b2ab39e5cd83f8e547c6c08b` | verifica del pacchetto contro l'albero del commit: manifest, SHA256SUMS, file identici/diversi/assenti |
+| `08_prova_copia_isolata_rc3.json` | 2.917 | `93b227e9e2aa033ccd78e297eda5d82efe062e8159f916abb35114b02c4116bc` | installer e rollback su copia isolata: 19 controlli, 19 PASS |
+| `08_prova_copia_isolata_rc3.log` | 1.602 | `64eabc5adc341167fd1588daafdfa8445f6750c319bc8f567c6b9a6ec0791571` | log della prova su copia isolata |
+| `09_verifiche_pacchetto.json` | 707 | `2522c72c3da16101a49d37bf6d2154ff2301f34d399cc5b3317ad9b2e4a403fb` | verifica del pacchetto contro l'albero del commit: manifest, SHA256SUMS, file identici/diversi/assenti |
 | `10_confronto_due_build.json` | 980 | `525b04cd5448afc3b9d236ecf2d5856b29ea3740c54d074ba3f54555f845cda6` | confronto delle due build RC3 per SHA-256 delle voci: 1031 identiche, 1 diversa (il manifest), verdetto `solo_manifest` |
 | `10_confronto_due_build.md` | 3.983 | `fa754ff1b08d6334e7f097043044424672d0c42c7ad50d441c3f97dedec033e7` | versione leggibile del confronto: perché le impronte degli archivi differiscono e che cosa si confronta al loro posto |
 | `10bis_ricostruzione_vs_ufficiale.json` | 685 | `490538148be88011fb4cd919f74f0c7997326be1a3b970d7046d43fc6486bb05` | ricostruzione della build dal commit contro il pacchetto ufficiale: 1032 voci identiche (l'impronta dell'archivio non è deterministica, il contenuto sì) |
