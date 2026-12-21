@@ -1,0 +1,16 @@
+{
+  "protocollo": "kora-evidenze-installer/1",
+  "versione": "3.7.5.3",
+  "modalita": "verifica",
+  "cartella": "/tmp/rc4_ev/installazione",
+  "quando": "2026-12-21T10:20:57Z",
+  "ambiente": "Linux 6.1.158+ x86_64 · bash 5.2.15(1)-release · Python 3.11.2",
+  "commit_pacchetto": "sconosciuto",
+  "conteggi": {"PASS": 25, "FAIL": 0, "WARN": 7},
+  "codice_uscita": 2,
+  "backup": "nessuno",
+  "rollback": "nessun backup: nessun rollback applicabile",
+  "registrazione_integrale": 1,
+  "strumenti_eseguiti": [{"ruolo": "diagnosi tipografica (verifica)", "percorso": "/tmp/kora_375.URAqg7/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/diagnosi_progetti_tipografia.py", "versione": "3.7.5.3", "sha256": "70b37da243b6571325e4698ee9863d72d45a4ed95f9c912b293c10585f0fb1bd"}, {"ruolo": "diagnosi firma (verifica)", "percorso": "/tmp/kora_375.URAqg7/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3752/diagnosi_firma_3752.py", "versione": "3.7.5.2", "sha256": "062fc6031245365f17f3dc88cb9a9dfaa83cd67d2a549edc3d614b6e1a16bfbe"}, {"ruolo": "collaudo firma (livello A)", "percorso": "/tmp/kora_375.URAqg7/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3753/collaudo_firma_3753.py", "versione": "3.7.5.3", "sha256": "bcf19aa0ae4510661c8f863a73e61b92ed45b4a3acdf7588f3136d4dbda15ba6"}],
+  "contiene_credenziali": false
+}

@@ -1,0 +1,32 @@
+PASS	Presente: kora_studio	
+PASS	Presente: kora_data	
+PASS	Presente: assets	
+PASS	Presente: .venv	
+PASS	Presente: start.sh	
+WARN	Sistema non macOS	Linux 6.1.158+: ambiente di collaudo
+PASS	Python della .venv	3.11.2 · /tmp/rc4_ev/installazione/.venv/bin/python
+PASS	pip della .venv disponibile	26.3.1
+PASS	Import: pyyaml	
+PASS	Import: pydantic	
+PASS	Import: jsonschema	
+PASS	Import: python-dotenv	
+PASS	Import: Pillow	
+PASS	Import: numpy	
+PASS	Import: requests	
+PASS	Import: fastapi	
+PASS	Import: uvicorn	
+WARN	ffmpeg assente	brew install ffmpeg
+WARN	ffprobe assente	brew install ffmpeg
+PASS	Spazio libero	18237 MB
+PASS	Versione del codice in cartella	3.7.5.3
+WARN	Firma ufficiale non trovata in questa cartella	nessun file con SHA-256 d7d6ebae…52b2: non sarà toccata
+PASS	config.yaml presente	sarà conservato com'è
+PASS	Database integro (integrity_check)	/tmp/rc4_ev/installazione/kora_data/kora_studio.db
+PASS	Progetto prj_5a32d5e07a presente	revisione 6
+WARN	Nessun processo sulla porta 8020	il backend non è avviato (non è un errore)
+PASS	Interfaccia presente	kora_studio/frontend/out/index.html · 22975 byte
+PASS	Risorse _next presenti	33 file
+WARN	Backup stabile 3.7.5 non trovato	~/KORA_backup_3.7.5_20261218-222156: niente da proteggere
+PASS	Stili importati nei progetti (verifica, sola lettura)	tipografia_verifica.json · diagnosi_progetti_tipografia.py
+WARN	Diagnosi della firma (verifica) non riuscita	vedi /tmp/kora_375.URAqg7/diagnosi_firma_verifica.log
+PASS	Collaudo della firma (livello A 3.7.5.3, fixture coerente nel processo di prova)	collaudo_firma_verifica.json · collaudo_firma_3753.py · versione 3.7.5.3

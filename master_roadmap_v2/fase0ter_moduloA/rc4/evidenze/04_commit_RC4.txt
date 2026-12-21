@@ -1,0 +1,8 @@
+fd47b20 RC4 (3.7.5.3): gli strumenti diagnostici si risolvono una volta sola
+ aggiorna_kora_3.7.5.3.sh                           | 420 ++++++++++++++-------
+ tests/kora_studio/test_rc4_installer_strumenti.py  | 388 +++++++++++++++++++
+ tools/collaudo_3752/diagnosi_firma_3752.py         |   3 +
+ tools/collaudo_3753/collaudo_firma_3753.py         |   3 +
+ tools/collaudo_3753/confronta_rapporti.py          |   3 +
+ .../collaudo_3753/diagnosi_progetti_tipografia.py  |   3 +
+ 6 files changed, 692 insertions(+), 128 deletions(-)

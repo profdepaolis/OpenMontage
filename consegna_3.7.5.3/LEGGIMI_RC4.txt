@@ -1,0 +1,62 @@
+KORA Studio Light 3.7.5.3 — pacchetto ufficiale RC4 (correzione dell'installer)
+================================================================================
+
+Che cos'è
+---------
+È lo stesso aggiornamento 3.7.5.3 della RC3, con una sola cosa corretta: quali
+strumenti diagnostici esegue l'installer. Nessuna funzione nuova, nessun file del
+motore applicativo toccato.
+
+Pacchetto ufficiale
+-------------------
+nome:     KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip
+byte:     3 898 008
+SHA-256:  bd7d3c141c33b43d5c94ae8dee32c55ca25b86fb15c652a29f2863edf0893d8c
+commit:   fd47b20  (ramo arena/36db4987-openmontage)
+
+Il difetto che corregge
+-----------------------
+Nella verifica preventiva della RC3 l'installer eseguiva
+tools/collaudo_3752/collaudo_firma_3752.py — il vecchio collaudo — perché il
+nuovo collaudo 3.7.5.3 si cercava accanto al vecchio. Ne uscivano i tre FAIL
+noti (16 PASS · 3 FAIL, protocollo kora-collaudo-firma/1) dentro un collaudo
+che sembrava riuscito. Lo stesso valeva per la diagnosi tipografica, che non
+applicava la classificazione MAC-06 e continuava a dire «tre progetti da
+reimportare» con zero testi senza stile.
+
+Che cosa cambia (solo installer)
+--------------------------------
+1. gli strumenti si cercano in un solo punto, e in verifica preventiva vengono
+   dal pacchetto (app/tools/collaudo_3753/), non dall'installazione;
+2. dopo l'applicazione si usano gli strumenti dell'installazione aggiornata;
+3. se lo strumento richiesto manca: FAIL esplicito, uscita 1, nessun ripiego
+   tacito al 3.7.5.2 (l'unico 3.7.5.2 rimasto è la diagnosi della firma, che è
+   dichiarata: non è stata aggiornata);
+4. ogni strumento eseguito lascia percorso assoluto, versione e SHA-256 in
+   strumenti_eseguiti.tsv, nel riepilogo e nel rapporto delle evidenze.
+
+Che cosa non cambia
+-------------------
+Modalità e opzioni, codici di uscita 0/1/2/3, backup, rollback, evidenze
+persistenti, firma sonora, kora_data, .env: identici alla RC3.
+
+Prove fatte (Linux — nessuna prova su macOS)
+--------------------------------------------
+· 6 prove d'integrazione che eseguono l'installer vero su una destinazione RC2
+  senza il nuovo strumento e sul pacchetto RC4 estratto: 6 PASS
+· 16 prove RC3 rieseguite: 16 PASS (nessuna regressione)
+· verifica del pacchetto contro il commit fd47b20: 1006/1006 file identici,
+  manifest 1035 righe, SHA256SUMS 1034 righe
+· prova della copia isolata: 19 PASS · 0 FAIL
+· verifica preventiva su destinazione RC2: 25 PASS · 0 FAIL · 7 WARN (uscita 2)
+· applicazione sulla stessa copia: 56 PASS · 1 FAIL · 14 WARN (uscita 1);
+  il FAIL è d'ambiente (il database finto non ha la colonna preferences_json)
+
+Il superamento del collaudo su Mac Intel non è dichiarato: spetta al Product
+Owner. La procedura aggiornata è in 03_PROCEDURA_COLLAUDO_MAC_RC4.md.
+
+Dove
+----
+Cartella Drive RC3: 1Rdp_JxkEB7utokv8SaWXSULyMGmlnjmj
+Il pacchetto RC3 (8971a30d…) resta nella stessa cartella: è la base della RC4 e
+la sua build superata non va installata.

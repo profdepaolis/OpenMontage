@@ -1,0 +1,89 @@
+{
+ "prova": "la stessa installazione (tre progetti storici) letta dai due strumenti",
+ "3.7.5.2": {
+  "strumento": "tools/collaudo_3752/diagnosi_progetti_tipografia.py",
+  "regola": "qualunque testo senza stile ⇒ da reimportare",
+  "da_reimportare": [
+   {
+    "id": "prj_4775e0f274",
+    "titolo": "prj_4775e0f274",
+    "importati_senza_stile": 0,
+    "testi_dichiarati_non_canonici": 1
+   }
+  ],
+  "per_progetto": [
+   {
+    "id": "prj_5a32d5e07a",
+    "testi": 1,
+    "testi_senza_stile": 0,
+    "testi_dichiarati_non_canonici": 0,
+    "reimport_consigliato": false
+   },
+   {
+    "id": "prj_4775e0f274",
+    "testi": 1,
+    "testi_senza_stile": 1,
+    "testi_dichiarati_non_canonici": 1,
+    "reimport_consigliato": true
+   },
+   {
+    "id": "prj_0614530f2c",
+    "testi": 1,
+    "testi_senza_stile": 1,
+    "testi_dichiarati_non_canonici": 0,
+    "reimport_consigliato": false
+   }
+  ]
+ },
+ "3.7.5.3": {
+  "strumento": "tools/collaudo_3753/diagnosi_progetti_tipografia.py",
+  "regola": "perdita_effettiva > 0",
+  "da_reimportare": [],
+  "classificazione": {
+   "perdita_effettiva": 0,
+   "stile_ereditato": 1,
+   "assenza_intenzionale": 1,
+   "non_verificabile": 0
+  },
+  "verdetto": "tipografia a posto (nessuna perdita effettiva di stile)",
+  "per_progetto": [
+   {
+    "id": "prj_5a32d5e07a",
+    "testi": 1,
+    "testi_senza_stile": 0,
+    "classificazione_testi": {
+     "perdita_effettiva": 0,
+     "stile_ereditato": 0,
+     "assenza_intenzionale": 0,
+     "non_verificabile": 0
+    },
+    "reimport_consigliato": false
+   },
+   {
+    "id": "prj_4775e0f274",
+    "testi": 1,
+    "testi_senza_stile": 1,
+    "classificazione_testi": {
+     "perdita_effettiva": 0,
+     "stile_ereditato": 1,
+     "assenza_intenzionale": 0,
+     "non_verificabile": 0
+    },
+    "reimport_consigliato": false
+   },
+   {
+    "id": "prj_0614530f2c",
+    "testi": 1,
+    "testi_senza_stile": 1,
+    "classificazione_testi": {
+     "perdita_effettiva": 0,
+     "stile_ereditato": 0,
+     "assenza_intenzionale": 1,
+     "non_verificabile": 0
+    },
+    "reimport_consigliato": false
+   }
+  ]
+ },
+ "conclusione": "il sintomo del Mac («tre progetti da reimportare con zero testi senza stile») è della regola, non dei dati: il 3.7.5.2 segnala prj_4775e0f274, il 3.7.5.3 lo classifica stile_ereditato e non chiede alcun reimport"
+}

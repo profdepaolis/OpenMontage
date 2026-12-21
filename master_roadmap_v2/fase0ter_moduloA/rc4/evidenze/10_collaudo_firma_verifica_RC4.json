@@ -1,0 +1,128 @@
+{
+  "protocollo": "kora-collaudo-firma/3",
+  "livello": "A",
+  "versione": "3.7.5.3",
+  "quando": "2026-12-21T10:20:57+00:00",
+  "installazione": "/tmp/rc4_ev/installazione",
+  "interprete": "/tmp/rc4_ev/installazione/.venv/bin/python",
+  "strumento": "collaudo_firma_3753.py",
+  "strumento_3752": "/tmp/kora_375.URAqg7/estratto/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4/app/tools/collaudo_3752/collaudo_firma_3752.py",
+  "sostituzione_costante": {
+    "originale": "d7d6ebae185d64c80a28b2bcfa0963357f98cb5e616d3a1e37da6e59a59852b2",
+    "sostituto": "f665dfab32a179ccace640ec6a3c468742dfcab8d4b48d0464e51370c7ce8ba3",
+    "punti": [
+      "kora_studio.agents.sonic_signature.SHA256_UFFICIALE",
+      "kora_studio.core.firma_resolver.SHA_ISTITUZIONALE"
+    ],
+    "durata": "solo questo processo, solo durante la prova",
+    "codice_di_produzione_modificato": false
+  },
+  "costante_ripristinata": true,
+  "prove_totali": 19,
+  "conteggi": {
+    "PASS": 19,
+    "FAIL": 0,
+    "WARN": 0,
+    "NOT_TESTED": 0
+  },
+  "codice_uscita": 0,
+  "esito": "PASS",
+  "prove": [
+    {
+      "prova": "1. firma attiva + voce spenta",
+      "esito": "PASS",
+      "dettaglio": "la firma si monta con la voce spenta, 0 chiamate"
+    },
+    {
+      "prova": "2. firma spenta + voce attiva",
+      "esito": "PASS",
+      "dettaglio": "la voce resta, la firma no"
+    },
+    {
+      "prova": "3. firma e voce attive insieme",
+      "esito": "PASS",
+      "dettaglio": "due elementi indipendenti, entrambi nel piano"
+    },
+    {
+      "prova": "4. firma e voce disattivate",
+      "esito": "PASS",
+      "dettaglio": "nessuna delle due, dichiarato"
+    },
+    {
+      "prova": "5. import JSON senza dichiarazione di firma",
+      "esito": "PASS",
+      "dettaglio": "nessuna scelta → firma istituzionale approvata (A.4)"
+    },
+    {
+      "prova": "6. import JSON con firma esplicitamente disattivata",
+      "esito": "PASS",
+      "dettaglio": "una disattivazione dichiarata vince sulla predefinita"
+    },
+    {
+      "prova": "6-bis. dichiarazione del reel_spec (Teaser 02)",
+      "esito": "PASS",
+      "dettaglio": "il Teaser 02: la dichiarazione del JSON non si butta più"
+    },
+    {
+      "prova": "7. recupero di un progetto esistente dal Mixer",
+      "esito": "PASS",
+      "dettaglio": "la decisione diventa del progetto, con revisione"
+    },
+    {
+      "prova": "8. persistenza dopo salvataggio e riavvio",
+      "esito": "PASS",
+      "dettaglio": "sopravvive al riavvio; «non specificata» toglie la chiave"
+    },
+    {
+      "prova": "9. ascolto isolato della firma",
+      "esito": "PASS",
+      "dettaglio": "con la firma accesa c'è una sorgente; spenta, il motivo è dichiarato"
+    },
+    {
+      "prova": "10. invalidazione della cache audio/video al cambio firma",
+      "esito": "PASS",
+      "dettaglio": "mix e anteprima cambiano impronta; il mix vecchio risulta obsoleto"
+    },
+    {
+      "prova": "11. durata della firma disponibile nell'outro",
+      "esito": "PASS",
+      "dettaglio": "2.586 s dentro l'outro (12 → 17 s), posizioni intro/fine/secondi dichiarate"
+    },
+    {
+      "prova": "12. integrità SHA-256 dell'asset e parametri approvati",
+      "esito": "PASS",
+      "dettaglio": "SHA-256 f665dfab32a179cc… coerente; asset mai riscritto"
+    },
+    {
+      "prova": "13. nessuna regressione tipografica rispetto alla 3.7.5.1",
+      "esito": "PASS",
+      "dettaglio": "stessi testi, stesso contrasto: la firma sta in un altro blocco"
+    },
+    {
+      "prova": "P1. la libreria cita l'asset approvato senza copiarlo",
+      "esito": "PASS",
+      "dettaglio": "la libreria cita l'asset approvato, non lo duplica"
+    },
+    {
+      "prova": "P2. la sintesi del Sonic Signature Studio è spenta",
+      "esito": "PASS",
+      "dettaglio": "sintesi spenta: nessuna chiamata, preventivo dichiarato"
+    },
+    {
+      "prova": "P3. importazione di un audio esterno",
+      "esito": "PASS",
+      "dettaglio": "import conservativo, id istituzionale non sovrascrivibile"
+    },
+    {
+      "prova": "P4. predefinita per i nuovi Reel (A.4)",
+      "esito": "PASS",
+      "dettaglio": "predefinita modificabile, senza toccare i progetti"
+    },
+    {
+      "prova": "P5. incoerenza preferenze del brand ↔ asset approvato",
+      "esito": "PASS",
+      "dettaglio": "l'incoerenza brand↔asset è dichiarata, non corretta a sorpresa"
+    }
+  ],
+  "nota": "le diciannove prove sono quelle del collaudo 3.7.5.2: qui la fixture sintetica è coerente con la costante attesa solo per la durata del processo, quindi il valore delle prove è «il motore funziona quando la fixture è coerente». Il montaggio dell'asset autentico è il livello B."
+}

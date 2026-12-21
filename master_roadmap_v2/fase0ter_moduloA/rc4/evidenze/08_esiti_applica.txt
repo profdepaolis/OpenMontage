@@ -1,0 +1,71 @@
+PASS	Presente: kora_studio	
+PASS	Presente: kora_data	
+PASS	Presente: assets	
+PASS	Presente: .venv	
+PASS	Presente: start.sh	
+WARN	Sistema non macOS	Linux 6.1.158+: ambiente di collaudo
+PASS	Python della .venv	3.11.2 · /tmp/rc4_ev/installazione_app/.venv/bin/python
+PASS	pip della .venv disponibile	26.3.1
+PASS	Import: pyyaml	
+PASS	Import: pydantic	
+PASS	Import: jsonschema	
+PASS	Import: python-dotenv	
+PASS	Import: Pillow	
+PASS	Import: numpy	
+PASS	Import: requests	
+PASS	Import: fastapi	
+PASS	Import: uvicorn	
+WARN	ffmpeg assente	brew install ffmpeg
+WARN	ffprobe assente	brew install ffmpeg
+PASS	Spazio libero	18031 MB
+PASS	Versione del codice in cartella	3.7.5.3
+WARN	Firma ufficiale non trovata in questa cartella	nessun file con SHA-256 d7d6ebae…52b2: non sarà toccata
+PASS	config.yaml presente	sarà conservato com'è
+PASS	Database integro (integrity_check)	/tmp/rc4_ev/installazione_app/kora_data/kora_studio.db
+PASS	Progetto prj_5a32d5e07a presente	revisione 6
+WARN	Nessun processo sulla porta 8021	il backend non è avviato (non è un errore)
+PASS	Interfaccia presente	kora_studio/frontend/out/index.html · 22975 byte
+PASS	Risorse _next presenti	33 file
+WARN	Backup stabile 3.7.5 non trovato	~/KORA_backup_3.7.5_20261218-222156: niente da proteggere
+PASS	Stili importati nei progetti (verifica, sola lettura)	tipografia_verifica.json · diagnosi_progetti_tipografia.py
+WARN	Diagnosi della firma (verifica) non riuscita	vedi /tmp/kora_375.BZw0HC/diagnosi_firma_verifica.log
+PASS	Collaudo della firma (livello A 3.7.5.3, fixture coerente nel processo di prova)	collaudo_firma_verifica.json · collaudo_firma_3753.py · versione 3.7.5.3
+PASS	Impronte SHA-256 del pacchetto	1034 file verificati
+PASS	Il pacchetto dichiara la versione	3.7.5.3
+PASS	Interfaccia compilata inclusa nel pacchetto	47 file
+PASS	Collaudo e fixture inclusi	15 file
+PASS	Test inclusi nel pacchetto	296 file · tests/conftest.py presente
+PASS	I sette moduli nuovi sono nel pacchetto	V11–V14 · A20–A22
+PASS	Fixture dei test incluse	1 file
+PASS	Strumenti 3753 inclusi	diagnosi · confronto · manifest
+WARN	Backup stabile 3.7.5 non trovato	~/KORA_backup_3.7.5_20261218-222156: niente da proteggere
+PASS	Impronta di kora_data registrata (prima)	progetti, esportazioni, materiali, firma · afe7e43efb3a8cdd…
+PASS	Stili importati nei progetti (prima, sola lettura)	tipografia_prima.json · diagnosi_progetti_tipografia.py
+WARN	Diagnosi della firma (prima) non riuscita	vedi /tmp/kora_375.BZw0HC/diagnosi_firma_prima.log
+PASS	Nessun processo KORA attivo sulla porta 8021	
+PASS	Dati e materiali copiati	dati.tar.gz · 5276851 byte
+PASS	Copia calda del database verificata	integrity_check=ok progetti=3 
+PASS	Backup completo e verificato	~/KORA_backup_3.7.5.3_20261221-102057 · codice 66805110 byte
+PASS	Codice sostituito sul posto	kora_data, assets, .env, config.yaml e .venv non toccati
+PASS	Versione in cartella	3.7.5.3
+PASS	Interfaccia compilata in cartella	47 file
+PASS	Tutti i moduli richiesti importabili con la .venv	nessuna dipendenza aggiornata
+PASS	Backup dei dati nel formato di manutenzione	database, progetti, materiali, configurazioni, firma
+WARN	Firma ufficiale non presente in questa installazione	niente da confrontare
+PASS	.env e credenziali intatti	
+PASS	config.yaml intatto	
+PASS	Materiali conservati	0 file
+PASS	Progetti conservati	0
+PASS	Nessuna chiamata a Cartesia	in tutto l'aggiornamento: chiave rimossa dai sottoprocessi
+PASS	kora_data identica prima e dopo (log esclusi)	afe7e43efb3a8cdd… · nessun progetto toccato
+PASS	Database identico byte per byte prima e dopo	6718fa9f9271a323… · nessuna revisione scritta
+PASS	Stili importati nei progetti (dopo, sola lettura)	tipografia_progetti_20261221-102057.json · diagnosi_progetti_tipografia.py
+PASS	Progetti e stili identici prima e dopo	confronto per campo, non per uguaglianza grezza · /tmp/kora_375.BZw0HC/confronto_20261221-102057.json
+WARN	Diagnosi della firma (dopo) non riuscita	vedi /tmp/kora_375.BZw0HC/diagnosi_firma_dopo.log
+WARN	Confronto della firma prima/dopo	rapporti di diagnosi mancanti
+PASS	Collaudo della firma (livello A 3.7.5.3, fixture coerente nel processo di prova)	collaudo_firma_20261221-102057.json · collaudo_firma_3753.py · versione 3.7.5.3
+WARN	Backup stabile 3.7.5 non trovato	~/KORA_backup_3.7.5_20261218-222156: niente da proteggere
+WARN	Backend non avviato	richiesto --no-avvio
+PASS	Collaudo e fixture copiati nell'installazione	15 file
+FAIL	Collaudo dell'installazione	vedi /tmp/kora_375.BZw0HC/collaudo.log
+PASS	Dry-run eseguito (nessuna scrittura)	/tmp/rc4_ev/installazione_app/kora_data/logs/aggiornamento_3.7.5.2/dry_run_prj_5a32d5e07a_20261221-102057.json
