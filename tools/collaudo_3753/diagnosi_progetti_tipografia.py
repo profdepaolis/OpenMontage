@@ -35,6 +35,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
+#: versione dello strumento, dichiarata nel log dell'installer (RC4)
+VERSIONE_STRUMENTO = "3.7.5.3"
+
 #: campi che il protocollo `kora-reel/2` scrive piatti nel testo
 CAMPI_STILE = (
     "famiglia", "font", "dimensione", "peso", "colore", "colore_hex", "opacita",

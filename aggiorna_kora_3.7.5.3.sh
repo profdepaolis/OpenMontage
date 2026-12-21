@@ -57,6 +57,20 @@
 #  Ogni esecuzione conserva le evidenze (log, rapporti, attesi/effettivi, codice
 #  di uscita, backup e istruzioni di rollback) in --evidenze, sia in PASS sia in
 #  FAIL, e solo dopo ripulisce la cartella temporanea (RC3, MAC-04).
+#
+#  RC4 — correzione circoscritta (stessa release 3.7.5.3, nessuna funzione nuova):
+#    · gli strumenti diagnostici si risolvono in UN SOLO punto (`risolvi_strumento`):
+#      prima dal pacchetto (verifica preventiva), poi dall'installazione appena
+#      aggiornata (controlli «dopo»). Prima si cercava il 3.7.5.3 *accanto* al
+#      vecchio 3.7.5.2 e si finiva per eseguire il vecchio collaudo della firma;
+#    · la verifica preventiva estrae il pacchetto (`--da-zip`) per eseguire gli
+#      strumenti 3.7.5.3 anche su un'installazione che non li contiene ancora;
+#    · strumento richiesto e assente = FAIL esplicito: nessun ripiego tacito al
+#      3.7.5.2, che è ammesso solo dove è dichiarato (diagnosi della firma);
+#    · percorso assoluto, versione dichiarata e SHA-256 di ogni strumento eseguito
+#      finiscono in `strumenti_eseguiti.tsv`, nel riepilogo e nel rapporto JSON;
+#    · la cartella dello script conta come sorgente solo se È un pacchetto
+#      (VERSIONE + app/): un repository non presta strumenti all'installazione.
 # =============================================================================
 set -uo pipefail
 
@@ -91,6 +105,8 @@ REGISTRAZIONE=0
 PASS=0; FAIL=0; WARN=0
 
 MODALITA=""
+#: 1 = le preparazioni di servizio non aggiungono esiti al rapporto (RC4)
+SILENZIOSO=0
 CARTELLA=""
 ZIP_ARG=""
 RAPPORTO=""
@@ -166,6 +182,9 @@ esito() { # tipo testo [dettaglio]
   esac
   printf '%s\t%s\t%s\n' "$tipo" "$testo" "$dettaglio" >>"$ESITI"
 }
+#: come `esito`, ma senza effetto quando la preparazione è di servizio (RC4):
+#: cercare il pacchetto per scegliere uno strumento non è una prova da contare.
+esito_se_verbose() { [ "$SILENZIOSO" -eq 1 ] && return 0; esito "$@"; }
 abbrevia() { case "$1" in "$HOME"/*) printf '~/%s' "${1#"$HOME"/}" ;; *) printf '%s' "$1" ;; esac; }
 sha_file() {
   if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | awk '{print $1}'
@@ -173,6 +192,115 @@ sha_file() {
 }
 dim()   { wc -c <"$1" 2>/dev/null | tr -d ' '; }
 conta() { find "$1" -type f 2>/dev/null | wc -l | tr -d ' '; }
+
+# ============================================================================
+# 0-bis. STRUMENTI DIAGNOSTICI — una sola risoluzione (RC4)
+# ----------------------------------------------------------------------------
+# Il difetto della RC3: il collaudo della firma veniva chiesto come
+# `$CARTELLA/tools/collaudo_3752/collaudo_firma_3752.py`, e il ripiego al 3753
+# guardava SOLO accanto a quel file (`tools/collaudo_3752/`). Il nuovo collaudo
+# sta invece in `app/tools/collaudo_3753/` dentro il pacchetto e in
+# `tools/collaudo_3753/` dentro l'installazione: non veniva mai guardato, e la
+# verifica preventiva eseguiva il vecchio strumento (16 PASS · 3 FAIL).
+# Stessa cosa per la diagnosi tipografica: si fermava al 3752 dell'installazione
+# e non applicava la classificazione MAC-06.
+#
+# Qui la ricerca è in un punto solo, nell'ordine giusto:
+#   1. pacchetto estratto  (app/tools/… · tools/… · collaudo/…)
+#   2. installazione       (tools/… · collaudo/… · collaudo_3.7.5.2/…)
+#   3. cartella dello script (app/tools/… · tools/… · collaudo/…)
+# e uno strumento richiesto e assente è un FAIL esplicito: nessun ripiego
+# silenzioso a una versione precedente.
+# ============================================================================
+QUI_SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
+#: lo script può stare DENTRO il pacchetto estratto (allora la sua cartella è il
+#: pacchetto: VERSIONE + app/) oppure dentro l'installazione o in un repository.
+#: Nei secondi due casi non è una sorgente di strumenti: usarlo come ripiego
+#: sarebbe la sostituzione silenziosa che il mandato vieta.
+QUI_SCRIPT_E_PACCHETTO=0
+if [ -n "$QUI_SCRIPT" ] && [ -f "$QUI_SCRIPT/VERSIONE" ] && [ -d "$QUI_SCRIPT/app" ]; then
+  QUI_SCRIPT_E_PACCHETTO=1
+fi
+STRUMENTI_TSV="$LAVORO/strumenti_eseguiti.tsv"
+: >"$STRUMENTI_TSV"
+#: cartella di collaudo in uso (collaudo_3.7.5.2 dell'installazione), se c'è
+COLLAUDO_DIR=""
+
+risolvi_strumento() { # relativo [nome-piatto] [preferenza: pacchetto|installazione]
+  # L'ordine non è un dettaglio: la diagnosi «prima» deve usare lo strumento del
+  # PACCHETTO (l'installazione non ce l'ha ancora), la diagnosi «dopo» quello
+  # dell'INSTALLAZIONE appena aggiornata. Si dichiara chi viene prima, e il
+  # percorso scelto finisce nel log con versione e SHA-256.
+  local rel="$1" piatto="${2:-$(basename "$1")}" preferenza="${3:-pacchetto}" candidato
+  local -a ordine=()
+  local -a dal_pacchetto=(
+    "${SORGENTE:-}/app/tools/$rel"
+    "${SORGENTE:-}/tools/$rel"
+    "${SORGENTE:-}/collaudo/$piatto"
+  )
+  local -a dall_installazione=(
+    "${CARTELLA:-}/tools/$rel"
+    "${CARTELLA:-}/collaudo/$piatto"
+    "${CARTELLA:-}/collaudo_3.7.5.2/$piatto"
+  )
+  local -a dal_collaudo=(
+    "${COLLAUDO_DIR:-}/$rel"
+    "${COLLAUDO_DIR:-}/$piatto"
+  )
+  # la cartella dello script vale solo se È un pacchetto (non un repository)
+  local -a dallo_script=()
+  if [ "${QUI_SCRIPT_E_PACCHETTO:-0}" -eq 1 ]; then
+    dallo_script=(
+      "${QUI_SCRIPT:-}/app/tools/$rel"
+      "${QUI_SCRIPT:-}/tools/$rel"
+      "${QUI_SCRIPT:-}/collaudo/$piatto"
+    )
+  fi
+  if [ "$preferenza" = "installazione" ]; then
+    ordine=("${dall_installazione[@]}" "${dal_collaudo[@]}" "${dal_pacchetto[@]}" "${dallo_script[@]}")
+  else
+    ordine=("${dal_pacchetto[@]}" "${dal_collaudo[@]}" "${dall_installazione[@]}" "${dallo_script[@]}")
+  fi
+  for candidato in "${ordine[@]}"; do
+    case "$candidato" in ""|/app/*|/tools/*|/collaudo/*|/collaudo_3.7.5.2/*) continue ;; esac
+    [ -f "$candidato" ] || continue
+    ( cd "$(dirname "$candidato")" && printf '%s/%s' "$(pwd)" "$(basename "$candidato")" )
+    return 0
+  done
+  return 1
+}
+
+versione_strumento() { # file → versione dichiarata dallo strumento (o "n/d")
+  local versione
+  versione="$(grep -m1 -E '^VERSIONE(_STRUMENTO|_DIAGNOSI)?[[:space:]]*=' "$1" 2>/dev/null \
+              | sed 's/^[^=]*=[[:space:]]*//' | sed 's/[^0-9A-Za-z._-]//g')"
+  printf '%s' "${versione:-n/d}"
+}
+
+registra_strumento() { # ruolo percorso → riga nella tabella e nel log
+  local ruolo="$1" percorso="$2" versione impronta
+  versione="$(versione_strumento "$percorso")"
+  impronta="$(sha_file "$percorso")"
+  printf '%s\t%s\t%s\t%s\n' "$ruolo" "$percorso" "$versione" "${impronta:-}" >>"$STRUMENTI_TSV"
+  info "strumento · $ruolo · $percorso · versione $versione · sha256 ${impronta:0:16}…"
+}
+
+richiedi_strumento() { # variabile relativo piatto descrizione [preferenza]
+  # Scrive il percorso nella variabile indicata e torna 0; se lo strumento non
+  # c'è, registra un FAIL e torna 1. Il nome della variabile è il primo
+  # argomento perché il FAIL deve essere contato **nel processo dell'installer**:
+  # chiamata dentro «$( )» finirebbe in una subshell, la riga comparirebbe negli
+  # esiti ma il conteggio no — e il codice di uscita direbbe 2 (avvisi) invece 1.
+  local __variabile="$1" rel="$2" piatto="$3" descrizione="$4" preferenza="${5:-pacchetto}" percorso
+  if percorso="$(risolvi_strumento "$rel" "$piatto" "$preferenza")" && [ -n "$percorso" ]; then
+    printf -v "$__variabile" '%s' "$percorso"
+    return 0
+  fi
+  printf -v "$__variabile" '%s' ""
+  esito FAIL "Strumento di collaudo richiesto e non trovato: $descrizione" \
+        "cercato «$rel» nel pacchetto, nell'installazione e accanto allo script · nessun ripiego al 3.7.5.2"
+  return 1
+}
 impronta_cartella() { # dir [escludi…] → sha256 di (percorso, dimensione, mtime)
   local dir="$1"; shift
   [ -d "$dir" ] || { printf ''; return 0; }
@@ -225,54 +353,45 @@ verifica_backup_stabile() { # registra la prima volta, confronta poi
 diagnosi_tipografia() { # file_rapporto etichetta
   local out="$1" etichetta="$2" strumento="" testo
   mkdir -p "$(dirname "$out")"
-  # 3.7.5.3 (A.1) — lo strumento del **pacchetto nuovo** viene prima: la diagnosi
-  # «prima» deve descrivere lo stato con il codice che lo leggerà dopo.
-  for strumento in "${SORGENTE:-}/tools/collaudo_3753/diagnosi_progetti_tipografia.py" \
-                   "$CARTELLA/tools/collaudo_3753/diagnosi_progetti_tipografia.py" \
-                   "$CARTELLA/tools/collaudo_3752/diagnosi_progetti_tipografia.py" \
-                   "$CARTELLA/collaudo_3.7.5.2/diagnosi_progetti_tipografia.py" \
-                   "${SORGENTE:-}/collaudo/diagnosi_progetti_tipografia.py" \
-                   "$(cd "$(dirname "$0")" 2>/dev/null && pwd)/collaudo/diagnosi_progetti_tipografia.py"; do
-    [ -f "$strumento" ] && break
-    strumento=""
-  done
-  if [ -z "$strumento" ]; then
-    esito WARN "Stili importati nei progetti ($etichetta)" "strumento di diagnosi non trovato"
-    return 0
-  fi
+  # RC4 (§5 del mandato): la diagnosi è quella del 3.7.5.3 — l'unica che applica
+  # la classificazione MAC-06. Il ripiego al diagnosi_progetti_tipografia.py del
+  # 3.7.5.2 è stato rimosso: era lui a dire «tre progetti da reimportare» con
+  # zero testi importati senza stile.
+  local preferenza="pacchetto"
+  [ "$etichetta" = "dopo" ] && preferenza="installazione"
+  richiedi_strumento strumento "collaudo_3753/diagnosi_progetti_tipografia.py" \
+      "diagnosi_progetti_tipografia.py" "diagnosi tipografica 3.7.5.3 (MAC-06)" "$preferenza" || return 1
+  registra_strumento "diagnosi tipografica ($etichetta)" "$strumento"
   if testo="$(env -u CARTESIA_API_KEY "$VENVPY" "$strumento" --db "$DB" --out "$out" --cartella "$CARTELLA" 2>"$LAVORO/diagnosi_$etichetta.log")"; then
     printf '%s\n' "$testo" | grep -v '^ *$' | sed 's/^/   ·  /'
-    esito PASS "Stili importati nei progetti ($etichetta, sola lettura)" "$(basename "$out")"
+    esito PASS "Stili importati nei progetti ($etichetta, sola lettura)" "$(basename "$out") · $(basename "$strumento")"
     return 0
   fi
   esito WARN "Diagnosi della tipografia ($etichetta) non riuscita" "vedi $LAVORO/diagnosi_$etichetta.log"
   return 0
 }
+
 diagnosi_firma() { # file_rapporto etichetta
   # 3.7.5.2 — sola lettura: dice, progetto per progetto, se la firma si monta,
   # perché, con quale origine e con quale SHA-256 dell'asset approvato.
   local out="$1" etichetta="$2" strumento="" testo
   mkdir -p "$(dirname "$out")"
-  for strumento in "${SORGENTE:-}/tools/collaudo_3752/diagnosi_firma_3752.py" \
-                   "$CARTELLA/tools/collaudo_3752/diagnosi_firma_3752.py" \
-                   "$CARTELLA/collaudo_3.7.5.2/diagnosi_firma_3752.py" \
-                   "${SORGENTE:-}/collaudo/diagnosi_firma_3752.py" \
-                   "$(cd "$(dirname "$0")" 2>/dev/null && pwd)/collaudo/diagnosi_firma_3752.py"; do
-    [ -f "$strumento" ] && break
-    strumento=""
-  done
-  if [ -z "$strumento" ]; then
-    esito WARN "Firma sonora nei progetti ($etichetta)" "strumento di diagnosi non trovato"
-    return 0
-  fi
+  # RC4: anche questo strumento passa dalla risoluzione unica; il 3.7.5.2 è
+  # l'unico che fa questa diagnosi, quindi è richiesto esplicitamente.
+  local preferenza="pacchetto"
+  [ "$etichetta" = "dopo" ] && preferenza="installazione"
+  richiedi_strumento strumento "collaudo_3752/diagnosi_firma_3752.py" \
+      "diagnosi_firma_3752.py" "diagnosi della firma nei progetti" "$preferenza" || return 1
+  registra_strumento "diagnosi firma ($etichetta)" "$strumento"
   if testo="$(env -u CARTESIA_API_KEY "$VENVPY" "$strumento" --db "$DB" --cartella "$CARTELLA" --out "$out" 2>"$LAVORO/diagnosi_firma_$etichetta.log")"; then
     printf '%s\n' "$testo" | grep -v '^ *$' | sed 's/^/   ·  /'
-    esito PASS "Firma sonora nei progetti ($etichetta, sola lettura)" "$(basename "$out")"
+    esito PASS "Firma sonora nei progetti ($etichetta, sola lettura)" "$(basename "$out") · $(basename "$strumento")"
     return 0
   fi
   esito WARN "Diagnosi della firma ($etichetta) non riuscita" "vedi $LAVORO/diagnosi_firma_$etichetta.log"
   return 0
 }
+
 confronta_firma() { # rapporti prima/dopo: nessuno stato deve cambiare
   local verdetto
   if [ ! -s "${FIRMA_PRIMA:-}" ] || [ ! -s "${FIRMA_DOPO:-}" ]; then
@@ -299,30 +418,34 @@ PY
     || esito WARN "Firma: qualche progetto ha cambiato stato" "$verdetto (atteso: nessuno: l'installer non decide la firma)"
   return 0
 }
-collaudo_firma() { # collaudo isolato della firma (ambiente temporaneo)
-  local instrumento="$1" out="$2" cartella_coll f
-  [ -f "$instrumento" ] || { esito WARN "Collaudo della firma" "strumento assente"; return 0; }
-  # 3.7.5.3 RC3 (MAC-01): se il pacchetto porta il collaudo di livello A, si usa
-  # quello: stessa batteria di prove, con la fixture dichiarata coerente solo nel
-  # processo di prova. Il 3.7.5.2 resta come ripiego, dichiarato nel dettaglio.
-  cartella_coll="$(dirname "$instrumento")"
-  if [ -f "$cartella_coll/collaudo_firma_3753.py" ]; then
-    instrumento="$cartella_coll/collaudo_firma_3753.py"
-  fi
-  if env -u CARTESIA_API_KEY "$VENVPY" "$instrumento" --cartella "$CARTELLA" --out "$out" >>"$LAVORO/collaudo_firma.log" 2>&1; then
+collaudo_firma() { # file_rapporto [preferenza: pacchetto|installazione]
+  local out="$1" preferenza="${2:-pacchetto}" strumento f
+  # RC4 (§1–§4 del mandato): si esegue il collaudo 3.7.5.3 e SOLO quello. La
+  # RC3 riceveva il percorso del 3.7.5.2 e cercava il nuovo accanto a quello
+  # (`tools/collaudo_3752/`), dove non c'è: finiva sul vecchio strumento, con i
+  # tre FAIL già noti. Ora la scelta passa dalla risoluzione unica, che guarda
+  # `app/tools/collaudo_3753/` del pacchetto e `tools/collaudo_3753/`
+  # dell'installazione, e un'assenza è un FAIL esplicito.
+  [ -n "${VENVPY:-}" ] && [ -x "$VENVPY" ] || { esito FAIL "Collaudo della firma: interprete assente" "$VENVPY"; return 1; }
+  richiedi_strumento strumento "collaudo_3753/collaudo_firma_3753.py" \
+      "collaudo_firma_3753.py" "collaudo della firma livello A (3.7.5.3)" "$preferenza" || return 1
+  registra_strumento "collaudo firma (livello A)" "$strumento"
+  if env -u CARTESIA_API_KEY "$VENVPY" "$strumento" --cartella "$CARTELLA" --out "$out" >>"$LAVORO/collaudo_firma.log" 2>&1; then
     f="$(sed -n 's/.*"FAIL": \([0-9]*\).*/\1/p' "$out" 2>/dev/null | head -1)"
     if [ "${f:-0}" -gt 0 ]; then
       # lo strumento è uscito con 0 ma il rapporto dichiara FAIL: vale il rapporto
-      esito FAIL "Collaudo della firma non superato" "${f} prove FAIL · $(basename "$out")"
+      esito FAIL "Collaudo della firma non superato" "${f} prove FAIL · $(basename "$out") · $(basename "$strumento")"
       return 1
     fi
-    esito PASS "Collaudo della firma (prove del 3.7.5.2, fixture coerente nel processo di prova)" "$(basename "$out")"
+    esito PASS "Collaudo della firma (livello A 3.7.5.3, fixture coerente nel processo di prova)" \
+          "$(basename "$out") · $(basename "$strumento") · versione $(versione_strumento "$strumento")"
   else
-    esito FAIL "Collaudo della firma non superato" "vedi $LAVORO/collaudo_firma.log · $(basename "$out")"
+    esito FAIL "Collaudo della firma non superato" "vedi $LAVORO/collaudo_firma.log · $(basename "$out") · $(basename "$strumento")"
     return 1
   fi
   return 0
 }
+
 confronta_tipografia() { # diagnosi prima / diagnosi dopo
   local verdetto
   if [ ! -s "${DIAGNOSI_PRIMA:-}" ] || [ ! -s "${DIAGNOSI_DOPO:-}" ]; then
@@ -332,12 +455,11 @@ confronta_tipografia() { # diagnosi prima / diagnosi dopo
   # 3.7.5.3 (A.2) — confronto **esplicito**: per ogni campo, identico · cambiato ·
   # non_confrontabile(motivo). Il confronto booleano della 3.7.5.2 non diceva *cosa*
   # era cambiato né quali campi non fossero confrontabili.
-  local strumento="${SORGENTE:-}/tools/collaudo_3753/confronta_rapporti.py"
-  [ -f "$strumento" ] || strumento="$CARTELLA/tools/collaudo_3753/confronta_rapporti.py"
-  if [ ! -f "$strumento" ]; then
-    esito WARN "Confronto dei progetti prima/dopo" "strumento di confronto non trovato"
-    return 0
-  fi
+  # RC4: risoluzione unica; se manca è un FAIL esplicito, non un WARN silenzioso
+  local strumento
+  richiedi_strumento strumento "collaudo_3753/confronta_rapporti.py" \
+      "confronta_rapporti.py" "confronto per campo dei progetti (3.7.5.3)" || return 1
+  registra_strumento "confronto progetti prima/dopo" "$strumento"
   CONFRONTO_JSON="$LAVORO/confronto_${STAMP}.json"
   verdetto="$(env -u CARTESIA_API_KEY "$VENVPY" "$strumento" "$DIAGNOSI_PRIMA" "$DIAGNOSI_DOPO" --out "$CONFRONTO_JSON" 2>"$LAVORO/confronto.log")"
   case "$verdetto" in
@@ -419,6 +541,21 @@ PY
   return 0
 }
 
+strumenti_in_json() { # RC4: la tabella degli strumenti in JSON, per il rapporto
+  local tsv="${STRUMENTI_TSV:-}"
+  [ -s "$tsv" ] || { printf '[]'; return 0; }
+  "${VENVPY:-python3}" - "$tsv" <<'PY' 2>/dev/null || printf '[]'
+import json, sys
+voci = []
+for riga in open(sys.argv[1], encoding="utf-8"):
+    parti = riga.rstrip("\n").split("\t")
+    if len(parti) >= 4 and parti[0]:
+        voci.append({"ruolo": parti[0], "percorso": parti[1],
+                     "versione": parti[2], "sha256": parti[3]})
+print(json.dumps(voci, ensure_ascii=False))
+PY
+}
+
 json_escape() { # testo → stringa JSON valida (virgolette e barre fuggite)
   printf '%s' "$1" | tr '\n\r\t' '   ' | sed -e 's/[\\"]/\\&/g'
 }
@@ -433,6 +570,8 @@ conserva_evidenze() { # codice di uscita
     cp -p "$f" "$EVIDENZE/" 2>/dev/null || true
   done
   cp -p "$ESITI" "$EVIDENZE/esiti.txt" 2>/dev/null || true
+  # RC4 (punto 6): percorso assoluto, versione e SHA-256 dello strumento eseguito
+  cp -p "$STRUMENTI_TSV" "$EVIDENZE/strumenti_eseguiti.tsv" 2>/dev/null || true
 
   commit="sconosciuto"
   if [ -n "${SORGENTE:-}" ] && [ -f "$SORGENTE/COMMIT" ]; then
@@ -470,6 +609,12 @@ conserva_evidenze() { # codice di uscita
     printf 'rollback:          %s\n' "$rollback"
     printf 'transcript:        %s\n' "$transcript"
     printf 'credenziali:       nessuna chiave, nessun .env, nessun file di dati copiato qui\n'
+    printf '\nstrumenti eseguiti (percorso assoluto · versione · sha256):\n'
+    if [ -s "$STRUMENTI_TSV" ]; then
+      awk -F '\t' '{ printf "  · %s: %s · versione %s · sha256 %s\n", $1, $2, $3, substr($4, 1, 16) }' "$STRUMENTI_TSV"
+    else
+      printf '  · nessuno\n'
+    fi
     printf '\nfile conservati:\n'
     ls -1 "$EVIDENZE" 2>/dev/null | sed 's/^/  · /'
   } >"$EVIDENZE/riepilogo.txt" 2>/dev/null || true
@@ -488,6 +633,8 @@ conserva_evidenze() { # codice di uscita
     printf '  "backup": "%s",\n' "$(json_escape "$backup")"
     printf '  "rollback": "%s",\n' "$(json_escape "$rollback")"
     printf '  "registrazione_integrale": %s,\n' "$REGISTRAZIONE"
+    strumenti_json="$(strumenti_in_json)"
+    printf '  "strumenti_eseguiti": %s,\n' "${strumenti_json:-[]}"
     printf '  "contiene_credenziali": false\n'
     printf '}\n'
   } >"$EVIDENZE/rapporto_installer.json" 2>/dev/null || true
@@ -500,6 +647,82 @@ conserva_evidenze() { # codice di uscita
   printf '\n   ·  evidenze conservate in %s (codice di uscita %s)\n' "$(abbrevia "$EVIDENZE")" "$codice"
 }
 trap 'codice_rc3=$?; conserva_evidenze "$codice_rc3"' EXIT
+
+# ================================================= 0-ter. il pacchetto (RC4)
+# Le funzioni stanno qui, prima delle sezioni che scelgono gli strumenti:
+# la verifica preventiva (sezione 9) deve poter estrarre il pacchetto per
+# eseguire gli strumenti 3.7.5.3 prima che sia stato applicato.
+trova_zip() {
+  local base qui
+  if [ -n "$ZIP_ARG" ]; then
+    [ -f "$ZIP_ARG" ] || { esito FAIL "Pacchetto indicato non trovato" "$ZIP_ARG"; return 1; }
+    ZIP_FILE="$ZIP_ARG"; return 0
+  fi
+  qui="$(cd "$(dirname "$0")" && pwd)"
+  for base in "$qui/$ZIP_NOME" "$qui" "$HOME/Downloads/$ZIP_NOME" "$HOME/Desktop/$ZIP_NOME"; do
+    if [ -d "$base" ] && [ -f "$base/app/kora_studio/api/app.py" ]; then SORGENTE_LOCALE="$base"; return 0; fi
+    if [ -f "$base" ]; then
+      case "$base" in *.crdownload|*.part) continue ;; esac
+      [ -s "$base" ] || continue
+      ZIP_FILE="$base"; return 0
+    fi
+  done
+  for base in "$HOME/Downloads/KORA_3.7.5.2"*.zip "$HOME/Desktop/KORA_3.7.5.2"*.zip; do
+    [ -f "$base" ] || continue
+    case "$base" in *.crdownload|*.part) continue ;; esac
+    [ -s "$base" ] || continue
+    ZIP_FILE="$base"; return 0
+  done
+  esito FAIL "Pacchetto non trovato" "mettilo accanto a questo script, in ~/Downloads, oppure usa --da-zip"
+  return 1
+}
+
+prepara_sorgente() { # imposta SORGENTE (idempotente; silenziabile con SILENZIOSO=1)
+  # RC4: chi cerca uno strumento può aver bisogno del pacchetto prima delle
+  # sezioni che lo preparano. Se è già pronto si riusa: niente seconda estrazione.
+  if [ -n "${SORGENTE:-}" ] && [ -d "${SORGENTE:-}/app" ]; then return 0; fi
+  SORGENTE=""
+  if [ -n "${SORGENTE_LOCALE:-}" ]; then
+    SORGENTE="$SORGENTE_LOCALE"
+    esito_se_verbose PASS "Pacchetto già estratto accanto allo script" "$(abbrevia "$SORGENTE")"
+    return 0
+  fi
+  ZIP_FILE=""
+  trova_zip || return 1
+  if [ -n "${SORGENTE_LOCALE:-}" ]; then
+    SORGENTE="$SORGENTE_LOCALE"
+    esito_se_verbose PASS "Pacchetto già estratto accanto allo script" "$(abbrevia "$SORGENTE")"
+    return 0
+  fi
+  [ -n "$ZIP_FILE" ] || { esito_se_verbose FAIL "Nessun pacchetto"; return 1; }
+  local dim_zip
+  dim_zip="$(dim "$ZIP_FILE")"
+  if [ -z "$dim_zip" ] || [ "$dim_zip" -lt 500000 ]; then
+    esito_se_verbose FAIL "Il file non è il pacchetto" "${dim_zip:-0} byte: è una pagina web, non l'archivio"
+    info "apri il link, scarica l'archivio e rilancia lo stesso comando"
+    return 1
+  fi
+  unzip -tqq "$ZIP_FILE" >/dev/null 2>&1 || { esito_se_verbose FAIL "Archivio danneggiato" "unzip -t fallito"; return 1; }
+  esito_se_verbose PASS "Archivio leggibile" "$(basename "$ZIP_FILE") · $((dim_zip/1024)) KB"
+  mkdir -p "$LAVORO/estratto"
+  unzip -q "$ZIP_FILE" -d "$LAVORO/estratto" || { esito_se_verbose FAIL "Estrazione non riuscita"; return 1; }
+  SORGENTE="$(dirname "$(find "$LAVORO/estratto" -maxdepth 3 -name aggiorna_kora_3.7.5.3.sh 2>/dev/null | head -1)")"
+  [ -f "$SORGENTE/app/kora_studio/api/app.py" ] || { esito_se_verbose FAIL "Pacchetto senza applicazione" "$SORGENTE"; return 1; }
+  esito_se_verbose PASS "Pacchetto estratto" "$(basename "$ZIP_FILE")"
+  return 0
+}
+
+#: RC4 — il pacchetto serve anche alla sola verifica preventiva, per scegliere
+#: gli strumenti 3.7.5.3 che l'installazione 3.7.5.2 non ha ancora.
+assicura_sorgente() {
+  [ -n "${SORGENTE:-}" ] && return 0
+  local prima="$SILENZIOSO"
+  SILENZIOSO=1
+  prepara_sorgente >/dev/null 2>&1
+  local esito_prep=$?
+  SILENZIOSO="$prima"
+  return "$esito_prep"
+}
 
 # ===================================================== 1. installazione trovata
 trova_installazione() {
@@ -839,11 +1062,16 @@ fi
 titolo "8" "Protezione del backup stabile 3.7.5"
 verifica_backup_stabile
 titolo "9" "Stili importati nei progetti esistenti (sola lettura)"
+# RC4: la verifica preventiva deve eseguire gli strumenti 3.7.5.3 che stanno nel
+# PACCHETTO, non quelli (vecchi) dell'installazione di destinazione. Se il
+# pacchetto non è a portata di mano si continua con quello che c'è: la scelta
+# resta esplicita e, se lo strumento manca del tutto, è un FAIL dichiarato.
+assicura_sorgente || true
 diagnosi_tipografia "$LAVORO/tipografia_verifica.json" verifica
 DIAGNOSI_DOPO="$LAVORO/tipografia_verifica.json"
 titolo "9-bis" "Firma sonora dei progetti (sola lettura)"
 diagnosi_firma "$LAVORO/firma_verifica.json" verifica
-collaudo_firma "$CARTELLA/tools/collaudo_3752/collaudo_firma_3752.py" "$LAVORO/collaudo_firma_verifica.json" || true
+collaudo_firma "$LAVORO/collaudo_firma_verifica.json" || true
 
 if [ "$MODALITA" = "verifica" ]; then
   titolo "Rapporto" "verifica non distruttiva"
@@ -878,64 +1106,6 @@ PY
   riepilogo
   exit $?
 fi
-
-# ================================================================ 8. il pacchetto
-trova_zip() {
-  local base qui
-  if [ -n "$ZIP_ARG" ]; then
-    [ -f "$ZIP_ARG" ] || { esito FAIL "Pacchetto indicato non trovato" "$ZIP_ARG"; return 1; }
-    ZIP_FILE="$ZIP_ARG"; return 0
-  fi
-  qui="$(cd "$(dirname "$0")" && pwd)"
-  for base in "$qui/$ZIP_NOME" "$qui" "$HOME/Downloads/$ZIP_NOME" "$HOME/Desktop/$ZIP_NOME"; do
-    if [ -d "$base" ] && [ -f "$base/app/kora_studio/api/app.py" ]; then SORGENTE_LOCALE="$base"; return 0; fi
-    if [ -f "$base" ]; then
-      case "$base" in *.crdownload|*.part) continue ;; esac
-      [ -s "$base" ] || continue
-      ZIP_FILE="$base"; return 0
-    fi
-  done
-  for base in "$HOME/Downloads/KORA_3.7.5.2"*.zip "$HOME/Desktop/KORA_3.7.5.2"*.zip; do
-    [ -f "$base" ] || continue
-    case "$base" in *.crdownload|*.part) continue ;; esac
-    [ -s "$base" ] || continue
-    ZIP_FILE="$base"; return 0
-  done
-  esito FAIL "Pacchetto non trovato" "mettilo accanto a questo script, in ~/Downloads, oppure usa --da-zip"
-  return 1
-}
-
-prepara_sorgente() { # imposta SORGENTE
-  SORGENTE=""
-  if [ -n "${SORGENTE_LOCALE:-}" ]; then
-    SORGENTE="$SORGENTE_LOCALE"
-    esito PASS "Pacchetto già estratto accanto allo script" "$(abbrevia "$SORGENTE")"
-    return 0
-  fi
-  ZIP_FILE=""
-  trova_zip || return 1
-  if [ -n "${SORGENTE_LOCALE:-}" ]; then
-    SORGENTE="$SORGENTE_LOCALE"
-    esito PASS "Pacchetto già estratto accanto allo script" "$(abbrevia "$SORGENTE")"
-    return 0
-  fi
-  [ -n "$ZIP_FILE" ] || { esito FAIL "Nessun pacchetto"; return 1; }
-  local dim_zip
-  dim_zip="$(dim "$ZIP_FILE")"
-  if [ -z "$dim_zip" ] || [ "$dim_zip" -lt 500000 ]; then
-    esito FAIL "Il file non è il pacchetto" "${dim_zip:-0} byte: è una pagina web, non l'archivio"
-    info "apri il link, scarica l'archivio e rilancia lo stesso comando"
-    return 1
-  fi
-  unzip -tqq "$ZIP_FILE" >/dev/null 2>&1 || { esito FAIL "Archivio danneggiato" "unzip -t fallito"; return 1; }
-  esito PASS "Archivio leggibile" "$(basename "$ZIP_FILE") · $((dim_zip/1024)) KB"
-  mkdir -p "$LAVORO/estratto"
-  unzip -q "$ZIP_FILE" -d "$LAVORO/estratto" || { esito FAIL "Estrazione non riuscita"; return 1; }
-  SORGENTE="$(dirname "$(find "$LAVORO/estratto" -maxdepth 3 -name aggiorna_kora_3.7.5.3.sh 2>/dev/null | head -1)")"
-  [ -f "$SORGENTE/app/kora_studio/api/app.py" ] || { esito FAIL "Pacchetto senza applicazione" "$SORGENTE"; return 1; }
-  esito PASS "Pacchetto estratto" "$(basename "$ZIP_FILE")"
-  return 0
-}
 
 verifica_contenuto() {
   local f vers_zip
@@ -1271,28 +1441,23 @@ if [ "$MODALITA" = "backup" ]; then
 fi
 
 # =============================================================== 12. il collaudo
-esegui_collaudo() {
+esegui_collaudo() { # cartella di collaudo (contiene gli strumenti e le fixture)
   local coll="$1" out="$LAVORO/collaudo_installazione.json" strumento p f w
-  # 3.7.5.3 RC3 (MAC-02): l'attesa di versione NON si prende dall'installazione
-  # verificata. Si usa lo strumento 3.7.5.3, che riceve --versione-attesa dal
-  # pacchetto; se non c'è, resta il 3.7.5.2 con la sua costante, dichiarato.
-  if [ -f "$coll/collaudo_installazione_3753.py" ]; then
-    strumento="$coll/collaudo_installazione_3753.py"
-  elif [ -f "$coll/collaudo_installazione_3752.py" ]; then
-    strumento="$coll/collaudo_installazione_3752.py"
-  else
-    esito WARN "Collaudo non disponibile" "file assente"
-    return 0
+  # RC4: risoluzione unica anche qui. Lo strumento 3.7.5.3 è quello che riceve
+  # --versione-attesa dal pacchetto; il 3.7.5.2 non è più un ripiego tacito: se
+  # il nuovo manca, l'esito è un FAIL dichiarato.
+  COLLAUDO_DIR="$coll"
+  if ! richiedi_strumento strumento "collaudo_3753/collaudo_installazione_3753.py" \
+         "collaudo_installazione_3753.py" "collaudo dell'installazione 3.7.5.3 (MAC-02)"; then
+    COLLAUDO_DIR=""
+    return 1
   fi
+  COLLAUDO_DIR=""
+  registra_strumento "collaudo dell'installazione" "$strumento"
   info "interprete: $(abbrevia "$VENVPY") (esplicito)"
-  info "strumento: $(basename "$strumento")"
-  local attesa_arg=""
-  case "$strumento" in
-    *collaudo_installazione_3753.py) attesa_arg="--versione-attesa $VERSIONE" ;;
-  esac
-  # shellcheck disable=SC2086
   if env -u CARTESIA_API_KEY KORA_DATA_DIR="$DATI" \
-       "$VENVPY" "$strumento" $attesa_arg --cartella "$CARTELLA" --fixtures "$coll/fixtures" --out "$out" >"$LAVORO/collaudo.log" 2>&1; then
+       "$VENVPY" "$strumento" --versione-attesa "$VERSIONE" \
+       --cartella "$CARTELLA" --fixtures "$coll/fixtures" --out "$out" >"$LAVORO/collaudo.log" 2>&1; then
     p="$(sed -n 's/.*"PASS": \([0-9]*\).*/\1/p' "$out" 2>/dev/null | head -1)"
     f="$(sed -n 's/.*"FAIL": \([0-9]*\).*/\1/p' "$out" 2>/dev/null | head -1)"
     w="$(sed -n 's/.*"WARN": \([0-9]*\).*/\1/p' "$out" 2>/dev/null | head -1)"
@@ -1311,7 +1476,6 @@ esegui_collaudo() {
     sed -n '1,40p' "$LAVORO/collaudo.log" | sed 's/^/      /'
     return 1
   fi
-  if grep -q "il processo usa il codice nuovo\|0 chiamate" "$out" 2>/dev/null; then :; fi
   return 0
 }
 
@@ -1502,7 +1666,7 @@ if [ "$MODALITA" = "applica" ]; then
   FIRMA_DOPO="$DATI/logs/aggiornamento_3.7.5.2/firma_progetti_${STAMP}.json"
   diagnosi_firma "$FIRMA_DOPO" dopo
   confronta_firma
-  collaudo_firma "$CARTELLA/tools/collaudo_3752/collaudo_firma_3752.py" "$DATI/logs/aggiornamento_3.7.5.2/collaudo_firma_${STAMP}.json" || true
+  collaudo_firma "$DATI/logs/aggiornamento_3.7.5.2/collaudo_firma_${STAMP}.json" installazione || true
   verifica_backup_stabile
 
 

@@ -29,6 +29,9 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+#: versione dello strumento, dichiarata nel log dell'installer (RC4)
+VERSIONE_STRUMENTO = "3.7.5.2"
+
 
 def sha_file(percorso: Path | None) -> str | None:
     if not percorso or not Path(percorso).is_file():

@@ -23,6 +23,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
+#: versione dello strumento, dichiarata nel log dell'installer (RC4)
+VERSIONE_STRUMENTO = "3.7.5.3"
+
 #: i campi per progetto che si possono confrontare davvero
 CAMPI_CONFRONTABILI = (
     "testi",

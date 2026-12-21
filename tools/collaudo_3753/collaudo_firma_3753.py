@@ -44,6 +44,9 @@ from pathlib import Path
 from typing import Any, Iterator
 
 PROTOCOLLO = "kora-collaudo-firma/3"
+#: dichiarata qui perché l'installer la scrive nel log accanto a percorso e
+#: SHA-256 dello strumento eseguito (RC4): è la versione che si sta provando.
+VERSIONE_STRUMENTO = "3.7.5.3"
 LIVELLO = "A"
 STRUMENTO_3752 = "collaudo_firma_3752.py"
 
