@@ -1,0 +1,33 @@
+{
+  "protocollo": "kora-collaudo-asset-autentico/3",
+  "livello": "B",
+  "versione": "3.7.5.3",
+  "quando": "2026-12-21T06:56:52+00:00",
+  "installazione": "/home/user/OpenMontage",
+  "interprete": "/home/user/OpenMontage/.venv/bin/python",
+  "ffmpeg": false,
+  "asset_richiesto": "/tmp/finto_asset.mp3",
+  "asset_nel_pacchetto": false,
+  "asset_trasferito_fuori": false,
+  "prove": [
+    {
+      "prova": "B0. l'asset indicato è quello approvato",
+      "esito": "FAIL",
+      "dettaglio": "sha256 caa06a37d0fbcea1… ≠ atteso d7d6ebae185d64c8…"
+    }
+  ],
+  "asset": {
+    "percorso": "/tmp/finto_asset.mp3",
+    "byte": 17,
+    "sha256_prima": "caa06a37d0fbcea1efa876ec8cc271165869190c50fdee8234cccf3ae6e11b2a"
+  },
+  "conteggi": {
+    "PASS": 0,
+    "FAIL": 1,
+    "WARN": 0,
+    "NOT_TESTED": 0
+  },
+  "codice_uscita": 1,
+  "esito": "FAIL",
+  "nota": "l'asset indicato non è quello approvato: nessun montaggio è stato tentato"
+}

@@ -1,0 +1,101 @@
+{
+  "protocollo": "kora-diagnosi-tipografia/1",
+  "modalita": "sola lettura (mode=ro): nessun progetto modificato, nessun file scritto nei dati",
+  "versione_diagnosi": "3.7.5.3",
+  "strumento_file": "/home/user/OpenMontage/tools/collaudo_3753/diagnosi_progetti_tipografia.py",
+  "strumento_sha256": "04cc914a2d47de27b47ffe3b0fac65f5122b2b56d67f6538acacbd1b74ac1701",
+  "interprete": "/home/user/OpenMontage/.venv/bin/python",
+  "pythonpath_primo": "/home/user/OpenMontage/tools/collaudo_3753",
+  "cartella_codice": null,
+  "versione_codice": null,
+  "database": "/tmp/rc3_demo_tipografia.db",
+  "integrity_check": "ok",
+  "sha256_database_prima": "5cae115a7da39462d19bff7114ece839f873213e15d00a3b9556fdebd008b3aa",
+  "sha256_database_dopo": "5cae115a7da39462d19bff7114ece839f873213e15d00a3b9556fdebd008b3aa",
+  "progetti": [
+    {
+      "id": "prj_5a32d5e07a",
+      "titolo": "prj_5a32d5e07a",
+      "revisione": 1,
+      "scene": 1,
+      "classificazione_progetto": "con_stile",
+      "classificazione_testi": {
+        "perdita_effettiva": 0,
+        "stile_ereditato": 0,
+        "assenza_intenzionale": 0,
+        "non_verificabile": 0
+      },
+      "classificazione_nota": "tutti i testi hanno uno stile canonico",
+      "testi": 1,
+      "testi_con_stile": 1,
+      "testi_senza_stile": 0,
+      "importati_senza_stile": 0,
+      "testi_dichiarati_non_canonici": 0,
+      "regola_da_reimportare": "perdita_effettiva > 0",
+      "reimport_consigliato": false,
+      "verdetto_tipografia": "tipografia a posto (nessuna perdita effettiva)",
+      "esempi_senza_stile": []
+    },
+    {
+      "id": "prj_4775e0f274",
+      "titolo": "prj_4775e0f274",
+      "revisione": 1,
+      "scene": 1,
+      "classificazione_progetto": "stile_ereditato",
+      "classificazione_testi": {
+        "perdita_effettiva": 0,
+        "stile_ereditato": 1,
+        "assenza_intenzionale": 0,
+        "non_verificabile": 0
+      },
+      "classificazione_nota": "lo stile è dichiarato in forma grezza: non è perso, non è canonico",
+      "testi": 1,
+      "testi_con_stile": 0,
+      "testi_senza_stile": 1,
+      "importati_senza_stile": 0,
+      "testi_dichiarati_non_canonici": 1,
+      "regola_da_reimportare": "perdita_effettiva > 0",
+      "reimport_consigliato": false,
+      "verdetto_tipografia": "tipografia a posto: 1 stile ereditato",
+      "esempi_senza_stile": []
+    },
+    {
+      "id": "prj_0614530f2c",
+      "titolo": "prj_0614530f2c",
+      "revisione": 1,
+      "scene": 1,
+      "classificazione_progetto": "assenza_intenzionale",
+      "classificazione_testi": {
+        "perdita_effettiva": 0,
+        "stile_ereditato": 0,
+        "assenza_intenzionale": 1,
+        "non_verificabile": 0
+      },
+      "classificazione_nota": "nessuno stile dichiarato: non c'era niente da perdere",
+      "testi": 1,
+      "testi_con_stile": 0,
+      "testi_senza_stile": 1,
+      "importati_senza_stile": 0,
+      "testi_dichiarati_non_canonici": 0,
+      "regola_da_reimportare": "perdita_effettiva > 0",
+      "reimport_consigliato": false,
+      "verdetto_tipografia": "tipografia a posto: 1 assenza intenzionale",
+      "esempi_senza_stile": []
+    }
+  ],
+  "riepilogo": {
+    "progetti": 3,
+    "regola_da_reimportare": "perdita_effettiva > 0",
+    "testi_senza_stile": 2,
+    "classificazione": {
+      "perdita_effettiva": 0,
+      "stile_ereditato": 1,
+      "assenza_intenzionale": 1,
+      "non_verificabile": 0
+    },
+    "verdetto": "tipografia a posto (nessuna perdita effettiva di stile)",
+    "da_reimportare": [],
+    "nota": "il difetto D1 (importazione che perdeva lo stile) è corretto solo per le importazioni fatte dalla 3.7.5.1 in poi: un progetto importato prima conserva elementi con stile vuoto, e il JSON va reimportato per riavere gli stili dichiarati"
+  },
+  "confronto_json": {}
+}

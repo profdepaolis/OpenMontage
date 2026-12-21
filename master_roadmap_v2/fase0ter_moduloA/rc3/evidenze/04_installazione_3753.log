@@ -1,0 +1,43 @@
+versione attesa: 3.7.5.3 — fonte: parametro --versione-attesa
+controlli: quelli del collaudo 3.7.5.2, invariati (strumento: collaudo_installazione_3752.py)
+
+collaudo dell'installazione: /home/user/OpenMontage
+interprete: /home/user/OpenMontage/.venv/bin/python
+
+   [32mPASS[0m interprete .venv/bin/python · in esecuzione: /home/user/OpenMontage/.venv/bin/python
+   [32mPASS[0m versione del codice · dichiarata: 3.7.5.3
+   [32mPASS[0m codice 3.7.5.2: fonte canonica della decisione · kora_studio/agents/firma.py · «kora-firma-sonora/1» trovato
+   [32mPASS[0m codice 3.7.5.2: decisione a tre stati · kora_studio/agents/firma.py · «def decisione» trovato
+   [32mPASS[0m codice 3.7.5.2: libreria delle firme · kora_studio/agents/signature_library.py · «kora-signature-library/1» trovato
+   [32mPASS[0m codice 3.7.5.2: sintesi spenta (nessuna chiamata) · kora_studio/agents/signature_library.py · «SINTESI_ABILITATA = False» trovato
+   [32mPASS[0m codice 3.7.5.2: comando per progetto nel Mixer · kora_studio/agents/mixer.py · «def imposta_firma» trovato
+   [32mPASS[0m codice 3.7.5.2: impronta della firma nella cache · kora_studio/agents/director.py · «def firma_impronta» trovato
+   [32mPASS[0m codice 3.7.5.2: nodo audio nell'impronta del render · kora_studio/agents/render_state.py · «"audio"» trovato
+   [32mPASS[0m codice 3.7.5.2: rotta per progetto · kora_studio/api/app.py · «/api/projects/{project_id}/firma» trovato
+   [32mPASS[0m codice 3.7.5.2: vocabolario delle famiglie (3.7.5.1) · kora_studio/agents/testi.py · «FAMIGLIE_DA_PROTOCOLLO» trovato
+   [32mPASS[0m codice 3.7.5.2: importazione dei campi piatti (3.7.5.1) · kora_studio/agents/testi.py · «def stile_da_import» trovato
+   [32mPASS[0m codice 3.7.5.2: precedenza per campo e per ambito (3.7.5.1) · kora_studio/agents/typography.py · «_FORZA_AMBITO» trovato
+   [32mPASS[0m codice 3.7.5.2: contrasto su autorizzazione (3.7.5.1) · kora_studio/agents/text_contrast.py · «autorizzazione» trovato
+   [32mPASS[0m firma: stati dichiarati · non_specificata · attiva · disattivata
+   [32mPASS[0m firma: predefinita dei nuovi Reel accesa (A.4) · True
+   [32mPASS[0m firma: decisione senza scrittura e senza chiamate · stato non_specificata · origine predefinita_brand · 0 chiamate
+   [32mPASS[0m libreria: sintesi spenta · nessuna sintesi da questa versione
+   [32mPASS[0m libreria: la sintesi rifiuta (0 chiamate) · sintesi non disponibile in questa versione: l'architettura della libreria è pron
+   [32mPASS[0m interfaccia compilata · index.html 22975 byte
+   [32mPASS[0m risorse _next · 33 file
+   [32mPASS[0m moduli Python importabili con questa .venv · tutti
+   [31mFAIL[0m database presente · /home/user/OpenMontage/kora_data/kora_studio.db
+   [33mNOT_TESTED[0m firma sonora ufficiale · nessun file audio della firma in questa installazione
+   [33mNOT_TESTED[0m .env presente · assente: nessuna credenziale da conservare
+   [32mPASS[0m chiave Cartesia assente nell'ambiente di collaudo · nessuna chiamata possibile
+   [33mNOT_TESTED[0m stili importati nei progetti esistenti · database assente
+   [33mNOT_TESTED[0m progetto reale: dry-run · database assente
+   [31mFAIL[0m fixture del progetto incluse · assente: /home/user/OpenMontage/tools/collaudo_3752/fixtures/prj_5a32d5e07a_estratto.json
+   [32mPASS[0m importazione 3.7.5.2: campi piatti conservati · posizione bottom · dimensione 73 · famiglia space_grotesk · colore #B59A62 · conflitti 0
+   [33mNOT_TESTED[0m Teaser 02 ricostruito: gli stili arrivano nell'elemento · fixture non inclusa
+
+   rapporto: /tmp/rc3_inst.json
+
+   PASS 24 · FAIL 2 · NOT_TESTED 5
+
+contratto di uscita: PASS=24 FAIL=2 WARN=0 → codice 1

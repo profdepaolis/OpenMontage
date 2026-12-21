@@ -26,9 +26,13 @@
 #    --rapporto FILE.json  rapporto del dry-run da approvare (default: ultimo)
 #    --backup DIR          backup da usare per --migra / --rollback
 #    --no-avvio            non avvia il backend alla fine di --applica
+#    --porta N             porta del backend (default: KORA_PORT, altrimenti 8020).
+#                          Per una copia isolata usare una porta libera, es. --porta 8021
 #    --ripara-dipendenze   SOLO su richiesta esplicita: installa i moduli mancanti
 #    --sì / --si           non chiede conferma (le domande restano una sola volta)
 #    --out FILE            dove scrivere il rapporto JSON di --verifica
+#    --evidenze DIR        dove conservare le evidenze (default:
+#                          ~/KORA_evidenze_3.7.5.3/<data-ora>; env KORA_EVIDENZE)
 #
 #  Regole non negoziabili, applicate e verificate da questo script:
 #    · la firma sonora ufficiale (SHA-256 d7d6ebae…52b2) non viene MAI rigenerata,
@@ -38,10 +42,21 @@
 #    · nessun progetto viene cancellato: il rollback sposta, non elimina;
 #    · nessuna modifica a .env, config.yaml e .kora_master.key;
 #    · tutti i collaudi usano ESPLICITAMENTE .venv/bin/python, con le fixture
-#      e le risorse incluse nel pacchetto.
+#      e le risorse incluse nel pacchetto;
+#    · il backend si avvia SOLO con l'interprete della .venv dell'installazione,
+#      MAI attraverso start.sh/setup.sh: nessuna dipendenza viene installata o
+#      aggiornata da sola;
+#    · sulla porta del backend operativo (8020) non si uccide e non si avvia
+#      nulla che non appartenga a --cartella: un processo estraneo fa fermare
+#      lo script senza inviargli alcun segnale.
 #
 #  Codici di uscita: 0 = PASS · 1 = errore bloccante · 2 = PASS con avvisi
 #                    3 = migrazione rifiutata (il progetto è cambiato dopo il dry-run)
+#  Il codice riflette il RIEPILOGO: un collaudo obbligatorio fallito non può
+#  uscire con 0 (RC3, MAC-03). Nessuna uscita percorre un `exit $?` dopo un echo.
+#  Ogni esecuzione conserva le evidenze (log, rapporti, attesi/effettivi, codice
+#  di uscita, backup e istruzioni di rollback) in --evidenze, sia in PASS sia in
+#  FAIL, e solo dopo ripulisce la cartella temporanea (RC3, MAC-04).
 # =============================================================================
 set -uo pipefail
 
@@ -61,6 +76,8 @@ DIAGNOSI_DOPO=""
 #: 3.7.5.2 — diagnosi della firma prima e dopo (sola lettura)
 FIRMA_PRIMA=""
 FIRMA_DOPO=""
+#: porta del backend OPERATIVO: non viene mai occupata né fermata per una prova.
+PORTA_OPERATIVA=8020
 PORTA="${KORA_PORT:-8020}"
 SERVER_URL="http://127.0.0.1:${PORTA}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
@@ -68,6 +85,9 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 LAVORO="$(mktemp -d "${TMPDIR:-/tmp}/kora_375.XXXXXX")"
 ESITI="$LAVORO/esiti.txt"
 : >"$ESITI"
+#: 3.7.5.3 RC3 (MAC-04) — evidenze permanenti; 0 = registrazione non attiva
+EVIDENZE=""
+REGISTRAZIONE=0
 PASS=0; FAIL=0; WARN=0
 
 MODALITA=""
@@ -103,7 +123,9 @@ while [ $# -gt 0 ]; do
     --rapporto)   RAPPORTO="${2:-}"; shift 2 ;;
     --backup-dir) BACKUP_ARG="${2:-}"; shift 2 ;;
     --out)        OUT_VERIFICA="${2:-}"; shift 2 ;;
+    --evidenze)   EVIDENZE="${2:-}"; shift 2 ;;
     --no-avvio)   AVVIA=0; shift ;;
+    --porta)      PORTA="${2:-}"; SERVER_URL="http://127.0.0.1:${PORTA}"; shift 2 ;;
     --ripara-dipendenze) RIPARA=1; shift ;;
     --approva)    APPROVA=1; shift ;;
     --ripristina-dati) RIPRISTINA_DATI=1; shift ;;
@@ -114,6 +136,22 @@ while [ $# -gt 0 ]; do
       else echo "opzione non riconosciuta: $1" >&2; uso; exit 1; fi ;;
   esac
 done
+
+# ------------------------------------------------------- evidenze (MAC-04, RC3)
+prepara_evidenze() {
+  [ -n "$EVIDENZE" ] || EVIDENZE="${KORA_EVIDENZE:-$HOME/KORA_evidenze_${VERSIONE}/$STAMP}"
+  if ! mkdir -p "$EVIDENZE" 2>/dev/null; then
+    printf 'avviso: impossibile creare %s: le evidenze non saranno conservate\n' "$EVIDENZE" >&2
+    return 0
+  fi
+  : >"$EVIDENZE/installer.log"
+  if command -v tee >/dev/null 2>&1; then
+    # transcript integrale: stdout e stderr passano anche nel file delle evidenze
+    exec > >(tee -a "$EVIDENZE/installer.log") 2>&1
+    REGISTRAZIONE=1
+  fi
+}
+prepara_evidenze
 
 # ---------------------------------------------------------------------- output
 titolo() { printf '\n\033[1m%s\033[0m %s\n' "$1" "${2:-}"; }
@@ -262,12 +300,25 @@ PY
   return 0
 }
 collaudo_firma() { # collaudo isolato della firma (ambiente temporaneo)
-  local instrumento="$1" out="$2"
+  local instrumento="$1" out="$2" cartella_coll f
   [ -f "$instrumento" ] || { esito WARN "Collaudo della firma" "strumento assente"; return 0; }
+  # 3.7.5.3 RC3 (MAC-01): se il pacchetto porta il collaudo di livello A, si usa
+  # quello: stessa batteria di prove, con la fixture dichiarata coerente solo nel
+  # processo di prova. Il 3.7.5.2 resta come ripiego, dichiarato nel dettaglio.
+  cartella_coll="$(dirname "$instrumento")"
+  if [ -f "$cartella_coll/collaudo_firma_3753.py" ]; then
+    instrumento="$cartella_coll/collaudo_firma_3753.py"
+  fi
   if env -u CARTESIA_API_KEY "$VENVPY" "$instrumento" --cartella "$CARTELLA" --out "$out" >>"$LAVORO/collaudo_firma.log" 2>&1; then
-    esito PASS "Collaudo della firma (13 prove + protezione asset)" "$(basename "$out")"
+    f="$(sed -n 's/.*"FAIL": \([0-9]*\).*/\1/p' "$out" 2>/dev/null | head -1)"
+    if [ "${f:-0}" -gt 0 ]; then
+      # lo strumento è uscito con 0 ma il rapporto dichiara FAIL: vale il rapporto
+      esito FAIL "Collaudo della firma non superato" "${f} prove FAIL · $(basename "$out")"
+      return 1
+    fi
+    esito PASS "Collaudo della firma (prove del 3.7.5.2, fixture coerente nel processo di prova)" "$(basename "$out")"
   else
-    esito FAIL "Collaudo della firma non superato" "vedi $LAVORO/collaudo_firma.log"
+    esito FAIL "Collaudo della firma non superato" "vedi $LAVORO/collaudo_firma.log · $(basename "$out")"
     return 1
   fi
   return 0
@@ -367,6 +418,88 @@ PY
   echo "   Esito: PASS completo."
   return 0
 }
+
+json_escape() { # testo → stringa JSON valida (virgolette e barre fuggite)
+  printf '%s' "$1" | tr '\n\r\t' '   ' | sed -e 's/[\\"]/\\&/g'
+}
+
+conserva_evidenze() { # codice di uscita
+  local codice="${1:-1}" f commit ambiente backup rollback transcript
+  [ -n "$EVIDENZE" ] || return 0
+  mkdir -p "$EVIDENZE" 2>/dev/null || return 0
+
+  for f in "$LAVORO"/*.log "$LAVORO"/*.json "$LAVORO"/*.txt; do
+    [ -f "$f" ] || continue
+    cp -p "$f" "$EVIDENZE/" 2>/dev/null || true
+  done
+  cp -p "$ESITI" "$EVIDENZE/esiti.txt" 2>/dev/null || true
+
+  commit="sconosciuto"
+  if [ -n "${SORGENTE:-}" ] && [ -f "$SORGENTE/COMMIT" ]; then
+    commit="$(cat "$SORGENTE/COMMIT" 2>/dev/null)"
+  elif [ -n "${ZIP_ARG:-}" ] && [ -f "${SORGENTE:-/nonexistent}/COMMIT" ]; then
+    commit="$(cat "$SORGENTE/COMMIT" 2>/dev/null)"
+  fi
+  ambiente="$(uname -srm 2>/dev/null || echo 'sistema non dichiarato') · bash ${BASH_VERSION:-?}"
+  if [ -x "${VENVPY:-}" ]; then
+    ambiente="$ambiente · $("$VENVPY" -V 2>&1)"
+  fi
+
+  if [ "$REGISTRAZIONE" -eq 1 ]; then
+    transcript="installer.log (integrale)"
+  else
+    transcript="non registrato: tee assente"
+  fi
+  backup="${BACKUP_DIR:-${BACKUP_SCELTO:-nessuno}}"
+  if [ "$backup" = "nessuno" ]; then
+    rollback="nessun backup: nessun rollback applicabile"
+  else
+    rollback="bash $(basename "$0") --rollback $backup --ripristina-dati"
+  fi
+
+  {
+    printf "KORA Studio Light %s — evidenze dell'aggiornamento\n" "$VERSIONE"
+    printf 'quando:            %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+    printf 'modalità:          %s\n' "${MODALITA:-nessuna}"
+    printf 'installazione:     %s\n' "${CARTELLA:-non indicata}"
+    printf 'ambiente:          %s\n' "$ambiente"
+    printf 'commit pacchetto:  %s\n' "$commit"
+    printf 'esiti:             PASS %s · FAIL %s · WARN %s\n' "$PASS" "$FAIL" "$WARN"
+    printf 'codice di uscita:  %s\n' "$codice"
+    printf 'backup:            %s\n' "$backup"
+    printf 'rollback:          %s\n' "$rollback"
+    printf 'transcript:        %s\n' "$transcript"
+    printf 'credenziali:       nessuna chiave, nessun .env, nessun file di dati copiato qui\n'
+    printf '\nfile conservati:\n'
+    ls -1 "$EVIDENZE" 2>/dev/null | sed 's/^/  · /'
+  } >"$EVIDENZE/riepilogo.txt" 2>/dev/null || true
+
+  {
+    printf '{\n'
+    printf '  "protocollo": "kora-evidenze-installer/1",\n'
+    printf '  "versione": "%s",\n' "$(json_escape "$VERSIONE")"
+    printf '  "modalita": "%s",\n' "$(json_escape "${MODALITA:-nessuna}")"
+    printf '  "cartella": "%s",\n' "$(json_escape "${CARTELLA:-}")"
+    printf '  "quando": "%s",\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+    printf '  "ambiente": "%s",\n' "$(json_escape "$ambiente")"
+    printf '  "commit_pacchetto": "%s",\n' "$(json_escape "$commit")"
+    printf '  "conteggi": {"PASS": %s, "FAIL": %s, "WARN": %s},\n' "$PASS" "$FAIL" "$WARN"
+    printf '  "codice_uscita": %s,\n' "$codice"
+    printf '  "backup": "%s",\n' "$(json_escape "$backup")"
+    printf '  "rollback": "%s",\n' "$(json_escape "$rollback")"
+    printf '  "registrazione_integrale": %s,\n' "$REGISTRAZIONE"
+    printf '  "contiene_credenziali": false\n'
+    printf '}\n'
+  } >"$EVIDENZE/rapporto_installer.json" 2>/dev/null || true
+
+  printf '%s\n' "$codice" >"$EVIDENZE/codice_uscita.txt" 2>/dev/null || true
+
+  # pulizia SOLO dopo la conservazione (MAC-04): la cartella temporanea non è
+  # più necessaria, le evidenze sì.
+  rm -rf "$LAVORO" 2>/dev/null || true
+  printf '\n   ·  evidenze conservate in %s (codice di uscita %s)\n' "$(abbrevia "$EVIDENZE")" "$codice"
+}
+trap 'codice_rc3=$?; conserva_evidenze "$codice_rc3"' EXIT
 
 # ===================================================== 1. installazione trovata
 trova_installazione() {
@@ -500,10 +633,36 @@ fi
 
 # la firma: si cerca l'asset con l'impronta ufficiale. Non si scrive, non si rigenera.
 firma_sha_ufficiale() { # stampa "percorso<TAB>sha" del file che corrisponde
-  local f s
-  for f in "$DATI/brand/sonic_signature"/*.wav "$DATI/brand/sonic_signature"/*.mp3 \
-           "$DATI/brand/sonic_signature"/*.m4a "$CARTELLA/assets/kora/audio"/*.wav \
-           "$CARTELLA/assets/kora/audio"/*.mp3; do
+  local f s dichiarato
+  local -a candidati=()
+  # 3.7.5.3 · addendum correttivo: l'asset reale è kora_sonic_signature.mp3.
+  # Si parte dal file DICHIARATO dal meta, poi dal nome dell'asset con qualunque
+  # estensione: nessuna estensione è più data per scontata.
+  if [ -f "$DATI/brand/sonic_signature/meta.json" ] && [ -x "$VENVPY" ]; then
+    dichiarato="$("$VENVPY" - "$DATI/brand/sonic_signature/meta.json" <<'PY' 2>/dev/null
+import json, os, sys
+try:
+    dati = json.load(open(sys.argv[1], encoding="utf-8"))
+except Exception:
+    raise SystemExit(0)
+for chiave in ("file", "asset", "percorso", "path", "nome_file"):
+    valore = dati.get(chiave)
+    if isinstance(valore, str) and valore:
+        print(os.path.basename(valore)); break
+PY
+)"
+    if [ -n "${dichiarato:-}" ] && [ -f "$DATI/brand/sonic_signature/$dichiarato" ]; then
+      candidati+=("$DATI/brand/sonic_signature/$dichiarato")
+    fi
+  fi
+  for f in "$DATI/brand/sonic_signature/kora_sonic_signature".* \
+           "$CARTELLA/assets/kora/audio/kora_sonic_signature".* \
+           "$DATI/brand/sonic_signature"/*.mp3 "$DATI/brand/sonic_signature"/*.wav \
+           "$DATI/brand/sonic_signature"/*.m4a "$CARTELLA/assets/kora/audio"/*.mp3 \
+           "$CARTELLA/assets/kora/audio"/*.wav; do
+    [ -f "$f" ] && candidati+=("$f")
+  done
+  for f in "${candidati[@]}"; do
     [ -f "$f" ] || continue
     s="$(sha_file "$f")"
     if [ "$s" = "$FIRMA_SHA" ]; then printf '%s' "$f"; return 0; fi
@@ -808,6 +967,39 @@ verifica_contenuto() {
   else
     esito WARN "Collaudo o fixture assenti dal pacchetto" "--collaudo non sarà disponibile"
   fi
+  # 3.7.5.3 · addendum correttivo: i test e le fixture che la procedura usa
+  # devono ESSERE nel pacchetto, non solo nei documenti.
+  local n_test="" mancanti=""
+  n_test="$(find "$SORGENTE/app/tests" -type f 2>/dev/null | wc -l | tr -d ' ')"
+  if [ "${n_test:-0}" -ge 250 ] && [ -f "$SORGENTE/app/tests/conftest.py" ]; then
+    esito PASS "Test inclusi nel pacchetto" "$n_test file · tests/conftest.py presente"
+  else
+    esito FAIL "Test assenti o incompleti nel pacchetto" "${n_test:-0} file"
+    return 1
+  fi
+  for nome_test in test_fase0ter_v11.py test_fase0ter_v12.py test_fase0ter_v13.py \
+                    test_fase0ter_v14.py test_moduloA_v20.py test_moduloA_v21.py test_moduloA_v22.py; do
+    [ -f "$SORGENTE/app/tests/kora_studio/$nome_test" ] || mancanti="$mancanti $nome_test"
+  done
+  if [ -z "$mancanti" ]; then
+    esito PASS "I sette moduli nuovi sono nel pacchetto" "V11–V14 · A20–A22"
+  else
+    esito FAIL "Moduli di test mancanti dal pacchetto" "$mancanti"
+    return 1
+  fi
+  if [ -d "$SORGENTE/app/tests/fixtures" ]; then
+    esito PASS "Fixture dei test incluse" "$(conta "$SORGENTE/app/tests/fixtures") file"
+  else
+    esito WARN "Fixture dei test assenti" "tests/fixtures"
+  fi
+  if [ -f "$SORGENTE/app/tools/collaudo_3753/diagnosi_progetti_tipografia.py" ] \
+     && [ -f "$SORGENTE/app/tools/collaudo_3753/confronta_rapporti.py" ] \
+     && [ -f "$SORGENTE/app/tools/collaudo_3753/aggiorna_manifest.py" ]; then
+    esito PASS "Strumenti 3753 inclusi" "diagnosi · confronto · manifest"
+  else
+    esito FAIL "Strumenti 3753 mancanti dal pacchetto" "tools/collaudo_3753"
+    return 1
+  fi
   return 0
 }
 
@@ -932,23 +1124,52 @@ crea_backup_manutenzione() {
 }
 
 # =================================================================== 10. rollback
+porta_in_uso() { [ -n "$(pids_di_porta)" ]; }
+
+e_di_questa_cartella() { # pid → 0 se cwd o eseguibile stanno dentro --cartella
+  local cwd esec
+  cwd="$(cwd_del_pid "$1")"
+  [ -n "$cwd" ] && cwd="$(cd "$cwd" 2>/dev/null && pwd)"
+  esec="$(eseguibile_del_pid "$1")"
+  if [ -n "$cwd" ] && [ "${cwd#"$CARTELLA"}" != "$cwd" ]; then return 0; fi
+  if [ -n "$esec" ] && [ "${esec#"$CARTELLA"/.venv/}" != "$esec" ]; then return 0; fi
+  return 1
+}
+
 ferma_processi() {
-  local pids p attesa=0
+  local pids p attesa=0 nostri="" estranei="" residui=""
   pids="$(pids_di_porta | tr '\n' ' ')"
   if [ -z "$pids" ]; then esito PASS "Nessun processo KORA attivo sulla porta $PORTA"; return 0; fi
-  info "chiudo: $pids"
+  # 3.7.5.3 · addendum correttivo: si chiude SOLO ciò che appartiene a --cartella.
+  for p in $pids; do
+    if e_di_questa_cartella "$p"; then nostri="$nostri $p"; else estranei="$estranei $p"; fi
+  done
+  if [ -n "${estranei// /}" ]; then
+    esito FAIL "Sulla porta $PORTA c'è un processo estraneo a questa cartella" "pid$(printf ' %s' $estranei) · nessun segnale inviato"
+    info "il backend operativo resta in esecuzione: per una copia isolata usa --porta 8021 --no-avvio"
+    return 1
+  fi
+  info "chiudo:$nostri"
+  pids="$nostri"
   for p in $pids; do kill -TERM "$p" 2>/dev/null; done
   while [ "$attesa" -lt 20 ]; do
-    [ -z "$(pids_di_porta)" ] && break
+    residui=""
+    for p in $pids; do kill -0 "$p" 2>/dev/null && residui="$residui $p"; done
+    [ -z "${residui// /}" ] && break
     sleep 0.5; attesa=$((attesa+1))
   done
-  pids="$(pids_di_porta | tr '\n' ' ')"
-  if [ -n "$pids" ]; then
-    esito WARN "Chiusura ordinata insufficiente" "SIGKILL ai residui"
-    for p in $pids; do kill -KILL "$p" 2>/dev/null; done
+  # il SIGKILL resta sugli STESSI pid: la porta non si rilegge, così un processo
+  # estraneo comparso nel frattempo non viene mai segnalato né ucciso.
+  residui=""
+  for p in $pids; do kill -0 "$p" 2>/dev/null && residui="$residui $p"; done
+  if [ -n "${residui// /}" ]; then
+    esito WARN "Chiusura ordinata insufficiente" "SIGKILL ai residui:$(printf ' %s' $residui)"
+    for p in $residui; do kill -KILL "$p" 2>/dev/null; done
     sleep 1
   fi
-  if [ -z "$(pids_di_porta)" ]; then esito PASS "Processi chiusi"; else esito FAIL "Processi ancora attivi"; return 1; fi
+  residui=""
+  for p in $pids; do kill -0 "$p" 2>/dev/null && residui="$residui $p"; done
+  if [ -z "${residui// /}" ]; then esito PASS "Processi chiusi"; else esito FAIL "Processi ancora attivi"; return 1; fi
 }
 
 ripristina_codice() { # dir_backup
@@ -975,6 +1196,9 @@ ripristina_codice() { # dir_backup
   for nome in start.sh setup.sh verifica.sh requirements.txt requirements-dev.txt README.md; do
     [ -f "$servizio/$nome" ] && cp -p "$servizio/$nome" "$CARTELLA/$nome" 2>/dev/null
   done
+  # 3.7.5.3 · addendum correttivo: il rollback rimette anche la VERSIONE dichiarata,
+  # altrimenti l'installazione direbbe 3.7.5.3 eseguendo il codice 3.7.5.2.
+  [ -f "$servizio/VERSIONE" ] && cp -p "$servizio/VERSIONE" "$CARTELLA/VERSIONE" 2>/dev/null
   chmod +x "$CARTELLA/start.sh" "$CARTELLA/setup.sh" "$CARTELLA/verifica.sh" 2>/dev/null
   chmod +x "$CARTELLA"/aggiorna_kora*.sh 2>/dev/null
   STATO_CODICE="ripristinato da $(basename "$dir")"
@@ -1048,15 +1272,40 @@ fi
 
 # =============================================================== 12. il collaudo
 esegui_collaudo() {
-  local coll="$1" out="$LAVORO/collaudo_installazione.json"
-  [ -f "$coll/collaudo_installazione_3752.py" ] || { esito WARN "Collaudo non disponibile" "file assente"; return 0; }
+  local coll="$1" out="$LAVORO/collaudo_installazione.json" strumento p f w
+  # 3.7.5.3 RC3 (MAC-02): l'attesa di versione NON si prende dall'installazione
+  # verificata. Si usa lo strumento 3.7.5.3, che riceve --versione-attesa dal
+  # pacchetto; se non c'è, resta il 3.7.5.2 con la sua costante, dichiarato.
+  if [ -f "$coll/collaudo_installazione_3753.py" ]; then
+    strumento="$coll/collaudo_installazione_3753.py"
+  elif [ -f "$coll/collaudo_installazione_3752.py" ]; then
+    strumento="$coll/collaudo_installazione_3752.py"
+  else
+    esito WARN "Collaudo non disponibile" "file assente"
+    return 0
+  fi
   info "interprete: $(abbrevia "$VENVPY") (esplicito)"
+  info "strumento: $(basename "$strumento")"
+  local attesa_arg=""
+  case "$strumento" in
+    *collaudo_installazione_3753.py) attesa_arg="--versione-attesa $VERSIONE" ;;
+  esac
+  # shellcheck disable=SC2086
   if env -u CARTESIA_API_KEY KORA_DATA_DIR="$DATI" \
-       "$VENVPY" "$coll/collaudo_installazione_3752.py" --cartella "$CARTELLA" --fixtures "$coll/fixtures" --out "$out" >"$LAVORO/collaudo.log" 2>&1; then
-    local p f
+       "$VENVPY" "$strumento" $attesa_arg --cartella "$CARTELLA" --fixtures "$coll/fixtures" --out "$out" >"$LAVORO/collaudo.log" 2>&1; then
     p="$(sed -n 's/.*"PASS": \([0-9]*\).*/\1/p' "$out" 2>/dev/null | head -1)"
     f="$(sed -n 's/.*"FAIL": \([0-9]*\).*/\1/p' "$out" 2>/dev/null | head -1)"
-    esito PASS "Collaudo dell'installazione" "PASS ${p:-?} · FAIL ${f:-?} · $(abbrevia "$out")"
+    w="$(sed -n 's/.*"WARN": \([0-9]*\).*/\1/p' "$out" 2>/dev/null | head -1)"
+    # 3.7.5.3 RC3 (MAC-03): le prove FAIL del rapporto non possono passare per PASS
+    if [ "${f:-0}" -gt 0 ]; then
+      esito FAIL "Collaudo dell'installazione" "PASS ${p:-?} · FAIL ${f:-?} · $(abbrevia "$out")"
+      return 1
+    fi
+    if [ "${w:-0}" -gt 0 ]; then
+      esito WARN "Collaudo dell'installazione" "PASS ${p:-?} · FAIL ${f:-?} · WARN ${w:-?} · $(abbrevia "$out")"
+    else
+      esito PASS "Collaudo dell'installazione" "PASS ${p:-?} · FAIL ${f:-?} · $(abbrevia "$out")"
+    fi
   else
     esito FAIL "Collaudo dell'installazione" "vedi $LAVORO/collaudo.log"
     sed -n '1,40p' "$LAVORO/collaudo.log" | sed 's/^/      /'
@@ -1261,10 +1510,17 @@ if [ "$MODALITA" = "applica" ]; then
     titolo "16" "Avvio e verifica del processo sulla porta $PORTA"
     LOG_SERVER="$DATI/logs/aggiornamento_${STAMP}.log"
     mkdir -p "$(dirname "$LOG_SERVER")"
-    if command -v setsid >/dev/null 2>&1; then
-      nohup setsid env KORA_PORT="$PORTA" bash "$CARTELLA/start.sh" </dev/null >"$LOG_SERVER" 2>&1 &
+    # 3.7.5.3 · addendum correttivo: si avvia l'interprete della .venv, non start.sh
+    # (start.sh lancia setup.sh quando manca qualcosa, cioè installerebbe dipendenze).
+    if porta_in_uso; then
+      esito FAIL "Porta $PORTA già occupata: nessun avvio" "nessun segnale inviato ai processi esistenti"
+      info "per la copia isolata: --porta 8021 (o un'altra porta libera) e --no-avvio"
     else
-      nohup env KORA_PORT="$PORTA" bash "$CARTELLA/start.sh" </dev/null >"$LOG_SERVER" 2>&1 &
+      if command -v setsid >/dev/null 2>&1; then
+        ( cd "$CARTELLA" && exec setsid env KORA_PORT="$PORTA" "$VENVPY" -m kora_studio serve --host 127.0.0.1 --port "$PORTA" ) </dev/null >"$LOG_SERVER" 2>&1 &
+      else
+        ( cd "$CARTELLA" && exec env KORA_PORT="$PORTA" "$VENVPY" -m kora_studio serve --host 127.0.0.1 --port "$PORTA" ) </dev/null >"$LOG_SERVER" 2>&1 &
+      fi
     fi
     PID_AVVIATO=$!
     disown "$PID_AVVIATO" 2>/dev/null || true
@@ -1329,13 +1585,16 @@ PY
 
   titolo "18" "Dry-run della migrazione ($PROGETTO) — NESSUNA SCRITTURA"
   esegui_dry_run || { riepilogo; exit 1; }
+  # 3.7.5.3 RC3 (MAC-03) — il codice di uscita va catturato SUBITO: gli echo che
+  # seguono lo azzeravano, e un --applica con FAIL usciva con 0.
   riepilogo
+  esito_applica=$?
   echo
   echo "  Il progetto NON è stato migrato. Per applicare, dopo aver letto il rapporto:"
   echo "     bash \"$0\" --migra --rapporto \"$RAPPORTO_FILE\" --cartella \"$CARTELLA\""
   echo "  e, se il rapporto va bene:"
   echo "     bash \"$0\" --migra --approva --rapporto \"$RAPPORTO_FILE\" --cartella \"$CARTELLA\""
-  exit $?
+  exit $esito_applica
 fi
 
 # =============================================================== 14. collaudo

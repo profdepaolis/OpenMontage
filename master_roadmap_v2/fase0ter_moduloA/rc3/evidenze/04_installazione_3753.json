@@ -1,0 +1,173 @@
+{
+  "protocollo": "kora-collaudo-installazione/1",
+  "versione": "3.7.5.3",
+  "cartella": "/home/user/OpenMontage",
+  "interprete": "/home/user/OpenMontage/.venv/bin/python",
+  "fixtures": "/home/user/OpenMontage/tools/collaudo_3752/fixtures",
+  "conteggi": {
+    "PASS": 24,
+    "FAIL": 2,
+    "NOT_TESTED": 5
+  },
+  "prove": [
+    {
+      "esito": "PASS",
+      "prova": "interprete .venv/bin/python",
+      "dettaglio": "in esecuzione: /home/user/OpenMontage/.venv/bin/python"
+    },
+    {
+      "esito": "PASS",
+      "prova": "versione del codice",
+      "dettaglio": "dichiarata: 3.7.5.3"
+    },
+    {
+      "esito": "PASS",
+      "prova": "codice 3.7.5.2: fonte canonica della decisione",
+      "dettaglio": "kora_studio/agents/firma.py · «kora-firma-sonora/1» trovato"
+    },
+    {
+      "esito": "PASS",
+      "prova": "codice 3.7.5.2: decisione a tre stati",
+      "dettaglio": "kora_studio/agents/firma.py · «def decisione» trovato"
+    },
+    {
+      "esito": "PASS",
+      "prova": "codice 3.7.5.2: libreria delle firme",
+      "dettaglio": "kora_studio/agents/signature_library.py · «kora-signature-library/1» trovato"
+    },
+    {
+      "esito": "PASS",
+      "prova": "codice 3.7.5.2: sintesi spenta (nessuna chiamata)",
+      "dettaglio": "kora_studio/agents/signature_library.py · «SINTESI_ABILITATA = False» trovato"
+    },
+    {
+      "esito": "PASS",
+      "prova": "codice 3.7.5.2: comando per progetto nel Mixer",
+      "dettaglio": "kora_studio/agents/mixer.py · «def imposta_firma» trovato"
+    },
+    {
+      "esito": "PASS",
+      "prova": "codice 3.7.5.2: impronta della firma nella cache",
+      "dettaglio": "kora_studio/agents/director.py · «def firma_impronta» trovato"
+    },
+    {
+      "esito": "PASS",
+      "prova": "codice 3.7.5.2: nodo audio nell'impronta del render",
+      "dettaglio": "kora_studio/agents/render_state.py · «\"audio\"» trovato"
+    },
+    {
+      "esito": "PASS",
+      "prova": "codice 3.7.5.2: rotta per progetto",
+      "dettaglio": "kora_studio/api/app.py · «/api/projects/{project_id}/firma» trovato"
+    },
+    {
+      "esito": "PASS",
+      "prova": "codice 3.7.5.2: vocabolario delle famiglie (3.7.5.1)",
+      "dettaglio": "kora_studio/agents/testi.py · «FAMIGLIE_DA_PROTOCOLLO» trovato"
+    },
+    {
+      "esito": "PASS",
+      "prova": "codice 3.7.5.2: importazione dei campi piatti (3.7.5.1)",
+      "dettaglio": "kora_studio/agents/testi.py · «def stile_da_import» trovato"
+    },
+    {
+      "esito": "PASS",
+      "prova": "codice 3.7.5.2: precedenza per campo e per ambito (3.7.5.1)",
+      "dettaglio": "kora_studio/agents/typography.py · «_FORZA_AMBITO» trovato"
+    },
+    {
+      "esito": "PASS",
+      "prova": "codice 3.7.5.2: contrasto su autorizzazione (3.7.5.1)",
+      "dettaglio": "kora_studio/agents/text_contrast.py · «autorizzazione» trovato"
+    },
+    {
+      "esito": "PASS",
+      "prova": "firma: stati dichiarati",
+      "dettaglio": "non_specificata · attiva · disattivata"
+    },
+    {
+      "esito": "PASS",
+      "prova": "firma: predefinita dei nuovi Reel accesa (A.4)",
+      "dettaglio": "True"
+    },
+    {
+      "esito": "PASS",
+      "prova": "firma: decisione senza scrittura e senza chiamate",
+      "dettaglio": "stato non_specificata · origine predefinita_brand · 0 chiamate"
+    },
+    {
+      "esito": "PASS",
+      "prova": "libreria: sintesi spenta",
+      "dettaglio": "nessuna sintesi da questa versione"
+    },
+    {
+      "esito": "PASS",
+      "prova": "libreria: la sintesi rifiuta (0 chiamate)",
+      "dettaglio": "sintesi non disponibile in questa versione: l'architettura della libreria è pron"
+    },
+    {
+      "esito": "PASS",
+      "prova": "interfaccia compilata",
+      "dettaglio": "index.html 22975 byte"
+    },
+    {
+      "esito": "PASS",
+      "prova": "risorse _next",
+      "dettaglio": "33 file"
+    },
+    {
+      "esito": "PASS",
+      "prova": "moduli Python importabili con questa .venv",
+      "dettaglio": "tutti"
+    },
+    {
+      "esito": "FAIL",
+      "prova": "database presente",
+      "dettaglio": "/home/user/OpenMontage/kora_data/kora_studio.db"
+    },
+    {
+      "esito": "NOT_TESTED",
+      "prova": "firma sonora ufficiale",
+      "dettaglio": "nessun file audio della firma in questa installazione"
+    },
+    {
+      "esito": "NOT_TESTED",
+      "prova": ".env presente",
+      "dettaglio": "assente: nessuna credenziale da conservare"
+    },
+    {
+      "esito": "PASS",
+      "prova": "chiave Cartesia assente nell'ambiente di collaudo",
+      "dettaglio": "nessuna chiamata possibile"
+    },
+    {
+      "esito": "NOT_TESTED",
+      "prova": "stili importati nei progetti esistenti",
+      "dettaglio": "database assente"
+    },
+    {
+      "esito": "NOT_TESTED",
+      "prova": "progetto reale: dry-run",
+      "dettaglio": "database assente"
+    },
+    {
+      "esito": "FAIL",
+      "prova": "fixture del progetto incluse",
+      "dettaglio": "assente: /home/user/OpenMontage/tools/collaudo_3752/fixtures/prj_5a32d5e07a_estratto.json"
+    },
+    {
+      "esito": "PASS",
+      "prova": "importazione 3.7.5.2: campi piatti conservati",
+      "dettaglio": "posizione bottom · dimensione 73 · famiglia space_grotesk · colore #B59A62 · conflitti 0"
+    },
+    {
+      "esito": "NOT_TESTED",
+      "prova": "Teaser 02 ricostruito: gli stili arrivano nell'elemento",
+      "dettaglio": "fixture non inclusa"
+    }
+  ],
+  "versione_attesa": "3.7.5.3",
+  "fonte_versione_attesa": "parametro --versione-attesa",
+  "versione_strumento": "3.7.5.3",
+  "codice_uscita": 1
+}

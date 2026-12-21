@@ -1,0 +1,32 @@
+collaudo firma 3.7.5.3 · livello A (fixture sintetica isolata)
+costante attesa sostituita in memoria: d7d6ebae185d64c8… → f665dfab32a179cc…
+
+
+Collaudo firma 3.7.5.2 — installazione: /home/user/OpenMontage
+ambiente isolato: /tmp/kora_collaudo_firma_szepw2qb
+
+  [PASS] 1. firma attiva + voce spenta — la firma si monta con la voce spenta, 0 chiamate
+  [PASS] 2. firma spenta + voce attiva — la voce resta, la firma no
+  [PASS] 3. firma e voce attive insieme — due elementi indipendenti, entrambi nel piano
+  [PASS] 4. firma e voce disattivate — nessuna delle due, dichiarato
+  [PASS] 5. import JSON senza dichiarazione di firma — nessuna scelta → firma istituzionale approvata (A.4)
+  [PASS] 6. import JSON con firma esplicitamente disattivata — una disattivazione dichiarata vince sulla predefinita
+  [PASS] 6-bis. dichiarazione del reel_spec (Teaser 02) — il Teaser 02: la dichiarazione del JSON non si butta più
+  [PASS] 7. recupero di un progetto esistente dal Mixer — la decisione diventa del progetto, con revisione
+  [PASS] 8. persistenza dopo salvataggio e riavvio — sopravvive al riavvio; «non specificata» toglie la chiave
+  [PASS] 9. ascolto isolato della firma — con la firma accesa c'è una sorgente; spenta, il motivo è dichiarato
+  [PASS] 10. invalidazione della cache audio/video al cambio firma — mix e anteprima cambiano impronta; il mix vecchio risulta obsoleto
+  [PASS] 11. durata della firma disponibile nell'outro — 2.586 s dentro l'outro (12 → 17 s), posizioni intro/fine/secondi dichiarate
+  [PASS] 12. integrità SHA-256 dell'asset e parametri approvati — SHA-256 f665dfab32a179cc… coerente; asset mai riscritto
+  [PASS] 13. nessuna regressione tipografica rispetto alla 3.7.5.1 — stessi testi, stesso contrasto: la firma sta in un altro blocco
+  [PASS] P1. la libreria cita l'asset approvato senza copiarlo — la libreria cita l'asset approvato, non lo duplica
+  [PASS] P2. la sintesi del Sonic Signature Studio è spenta — sintesi spenta: nessuna chiamata, preventivo dichiarato
+  [PASS] P3. importazione di un audio esterno — import conservativo, id istituzionale non sovrascrivibile
+  [PASS] P4. predefinita per i nuovi Reel (A.4) — predefinita modificabile, senza toccare i progetti
+  [PASS] P5. incoerenza preferenze del brand ↔ asset approvato — l'incoerenza brand↔asset è dichiarata, non corretta a sorpresa
+
+esiti: 19 PASS · 0 FAIL · 0 WARN
+rapporto: /tmp/rapporto_3752_2v3f575g/firma_3752.json
+
+esiti: 19 PASS · 0 FAIL · 0 WARN (19 prove) · costante ripristinata: sì
+rapporto: /tmp/rc3_livelloA.json

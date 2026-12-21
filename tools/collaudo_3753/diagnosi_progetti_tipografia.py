@@ -112,7 +112,45 @@ def analizza_progetto(progetto: dict[str, Any]) -> dict[str, Any]:
     grezzi_non_canonici = [
         t for t in testi if (not t["canonico"]) and t["campi_dichiarati_grezzi"]
     ]
+
+    # 3.7.5.3 RC3 (MAC-06/§8) — la classificazione. Un progetto «da reimportare»
+    # senza testi senza stile non dice niente: qui ogni testo senza stile prende
+    # una delle quattro categorie, e il progetto eredita quella dominante.
+    #   perdita_effettiva   — canonico, importato, stile vuoto: il difetto D1
+    #   stile_ereditato     — forma grezza dichiarata: lo stile c'è, non è canonico
+    #   assenza_intenzionale— nulla di dichiarato: non c'era stile da perdere
+    #   non_verificabile    — canonico senza origine dichiarata: non si può dire
+    for t in testi:
+        if t["campi_stile_elemento"]:
+            t["classificazione"] = "con_stile"
+        elif t["canonico"] and t.get("stile_origine") == "import":
+            t["classificazione"] = "perdita_effettiva"
+        elif t["campi_dichiarati_grezzi"]:
+            t["classificazione"] = "stile_ereditato"
+        elif t["canonico"]:
+            t["classificazione"] = "non_verificabile"
+        else:
+            t["classificazione"] = "assenza_intenzionale"
+
+    senza_stile = [t for t in testi if not t["campi_stile_elemento"]]
+    conta = {
+        categoria: sum(1 for t in senza_stile if t["classificazione"] == categoria)
+        for categoria in ("perdita_effettiva", "stile_ereditato", "assenza_intenzionale", "non_verificabile")
+    }
+    if senza_stile:
+        dominante = max(conta.items(), key=lambda voce: (voce[1], voce[0]))[0]
+    else:
+        dominante = "con_stile"
     return {
+        "classificazione_progetto": dominante,
+        "classificazione_testi": conta,
+        "classificazione_nota": {
+            "con_stile": "tutti i testi hanno uno stile canonico",
+            "perdita_effettiva": "testi canonici importati con stile vuoto: reimportare il JSON",
+            "stile_ereditato": "lo stile è dichiarato in forma grezza: non è perso, non è canonico",
+            "assenza_intenzionale": "nessuno stile dichiarato: non c'era niente da perdere",
+            "non_verificabile": "testo canonico senza origine dichiarata: il dato non dice se lo stile c'era",
+        }[dominante],
         "testi": len(testi),
         "testi_con_stile": len(con_stile),
         "testi_senza_stile": len(testi) - len(con_stile),
@@ -121,13 +159,17 @@ def analizza_progetto(progetto: dict[str, Any]) -> dict[str, Any]:
         # 3.7.5.3 (A.3) — una regola sola, scritta: si reimporta **solo** se ci sono
         # testi senza stile. Con zero testi senza stile il verdetto è «tipografia a
         # posto», non un avviso di reimportazione che spaventa senza motivo.
-        "regola_da_reimportare": "testi_senza_stile > 0",
-        "reimport_consigliato": (len(testi) - len(con_stile)) > 0,
+        "regola_da_reimportare": "perdita_effettiva > 0",
+        "reimport_consigliato": conta["perdita_effettiva"] > 0,
         "verdetto_tipografia": (
-            f"da reimportare: {len(persi)} testi importati senza stile "
-            f"(su {len(testi) - len(con_stile)} senza stile)"
-            if (len(testi) - len(con_stile)) > 0
-            else "tipografia a posto (nessun testo da importare)"
+            f"da reimportare: {conta['perdita_effettiva']} testi con perdita effettiva di stile"
+            if conta["perdita_effettiva"] > 0
+            else (
+                "tipografia a posto (nessuna perdita effettiva)"
+                if not senza_stile
+                else "tipografia a posto: "
+                + ", ".join(f"{n} {c.replace('_', ' ')}" for c, n in conta.items() if n)
+            )
         ),
         "esempi_senza_stile": [
             {"scena": t["scena"], "testo": t["testo"]} for t in persi[:5]
@@ -259,12 +301,18 @@ def main() -> int:
         "progetti": progetti,
         "riepilogo": {
             "progetti": len(progetti),
-            "regola_da_reimportare": "testi_senza_stile > 0",
+            "regola_da_reimportare": "perdita_effettiva > 0",
             "testi_senza_stile": sum(p["testi_senza_stile"] for p in progetti),
+            "classificazione": {
+                categoria: sum(
+                    (p.get("classificazione_testi") or {}).get(categoria, 0) for p in progetti
+                )
+                for categoria in ("perdita_effettiva", "stile_ereditato", "assenza_intenzionale", "non_verificabile")
+            },
             "verdetto": (
                 "da reimportare"
-                if any(p["testi_senza_stile"] for p in progetti)
-                else "tipografia a posto (nessun testo da importare)"
+                if any(p["reimport_consigliato"] for p in progetti)
+                else "tipografia a posto (nessuna perdita effettiva di stile)"
             ),
             "da_reimportare": [
                 {
@@ -272,6 +320,8 @@ def main() -> int:
                     "titolo": p["titolo"],
                     "importati_senza_stile": p["importati_senza_stile"],
                     "testi_dichiarati_non_canonici": p["testi_dichiarati_non_canonici"],
+                    "classificazione": p["classificazione_progetto"],
+                    "classificazione_testi": p["classificazione_testi"],
                 }
                 for p in progetti
                 if p["reimport_consigliato"]
@@ -296,10 +346,11 @@ def main() -> int:
 
     print(f"progetti: {len(progetti)} · database {impronta_prima[:16]}… (sola lettura)")
     for p in progetti:
-        segno = "da reimportare" if p["reimport_consigliato"] else "stili presenti"
+        segno = "da reimportare" if p["reimport_consigliato"] else "non da reimportare"
         print(
             f"   · {p['id']} · {p['titolo']} · rev {p['revisione']} · "
-            f"testi {p['testi']} (con stile {p['testi_con_stile']}, importati senza stile {p['importati_senza_stile']}) · {segno}"
+            f"testi {p['testi']} (con stile {p['testi_con_stile']}, senza stile {p['testi_senza_stile']}) · "
+            f"classificazione: {p['classificazione_progetto']} ({p['classificazione_nota']}) · {segno}"
         )
     if confronto:
         if confronto.get("errore"):

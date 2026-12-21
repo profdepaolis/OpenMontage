@@ -1,0 +1,53 @@
+{
+  "protocollo": "kora-collaudo-asset-autentico/3",
+  "livello": "B",
+  "versione": "3.7.5.3",
+  "quando": "2026-12-21T06:56:51+00:00",
+  "installazione": "/home/user/OpenMontage",
+  "interprete": "/home/user/OpenMontage/.venv/bin/python",
+  "ffmpeg": false,
+  "asset_richiesto": null,
+  "asset_nel_pacchetto": false,
+  "asset_trasferito_fuori": false,
+  "prove": [
+    {
+      "prova": "B1. montaggio con asset autentico (Mixer, Director, piano, posizione)",
+      "esito": "NOT_TESTED",
+      "dettaglio": "asset istituzionale assente da questa installazione"
+    },
+    {
+      "prova": "B2. ascolto isolato dell'asset autentico",
+      "esito": "NOT_TESTED",
+      "dettaglio": "asset istituzionale assente da questa installazione"
+    },
+    {
+      "prova": "B3. durata e posizionamento temporale dell'asset autentico",
+      "esito": "NOT_TESTED",
+      "dettaglio": "asset istituzionale assente da questa installazione"
+    },
+    {
+      "prova": "B4. integrità dell'asset autentico (SHA-256 prima e dopo)",
+      "esito": "NOT_TESTED",
+      "dettaglio": "asset istituzionale assente da questa installazione"
+    },
+    {
+      "prova": "B5. rendering effettivo con l'asset autentico",
+      "esito": "NOT_TESTED",
+      "dettaglio": "asset istituzionale assente da questa installazione"
+    },
+    {
+      "prova": "B6. nessuna via alternativa monta una firma alterata o assente",
+      "esito": "NOT_TESTED",
+      "dettaglio": "asset istituzionale assente da questa installazione"
+    }
+  ],
+  "conteggi": {
+    "PASS": 0,
+    "FAIL": 0,
+    "WARN": 0,
+    "NOT_TESTED": 6
+  },
+  "codice_uscita": 2,
+  "esito": "NOT_TESTED",
+  "nota": "l'asset approvato non è presente: nessuna prova è stata eseguita. Rieseguire con --asset dopo aver indicato la copia d'installazione che lo contiene."
+}

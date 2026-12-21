@@ -55,8 +55,14 @@ cp "$RADICE/tools/collaudo_3753/aggiorna_manifest.py" "$PKG/collaudo/"
 # addendum correttivo RC: verifica del pacchetto e prova della copia isolata
 cp "$RADICE/tools/collaudo_3753/verifica_pacchetto.py" "$PKG/collaudo/"
 cp "$RADICE/tools/collaudo_3753/prova_copia_isolata_3753.sh" "$PKG/collaudo/"
+# RC3 (MAC-01, MAC-02): i due livelli del collaudo firma e l'attesa esplicita
+for f in collaudo_firma_3753.py collaudo_asset_autentico_3753.py collaudo_installazione_3753.py; do
+  cp "$RADICE/tools/collaudo_3753/$f" "$PKG/collaudo/"
+done
 chmod +x "$PKG/collaudo/prova_copia_isolata_3753.sh"
-chmod +x "$PKG/collaudo/attiva_firma_progetto.py" "$PKG/collaudo/collaudo_firma_3752.py"
+chmod +x "$PKG/collaudo/attiva_firma_progetto.py" "$PKG/collaudo/collaudo_firma_3752.py" \
+         "$PKG/collaudo/collaudo_firma_3753.py" "$PKG/collaudo/collaudo_asset_autentico_3753.py" \
+         "$PKG/collaudo/collaudo_installazione_3753.py"
 cp "$RADICE/tests/kora_studio/fixtures/prj_5a32d5e07a_estratto.json" "$PKG/collaudo/fixtures/" 2>/dev/null || true
 cp "$RADICE/assets/kora/logo/LOGO KORA.PNG" "$PKG/collaudo/fixtures/" 2>/dev/null || true
 
@@ -106,6 +112,29 @@ verifica manifest interno, SHA256SUMS e corrispondenza al commit dichiarato;
 prova, su una copia finta, la non interferenza con la porta 8020, l'applicazione
 con --no-avvio sulla porta 8021 e il rollback verificato byte per byte. Nessuna
 delle due tocca l'installazione in uso.
+
+RC3 — firma sonora, due livelli (MAC-01):
+
+    python collaudo_firma_3753.py --cartella "<installazione>" --out livelloA.json
+
+livello A: le diciannove prove del 3.7.5.2 su fixture sintetica, con la costante
+attesa sostituita SOLO in memoria e SOLO nel processo di prova (il codice di
+produzione non cambia), e ripristino verificato alla fine;
+
+    python collaudo_asset_autentico_3753.py --cartella "<installazione>" \
+        --out livelloB.json
+
+livello B: l'MP3 approvato della copia d'installazione, su copia byte-identica,
+con SHA-256 prima e dopo, senza distribuirlo e senza caricarlo da nessuna parte.
+Se l'asset non c'è, dichiara NOT_TESTED ed esce con 2: non è un PASS.
+
+    python collaudo_installazione_3753.py --versione-attesa 3.7.5.3 \
+        --cartella "<installazione>" --fixtures ./fixtures --out collaudo.json
+
+MAC-02: l'attesa di versione viene dal parametro o dal VERSIONE del pacchetto,
+mai dall'installazione verificata; tutti i controlli del 3.7.5.2 restano.
+
+Codici di uscita dei tre strumenti: 0 PASS · 2 PASS con WARN (o NOT_TESTED) · 1 FAIL.
 TXT
 
 # --- 3. documenti, versione, script ------------------------------------------
@@ -116,6 +145,10 @@ done
 # addendum correttivo RC: il documento vive nella sottocartella dell'addendum
 [ -f "$RADICE/master_roadmap_v2/fase0ter_moduloA/addendum_rc/07_ADDENDUM_CORRETTIVO_RC.md" ] \
   && cp "$RADICE/master_roadmap_v2/fase0ter_moduloA/addendum_rc/07_ADDENDUM_CORRETTIVO_RC.md" "$PKG/documenti/"
+# RC3: rapporto, matrice e procedure
+for f in "$RADICE"/master_roadmap_v2/fase0ter_moduloA/rc3/[01][089]_*.md; do
+  [ -f "$f" ] && cp "$f" "$PKG/documenti/rc3_$(basename "$f")"
+done
 printf '3.7.5.3\n' >"$PKG/VERSIONE"
 cp "$RADICE/aggiorna_kora_3.7.5.3.sh" "$PKG/aggiorna_kora_3.7.5.3.sh"
 chmod +x "$PKG/aggiorna_kora_3.7.5.3.sh"
