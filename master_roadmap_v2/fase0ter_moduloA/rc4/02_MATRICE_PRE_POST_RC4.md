@@ -95,3 +95,9 @@ scritto in `codice_uscita.txt` e con i conteggi del rapporto.
 | `--sì` | POST | nessuna domanda interattiva |
 | `--collaudo` | `prova_copia_isolata_3753.sh` (19/19) | percorso `COLLAUDO_DIR` invariato |
 | `--rollback` | `prova_copia_isolata_3753.sh` | VERSIONE torna 3.7.5.2, albero identico byte per byte |
+| `--verifica` **senza** pacchetto | prova manuale (script copiato in una cartella vuota) | `FAIL Pacchetto non trovato` e due `FAIL Strumento di collaudo richiesto e non trovato` · uscita **1**: la verifica preventiva senza pacchetto non finge di funzionare |
+
+Ultima riga in dettaglio: la verifica preventiva **richiede** il pacchetto, perché è dal pacchetto che
+devono venire gli strumenti 3.7.5.3. Se nessuno ZIP è disponibile (`--da-zip` assente e nessun
+`*_rc4.zip` accanto allo script), l'installer non ripiega sull'installazione: lo dichiara e si ferma.
+Nell'uso reale il pacchetto c'è sempre — lo script sta dentro lo ZIP estratto.
