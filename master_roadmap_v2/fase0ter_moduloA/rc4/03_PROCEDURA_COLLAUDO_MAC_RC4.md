@@ -4,9 +4,9 @@ Questa procedura sostituisce, per la sola parte «installer», quella della RC3.
 prodotto: serve a verificare che l'installer esegua **gli strumenti 3.7.5.3** e non i vecchi.
 
 **Pacchetto**: `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip`
-**Byte**: 3 898 008
-**SHA-256**: `bd7d3c141c33b43d5c94ae8dee32c55ca25b86fb15c652a29f2863edf0893d8c`
-**Commit di build**: `fd47b20`
+**Byte**: 3 898 206
+**SHA-256**: `710a468cd6ffcb74b0d8fdb0ea0fa01706bda97c5a356efd0c825b8f4a085906`
+**Commit di build**: `4e59a52`
 
 > Si lavora **sulla copia RC2 isolata**. L'installazione 3.7.5.2 originale non va toccata e non va
 > fermata; la copia ascolta su una porta diversa (8021) e non avvia il backend (`--no-avvio`).
@@ -18,7 +18,7 @@ prodotto: serve a verificare che l'installer esegua **gli strumenti 3.7.5.3** e 
 ```bash
 cd ~/Downloads
 shasum -a 256 KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip
-# atteso: bd7d3c141c33b43d5c94ae8dee32c55ca25b86fb15c652a29f2863edf0893d8c
+# atteso: 710a468cd6ffcb74b0d8fdb0ea0fa01706bda97c5a356efd0c825b8f4a085906
 
 rm -rf /tmp/kora_rc4 && mkdir -p /tmp/kora_rc4
 unzip -q KORA_3.7.5.3_aggiornamento_macOS_Intel_rc4.zip -d /tmp/kora_rc4
