@@ -63,7 +63,6 @@ done
 cp "$RADICE/tools/collaudo_3753/collaudo_cumulativo_3753.sh" "$PKG/collaudo/"
 cp "$RADICE/tools/collaudo_3753/collaudo_render_3753.py" "$PKG/collaudo/"
 cp "$RADICE/tools/collaudo_3753/confronta_junit.py" "$PKG/collaudo/"
-cp "$RADICE/RC5_PROGRESS.md" "$PKG/documenti/RC5_PROGRESS.md" 2>/dev/null || true
 chmod +x "$PKG/collaudo/prova_copia_isolata_3753.sh" "$PKG/collaudo/collaudo_cumulativo_3753.sh"
 chmod +x "$PKG/collaudo/attiva_firma_progetto.py" "$PKG/collaudo/collaudo_firma_3752.py" \
          "$PKG/collaudo/collaudo_firma_3753.py" "$PKG/collaudo/collaudo_asset_autentico_3753.py" \
