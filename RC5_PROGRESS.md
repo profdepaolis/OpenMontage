@@ -73,7 +73,7 @@ dipende dal binario `ffprobe` va dichiarata `NOT_TESTED`, non `PASS`.
 | B | difetto 624/625 fotogrammi e validazione della cache | **fatto** |
 | C | duplicazione progetti, manifest, revisioni, invalidazione artefatti | **fatto** |
 | D | installer, diagnostica tipografica, indicatori dei motori AI | **fatto** |
-| E | strumenti di collaudo cumulativo Mac Intel | da fare |
+| E | strumenti di collaudo cumulativo Mac Intel | **fatto** (fasi 0–5, un comando per fase) |
 | F | test di regressione, documentazione, pacchetto definitivo | da fare |
 
 ## 4. Test eseguiti e risultati effettivi
@@ -90,6 +90,9 @@ Solo esecuzioni reali, con data e comando. Vuoto finché un blocco non è chiuso
 | 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_v36_model_manager.py tests/kora_studio/test_ai_engine_manager.py tests/kora_studio/test_v281_creative_fast_mode.py tests/kora_studio/test_v361_ai_pipeline.py tests/kora_studio/test_v36_consolidation.py -q` | **82 passed, 1 skipped** — nessuna delle 15 regressioni ipotizzate si ripresenta |
 | 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_rc5_installer_verita.py -q` | **3 passed** (installer vero in `--verifica`, nessun valore di chiave stampato) |
 | 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_rc5_preservati.py -q` | **4 passed** |
+| 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_rc5_collaudo_fasi.py -q` | **4 passed** (fase 0, fase 4 su MP4 vero, fotogramma mancante = FAIL, prerequisiti assenti = NOT_TESTED/exit 2) |
+| 2026-11-19 | `bash tools/collaudo_3753/collaudo_cumulativo_3753.sh --fase 0` | **PASS 7 · FAIL 0 · WARN 2 · NOT_TESTED 0**, exit 0 (WARN: ffprobe assente, ffmpeg non nel PATH) |
+| 2026-11-19 | `bash tools/collaudo_3753/collaudo_cumulativo_3753.sh --fase 3` (senza installazione) | **NOT_TESTED 4**, exit 2 — nessun PASS per cortesia |
 | 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_rc5_revisioni_home.py -q` | **2 passed** (parte revisioni; gli stati del motore arrivano nel blocco D) |
 | 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_moduloA_v21.py tests/kora_studio/test_moduloA_v22.py tests/kora_studio/test_v3743_pipeline.py tests/kora_studio/test_v374_revisioni_cestino.py -q` | **39 passed** |
 | 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_v363_render_speed.py tests/kora_studio/test_v3743_pipeline.py tests/kora_studio/test_v3742_tipografia_manuale.py tests/kora_studio/test_v371_contrast_signature.py -q` | 53 passed, 5 skipped, **3 failed** — di cui **2 preesistenti** in `c774661` (`test_v3742_tipografia_manuale`, verificato in worktree di baseline) e 1 mia regressione (`test_v3743_pipeline`, misura del finale assente) **corretta**: ora 20 passed sulla coppia di file |
@@ -116,7 +119,8 @@ Aggiornato al termine di ogni blocco con: hash, data, verifica `ls-remote`.
 | A | `abd2896` | sì |
 | B | `c0349f9` | sì |
 | C | `de18420` | sì |
-| D | *(questo commit)* | da verificare al push |
+| D | `c14cda4` | sì |
+| E | *(questo commit)* | da verificare al push |
 
 ## 7. Vincoli che restano validi
 
