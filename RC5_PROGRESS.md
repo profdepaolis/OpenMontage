@@ -71,7 +71,7 @@ dipende dal binario `ffprobe` va dichiarata `NOT_TESTED`, non `PASS`.
 | 0 | ambiente, ramo, registro, piano | **fatto** |
 | A | tracciabilità FFmpeg e diagnostica del rendering | **fatto** (`abd2896` + grafo del render nel blocco B) |
 | B | difetto 624/625 fotogrammi e validazione della cache | **fatto** |
-| C | duplicazione progetti, manifest, revisioni, invalidazione artefatti | da fare |
+| C | duplicazione progetti, manifest, revisioni, invalidazione artefatti | **fatto** |
 | D | installer, diagnostica tipografica, indicatori dei motori AI | da fare |
 | E | strumenti di collaudo cumulativo Mac Intel | da fare |
 | F | test di regressione, documentazione, pacchetto definitivo | da fare |
@@ -85,6 +85,9 @@ Solo esecuzioni reali, con data e comando. Vuoto finché un blocco non è chiuso
 | 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_rc5_manifest_eseguibili.py tests/kora_studio/test_fase0_manifest.py tests/kora_studio/test_fase0bis_v10.py -q` | **29 passed** (7 nuovi RC5 + 22 preesistenti) |
 | 2026-11-19 | `.venv/bin/python -c "kora_studio.core.eseguibili.blocco_eseguibili()"` | ffmpeg presente `n9.0.2-17-g2a571b6068-20260930`, sha `0d709a0b…`, origine `imageio-ffmpeg`; ffprobe **assente dichiarato** |
 | 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_rc5_frame_e_cache.py -q` | **9 passed** |
+| 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_rc5_duplicazione.py -q` | **2 passed** |
+| 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_rc5_revisioni_home.py -q` | **2 passed** (parte revisioni; gli stati del motore arrivano nel blocco D) |
+| 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_moduloA_v21.py tests/kora_studio/test_moduloA_v22.py tests/kora_studio/test_v3743_pipeline.py tests/kora_studio/test_v374_revisioni_cestino.py -q` | **39 passed** |
 | 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_v363_render_speed.py tests/kora_studio/test_v3743_pipeline.py tests/kora_studio/test_v3742_tipografia_manuale.py tests/kora_studio/test_v371_contrast_signature.py -q` | 53 passed, 5 skipped, **3 failed** — di cui **2 preesistenti** in `c774661` (`test_v3742_tipografia_manuale`, verificato in worktree di baseline) e 1 mia regressione (`test_v3743_pipeline`, misura del finale assente) **corretta**: ora 20 passed sulla coppia di file |
 
 ## 5. Anomalie aperte
@@ -107,7 +110,8 @@ Aggiornato al termine di ogni blocco con: hash, data, verifica `ls-remote`.
 |---|---|---|
 | 0 | `b856546` | sì (verificato con `ls-remote`) |
 | A | `abd2896` | sì |
-| B | *(questo commit)* | da verificare al push |
+| B | `c0349f9` | sì |
+| C | *(questo commit)* | da verificare al push |
 
 ## 7. Vincoli che restano validi
 

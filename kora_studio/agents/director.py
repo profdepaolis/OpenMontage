@@ -81,6 +81,34 @@ def normalize_media_selection(value: Optional[str]) -> str:
     return MEDIA_SELECTION_LEGACY.get(raw, "vault_auto")
 
 
+#: 3.7.5.3 — A-RC4-08: che cosa *non* si eredita duplicando un progetto.
+#: File prodotti da un render/export del sorgente.
+_DERIVATI_FILE = (
+    "render_manifest.json",
+    "manifest_core.json",
+    "audio_mix.json",
+    "render_graph.json",
+    "anteprima.json",
+)
+
+#: Cartelle di cache e di uscita del sorgente.
+_DERIVATI_CARTELLE = (
+    "scene_cache",
+    "subtitles",
+    "hyperframes_captions",
+    "exports",
+    "render",
+    "anteprima",
+)
+
+#: Colonne del progetto che descrivono un derivato, non il creativo.
+_DERIVATI_COLONNE = {
+    "qc_report_json": "{}",
+    "export_bundle_json": "{}",
+    "output_video_path": None,
+}
+
+
 class KoraDirector:
     """Central coordinator synchronizing the 9 internal agents over persisted project state."""
 
@@ -1383,11 +1411,38 @@ class KoraDirector:
 
         sorgente = PROJECTS_DIR / project_id
         destinazione = PROJECTS_DIR / nuovo_id
+        # 3.7.5.3 — A-RC4-08: la copia porta con sé il **creativo** (concept, storyboard,
+        # piani, preferenze) e niente dei **derivati** (render, anteprime, cache clip,
+        # export). Un derivato del sorgente non è valido per la copia: prima veniva
+        # copiato e il pannello mostrava un video che il nuovo progetto non aveva mai
+        # prodotto.
+        derivati_invalidati: list[dict[str, Any]] = []
         if sorgente.exists():
             shutil.copytree(sorgente, destinazione)
-            # le cache e i contrassegni del render non valgono per la copia
-            for residuo in ("render_manifest.json", "audio_mix.json"):
-                (destinazione / residuo).unlink(missing_ok=True)
+            for residuo in _DERIVATI_FILE:
+                percorso = destinazione / residuo
+                if percorso.exists():
+                    derivati_invalidati.append(
+                        {
+                            "derivato": residuo,
+                            "tipo": "file",
+                            "motivo": "prodotto dal progetto sorgente: non vale per la copia",
+                        }
+                    )
+                    percorso.unlink(missing_ok=True)
+            for residuo in _DERIVATI_CARTELLE:
+                percorso = destinazione / residuo
+                if percorso.exists():
+                    numero = sum(1 for voce in percorso.rglob("*") if voce.is_file())
+                    derivati_invalidati.append(
+                        {
+                            "derivato": residuo,
+                            "tipo": "cartella",
+                            "file": numero,
+                            "motivo": "cache/render del progetto sorgente: la copia si rigenera i suoi",
+                        }
+                    )
+                    shutil.rmtree(percorso, ignore_errors=True)
         else:
             destinazione.mkdir(parents=True, exist_ok=True)
 
@@ -1396,7 +1451,19 @@ class KoraDirector:
             if not riga:
                 raise KeyError(f"Progetto {project_id} non trovato.")
             colonne = [c for c in riga.keys() if c not in ("id", "title", "created_at", "updated_at")]
-            valori = [riga[c] for c in colonne]
+            valori = []
+            for colonna in colonne:
+                if colonna in _DERIVATI_COLONNE:
+                    derivati_invalidati.append(
+                        {
+                            "derivato": colonna,
+                            "tipo": "colonna",
+                            "motivo": "derivato del progetto sorgente: azzerato nella copia",
+                        }
+                    )
+                    valori.append(_DERIVATI_COLONNE[colonna])
+                else:
+                    valori.append(riga[colonna])
             campi = ", ".join(["id", "title", "created_at", "updated_at"] + colonne)
             segnaposti = ", ".join(["?"] * (4 + len(colonne)))
             conn.execute(
@@ -1404,11 +1471,45 @@ class KoraDirector:
                 [nuovo_id, nuovo_titolo, adesso, adesso] + valori,
             )
         self.save_project_snapshot(nuovo_id, f"Duplicato da {project_id}", "KoraDirector")
+
+        # il registro dei derivati invalidati resta su file: chi apre la cartella della
+        # copia sa che cosa è stato lasciato fuori e perché (nessun silenzio)
+        registro = {
+            "protocollo": "kora-derivati-invalidati/1",
+            "da": project_id,
+            "a": nuovo_id,
+            "quando": adesso,
+            "derivati": derivati_invalidati,
+            "regola": "il creativo si copia, il derivato si rigenera: nessun export valido per un derivato obsoleto",
+        }
+        (destinazione / "derivati_invalidati.json").write_text(
+            json.dumps(registro, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
+        )
+
+        # la provenienza sta nelle preferenze della copia: revisioni e derivati non si
+        # confondono con quelli del sorgente
+        copia = self.get_project(nuovo_id) or {}
+        preferenze = dict(copia.get("preferences") or {})
+        preferenze["duplicazione"] = {
+            "da": project_id,
+            "quando": adesso,
+            "revisione_sorgente": proj.get("current_version"),
+            "derivati_invalidati": len(derivati_invalidati),
+            "registro": str(destinazione / "derivati_invalidati.json"),
+        }
+        self.salva_preferenze(
+            nuovo_id,
+            preferenze,
+            reason=f"Duplicato da {project_id}: derivati invalidati",
+        )
+
         return {
             "ok": True,
             "da": project_id,
             "project_id": nuovo_id,
             "titolo": nuovo_titolo,
+            "derivati_invalidati": derivati_invalidati,
+            "registro_derivati": str(destinazione / "derivati_invalidati.json"),
             "progetto": self.get_project(nuovo_id),
         }
 

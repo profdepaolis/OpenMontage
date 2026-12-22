@@ -2642,6 +2642,86 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             raise HTTPException(status_code=404, detail=str(exc))
 
     # -------------------------------------------------------- 3.7.4 revisioni
+    def _stato_export(stato: dict[str, Any], integrata: bool) -> str:
+        """`valido` · `storico` · `non_verificabile` · `assente` — quattro cose diverse.
+
+        * ``valido`` — il file corrisponde al progetto di adesso (manifest fresco e integro);
+        * ``storico`` — il manifest è integro ma il progetto è cambiato: il file resta
+          la prova di com'era, e non si riscrive;
+        * ``non_verificabile`` — il manifest c'è ma non regge (modificato, asset sparito);
+        * ``assente`` — nessun manifest: non si presume nulla.
+        """
+        if not integrata:
+            return "non_verificabile"
+        return "valido" if str(stato.get("stato")) == "fresco" else "storico"
+
+    def _spiegazione_revisioni(
+        *,
+        corrente: Any,
+        generazione: Any,
+        export: Any,
+        stato: str,
+        integrata: bool,
+        manifest_presente: bool,
+    ) -> dict[str, Any]:
+        """Le tre revisioni spiegate: che cosa sono, e perché possono essere diverse.
+
+        3.7.5.3 — il pannello mostrava tre numeri senza dire quale fosse il progetto,
+        quale il video e quale il file esportato. Un numero più vecchio non è un
+        errore: è la storia, e va letta come tale.
+        """
+        def _frase(valore: Any) -> str:
+            return f"revisione {valore}" if valore is not None else "revisione non dichiarata"
+
+        testo_corrente = (
+            f"il progetto è alla {_frase(corrente)}: è quella che vedi nello storyboard"
+            if corrente is not None
+            else "il progetto non dichiara una revisione corrente"
+        )
+        testo_generazione = (
+            f"il video è stato generato alla {_frase(generazione)}"
+            if generazione is not None
+            else "il video non dichiara la revisione di generazione: non è verificabile quando è stato prodotto"
+        )
+        testo_export = (
+            f"il file esportato contiene la {_frase(export)}"
+            if export is not None
+            else "nessun export registrato per questo progetto"
+        )
+        regola = (
+            "tre numeri diversi non sono un difetto: il progetto può essere cambiato "
+            "dopo il video, e il video dopo l'export. Il pannello dice quale dei tre "
+            "stai guardando, e il manifest dice se il file è ancora fresco."
+        )
+        obsoleto = False
+        motivo = ""
+        if export is not None and corrente is not None and export != corrente:
+            obsoleto = True
+            motivo = (
+                f"l'export è alla revisione {export}, il progetto alla {corrente}: "
+                "il file è storia, non lo stato attuale"
+            )
+        elif generazione is not None and corrente is not None and generazione != corrente:
+            obsoleto = True
+            motivo = (
+                f"il video è alla revisione {generazione}, il progetto alla {corrente}: "
+                "il video non contiene le ultime modifiche"
+            )
+        elif stato == "sconosciuto" and manifest_presente:
+            obsoleto = True
+            motivo = "il manifest non basta a dire se il file è aggiornato: impronta del render assente"
+        elif not integrata and manifest_presente:
+            obsoleto = True
+            motivo = "il manifest non è integro: il file non è verificabile"
+        return {
+            "corrente": testo_corrente,
+            "generazione": testo_generazione,
+            "export": testo_export,
+            "regola": regola,
+            "obsoleto": obsoleto,
+            "motivo": motivo,
+        }
+
     def _revisioni_export(
         project_id: str, proj: dict[str, Any], stato_render: dict[str, Any]
     ) -> dict[str, Any]:
@@ -2665,6 +2745,16 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             "manifest": None,
             "verificato": False,
             "nota": "nessun export registrato per questo progetto",
+            # 3.7.5.3 — senza manifest lo stato dell'export è `assente`, non «valido»
+            "stato_export": "assente",
+            "spiegazione": _spiegazione_revisioni(
+                corrente=corrente,
+                generazione=generazione,
+                export=None,
+                stato="sconosciuto",
+                integrata=False,
+                manifest_presente=False,
+            ),
         }
         manifest_path = cartella / "manifest_core.json"
         if not manifest_path.is_file():
@@ -2690,6 +2780,15 @@ def create_app(db_path: Optional[Path] = None, auto_seed: bool = True) -> FastAP
             "impronta_snapshot": manifest.get("impronta_snapshot"),
             "verificato": True,
             "nota": "manifest canonico kora-export-manifest/1",
+            "stato_export": _stato_export(stato, bool(stato.get("integro"))),
+            "spiegazione": _spiegazione_revisioni(
+                corrente=corrente,
+                generazione=revisioni.get("generazione") or generazione,
+                export=revisioni.get("export"),
+                stato=str(stato.get("stato")),
+                integrata=bool(stato.get("integro")),
+                manifest_presente=True,
+            ),
         }
 
     @app.get("/api/projects/{project_id}/revisioni")
