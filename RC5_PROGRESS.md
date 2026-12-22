@@ -198,3 +198,24 @@ Totale 23 prove nuove, tutte verdi.
 1 → 6 nell'ordine, con `prj_0614530f2c` e il logo vero; ascolto e visione del
 reel; rollback solo su un backup della sessione; nessuna dichiarazione di
 superamento prima dell'esecuzione.
+
+## Consegna RC5.1
+
+* pacchetto: `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc5.1.zip` · 4 053 583 B ·
+  SHA-256 `b04867e2e8d81e528522298b6fe21b87551029e21f74297326d76c365cdebde8` ·
+  build `ad468b5` · verifica 1027/1027 identici, 0 diversi, 0 fuori dal commit
+* 23 prove nuove RC5.1: **23 passed** in 10,82 s
+* fase 0 dentro il pacchetto estratto: **PASS 7 · FAIL 0** (A-RC5-07 chiusa)
+* fase 1: **PASS 9 · FAIL 0**
+* prova della copia isolata (fallimento simulato + backup preesistente):
+  **30 controlli · 30 PASS**
+* deposito Drive (cartella `1UGouN_MqZrrIvlEj_SBnqnUu9PHjHe76`):
+  - ZIP `1PVfaz4K-pwQB-xgyvgA1zLxj6sfJ9cmq`
+  - `.sha256` `1CQDsdfnU31OjVQoKPByWvLXkDA8gtfLJ`
+  - rapporto tecnico `19ke8jXY_ML2PJvGt-GwploeCQ1Obswa3`
+  - istruzioni Mac `1kz41ZHRdpi_zh-sSUEfoU09kzVj-c1mS`
+  - rollback esplicito `1V324hmHLQAFiWGxGSrQBGbA-_Px0Ad7U`
+  - matrice anomalie/test `19T-0uOAF1APi6vSCi-8gtYbUypOCmIbY`
+  - registro `1cu0CgiPSyFVZeEZGpG00qz0HRkyfnPi1`
+* **non** dichiarato superato: il collaudo audiovisivo Mac (macrofasi 1-6 sul
+  Mac Intel, render da 625 fotogrammi, ascolto e visione, rollback reale)
