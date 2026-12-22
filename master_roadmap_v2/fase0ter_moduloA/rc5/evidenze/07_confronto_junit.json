@@ -1,0 +1,90 @@
+{
+  "protocollo": "kora-confronto-junit/1",
+  "quando": "2026-12-22T17:58:51+00:00",
+  "conteggi": {
+    "prima": {
+      "passato": 3758,
+      "saltato": 195,
+      "fallito": 24,
+      "errore": 4,
+      "totale": 3981
+    },
+    "dopo": {
+      "passato": 3798,
+      "saltato": 195,
+      "fallito": 20,
+      "errore": 4,
+      "totale": 4017
+    },
+    "comuni": 3981,
+    "cambiati": 4,
+    "peggiorati": 0,
+    "migliorati": 4,
+    "solo_prima": 0,
+    "solo_dopo": 36
+  },
+  "cambiati": [
+    {
+      "prova": "tests.kora_studio.test_rc4_installer_strumenti::test_applicazione_usa_gli_strumenti_dell_installazione",
+      "prima": "fallito",
+      "dopo": "passato"
+    },
+    {
+      "prova": "tests.kora_studio.test_rc4_installer_strumenti::test_strumento_mancante_e_un_errore_esplicito",
+      "prima": "fallito",
+      "dopo": "passato"
+    },
+    {
+      "prova": "tests.kora_studio.test_rc4_installer_strumenti::test_verifica_preventiva_applica_la_classificazione_mac06",
+      "prima": "fallito",
+      "dopo": "passato"
+    },
+    {
+      "prova": "tests.kora_studio.test_rc4_installer_strumenti::test_verifica_preventiva_esegue_il_collaudo_3753_del_pacchetto",
+      "prima": "fallito",
+      "dopo": "passato"
+    }
+  ],
+  "solo_prima": [],
+  "solo_dopo": [
+    "tests.kora_studio.test_rc5_collaudo_fasi::test_la_fase_0_dichiara_ambiente_e_avvisi",
+    "tests.kora_studio.test_rc5_collaudo_fasi::test_la_fase_4_misura_il_file_e_dichiara_cio_che_non_prova",
+    "tests.kora_studio.test_rc5_collaudo_fasi::test_senza_prerequisiti_la_fase_dichiara_not_tested",
+    "tests.kora_studio.test_rc5_collaudo_fasi::test_un_fotogramma_mancante_e_un_fail_non_un_avviso",
+    "tests.kora_studio.test_rc5_duplicazione::test_la_copia_non_eredita_anteprima_cache_ne_esportazioni",
+    "tests.kora_studio.test_rc5_duplicazione::test_la_copia_si_rigenera_i_derivati_senza_toccare_il_sorgente",
+    "tests.kora_studio.test_rc5_frame_e_cache::test_il_montaggio_deposita_il_grafo_con_eseguibili_e_misure",
+    "tests.kora_studio.test_rc5_frame_e_cache::test_la_clip_valida_porta_il_contrassegno_e_si_riusa",
+    "tests.kora_studio.test_rc5_frame_e_cache::test_la_diagnosi_dice_in_quale_stadio_si_perde_il_fotogramma",
+    "tests.kora_studio.test_rc5_frame_e_cache::test_la_misura_conta_i_fotogrammi_decodificati",
+    "tests.kora_studio.test_rc5_frame_e_cache::test_senza_contrassegno_la_clip_non_e_presunta_valida",
+    "tests.kora_studio.test_rc5_frame_e_cache::test_un_file_illeggibile_e_un_anomalia_non_una_clip_valida",
+    "tests.kora_studio.test_rc5_frame_e_cache::test_una_clip_incompleta_ferma_il_montaggio",
+    "tests.kora_studio.test_rc5_frame_e_cache::test_una_clip_troncata_non_e_valida_e_dice_perche",
+    "tests.kora_studio.test_rc5_frame_e_cache::test_una_clip_troncata_non_si_riusa_e_il_montaggio_torna_coerente",
+    "tests.kora_studio.test_rc5_installer_verita::test_con_env_senza_chiave_si_dice_non_dichiarata_e_non_assente",
+    "tests.kora_studio.test_rc5_installer_verita::test_senza_env_lo_stato_delle_credenziali_non_si_dichiara_assente",
+    "tests.kora_studio.test_rc5_installer_verita::test_una_chiave_nell_ambiente_si_vede_senza_stamparla",
+    "tests.kora_studio.test_rc5_manifest_eseguibili::test_il_manifest_di_export_del_core_porta_gli_eseguibili",
+    "tests.kora_studio.test_rc5_manifest_eseguibili::test_il_manifest_dichiara_gli_eseguibili_reali",
+    "tests.kora_studio.test_rc5_manifest_eseguibili::test_un_binario_comparso_o_scomparso_si_dichiara",
+    "tests.kora_studio.test_rc5_manifest_eseguibili::test_un_binario_diverso_e_un_avviso_e_non_una_riscrittura",
+    "tests.kora_studio.test_rc5_manifest_eseguibili::test_un_manifest_con_eseguibili_si_verifica_senza_avvisi",
+    "tests.kora_studio.test_rc5_manifest_eseguibili::test_un_manifest_storico_senza_blocco_resta_valido_con_avviso",
+    "tests.kora_studio.test_rc5_manifest_eseguibili::test_una_assenza_dichiarata_e_ancora_vera_non_e_un_incoerenza",
+    "tests.kora_studio.test_rc5_preservati::test_a_rc4_10_il_doppio_fps_resta_dichiarato_e_documentato",
+    "tests.kora_studio.test_rc5_preservati::test_f0_il_manifest_di_export_conserva_il_contratto",
+    "tests.kora_studio.test_rc5_preservati::test_il_contratto_a_della_firma_non_e_stato_toccato",
+    "tests.kora_studio.test_rc5_preservati::test_la_versione_dichiarata_e_quella_del_collaudo",
+    "tests.kora_studio.test_rc5_revisioni_home::test_attivo_solo_con_prova_riuscita_della_stessa_configurazione",
+    "tests.kora_studio.test_rc5_revisioni_home::test_disponibile_ma_senza_prova_riuscita_non_e_attivo",
+    "tests.kora_studio.test_rc5_revisioni_home::test_l_ultima_inferenza_e_storia_e_si_vede_che_e_diversa",
+    "tests.kora_studio.test_rc5_revisioni_home::test_la_configurazione_non_riattiva_nulla",
+    "tests.kora_studio.test_rc5_revisioni_home::test_le_tre_revisioni_sono_spiegate_e_distinte",
+    "tests.kora_studio.test_rc5_revisioni_home::test_motore_configurato_ma_non_installato_non_e_attivo",
+    "tests.kora_studio.test_rc5_revisioni_home::test_senza_manifest_la_spiegazione_c_e_e_lo_stato_e_assente"
+  ],
+  "esclusi": [],
+  "verdetto": "identita_conservata",
+  "nota": "confronto per identità (classe::nome): i conteggi totali dipendono dall'ambiente e non sono usati come prova"
+}

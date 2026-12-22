@@ -1,0 +1,28 @@
+KORA Studio Light 3.7.5.3 — identità del pacchetto consegnato
+=============================================================
+file            : KORA_3.7.5.3_aggiornamento_macOS_Intel_rc5.zip
+byte            : 3976387
+sha256          : 9bebaba2e624032e18e3c27d5a95cfc112b9886d0e71dedf333feab42e6f5a31
+commit della build : d09e16d  (ramo arena/36db4987-openmontage, verificato su origin)
+comando         : KORA_PACCHETTO=KORA_3.7.5.3_aggiornamento_macOS_Intel_rc5 \
+                  bash tools/collaudo_3753/costruisci_pacchetto_3753.sh /tmp/build_final
+verifica        : tools/collaudo_3753/verifica_pacchetto.py --commit d09e16d
+                  -> ok: true · 1017 file identici · 0 diversi · 0 fuori dal commit
+file nel pacchetto : 1056 + manifest (1057 righe SHA256SUMS)
+script di aggiornamento : aggiorna_kora_3.7.5.3.sh (estratto dal pacchetto)
+
+Contenuto di collaudo nel pacchetto
+-----------------------------------
+collaudo/collaudo_cumulativo_3753.sh   una fase, un comando (fasi 0-5)
+collaudo/collaudo_render_3753.py       misure R0-R16 con PyAV
+collaudo/confronta_junit.py            confronto per identità con la baseline
+collaudo/verifica_pacchetto.py         verifica byte per byte contro il commit
+collaudo/prova_copia_isolata_3753.sh   prova su copia isolata (rollback)
+documenti/rc5_*.md                     sintesi, diagnosi, matrice, collaudo, rollback, anomalie, confronto
+documenti/rc5_07_CHECKLIST_CONSEGNA.md checklist dei dieci punti
+
+Riproducibilità
+---------------
+La build è legata al commit d09e16d: se anche un solo file di codice cambia dopo
+la verifica, il pacchetto va ricostruito e riverificato. Non esiste un secondo
+pacchetto "buono": esiste questo, con questa impronta.

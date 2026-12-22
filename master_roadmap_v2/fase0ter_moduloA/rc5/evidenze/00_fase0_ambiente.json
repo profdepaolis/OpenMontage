@@ -1,0 +1,59 @@
+{
+  "protocollo": "kora-collaudo-fase/1",
+  "versione": "3.7.5.3",
+  "fase": 0,
+  "codice_uscita": 0,
+  "conteggi": {
+    "PASS": 7,
+    "FAIL": 0,
+    "WARN": 2,
+    "NOT_TESTED": 0
+  },
+  "prove": [
+    {
+      "stato": "PASS",
+      "prova": "Interprete Python",
+      "dettaglio": "Python 3.11.2"
+    },
+    {
+      "stato": "PASS",
+      "prova": "pytest disponibile",
+      "dettaglio": "9.2.0"
+    },
+    {
+      "stato": "PASS",
+      "prova": "ffmpeg trovato dal motore",
+      "dettaglio": "ffmpeg version n9.0.2-17-g2a571b6068-20260930 Copyright (c) 2000-2026 the FFmpeg"
+    },
+    {
+      "stato": "WARN",
+      "prova": "ffprobe assente",
+      "dettaglio": "il motore usa PyAV: le prove che dipendono dal binario saranno NOT_TESTED"
+    },
+    {
+      "stato": "WARN",
+      "prova": "ffmpeg non nel PATH",
+      "dettaglio": "si usa quello del motore (imageio-ffmpeg o .venv): non è un errore"
+    },
+    {
+      "stato": "PASS",
+      "prova": "Versione dichiarata",
+      "dettaglio": "3.7.5.3"
+    },
+    {
+      "stato": "PASS",
+      "prova": "Spazio libero",
+      "dettaglio": "6.4G"
+    },
+    {
+      "stato": "PASS",
+      "prova": "Impronte dei dati (sola lettura)",
+      "dettaglio": "{\"database\": \"9773dcdd06f17ec8\", \"firma\": 0, \"progetti\": 0}"
+    },
+    {
+      "stato": "PASS",
+      "prova": "Strumenti di collaudo presenti",
+      "dettaglio": "15 file in tools/collaudo_3753"
+    }
+  ]
+}

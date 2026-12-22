@@ -13,9 +13,9 @@ lavoro già pushato è l'unica cosa che resta.
 | ramo di lavoro | `arena/36db4987-openmontage` (ramo di sessione, non rinominabile) |
 | base RC4 preservata | `c7746615284114e0349930758cbc909944a2835a` (anche su `origin`) |
 | tag di conservazione RC4 | `rc4-c774661` (pushato) |
-| ultimo commit verificato su origin | vedi §6 (aggiornato a ogni blocco) |
+| ultimo commit verificato su origin | `d09e16d` (blocco F) |
 | versione dichiarata | `VERSIONE` = `3.7.5.3` (già in RC4) |
-| stato | ricostruzione in corso, blocco per blocco |
+| stato | ricostruzione **completata**: blocchi 0–F chiusi e pushati |
 
 ### Perché il ramo è questo e non un ramo nuovo
 
@@ -74,7 +74,7 @@ dipende dal binario `ffprobe` va dichiarata `NOT_TESTED`, non `PASS`.
 | C | duplicazione progetti, manifest, revisioni, invalidazione artefatti | **fatto** |
 | D | installer, diagnostica tipografica, indicatori dei motori AI | **fatto** |
 | E | strumenti di collaudo cumulativo Mac Intel | **fatto** (fasi 0–5, un comando per fase) |
-| F | test di regressione, documentazione, pacchetto definitivo | **in corso** |
+| F | test di regressione, documentazione, pacchetto definitivo | **fatto** |
 
 ## 4. Test eseguiti e risultati effettivi
 
@@ -124,7 +124,7 @@ Aggiornato al termine di ogni blocco con: hash, data, verifica `ls-remote`.
 | C | `de18420` | sì |
 | D | `c14cda4` | sì |
 | E | `599121d` | sì |
-| F | *(questo commit)* | da verificare al push |
+| F | `d09e16d` | sì · pacchetto 3 976 387 B · sha256 `9bebaba2…6f5a31` · verifica 1017/1017 |
 
 ## 7. Vincoli che restano validi
 

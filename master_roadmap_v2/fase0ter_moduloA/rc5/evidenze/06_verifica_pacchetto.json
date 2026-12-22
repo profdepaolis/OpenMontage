@@ -1,0 +1,30 @@
+{
+  "protocollo": "kora-verifica-pacchetto/1",
+  "pacchetto": "KORA_3.7.5.3_aggiornamento_macOS_Intel_rc5.zip",
+  "sha256_pacchetto": "9bebaba2e624032e18e3c27d5a95cfc112b9886d0e71dedf333feab42e6f5a31",
+  "byte": 3976387,
+  "voci_archivio": 1158,
+  "cartella_radice": "KORA_3.7.5.3_aggiornamento_macOS_Intel_rc5",
+  "manifest": {
+    "presente": true,
+    "ok": true,
+    "righe": 1057,
+    "errori": []
+  },
+  "somme": {
+    "presente": true,
+    "ok": true,
+    "righe": 1056,
+    "errori": []
+  },
+  "commit": {
+    "ok": true,
+    "commit": "d09e16d",
+    "file_nel_pacchetto": 1017,
+    "identici": 1017,
+    "diversi": [],
+    "non_nel_commit": [],
+    "esclusi_per_progetto": 2583
+  },
+  "ok": true
+}

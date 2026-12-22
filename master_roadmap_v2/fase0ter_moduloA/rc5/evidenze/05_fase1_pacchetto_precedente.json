@@ -1,0 +1,59 @@
+{
+  "protocollo": "kora-collaudo-fase/1",
+  "versione": "3.7.5.3",
+  "fase": 1,
+  "codice_uscita": 0,
+  "conteggi": {
+    "PASS": 9,
+    "FAIL": 0,
+    "WARN": 0,
+    "NOT_TESTED": 0
+  },
+  "prove": [
+    {
+      "stato": "PASS",
+      "prova": "Pacchetto presente",
+      "dettaglio": "KORA_3.7.5.3_aggiornamento_macOS_Intel_rc5.zip · 3976035 byte"
+    },
+    {
+      "stato": "PASS",
+      "prova": "SHA-256 del pacchetto",
+      "dettaglio": "2b02d0b7cccb5f199914ac46277376d606d0adba03abb34da811cead2744b6ef"
+    },
+    {
+      "stato": "PASS",
+      "prova": "Archivio leggibile",
+      "dettaglio": "1158 file"
+    },
+    {
+      "stato": "PASS",
+      "prova": "Contiene VERSIONE",
+      "dettaglio": ""
+    },
+    {
+      "stato": "PASS",
+      "prova": "Contiene app/kora_studio/__init__.py",
+      "dettaglio": ""
+    },
+    {
+      "stato": "PASS",
+      "prova": "Contiene aggiorna_kora_3.7.5.3.sh",
+      "dettaglio": ""
+    },
+    {
+      "stato": "PASS",
+      "prova": "Contiene SHA256SUMS",
+      "dettaglio": ""
+    },
+    {
+      "stato": "PASS",
+      "prova": "Contiene collaudo/collaudo_cumulativo_3753.sh",
+      "dettaglio": ""
+    },
+    {
+      "stato": "PASS",
+      "prova": "Contiene collaudo/collaudo_render_3753.py",
+      "dettaglio": ""
+    }
+  ]
+}
