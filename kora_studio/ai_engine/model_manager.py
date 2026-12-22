@@ -329,6 +329,16 @@ class ModelManager:
                 enabled = bool(engine.provider_enabled(active_provider))
             except Exception:
                 enabled = True
+        ultima_inferenza = self.last_inference()
+        estados = _stato_motore(
+            provider=active_provider,
+            modello=choice["model"],
+            installato=installed,
+            abilitato=enabled,
+            dettaglio=detail,
+            ultimo_test=last_test,
+            ultima_inferenza=ultima_inferenza,
+        )
         return {
             "provider": active_provider,
             "model": choice["model"],
@@ -344,7 +354,12 @@ class ModelManager:
             "detail": detail,
             "provider_enabled": enabled,
             "last_test": last_test,
-            "last_inference": self.last_inference(),
+            "last_inference": ultima_inferenza,
+            # 3.7.5.3 — la Home non deve confondere quattro cose diverse: ciò che è
+            # **configurato**, ciò che è **disponibile** su questa macchina, ciò che è
+            # **attivo** (provato adesso) e l'**ultima inferenza**, che è storia.
+            # Nessuna riconnessione automatica: questo blocco misura e basta.
+            "stato_motore": estados,
             "migration": choice["migration"],
             "user_choice": choice["user_choice"],
         }
@@ -538,3 +553,86 @@ class ModelManager:
             "selected": cfg["roles"],
             "last_tests": self._tests(limit=6),
         }
+
+
+def _stato_motore(
+    *,
+    provider: str,
+    modello: str,
+    installato: bool,
+    abilitato: bool,
+    dettaglio: str,
+    ultimo_test: Optional[dict[str, Any]],
+    ultima_inferenza: Optional[dict[str, Any]],
+) -> dict[str, Any]:
+    """Quattro stati distinti, ognuno con la sua prova (e la sua assenza).
+
+    * ``configurato`` — la scelta salvata: non prova che nulla funzioni;
+    * ``disponibile`` — il motore c'è **e** è abilitato su questa macchina;
+    * ``attivo`` — solo se esiste una prova **riuscita di questa stessa
+      configurazione**, fatta adesso: una configurazione da sola non attiva nulla;
+    * ``ultima_inferenza`` — storia: dice quando e con quale modello, e se quel
+      modello è ancora quello scelto.
+    """
+    configurato = {"provider": provider, "model": modello}
+
+    if not installato:
+        motivo_disponibile = dettaglio or "il motore non è installato su questa macchina"
+    elif not abilitato:
+        motivo_disponibile = "il provider è disattivato nella configurazione"
+    else:
+        motivo_disponibile = ""
+    disponibile = bool(installato and abilitato)
+
+    prova: Optional[str] = None
+    motivo_attivo = "nessuna prova riuscita di questa configurazione"
+    attivo = False
+    if disponibile and ultimo_test:
+        stesso_provider = str(ultimo_test.get("provider") or "") == provider
+        stesso_modello = str(ultimo_test.get("model") or "") == modello
+        if stesso_provider and stesso_modello:
+            attivo = True
+            prova = (
+                f"prova riuscita il {ultimo_test.get('created_at') or '?'} "
+                f"su {modello} in {ultimo_test.get('latency_ms')} ms"
+            )
+            motivo_attivo = ""
+        else:
+            motivo_attivo = (
+                "l'ultima prova riuscita riguarda un'altra configurazione "
+                f"({ultimo_test.get('provider')}/{ultimo_test.get('model')}): non vale per questa"
+            )
+
+    storia: dict[str, Any] = {
+        "esiste": bool(ultima_inferenza),
+        "quando": (ultima_inferenza or {}).get("created_at") or (ultima_inferenza or {}).get("quando"),
+        "provider": (ultima_inferenza or {}).get("provider"),
+        "model": (ultima_inferenza or {}).get("model"),
+        "nota": "è storia: non dice che il motore sia collegato adesso",
+    }
+    if ultima_inferenza:
+        storia["della_configurazione_attuale"] = bool(
+            str(storia["provider"] or "") == provider and str(storia["model"] or "") == modello
+        )
+        if not storia["della_configurazione_attuale"]:
+            storia["nota"] = (
+                "è storia e riguarda un'altra configurazione: "
+                "l'ultima inferenza non è una prova del motore attuale"
+            )
+
+    return {
+        "configurato": configurato,
+        "disponibile": {
+            "si": disponibile,
+            "installato": installato,
+            "abilitato": abilitato,
+            "motivo": motivo_disponibile,
+        },
+        "attivo": {"si": attivo, "prova": prova, "motivo": motivo_attivo},
+        "ultima_inferenza": storia,
+        "riconnessione_automatica": False,
+        "nota": (
+            "gli stati sono misurati al momento della richiesta: nessun motore viene "
+            "riconnesso o riattivato da questa diagnosi"
+        ),
+    }

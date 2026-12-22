@@ -608,7 +608,8 @@ conserva_evidenze() { # codice di uscita
     printf 'backup:            %s\n' "$backup"
     printf 'rollback:          %s\n' "$rollback"
     printf 'transcript:        %s\n' "$transcript"
-    printf 'credenziali:       nessuna chiave, nessun .env, nessun file di dati copiato qui\n'
+    printf 'credenziali:       %s · nessun file di dati copiato qui\n' "${PRIMA_CARTESIA:-non determinabile}"
+    printf 'chiavi ambiente:   Cartesia %s · OpenAI %s · Gemini %s (solo presenza, valori mai letti)\n' "${in_env_cartesia:-assente}" "${in_env_openai:-assente}" "${in_env_gemini:-assente}"
     printf '\nstrumenti eseguiti (percorso assoluto · versione · sha256):\n'
     if [ -s "$STRUMENTI_TSV" ]; then
       awk -F '\t' '{ printf "  · %s: %s · versione %s · sha256 %s\n", $1, $2, $3, substr($4, 1, 16) }' "$STRUMENTI_TSV"
@@ -635,7 +636,11 @@ conserva_evidenze() { # codice di uscita
     printf '  "registrazione_integrale": %s,\n' "$REGISTRAZIONE"
     strumenti_json="$(strumenti_in_json)"
     printf '  "strumenti_eseguiti": %s,\n' "${strumenti_json:-[]}"
-    printf '  "contiene_credenziali": false\n'
+    printf '  "contiene_credenziali": false,\n'
+    printf '  "credenziali": {"cartesia": "%s", "env_presente": %s, "in_ambiente": {"CARTESIA_API_KEY": "%s", "OPENAI_API_KEY": "%s", "GEMINI_API_KEY": "%s"}}\n' \
+      "$(json_escape "${PRIMA_CARTESIA:-non determinabile}")" \
+      "$([ -f "$CARTELLA/.env" ] && printf true || printf false)" \
+      "${in_env_cartesia:-assente}" "${in_env_openai:-assente}" "${in_env_gemini:-assente}"
     printf '}\n'
   } >"$EVIDENZE/rapporto_installer.json" 2>/dev/null || true
 
@@ -898,18 +903,43 @@ if [ -n "$PRIMA_FIRMA_FILE" ]; then
 else
   esito WARN "Firma ufficiale non trovata in questa cartella" "nessun file con SHA-256 d7d6ebae…52b2: non sarà toccata"
 fi
+# A-RC4-02 — «.env assente» non significa «credenziali assenti»: la chiave può stare
+# nell'ambiente del processo, e questo installer non la legge né la stampa: ne misura
+# solo la **presenza**. Tre stati distinti, mai un'assenza inventata.
+chiave_in_ambiente() { # nome variabile -> presente|assente
+  local nome="$1" valore
+  valore="$(eval "printf '%s' \"\${$nome:-}\"")"
+  if [ -n "$valore" ]; then printf 'presente'; else printf 'assente'; fi
+}
+in_env_cartesia="$(chiave_in_ambiente CARTESIA_API_KEY)"
+in_env_openai="$(chiave_in_ambiente OPENAI_API_KEY)"
+in_env_gemini="$(chiave_in_ambiente GEMINI_API_KEY)"
 if [ -f "$CARTELLA/.env" ]; then
   PRIMA_ENV_SHA="$(sha_file "$CARTELLA/.env")"
   if grep -qi 'CARTESIA_API_KEY' "$CARTELLA/.env" 2>/dev/null; then
-    PRIMA_CARTESIA="chiave presente"
+    PRIMA_CARTESIA="chiave nel .env"
+  elif [ "$in_env_cartesia" = "presente" ]; then
+    PRIMA_CARTESIA="chiave non nel .env, presente nell'ambiente"
   else
-    PRIMA_CARTESIA="chiave assente"
+    PRIMA_CARTESIA="chiave non dichiarata (né .env né ambiente)"
   fi
   info ".env presente (contenuto mai letto né stampato) · Cartesia: $PRIMA_CARTESIA"
 else
-  PRIMA_ENV_SHA=""; PRIMA_CARTESIA="chiave assente"
-  esito WARN ".env assente" "nessuna credenziale da conservare"
+  PRIMA_ENV_SHA=""
+  if [ "$in_env_cartesia" = "presente" ]; then
+    PRIMA_CARTESIA="nessun .env, chiave presente nell'ambiente"
+    esito PASS "Nessun .env, ma la credenziale Cartesia è nell'ambiente" "presenza verificata, valore mai letto"
+  else
+    PRIMA_CARTESIA="non determinabile: nessun .env e nessuna chiave nell'ambiente"
+    esito WARN ".env assente e nessuna chiave nell'ambiente" "stato non determinabile: nessuna credenziale dichiarata, nessuna assenza inventata"
+  fi
 fi
+CREDENZIALI_ALTRE=""
+for nome in OPENAI_API_KEY GEMINI_API_KEY GOOGLE_API_KEY; do
+  eval "valore=\"\${$nome:-}\""
+  [ -n "$valore" ] && CREDENZIALI_ALTRE="$CREDENZIALI_ALTRE $nome"
+done
+[ -n "$CREDENZIALI_ALTRE" ] && info "altre chiavi presenti nell'ambiente:$CREDENZIALI_ALTRE (valori mai letti)";
 if [ -f "$CARTELLA/config.yaml" ]; then
   PRIMA_CONFIG_SHA="$(sha_file "$CARTELLA/config.yaml")"
   esito PASS "config.yaml presente" "sarà conservato com'è"
