@@ -69,7 +69,7 @@ dipende dal binario `ffprobe` va dichiarata `NOT_TESTED`, non `PASS`.
 | blocco | contenuto | stato |
 |---|---|---|
 | 0 | ambiente, ramo, registro, piano | **fatto** |
-| A | tracciabilità FFmpeg e diagnostica del rendering | da fare |
+| A | tracciabilità FFmpeg e diagnostica del rendering | in corso (eseguibili + manifest fatti) |
 | B | difetto 624/625 fotogrammi e validazione della cache | da fare |
 | C | duplicazione progetti, manifest, revisioni, invalidazione artefatti | da fare |
 | D | installer, diagnostica tipografica, indicatori dei motori AI | da fare |
@@ -82,7 +82,8 @@ Solo esecuzioni reali, con data e comando. Vuoto finché un blocco non è chiuso
 
 | data | comando | esito |
 |---|---|---|
-| — | — | — |
+| 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_rc5_manifest_eseguibili.py tests/kora_studio/test_fase0_manifest.py tests/kora_studio/test_fase0bis_v10.py -q` | **29 passed** (7 nuovi RC5 + 22 preesistenti) |
+| 2026-11-19 | `.venv/bin/python -c "kora_studio.core.eseguibili.blocco_eseguibili()"` | ffmpeg presente `n9.0.2-17-g2a571b6068-20260930`, sha `0d709a0b…`, origine `imageio-ffmpeg`; ffprobe **assente dichiarato** |
 
 ## 5. Anomalie aperte
 
@@ -101,7 +102,8 @@ Aggiornato al termine di ogni blocco con: hash, data, verifica `ls-remote`.
 
 | blocco | commit | su origin |
 |---|---|---|
-| 0 | *(questo commit)* | da verificare al push |
+| 0 | `b856546` | sì (verificato con `ls-remote`) |
+| A | *(questo commit)* | da verificare al push |
 
 ## 7. Vincoli che restano validi
 

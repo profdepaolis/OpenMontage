@@ -125,6 +125,7 @@ def costruisci(
     note: Optional[str] = None,
     adesso: Optional[datetime] = None,
     calcola_hash_export: bool = True,
+    eseguibili: bool = True,
 ) -> dict[str, Any]:
     """Costruisce il manifest di un export e **congela** lo snapshot di generazione.
 
@@ -171,6 +172,9 @@ def costruisci(
         "snapshot": snapshot,
         "impronta_snapshot": _impronta(snapshot),
         "asset": voci_asset,
+        # 3.7.5.3 — A-RC4-11: il blocco è **aggiuntivo**, non sostituisce niente e non
+        # tocca i campi obbligatori: un manifest vecchio resta valido con un avviso.
+        "eseguibili": _blocco_eseguibili() if eseguibili else None,
         "misure": misure_pulite,
         "misure_dichiarate": sorted(misure_pulite.keys()),
         "note": note,
@@ -311,15 +315,39 @@ def verifica(
         if _impronta(snapshot) != impronta_dichiarata:
             errori.append("impronta_snapshot diversa dallo snapshot: manifest modificato dopo la scrittura")
 
+    # A-RC4-11 — gli eseguibili sono un avviso, mai un errore: un render prodotto con
+    # un altro binario è dichiarato (e resta storia), non riscritto.
+    esito_eseguibili = _verifica_eseguibili(manifest.get("eseguibili"))
+    if esito_eseguibili["stato"] == "assente":
+        avvisi.append(
+            "il manifest non dichiara gli eseguibili: non si può dire con quale FFmpeg è stato prodotto"
+        )
+    else:
+        avvisi.extend(esito_eseguibili.get("avvisi") or [])
+
     return {
         "ok": not errori,
         "errori": errori,
         "avvisi": avvisi,
         "asset": asset_esiti,
         "asset_verificati": len(asset_esiti),
+        "eseguibili": esito_eseguibili,
         "storico_valido": not errori,
         "schema": VERSIONE_SCHEMA,
     }
+
+
+def _blocco_eseguibili() -> dict[str, Any]:
+    """Import differito: il core non deve dipendere dagli eseguibili all'import."""
+    from kora_studio.core.eseguibili import blocco_eseguibili
+
+    return blocco_eseguibili()
+
+
+def _verifica_eseguibili(blocco: Any) -> dict[str, Any]:
+    from kora_studio.core.eseguibili import verifica_blocco
+
+    return verifica_blocco(blocco)
 
 
 def _sha_valido(valore: str) -> bool:
