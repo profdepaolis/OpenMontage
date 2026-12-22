@@ -1,0 +1,162 @@
+{
+  "protocollo": "kora-prova-copia-isolata/2",
+  "versione": "3.7.5.3",
+  "pacchetto": "KORA_3.7.5.3_aggiornamento_macOS_Intel_rc5.1.zip",
+  "sessione": "KORA_COLLAUDO_20261222T231734Z_bccb41",
+  "home_sessione": "/tmp/kora_collaudo/KORA_COLLAUDO_20261222T231734Z_bccb41/home",
+  "impronta_codice_partenza": "de2541132a18d9f7c2a9078f43bea0584613a7ab0a6dfabe88230717cc61a659",
+  "pass": 30,
+  "fail": 0,
+  "esiti": [
+    {
+      "esito": "PASS",
+      "prova": "Backup preesistenti dichiarati e lasciati stare",
+      "dettaglio": "1 nella HOME vera: la sessione non li usa e non li cancella"
+    },
+    {
+      "esito": "PASS",
+      "prova": "HOME dedicata alla sessione",
+      "dettaglio": "/tmp/kora_collaudo/KORA_COLLAUDO_20261222T231734Z_bccb41/home"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Ambiente Python autonomo della copia",
+      "dettaglio": "venv --without-pip · Python 3.11.2"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Dipendenze visibili nella copia senza installarle",
+      "dettaglio": ".pth verso /home/user/OpenMontage/.venv/lib/python3.11/site-packages"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Database della copia",
+      "dettaglio": "progetto prj_5a32d5e07a · 24 colonne nella tabella projects"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Installazione finta pronta",
+      "dettaglio": "codice 3.7.5.2 · impronta de2541132a18…"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Aggiornamento corrotto rifiutato",
+      "dettaglio": "exit 1"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Codice della copia intatto dopo il fallimento",
+      "dettaglio": "impronta invariata"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Database della copia intatto dopo il fallimento",
+      "dettaglio": "a6b18442e9f2…"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Porta 8021 libera",
+      "dettaglio": "porta dedicata alla copia"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Finto backend operativo in ascolto",
+      "dettaglio": "porta 8020 · pid 20209"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Il backend operativo non è stato fermato",
+      "dettaglio": "pid 20209 ancora vivo"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Lo script si è fermato dichiarando il processo estraneo",
+      "dettaglio": "exit 1"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Codice della copia intatto dopo lo STOP",
+      "dettaglio": "nessuna sostituzione avvenuta"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Codice sostituito sulla copia",
+      "dettaglio": "VERSIONE 3.7.5.3 · exit 2"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Applicazione senza FAIL dichiarati",
+      "dettaglio": "exit 2 · PASS con 11 avvisi."
+    },
+    {
+      "esito": "PASS",
+      "prova": "--no-avvio rispettato",
+      "dettaglio": "nessun backend avviato"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Nessuna dipendenza installata o aggiornata",
+      "dettaglio": "nessuna riga di pip nel log"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Test arrivati sulla copia",
+      "dettaglio": "308 file"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Asset della firma della copia intatto",
+      "dettaglio": "2b1f6bc4b300…"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Database della copia presente dopo l'aggiornamento",
+      "dettaglio": "verificato dal collaudo dell'installer"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Backup creati dentro la sessione",
+      "dettaglio": "1 in /tmp/kora_collaudo/KORA_COLLAUDO_20261222T231734Z_bccb41/home"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Backup registrato nella sessione",
+      "dettaglio": "KORA_backup_3.7.5.3_20261222-231742"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Backup della sessione usato per il rollback",
+      "dettaglio": "KORA_backup_3.7.5.3_20261222-231742"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Rollback senza FAIL dichiarati",
+      "dettaglio": "exit 2 · PASS con 7 avvisi."
+    },
+    {
+      "esito": "PASS",
+      "prova": "Rollback riporta la versione di partenza",
+      "dettaglio": "VERSIONE 3.7.5.2 · exit 2"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Albero del codice identico a prima, byte per byte",
+      "dettaglio": "de2541132a18…"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Firma della copia intatta anche dopo il rollback",
+      "dettaglio": "2b1f6bc4b300…"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Nessun riferimento assoluto all'installazione in uso",
+      "dettaglio": "installazione_in_uso non citato"
+    },
+    {
+      "esito": "PASS",
+      "prova": "Backup estranei alla sessione intatti",
+      "dettaglio": "1 prima e dopo, stessi nomi e dimensioni"
+    }
+  ]
+}
