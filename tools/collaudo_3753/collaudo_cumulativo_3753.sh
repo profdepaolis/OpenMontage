@@ -35,6 +35,7 @@ LOGO=""
 PACCHETTO=""
 OUT=""
 PY=""
+SESSA=""
 
 PASS=0; FAIL=0; WARN=0; NT=0
 RIGHE=()
@@ -49,6 +50,7 @@ while [ $# -gt 0 ]; do
     --pacchetto) PACCHETTO="${2:-}"; shift 2 ;;
     --out)       OUT="${2:-}"; shift 2 ;;
     --python)    PY="${2:-}"; shift 2 ;;
+    --sessione)  SESSA="${2:-}"; shift 2 ;;
     -h|--help)   sed -n '1,32p' "$0" | sed 's/^#  \{0,2\}//'; exit 0 ;;
     *) echo "opzione sconosciuta: $1" >&2; exit 64 ;;
   esac
@@ -63,11 +65,18 @@ QUI="$(cd "$(dirname "$0")" && pwd)"
 RADICE="$(cd "$QUI/../.." && pwd)"
 [ -z "$OUT" ] && OUT="${TMPDIR:-/tmp}/kora_collaudo_fase${FASE}_$(date -u '+%Y%m%dT%H%M%SZ').json"
 
+# L'interprete si risolve una volta per tutte le fasi: se un .venv non c'è
+# (pacchetto estratto) lo strumento crea un ambiente autonomo SENZA pip, così
+# nessuna dipendenza può essere installata o aggiornata (A-RC5-09).
+SESSA="${SESSA:-}"
 if [ -z "$PY" ]; then
-  for candidato in "$RADICE/.venv/bin/python" "${CARTELLA:-}/.venv/bin/python" python3; do
-    if [ -n "$candidato" ] && command -v "$candidato" >/dev/null 2>&1; then PY="$candidato"; break; fi
-  done
+  PY="$("$QUI/ambiente_python_3753.py" --radice "$RADICE" --cartella "${CARTELLA:-}" \
+        --sessione "${SESSA:-}" --richiede sqlite3 --json 2>/dev/null \
+        | "$(command -v python3 || echo python3)" -c 'import json,sys
+try: print(json.load(sys.stdin).get("python") or "")
+except Exception: print("")' 2>/dev/null)"
 fi
+[ -n "$PY" ] || { echo "nessun interprete Python con sqlite3: fase non eseguibile" >&2; exit 3; }
 
 esito() { # stato · prova · dettaglio
   local stato="$1" prova="$2" dettaglio="${3:-}"
@@ -174,12 +183,31 @@ PY
     esito WARN "ffmpeg non nel PATH" "si usa quello del motore (imageio-ffmpeg o .venv): non è un errore"
   fi
 
-  local versione_file
-  versione_file="$("$PY" -c "import sys;print(open(sys.argv[1]).read().strip())" "$RADICE/VERSIONE" 2>/dev/null)"
+  # Il contesto (repository / pacchetto estratto / installazione) e la versione
+  # si leggono dai percorsi reali: nel pacchetto VERSIONE sta in radice, il codice
+  # in app/, e nessuno dei due va cercato «dove sarebbe comodo» (A-RC5-07).
+  local contesto versione_file origine_file
+  contesto="$("$PY" "$QUI/percorsi_3753.py" --radice "$RADICE" --json 2>/dev/null)"
+  versione_file="$(printf '%s' "$contesto" | "$PY" -c 'import json,sys
+try: print(json.load(sys.stdin).get("versione",""))
+except Exception: print("")' 2>/dev/null)"
+  origine_file="$(printf '%s' "$contesto" | "$PY" -c 'import json,sys
+try: print(json.load(sys.stdin).get("versione_origine",""))
+except Exception: print("")' 2>/dev/null)"
+  local tipo_contesto
+  tipo_contesto="$(printf '%s' "$contesto" | "$PY" -c 'import json,sys
+try: print(json.load(sys.stdin).get("tipo","sconosciuto"))
+except Exception: print("sconosciuto")' 2>/dev/null)"
+  case "$tipo_contesto" in
+    repository|pacchetto|installazione)
+      esito PASS "Contesto del collaudo" "$tipo_contesto · codice in $(printf '%s' "$contesto" | "$PY" -c 'import json,sys; print(json.load(sys.stdin).get("radice_app",""))' 2>/dev/null)" ;;
+    *)
+      esito FAIL "Contesto del collaudo" "non riconosciuto ($tipo_contesto): né repository, né pacchetto, né installazione" ;;
+  esac
   if [ "$versione_file" = "$VERSIONE" ]; then
-    esito PASS "Versione dichiarata" "$versione_file"
+    esito PASS "Versione dichiarata" "$versione_file · da ${origine_file:-?}"
   else
-    esito FAIL "Versione dichiarata" "attesa $VERSIONE, trovata ${versione_file:-nessuna}"
+    esito FAIL "Versione dichiarata" "attesa $VERSIONE, trovata ${versione_file:-nessuna}${origine_file:+ (in $origine_file)}"
   fi
 
   local spazio
@@ -280,7 +308,14 @@ fase2() {
     chiudi 2
   fi
   local log="${TMPDIR:-/tmp}/kora_prova_isolata_$$.log"
-  if bash "$strumento" --cartella "$CARTELLA" >"$log" 2>&1; then
+  # Il contratto è quello dichiarato da `prova_copia_isolata_3753.sh --help`:
+  # --cartella (dove costruire la copia), --zip, --sessione, --out, --python.
+  # Prima le si passava solo --cartella, che lo strumento non conosceva (A-RC5-10).
+  local argomenti=(--cartella "$CARTELLA" --out "${TMPDIR:-/tmp}/kora_prova_isolata_out_$$")
+  [ -n "${PACCHETTO:-}" ] && argomenti+=(--zip "$PACCHETTO")
+  [ -n "${SESSA:-}" ] && argomenti+=(--sessione "$SESSA")
+  [ -n "${PY:-}" ] && argomenti+=(--python "$PY")
+  if bash "$strumento" "${argomenti[@]}" >"$log" 2>&1; then
     esito PASS "Prova su copia isolata" "$(grep -c '^\s*PASS' "$log" 2>/dev/null || echo 0) controlli superati · log $log"
   else
     esito FAIL "Prova su copia isolata" "vedi $log"
