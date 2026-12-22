@@ -69,8 +69,8 @@ dipende dal binario `ffprobe` va dichiarata `NOT_TESTED`, non `PASS`.
 | blocco | contenuto | stato |
 |---|---|---|
 | 0 | ambiente, ramo, registro, piano | **fatto** |
-| A | tracciabilità FFmpeg e diagnostica del rendering | in corso (eseguibili + manifest fatti) |
-| B | difetto 624/625 fotogrammi e validazione della cache | da fare |
+| A | tracciabilità FFmpeg e diagnostica del rendering | **fatto** (`abd2896` + grafo del render nel blocco B) |
+| B | difetto 624/625 fotogrammi e validazione della cache | **fatto** |
 | C | duplicazione progetti, manifest, revisioni, invalidazione artefatti | da fare |
 | D | installer, diagnostica tipografica, indicatori dei motori AI | da fare |
 | E | strumenti di collaudo cumulativo Mac Intel | da fare |
@@ -84,6 +84,8 @@ Solo esecuzioni reali, con data e comando. Vuoto finché un blocco non è chiuso
 |---|---|---|
 | 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_rc5_manifest_eseguibili.py tests/kora_studio/test_fase0_manifest.py tests/kora_studio/test_fase0bis_v10.py -q` | **29 passed** (7 nuovi RC5 + 22 preesistenti) |
 | 2026-11-19 | `.venv/bin/python -c "kora_studio.core.eseguibili.blocco_eseguibili()"` | ffmpeg presente `n9.0.2-17-g2a571b6068-20260930`, sha `0d709a0b…`, origine `imageio-ffmpeg`; ffprobe **assente dichiarato** |
+| 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_rc5_frame_e_cache.py -q` | **9 passed** |
+| 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_v363_render_speed.py tests/kora_studio/test_v3743_pipeline.py tests/kora_studio/test_v3742_tipografia_manuale.py tests/kora_studio/test_v371_contrast_signature.py -q` | 53 passed, 5 skipped, **3 failed** — di cui **2 preesistenti** in `c774661` (`test_v3742_tipografia_manuale`, verificato in worktree di baseline) e 1 mia regressione (`test_v3743_pipeline`, misura del finale assente) **corretta**: ora 20 passed sulla coppia di file |
 
 ## 5. Anomalie aperte
 
@@ -95,6 +97,7 @@ test validati e vanno riverificate qui.
 | 1 | 15 regressioni ipotizzate da `_stato_motore` collocata in mezzo alla classe `ModelManager` (metodi `timeout_for`…`diagnostics` che spariscono) | da verificare in blocco D |
 | 2 | 3 regressioni ipotizzate da B0-ter e `TMPDIR` (isolamento non misurabile in-process; ambiente non ripristinato) | da verificare in blocco D/E |
 | 3 | 1 regressione non attribuita (`test_v374_revisioni_cestino::test_un_progetto_in_produzione_non_si_puo_cestinare`, 200 invece di 409, dipendente da ordine e tempo) | da ricercare in blocco F |
+| 4 | `test_v3742_tipografia_manuale` (2 prove) fallisce **anche in `c774661`**: è una condizione nota dell'ambiente, non una regressione RC5 | verificato in worktree `c774661` il 2026-11-19 |
 
 ## 6. Ultimo commit verificato su origin
 
@@ -103,7 +106,8 @@ Aggiornato al termine di ogni blocco con: hash, data, verifica `ls-remote`.
 | blocco | commit | su origin |
 |---|---|---|
 | 0 | `b856546` | sì (verificato con `ls-remote`) |
-| A | *(questo commit)* | da verificare al push |
+| A | `abd2896` | sì |
+| B | *(questo commit)* | da verificare al push |
 
 ## 7. Vincoli che restano validi
 

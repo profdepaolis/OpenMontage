@@ -15,7 +15,7 @@ from typing import Any, Optional
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from kora_studio.agents.ai_media_lab import AIMediaLab
-from kora_studio.agents import composizione, piano_composizione, text_overlay
+from kora_studio.agents import composizione, piano_composizione, scene_cache, text_overlay
 from kora_studio.agents.colorist import Colorist
 from kora_studio.agents.hyperframes_captions import (
     CAPTION_STYLES,
@@ -34,6 +34,22 @@ from kora_studio.vault.media_vault import MediaVault
 # Il render deve adattarsi alla macchina, non a un numero fisso: su un Mac Intel
 # 718 frame a 1080x1920 con otto sottotitoli non stanno in 240 secondi.
 X264_PRESET = os.environ.get("KORA_X264_PRESET", "veryfast")
+
+
+def accetta_clip_incomplete() -> bool:
+    """La via di sola diagnosi: prosegue **dichiarando** l'anomalia invece di fermarsi.
+
+    Il comportamento normale è fermarsi con i numeri in chiaro. Chi vuole il vecchio
+    comportamento «dolce» lo deve scegliere con ``KORA_ACCETTA_CLIP_INCOMPLETE=1``.
+    """
+    return os.environ.get("KORA_ACCETTA_CLIP_INCOMPLETE", "").strip() in {"1", "true", "si", "sì"}
+
+
+def eseguibile_ffmpeg() -> dict[str, Any]:
+    """ffmpeg che sta per essere usato, con versione e SHA-256 (per il contrassegno)."""
+    from kora_studio.core.eseguibili import descrivi
+
+    return descrivi("ffmpeg")
 
 
 def render_timeout_seconds(
@@ -339,8 +355,37 @@ class CinematicEditor:
         if (width, height) != (DEFAULT_WIDTH, DEFAULT_HEIGHT):
             cache_key = cache_key + f"_{width}x{height}"
         cached_mp4 = scenes_dir / f"scene_{scene.scene_number:02d}_{cache_key}.mp4"
+        attesi = int(scene.duration_frames)
+        eseguibile = eseguibile_ffmpeg()
         if cached_mp4.is_file() and cached_mp4.stat().st_size > 1000:
-            return cached_mp4, {"cache_hit": True, "scene_number": scene.scene_number}
+            # 3.7.5.3 — A-RC4-07/A-RC4-09: la clip si riusa solo se **si misura**.
+            # Prima bastava che il file esistesse: una clip troncata restava «valida»
+            # per sempre e il reel perdeva il fotogramma senza dirlo.
+            verifica = scene_cache.valida(
+                cached_mp4,
+                attesi_frame=attesi,
+                fps=fps,
+                larghezza=width,
+                altezza=height,
+                sorgente_sha=asset["sha256"],
+                eseguibile_sha=eseguibile.get("sha256"),
+            )
+            if verifica["valida"]:
+                return cached_mp4, {
+                    "cache_hit": True,
+                    "scene_number": scene.scene_number,
+                    "frame": attesi,
+                    "frame_decodificati": verifica["misura"]["frame_decodificati"],
+                    "cache_motivo": "clip misurata: fotogrammi, fps, dimensioni e contrassegno coerenti",
+                }
+            # non valida: si rigenera, e il motivo resta scritto nel rapporto
+            motivo_rigenerazione = {
+                "motivi": verifica["motivi"],
+                "spiegazione": verifica["spiegazione"],
+                "misura": {k: verifica["misura"].get(k) for k in ("frame_decodificati", "frame_dichiarati", "byte", "errore")},
+            }
+        else:
+            motivo_rigenerazione = None
 
         dur_sec = scene.duration_frames / fps
         # una scena corta su un Mac lento può superare i 2 minuti: il limite cresce
@@ -380,11 +425,27 @@ class CinematicEditor:
                     str(crf),
                     "-pix_fmt",
                     "yuv420p",
+                    "-frames:v",
+                    str(attesi),
                     str(cached_mp4),
                 ],
                 timeout=scene_timeout,
             )
-            return cached_mp4, {"cache_hit": False, "scene_number": scene.scene_number, "type": "outro"}
+            info = self._misura_e_contrassegna(
+                cached_mp4,
+                attesi=attesi,
+                sorgente_sha=asset["sha256"],
+                fps=fps,
+                width=width,
+                height=height,
+                motivo_rigenerazione=motivo_rigenerazione,
+            )
+            return cached_mp4, {
+                "cache_hit": False,
+                "scene_number": scene.scene_number,
+                "type": "outro",
+                **info,
+            }
 
         if asset["media_type"] == "video":
             sample_frame = scenes_dir / f"sample_{cache_key}.png"
@@ -431,13 +492,25 @@ class CinematicEditor:
                     str(crf),
                     "-pix_fmt",
                     "yuv420p",
+                    "-frames:v",
+                    str(attesi),
                     str(cached_mp4),
                 ],
                 timeout=scene_timeout,
             )
+            info = self._misura_e_contrassegna(
+                cached_mp4,
+                attesi=attesi,
+                sorgente_sha=asset["sha256"],
+                fps=fps,
+                width=width,
+                height=height,
+                motivo_rigenerazione=motivo_rigenerazione,
+            )
             return cached_mp4, {
             "cache_hit": False,
             "scene_number": scene.scene_number,
+            **info,
             "grade": grade["adjustments"],
             "shot_source": scene.shot_source,
             "shot_plan": {
@@ -489,11 +562,90 @@ class CinematicEditor:
                 "18",
                 "-pix_fmt",
                 "yuv420p",
+                "-frames:v",
+                str(attesi),
                 str(cached_mp4),
             ],
             timeout=scene_timeout,
         )
-        return cached_mp4, {"cache_hit": False, "scene_number": scene.scene_number, "grade": grade["adjustments"]}
+        info = self._misura_e_contrassegna(
+            cached_mp4,
+            attesi=attesi,
+            sorgente_sha=asset["sha256"],
+            fps=fps,
+            width=width,
+            height=height,
+            motivo_rigenerazione=motivo_rigenerazione,
+        )
+        return cached_mp4, {
+            "cache_hit": False,
+            "scene_number": scene.scene_number,
+            **info,
+            "grade": grade["adjustments"],
+        }
+
+    def _misura_e_contrassegna(
+        self,
+        clip: Path,
+        *,
+        attesi: int,
+        sorgente_sha: Optional[str],
+        fps: int,
+        width: int,
+        height: int,
+        motivo_rigenerazione: Optional[dict[str, Any]] = None,
+    ) -> dict[str, Any]:
+        """Misura la clip appena scritta, la contrassegna, e si ferma se è incompleta.
+
+        ``-frames:v`` garantisce il numero, ma la garanzia si **verifica** contando i
+        fotogrammi decodificati nel file: se il render non li ha prodotti, il montaggio
+        non deve proseguire fingendo che ci siano.
+        """
+        eseguibile = eseguibile_ffmpeg()
+        misura = scene_cache.misura_clip(clip)
+        contrassegno = scene_cache.scrivi_contrassegno(
+            clip,
+            {
+                "sorgente_sha": sorgente_sha,
+                "frame_attesi": attesi,
+                "frame_decodificati": misura.get("frame_decodificati"),
+                "fps": fps,
+                "larghezza": width,
+                "altezza": height,
+                "codec": misura.get("codec"),
+                "eseguibile": {
+                    "percorso": eseguibile.get("percorso"),
+                    "versione": eseguibile.get("versione"),
+                },
+                "eseguibile_sha": eseguibile.get("sha256"),
+                "scritto_il": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            },
+        )
+        decodificati = misura.get("frame_decodificati")
+        completa = decodificati is not None and int(decodificati) == int(attesi)
+        info: dict[str, Any] = {
+            "frame": attesi,
+            "frame_decodificati": decodificati,
+            "clip_completa": completa,
+            "contrassegno": str(scene_cache.percorso_contrassegno(clip)),
+            "contrassegno_impronta": contrassegno.get("impronta"),
+            "eseguibile_sha": eseguibile.get("sha256"),
+            "eseguibile_versione": eseguibile.get("versione"),
+        }
+        if motivo_rigenerazione is not None:
+            info["rigenerata"] = motivo_rigenerazione
+        if not completa:
+            numeri = (
+                f"clip {clip.name}: attesi {attesi} fotogrammi, decodificati {decodificati}"
+            )
+            if accetta_clip_incomplete():
+                info["incompleta_accettata"] = numeri
+                return info
+            raise scene_cache.AnomaliaClipFrame(
+                f"{numeri}. Il montaggio si ferma: un video più corto del dichiarato non si consegna. "
+                "Per la sola diagnosi, rieseguire con KORA_ACCETTA_CLIP_INCOMPLETE=1."
+            )
+        return info
 
     def render_reel(
         self,
@@ -697,6 +849,10 @@ class CinematicEditor:
             "2",
             "-t",
             f"{expected_duration:.4f}",
+            # 3.7.5.3 — A-RC4-07: il numero di fotogrammi del montaggio è dichiarato,
+            # non lasciato al conteggio implicito di `-t`. Poi si misura lo stesso.
+            "-frames:v",
+            str(int(total_frames)),
             "-r",
             str(fps),
             "-c:v",
@@ -732,6 +888,87 @@ class CinematicEditor:
             ) from exc
         render_seconds = round(time.perf_counter() - render_started, 2)
 
+        # 3.7.5.3 — A-RC4-07: la diagnosi non è un\'ipotesi. Si contano i fotogrammi
+        # davvero decodificati nel file finale e si confrontano con il piano e con la
+        # somma delle clip; il grafo effettivo del render resta su file.
+        misura_finale = scene_cache.misura_clip(output_mp4)
+        frame_finale = misura_finale.get("frame_decodificati")
+        frame_clip = sum(int(stat.get("frame") or 0) for stat in render_stats)
+        diagnosi = scene_cache.diagnosi_frame(
+            attesi=int(total_frames), clip=frame_clip, finale=frame_finale
+        )
+        eseguibile = eseguibile_ffmpeg()
+        grafo_render = {
+            "protocollo": "kora-render-graph/1",
+            "progetto": project_id,
+            "titolo": title,
+            "quando": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "piano": {
+                "attesi": int(total_frames),
+                "fps": int(fps),
+                "durata_sec": round(expected_duration, 4),
+                "larghezza": DEFAULT_WIDTH,
+                "altezza": DEFAULT_HEIGHT,
+            },
+            "clip": [
+                {
+                    "scena": stat.get("scene_number"),
+                    "frame": stat.get("frame"),
+                    "frame_decodificati": stat.get("frame_decodificati"),
+                    "cache_hit": bool(stat.get("cache_hit")),
+                    "rigenerata": stat.get("rigenerata"),
+                    "contrassegno": stat.get("contrassegno"),
+                    "eseguibile_sha": stat.get("eseguibile_sha"),
+                }
+                for stat in render_stats
+            ],
+            "finale": {
+                "file": str(output_mp4),
+                "frame_decodificati": frame_finale,
+                "frame_dichiarati": misura_finale.get("frame_dichiarati"),
+                "durata_sec": misura_finale.get("durata_sec"),
+                "fps": misura_finale.get("fps"),
+                "larghezza": misura_finale.get("larghezza"),
+                "altezza": misura_finale.get("altezza"),
+                "codec": misura_finale.get("codec"),
+                "sha256": misura_finale.get("sha256"),
+                "byte": misura_finale.get("byte"),
+            },
+            "diagnosi_frame": diagnosi,
+            "eseguibili": {
+                "protocollo": "kora-eseguibili/1",
+                "voce": {
+                    "percorso": eseguibile.get("percorso"),
+                    "versione": eseguibile.get("versione"),
+                    "sha256": eseguibile.get("sha256"),
+                    "origine": eseguibile.get("origine"),
+                },
+            },
+            "comando": {
+                "programma": "ffmpeg",
+                "argomenti": cmd,
+                "timeout_sec": montaggio_timeout,
+                "durata_sec": render_seconds,
+            },
+            "filtri": filter_parts,
+            "ingressi": [
+                ingresso for ingresso in inputs if ingresso != "-i"
+            ],
+        }
+        grafo_path = project_dir / "render_graph.json"
+        grafo_path.write_text(
+            json.dumps(grafo_render, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
+        )
+        # Si alza solo quando la misura esiste e dice che i numeri non tornano: un file
+        # che non si lascia misurare resta dichiarato `non_misurabile` nel grafo (non è
+        # un PASS), e non si trasforma in un'eccezione che nasconderebbe la misura.
+        if frame_finale is not None and not diagnosi["coerente"] and not accetta_clip_incomplete():
+            raise scene_cache.AnomaliaClipFrame(
+                f"Montaggio incoerente: {diagnosi['dettaglio']} (stadio: {diagnosi['stadio']}). "
+                f"Grafo del render: {grafo_path}. Per la sola diagnosi, rieseguire con "
+                "KORA_ACCETTA_CLIP_INCOMPLETE=1."
+            )
+
         # Emit Remotion-compatible spec & TSX descriptor for interoperability
         remotion_spec_path = project_dir / "remotion_composition.json"
         remotion_spec = {
@@ -759,6 +996,13 @@ class CinematicEditor:
             "total_frames": total_frames,
             "expected_duration_sec": round(expected_duration, 3),
             "scene_render_stats": render_stats,
+            # 3.7.5.3 — A-RC4-07: i numeri del fotogramma e il grafo effettivo
+            "frame_finale": frame_finale,
+            "frame_clip": frame_clip,
+            "frame_attesi": int(total_frames),
+            "diagnosi_frame": diagnosi,
+            "misura_finale": misura_finale,
+            "render_graph_path": str(grafo_path),
             "remotion_spec_path": str(remotion_spec_path),
             "piano_composizione": {
                 "protocollo": piano_reel.get("protocollo"),
