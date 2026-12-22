@@ -137,3 +137,21 @@ Aggiornato al termine di ogni blocco con: hash, data, verifica `ls-remote`.
   della roadmap.
 * Tutti i risultati della RC5 perduta sono **non verificabili**: non si
   riutilizzano conteggi, SHA-256, manifest o dichiarazioni di conformità.
+
+## 8. Consegna (blocco F)
+
+* pacchetto: `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc5.zip` · 3 976 387 B ·
+  SHA-256 `9bebaba2e624032e18e3c27d5a95cfc112b9886d0e71dedf333feab42e6f5a31` ·
+  build `d09e16d` · verifica `verifica_pacchetto.py` 1017/1017 identici, 0 diversi,
+  0 fuori dal commit (rifatta contro HEAD, stesso esito)
+* collaudo fase 1 sul pacchetto finale: `PASS 9 · FAIL 0 · WARN 0 · NOT_TESTED 0`, exit 0
+* collaudo fase 0 in sandbox: `PASS 7 · WARN 2 · FAIL 0`, exit 0
+* confronto suite: `identita_conservata` — 0 peggiorati, 0 spariti, 4 riparati, 36 nuovi
+* deposito Drive (cartella `1UGouN_MqZrrIvlEj_SBnqnUu9PHjHe76`):
+  - ZIP `1eucrs2ROjoAAAzXL9gkNcP0-ZcQsKL68`
+  - `.sha256` `1jD7Wfc75-PT-t5hDUIyevjgLUn3kVeos`
+  - `RC5_PROGRESS.md` `1aJjgG9FtVSilMr_ks4Lg2mgBH0fswWxp`
+  - `07_CHECKLIST_CONSEGNA.md` `1gAL9t1Ie0Nr_LpP9un6ba7jhUresNb6j`
+  - `06_CONFRONTO_SUITE_E_PACCHETTO.md` `1E7MHU73UzRZnDnZlG_srsJNkK-NsiSLc`
+* **non** ancora fatto, e resta al PO: fasi 0–5 sul Mac Intel (una per comando),
+  ascolto/visione del reel, rollback su installazione reale, provider AI reali
