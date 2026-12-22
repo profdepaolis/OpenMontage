@@ -1,0 +1,116 @@
+# RC5 — registro persistente di avanzamento
+
+Questo file è il **punto di ripresa** di RC5. Va aggiornato e pushato a ogni
+blocco, prima di qualsiasi altra cosa: se il workspace viene riazzerato, il
+lavoro già pushato è l'unica cosa che resta.
+
+---
+
+## 0. Stato al momento di questo aggiornamento
+
+| voce | valore |
+|---|---|
+| ramo di lavoro | `arena/36db4987-openmontage` (ramo di sessione, non rinominabile) |
+| base RC4 preservata | `c7746615284114e0349930758cbc909944a2835a` (anche su `origin`) |
+| tag di conservazione RC4 | `rc4-c774661` (pushato) |
+| ultimo commit verificato su origin | vedi §6 (aggiornato a ogni blocco) |
+| versione dichiarata | `VERSIONE` = `3.7.5.3` (già in RC4) |
+| stato | ricostruzione in corso, blocco per blocco |
+
+### Perché il ramo è questo e non un ramo nuovo
+
+Il mandato chiede un ramo dedicato alla ricostruzione. La piattaforma di questa
+sessione lega il lavoro a **un solo ramo** (`arena/36db4987-openmontage`) e non
+consente di crearne o usarne altri: cambiare ramo significherebbe perdere
+l'associazione con la sessione e, di fatto, un secondo riazzeramento.
+
+RC4 resta quindi **preservato e immutabile** in due modi che non richiedono un
+ramo nuovo:
+
+* il commit `c774661` è su `origin` e non viene riscritto (nessun rebase, nessun
+  force-push, nessun amend di storia RC4);
+* il tag `rc4-c774661` punta a quel commit ed è pubblicato su `origin`.
+
+Ogni blocco RC5 aggiunge commit **sopra** `c774661`: la baseline stabile è
+ricavabile in qualsiasi momento con `git checkout rc4-c774661`.
+
+---
+
+## 1. Protocollo di persistenza (obbligatorio)
+
+1. Un blocco = codice + test pertinenti + questo registro aggiornato + **push**.
+2. Dopo il push si verifica che il commit sia davvero su origin
+   (`git ls-remote origin refs/heads/arena/36db4987-openmontage` == `git rev-parse HEAD`).
+3. Se la verifica non passa, il blocco **non è chiuso**, anche se i test passano.
+4. Nessun risultato di test viene scritto qui se non è stato rieseguito su questo
+   commit: niente numeri ereditati, niente impronte copiate.
+
+## 2. Ripresa dopo un riazzeramento
+
+```bash
+cd /home/user/OpenMontage
+git fetch origin
+git log --oneline -1 origin/arena/36db4987-openmontage   # deve combaciare con §6
+git checkout arena/36db4987-openmontage 2>/dev/null || true
+git reset --hard origin/arena/36db4987-openmontage
+python3 -m venv .venv
+.venv/bin/pip install -q -r requirements.txt -r requirements-dev.txt imageio-ffmpeg av
+.venv/bin/python -c "import pytest, imageio_ffmpeg, av; print(pytest.__version__, imageio_ffmpeg.get_ffmpeg_exe(), av.__version__)"
+```
+
+`requirements.txt` + `requirements-dev.txt` + `imageio-ffmpeg` + `av` sono le
+dipendenze usate da RC5 (le ultime due sono già importate dal motore in
+`kora_studio/media_tools.py`: FFmpeg di riserva e lettura dei frame con PyAV).
+In questo ambiente **`ffprobe` non esiste**: il motore usa PyAV, e ogni prova che
+dipende dal binario `ffprobe` va dichiarata `NOT_TESTED`, non `PASS`.
+
+## 3. Blocchi
+
+| blocco | contenuto | stato |
+|---|---|---|
+| 0 | ambiente, ramo, registro, piano | **fatto** |
+| A | tracciabilità FFmpeg e diagnostica del rendering | da fare |
+| B | difetto 624/625 fotogrammi e validazione della cache | da fare |
+| C | duplicazione progetti, manifest, revisioni, invalidazione artefatti | da fare |
+| D | installer, diagnostica tipografica, indicatori dei motori AI | da fare |
+| E | strumenti di collaudo cumulativo Mac Intel | da fare |
+| F | test di regressione, documentazione, pacchetto definitivo | da fare |
+
+## 4. Test eseguiti e risultati effettivi
+
+Solo esecuzioni reali, con data e comando. Vuoto finché un blocco non è chiuso.
+
+| data | comando | esito |
+|---|---|---|
+| — | — | — |
+
+## 5. Anomalie aperte
+
+Indicazioni diagnostiche ricevute (dalla RC5 perduta): **non** sono risultati di
+test validati e vanno riverificate qui.
+
+| # | anomalia | stato |
+|---|---|---|
+| 1 | 15 regressioni ipotizzate da `_stato_motore` collocata in mezzo alla classe `ModelManager` (metodi `timeout_for`…`diagnostics` che spariscono) | da verificare in blocco D |
+| 2 | 3 regressioni ipotizzate da B0-ter e `TMPDIR` (isolamento non misurabile in-process; ambiente non ripristinato) | da verificare in blocco D/E |
+| 3 | 1 regressione non attribuita (`test_v374_revisioni_cestino::test_un_progetto_in_produzione_non_si_puo_cestinare`, 200 invece di 409, dipendente da ordine e tempo) | da ricercare in blocco F |
+
+## 6. Ultimo commit verificato su origin
+
+Aggiornato al termine di ogni blocco con: hash, data, verifica `ls-remote`.
+
+| blocco | commit | su origin |
+|---|---|---|
+| 0 | *(questo commit)* | da verificare al push |
+
+## 7. Vincoli che restano validi
+
+* Un comando per fase di collaudo, mai sequenze di Terminale.
+* Ciò che non si può provare qui è `NOT_TESTED`, mai `PASS`.
+* Nessuna installazione di pacchetti durante il collaudo, nessun download,
+  nessuna chiamata a servizi a pagamento.
+* Mai toccare i progetti protetti né `kora_studio/core/firma_resolver.py`.
+* Nessuna installazione di RC5 sul Mac di produzione; nessun modulo successivo
+  della roadmap.
+* Tutti i risultati della RC5 perduta sono **non verificabili**: non si
+  riutilizzano conteggi, SHA-256, manifest o dichiarazioni di conformità.
