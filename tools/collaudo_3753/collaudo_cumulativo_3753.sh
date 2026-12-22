@@ -8,6 +8,8 @@
 #    bash collaudo_cumulativo_3753.sh --fase 2 --cartella "<copia isolata>"
 #    bash collaudo_cumulativo_3753.sh --fase 3 --cartella "<installazione>"
 #    bash collaudo_cumulativo_3753.sh --fase 4 --db "<copia db>" --progetto prj_… --logo "<LOGO KORA.PNG>"
+#    bash collaudo_cumulativo_3753.sh --fase 4 --reale --installazione "<copia>" --db "<copia db>" \
+#         --db-originale "<db originale, sola lettura>" --progetto prj_0614530f2c   # render VERO
 #    bash collaudo_cumulativo_3753.sh --fase 5 --db "<copia db>" --progetto prj_…
 #
 #  Ogni fase è autosufficiente: non richiede di aver eseguito le precedenti,
@@ -36,6 +38,10 @@ PACCHETTO=""
 OUT=""
 PY=""
 SESSA=""
+REALE=0
+INSTALLAZIONE=""
+DB_ORIGINALE=""
+HOME_COLLAUDO=""
 
 PASS=0; FAIL=0; WARN=0; NT=0
 RIGHE=()
@@ -51,6 +57,10 @@ while [ $# -gt 0 ]; do
     --out)       OUT="${2:-}"; shift 2 ;;
     --python)    PY="${2:-}"; shift 2 ;;
     --sessione)  SESSA="${2:-}"; shift 2 ;;
+    --reale)     REALE=1; shift ;;
+    --installazione) INSTALLAZIONE="${2:-}"; shift 2 ;;
+    --db-originale) DB_ORIGINALE="${2:-}"; shift 2 ;;
+    --home)      HOME_COLLAUDO="${2:-}"; shift 2 ;;
     -h|--help)   sed -n '1,32p' "$0" | sed 's/^#  \{0,2\}//'; exit 0 ;;
     *) echo "opzione sconosciuta: $1" >&2; exit 64 ;;
   esac
@@ -407,11 +417,49 @@ PY
 }
 
 # =============================================================== FASI 4 e 5
+fase_render_reale() {
+  titolo 4 "Render vero su copia isolata del progetto: 625 fotogrammi, 25 fps, 25 s, QC"
+  local strumento="$QUI/collaudo_render_reale_3753.py"
+  [ -f "$strumento" ] || { esito NOT_TESTED "Strumento di render reale" "collaudo_render_reale_3753.py assente"; chiudi 2; }
+  local installazione="${INSTALLAZIONE:-$CARTELLA}"
+  [ -n "$installazione" ] || { esito NOT_TESTED "Installazione isolata" "serve --installazione (o --cartella)"; chiudi 2; }
+  [ -d "$installazione" ] || { esito FAIL "Installazione isolata" "$installazione non esiste"; chiudi 1; }
+  [ -n "$DB" ] || { esito NOT_TESTED "Database di lavoro" "serve --db con una COPIA del database"; chiudi 2; }
+
+  local argomenti=(--installazione "$installazione" --db "$DB" --progetto "${PROGETTO:-prj_0614530f2c}")
+  [ -n "$DB_ORIGINALE" ] && argomenti+=(--db-originale "$DB_ORIGINALE")
+  [ -n "$LOGO" ] && argomenti+=(--logo "$LOGO")
+  [ -n "$HOME_COLLAUDO" ] && argomenti+=(--home "$HOME_COLLAUDO")
+  local out_render="${TMPDIR:-/tmp}/kora_render_reale_$$.json"
+  argomenti+=(--out "$out_render")
+  "$PY" "$strumento" "${argomenti[@]}"
+  local codice=$?
+  local conteggi
+  conteggi="$("$PY" - "$out_render" <<'ADATTA' 2>/dev/null
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+c = d.get("conteggi", {})
+print(f"PASS {c.get('PASS',0)} · FAIL {c.get('FAIL',0)} · WARN {c.get('WARN',0)} · NOT_TESTED {c.get('NOT_TESTED',0)}")
+ADATTA
+)"
+  case "$codice" in
+    0) esito PASS "Render reale e verifiche" "${conteggi:-nessun conteggio} · $out_render" ;;
+    2) esito NOT_TESTED "Render reale" "prerequisiti assenti · ${conteggi:-} · $out_render"; chiudi 2 ;;
+    *) esito FAIL "Render reale e verifiche" "${conteggi:-nessun conteggio} · $out_render" ;;
+  esac
+  [ "$FAIL" -gt 0 ] && chiudi 1
+  chiudi 0
+}
+
 fase_render() { # numero
   local numero="$1" nome
   [ "$numero" = "4" ] && nome="Render integrale: 625 fotogrammi, 1080×1920, 25 fps, QC, export" \
                        || nome="Storyboard reale: Teaser01/02 sullo storyboard certificato"
   titolo "$numero" "$nome"
+  if [ "$numero" = "4" ]; then
+    esito NOT_TESTED "Render eseguito da questo collaudo" \
+      "questa fase MISURA un file esistente: la correzione si prova con --reale (collaudo_render_reale_3753.py)"
+  fi
   local strumento="$QUI/collaudo_render_3753.py"
   if [ ! -f "$strumento" ]; then
     esito NOT_TESTED "Strumento di render" "collaudo_render_3753.py assente"
@@ -463,7 +511,7 @@ case "$FASE" in
   1) fase1 ;;
   2) fase2 ;;
   3) fase3 ;;
-  4) fase_render 4 ;;
+  4) if [ "$REALE" -eq 1 ]; then fase_render_reale; else fase_render 4; fi ;;
   5) fase_render 5 ;;
   *) echo "fase non riconosciuta: $FASE (0…5)" >&2; exit 64 ;;
 esac
