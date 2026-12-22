@@ -17,8 +17,8 @@
 #    bash aggiorna_kora_3.7.5.3.sh --migra                      # mostra il rapporto
 #    bash aggiorna_kora_3.7.5.3.sh --migra --approva            # applica la migrazione
 #    bash aggiorna_kora_3.7.5.3.sh --collaudo
-#    bash aggiorna_kora_3.7.5.3.sh --rollback                   # ultimo backup
-#    bash aggiorna_kora_3.7.5.3.sh --rollback DIR --ripristina-dati
+#    bash aggiorna_kora_3.7.5.3.sh --rollback DIR --cartella DIR   # backup e destinazione OBBLIGATORI
+#    bash aggiorna_kora_3.7.5.3.sh --rollback DIR --cartella DIR --ripristina-dati
 #
 #  Opzioni:
 #    --cartella DIR        installazione (default: ~/Documents/Kora Studio Light)
@@ -1438,12 +1438,25 @@ ripristina_dati() { # dir_backup
 
 if [ "$MODALITA" = "rollback" ]; then
   titolo "ROLLBACK" "ripristino dell'installazione precedente"
-  if [ -z "$ROLLBACK_ARG" ]; then
-    ROLLBACK_ARG="$BACKUP_ARG"
-    [ -z "$ROLLBACK_ARG" ] && ROLLBACK_ARG="$(ls -dt "$HOME"/KORA_backup_3.7.5.2_* 2>/dev/null | head -1)"
-  fi
-  if [ -z "$ROLLBACK_ARG" ] || [ ! -d "$ROLLBACK_ARG" ]; then
-    esito FAIL "Nessun backup trovato" "atteso ~/KORA_backup_3.7.5.2_* oppure --backup-dir DIR"
+  # RC5.1 (A-RC5-12) — il rollback non sceglie niente da solo: né il backup né
+  # la destinazione. Un «ultimo backup» indovinato può essere il backup sbagliato,
+  # e ripristinarlo sopra una cartella non dichiarata è l'unico modo di perdere
+  # dati che questo script avrebbe dovuto proteggere.
+  [ -n "$ROLLBACK_ARG" ] || [ -n "$BACKUP_ARG" ] || {
+    printf '\n   Serve il backup da ripristinare, indicato per esteso.\n' >&2
+    printf '   Esempio:\n     bash %s --rollback "%s" --cartella "%s"\n' \
+      "$(basename "$0")" "$HOME/KORA_backup_3.7.5.3_AAAAMMGG-HHMMSS" "${CARTELLA:-$HOME/Documents/Kora Studio Light}" >&2
+    printf '   I backup disponibili:\n' >&2
+    ls -d "$HOME"/KORA_backup_3.7.5.3_* 2>/dev/null | sed 's/^/     /' >&2 || true
+    exit 64
+  }
+  [ -n "$ROLLBACK_ARG" ] || ROLLBACK_ARG="$BACKUP_ARG"
+  [ -n "$CARTELLA" ] || {
+    printf '\n   Serve la destinazione: --cartella "DIR" (nessun default implicito).\n' >&2
+    exit 64
+  }
+  if [ ! -d "$ROLLBACK_ARG" ]; then
+    esito FAIL "Backup inesistente" "$ROLLBACK_ARG"
     riepilogo; exit 1
   fi
   info "uso: $(abbrevia "$ROLLBACK_ARG")"

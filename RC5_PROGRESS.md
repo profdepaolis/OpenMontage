@@ -155,3 +155,46 @@ Aggiornato al termine di ogni blocco con: hash, data, verifica `ls-remote`.
   - `06_CONFRONTO_SUITE_E_PACCHETTO.md` `1E7MHU73UzRZnDnZlG_srsJNkK-NsiSLc`
 * **non** ancora fatto, e resta al PO: fasi 0–5 sul Mac Intel (una per comando),
   ascolto/visione del reel, rollback su installazione reale, provider AI reali
+
+---
+
+# RC5.1 — addendum correttivo degli strumenti di collaudo
+
+Mandato: chiudere A-RC5-07 … A-RC5-13 senza toccare il motore creativo né il
+renderer. Un comando per macrofase, evidenze, rollback esplicito.
+
+| blocco | contenuto | commit | su origin |
+|---|---|---|---|
+| G | A-RC5-07 percorsi/versione + A-RC5-08/09/13 base (sessione, ambiente Python senza pip) | `4c6bcc4` | sì |
+| H | A-RC5-08/10 prova della copia isolata riscritta, contratto CLI, simulazione fallimento | `58c761f` | sì |
+| I | A-RC5-11 render VERO su copia isolata; fase 4 dichiara di non rendere | `d9f4207` | sì |
+| J | A-RC5-13 collaudo di isolamento, sei macrofasi | `23766f2` | sì |
+| K | A-RC5-12 rollback esplicito nell'installer, documenti rc5_1, pacchetto | *(questo commit)* | al push |
+
+## Test eseguiti in questa sandbox (RC5.1)
+
+| file | prove | esito |
+|---|---|---|
+| `tests/kora_studio/test_rc51_percorsi.py` | 4 | passed |
+| `tests/kora_studio/test_rc51_sessione.py` | 7 | passed |
+| `tests/kora_studio/test_rc51_prova_isolata.py` | 4 | passed |
+| `tests/kora_studio/test_rc51_render_reale.py` | 5 | passed |
+| `tests/kora_studio/test_rc51_isolamento.py` | 3 | passed |
+
+Totale 23 prove nuove, tutte verdi.
+
+## Esecuzioni reali in sandbox (non sono evidenze Mac)
+
+* `prova_copia_isolata_3753.sh --simula-fallimento` sul pacchetto: **30 controlli · 30 PASS**
+  (anche con un backup preesistente nella HOME, rimasto intatto).
+* `collaudo_isolamento_3753.sh --macro 1…6` su installazione finta: 1 PASS 9 ·
+  2 PASS 2 · 3 PASS 2 · 4 FAIL motivato (progetto senza logo) · 5 NOT_TESTED
+  senza `--backup`, rifiuta l'estraneo, PASS col proprio · 6 PASS 4.
+* `aggiorna_kora_3.7.5.3.sh --rollback --cartella …` senza backup: **exit 64**
+  con esempio esplicito (fallback implicito rimosso).
+
+## Resta al PO (macrofasi Mac, NOT_TESTED)
+
+1 → 6 nell'ordine, con `prj_0614530f2c` e il logo vero; ascolto e visione del
+reel; rollback solo su un backup della sessione; nessuna dichiarazione di
+superamento prima dell'esecuzione.

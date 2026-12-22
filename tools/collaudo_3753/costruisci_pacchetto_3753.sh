@@ -63,7 +63,15 @@ done
 cp "$RADICE/tools/collaudo_3753/collaudo_cumulativo_3753.sh" "$PKG/collaudo/"
 cp "$RADICE/tools/collaudo_3753/collaudo_render_3753.py" "$PKG/collaudo/"
 cp "$RADICE/tools/collaudo_3753/confronta_junit.py" "$PKG/collaudo/"
-chmod +x "$PKG/collaudo/prova_copia_isolata_3753.sh" "$PKG/collaudo/collaudo_cumulativo_3753.sh"
+# RC5.1 — gli strumenti dell'addendum correttivo
+for strumento in percorsi_3753.py sessione_collaudo_3753.py ambiente_python_3753.py \
+                 collaudo_render_reale_3753.py collaudo_isolamento_3753.sh; do
+  [ -f "$RADICE/tools/collaudo_3753/$strumento" ] && cp "$RADICE/tools/collaudo_3753/$strumento" "$PKG/collaudo/"
+done
+chmod +x "$PKG/collaudo/prova_copia_isolata_3753.sh" "$PKG/collaudo/collaudo_cumulativo_3753.sh" \
+         "$PKG/collaudo/collaudo_isolamento_3753.sh" "$PKG/collaudo/percorsi_3753.py" \
+         "$PKG/collaudo/sessione_collaudo_3753.py" "$PKG/collaudo/ambiente_python_3753.py" \
+         "$PKG/collaudo/collaudo_render_reale_3753.py" 2>/dev/null
 chmod +x "$PKG/collaudo/attiva_firma_progetto.py" "$PKG/collaudo/collaudo_firma_3752.py" \
          "$PKG/collaudo/collaudo_firma_3753.py" "$PKG/collaudo/collaudo_asset_autentico_3753.py" \
          "$PKG/collaudo/collaudo_installazione_3753.py"
@@ -156,6 +164,10 @@ done
 # RC5: i documenti della release correttiva, con i loro numeri reali
 for f in "$RADICE"/master_roadmap_v2/fase0ter_moduloA/rc5/[0-9][0-9]_*.md; do
   [ -f "$f" ] && cp "$f" "$PKG/documenti/rc5_$(basename "$f")"
+done
+# RC5.1: rapporto tecnico, istruzioni Mac e rollback esplicito
+for f in "$RADICE"/master_roadmap_v2/fase0ter_moduloA/rc5_1/[0-9][0-9]_*.md; do
+  [ -f "$f" ] && cp "$f" "$PKG/documenti/rc51_$(basename "$f")"
 done
 printf '3.7.5.3\n' >"$PKG/VERSIONE"
 cp "$RADICE/aggiorna_kora_3.7.5.3.sh" "$PKG/aggiorna_kora_3.7.5.3.sh"
