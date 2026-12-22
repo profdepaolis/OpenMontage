@@ -59,7 +59,12 @@ cp "$RADICE/tools/collaudo_3753/prova_copia_isolata_3753.sh" "$PKG/collaudo/"
 for f in collaudo_firma_3753.py collaudo_asset_autentico_3753.py collaudo_installazione_3753.py; do
   cp "$RADICE/tools/collaudo_3753/$f" "$PKG/collaudo/"
 done
-chmod +x "$PKG/collaudo/prova_copia_isolata_3753.sh"
+# RC5 — il collaudo cumulativo (una fase, un comando) viaggia nel pacchetto
+cp "$RADICE/tools/collaudo_3753/collaudo_cumulativo_3753.sh" "$PKG/collaudo/"
+cp "$RADICE/tools/collaudo_3753/collaudo_render_3753.py" "$PKG/collaudo/"
+cp "$RADICE/tools/collaudo_3753/confronta_junit.py" "$PKG/collaudo/"
+cp "$RADICE/RC5_PROGRESS.md" "$PKG/documenti/RC5_PROGRESS.md" 2>/dev/null || true
+chmod +x "$PKG/collaudo/prova_copia_isolata_3753.sh" "$PKG/collaudo/collaudo_cumulativo_3753.sh"
 chmod +x "$PKG/collaudo/attiva_firma_progetto.py" "$PKG/collaudo/collaudo_firma_3752.py" \
          "$PKG/collaudo/collaudo_firma_3753.py" "$PKG/collaudo/collaudo_asset_autentico_3753.py" \
          "$PKG/collaudo/collaudo_installazione_3753.py"
@@ -148,6 +153,10 @@ done
 # RC3: rapporto, matrice e procedure
 for f in "$RADICE"/master_roadmap_v2/fase0ter_moduloA/rc3/[01][089]_*.md; do
   [ -f "$f" ] && cp "$f" "$PKG/documenti/rc3_$(basename "$f")"
+done
+# RC5: i documenti della release correttiva, con i loro numeri reali
+for f in "$RADICE"/master_roadmap_v2/fase0ter_moduloA/rc5/[0-9][0-9]_*.md; do
+  [ -f "$f" ] && cp "$f" "$PKG/documenti/rc5_$(basename "$f")"
 done
 printf '3.7.5.3\n' >"$PKG/VERSIONE"
 cp "$RADICE/aggiorna_kora_3.7.5.3.sh" "$PKG/aggiorna_kora_3.7.5.3.sh"

@@ -74,7 +74,7 @@ dipende dal binario `ffprobe` va dichiarata `NOT_TESTED`, non `PASS`.
 | C | duplicazione progetti, manifest, revisioni, invalidazione artefatti | **fatto** |
 | D | installer, diagnostica tipografica, indicatori dei motori AI | **fatto** |
 | E | strumenti di collaudo cumulativo Mac Intel | **fatto** (fasi 0–5, un comando per fase) |
-| F | test di regressione, documentazione, pacchetto definitivo | da fare |
+| F | test di regressione, documentazione, pacchetto definitivo | **in corso** |
 
 ## 4. Test eseguiti e risultati effettivi
 
@@ -93,6 +93,9 @@ Solo esecuzioni reali, con data e comando. Vuoto finché un blocco non è chiuso
 | 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_rc5_collaudo_fasi.py -q` | **4 passed** (fase 0, fase 4 su MP4 vero, fotogramma mancante = FAIL, prerequisiti assenti = NOT_TESTED/exit 2) |
 | 2026-11-19 | `bash tools/collaudo_3753/collaudo_cumulativo_3753.sh --fase 0` | **PASS 7 · FAIL 0 · WARN 2 · NOT_TESTED 0**, exit 0 (WARN: ffprobe assente, ffmpeg non nel PATH) |
 | 2026-11-19 | `bash tools/collaudo_3753/collaudo_cumulativo_3753.sh --fase 3` (senza installazione) | **NOT_TESTED 4**, exit 2 — nessun PASS per cortesia |
+| 2026-11-19 | `.venv/bin/python -m pytest tests -q --continue-on-collection-errors` (RC5) | **3798 passed · 20 failed · 195 skipped · 4 errors**, 1098,07 s |
+| 2026-11-19 | idem su `c774661` (worktree `/tmp/base_rc5`) | **3758 passed · 24 failed · 195 skipped · 4 errors**, 1169,83 s |
+| 2026-11-19 | `.venv/bin/python tools/collaudo_3753/confronta_junit.py base.xml rc5.xml` | **identita_conservata** · 0 peggiorati · 0 spariti · 4 migliorati · 36 nuovi · esclusi 0 |
 | 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_rc5_revisioni_home.py -q` | **2 passed** (parte revisioni; gli stati del motore arrivano nel blocco D) |
 | 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_moduloA_v21.py tests/kora_studio/test_moduloA_v22.py tests/kora_studio/test_v3743_pipeline.py tests/kora_studio/test_v374_revisioni_cestino.py -q` | **39 passed** |
 | 2026-11-19 | `.venv/bin/python -m pytest tests/kora_studio/test_v363_render_speed.py tests/kora_studio/test_v3743_pipeline.py tests/kora_studio/test_v3742_tipografia_manuale.py tests/kora_studio/test_v371_contrast_signature.py -q` | 53 passed, 5 skipped, **3 failed** — di cui **2 preesistenti** in `c774661` (`test_v3742_tipografia_manuale`, verificato in worktree di baseline) e 1 mia regressione (`test_v3743_pipeline`, misura del finale assente) **corretta**: ora 20 passed sulla coppia di file |
@@ -106,7 +109,7 @@ test validati e vanno riverificate qui.
 |---|---|---|
 | 1 | 15 regressioni ipotizzate da `_stato_motore` collocata in mezzo alla classe `ModelManager` | **evitata**: funzione a livello di modulo in coda al file; `test_v36_model_manager` ecc. 82 passed / 1 skipped |
 | 2 | 3 regressioni ipotizzate da B0-ter e `TMPDIR` (isolamento non misurabile in-process; ambiente non ripristinato) | **da verificare in blocco E** (harness B) |
-| 3 | 1 regressione non attribuita (`test_v374_revisioni_cestino::test_un_progetto_in_produzione_non_si_puo_cestinare`, 200 invece di 409, dipendente da ordine e tempo) | da ricercare in blocco F |
+| 3 | 1 regressione non attribuita (`test_v374_revisioni_cestino::test_un_progetto_in_produzione_non_si_puo_cestinare`, 200 invece di 409) | **non si è ripresentata**: passata in entrambe le fotografie; resta dichiarata come instabilità nota (`rc5/05_ANOMALIE_RESIDUE.md`) |
 | 4 | `test_v3742_tipografia_manuale` (2 prove) fallisce **anche in `c774661`**: è una condizione nota dell'ambiente, non una regressione RC5 | verificato in worktree `c774661` il 2026-11-19 |
 
 ## 6. Ultimo commit verificato su origin
@@ -120,7 +123,8 @@ Aggiornato al termine di ogni blocco con: hash, data, verifica `ls-remote`.
 | B | `c0349f9` | sì |
 | C | `de18420` | sì |
 | D | `c14cda4` | sì |
-| E | *(questo commit)* | da verificare al push |
+| E | `599121d` | sì |
+| F | *(questo commit)* | da verificare al push |
 
 ## 7. Vincoli che restano validi
 
