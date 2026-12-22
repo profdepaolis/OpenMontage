@@ -67,7 +67,7 @@ crea_sessione() {
   local strumento="$QUI/sessione_collaudo_3753.py"
   [ -f "$strumento" ] || { echo "sessione_collaudo_3753.py assente accanto allo script" >&2; exit 1; }
   local base="${BASE_SESSIONE:-${TMPDIR:-/tmp}/kora_collaudo}"
-  python3 "$strumento" --crea --base "$base" --radice "$RADICE_REALE" 2>/dev/null \
+  python3 "$strumento" --crea --base "$base" --radice "$RADICE_REALE" --json 2>/dev/null \
     | python3 -c 'import json,sys; print(json.load(sys.stdin)["sessione"])'
 }
 if [ -n "$SESSA" ]; then
@@ -197,12 +197,42 @@ if [ "$VERSIONE_PRIMA" = "3.7.5.3" ]; then
   VERSIONE_PRIMA="3.7.5.2"
 fi
 printf '%s\n' "$VERSIONE_PRIMA" >"$FINTA/VERSIONE"
+# una installazione 3.7.5.2 vera dichiara 3.7.5.2 anche nel codice: se solo il
+# file VERSIONE fosse vecchio, l'installer direbbe «già in cartella» e non ci
+# sarebbe niente da aggiornare né da riportare indietro.
+if [ -f "$FINTA/kora_studio/versione.py" ]; then
+  "$PY" - "$FINTA/kora_studio/versione.py" "$VERSIONE_PRIMA" <<'ADATTA' 2>>"$LOG"
+import re, sys
+percorso, versione = sys.argv[1], sys.argv[2]
+testo = open(percorso, encoding="utf-8").read()
+nuovo = re.sub(r'''(VERSIONE\s*=\s*["\'])[^"\']+(["'])''',
+               lambda m: m.group(1) + versione + m.group(2), testo, count=1)
+open(percorso, "w", encoding="utf-8").write(nuovo)
+ADATTA
+fi
+if [ -f "$FINTA/kora_studio/installer/VERSIONE" ]; then
+  printf '%s\n' "$VERSIONE_PRIMA" >"$FINTA/kora_studio/installer/VERSIONE"
+fi
 
 # ambiente Python autonomo DENTRO la copia: nessun collegamento a .venv che non c'è
 if "$PY" -m venv --without-pip --system-site-packages "$FINTA/.venv" >>"$LOG" 2>&1 \
    && [ -x "$FINTA/.venv/bin/python" ]; then
   VENV_V="$("$FINTA/.venv/bin/python" -V 2>&1)"
   esito PASS "Ambiente Python autonomo della copia" "venv --without-pip · $VENV_V"
+  # le dipendenze già presenti nell'ambiente di collaudo si rendono visibili con
+  # un file .pth: si riusa ciò che c'è, non si installa niente (A-RC5-09)
+  SITE_AUDIT="$("$PY" -c 'import site; print(site.getsitepackages()[0])' 2>/dev/null)"
+  SITE_COPIA="$(find "$FINTA/.venv/lib" -maxdepth 2 -type d -name site-packages 2>/dev/null | head -1)"
+  if [ -n "$SITE_AUDIT" ] && [ -n "$SITE_COPIA" ] && [ -d "$SITE_AUDIT" ]; then
+    printf '%s\n' "$SITE_AUDIT" >"$SITE_COPIA/_collaudo_3753.pth"
+    if "$FINTA/.venv/bin/python" -c 'import yaml, pydantic, PIL, numpy' >/dev/null 2>&1; then
+      esito PASS "Dipendenze visibili nella copia senza installarle" ".pth verso $SITE_AUDIT"
+    else
+      esito WARN "Dipendenze della copia parziali" "l'installer dichiarerà gli import mancanti"
+    fi
+  else
+    esito WARN "Dipendenze della copia non collegate" "nessun site-packages da riusare"
+  fi
 else
   esito FAIL "Ambiente Python autonomo della copia" "venv non creabile in $FINTA/.venv"
 fi
@@ -210,13 +240,60 @@ fi
 printf 'firma-di-prova-non-ufficiale\n' >"$FINTA/kora_data/brand/sonic_signature/kora_sonic_signature.mp3"
 printf '{"file": "kora_sonic_signature.mp3", "voce": "prova"}\n' >"$FINTA/kora_data/brand/sonic_signature/meta.json"
 printf 'KORA_TEST=1\n' >"$FINTA/.env"
-"$PY" - "$FINTA/kora_data/kora_studio.db" <<'PY' 2>>"$LOG"
+# Il database della copia si costruisce con lo SCHEMA DEL PRODOTTO, non con una
+# tabella inventata: un finto database con colonne mancanti farebbe fallire il
+# collaudo dell'installer per un difetto della finzione, non del prodotto.
+"$PY" - "$FINTA/kora_data/kora_studio.db" "$RADICE_REALE" <<'ADATTA' 2>>"$LOG"
 import sqlite3, sys
-c = sqlite3.connect(sys.argv[1])
-c.execute("CREATE TABLE projects (id TEXT PRIMARY KEY, title TEXT, storyboard_json TEXT, current_version INTEGER)")
-c.execute("INSERT INTO projects VALUES (?,?,?,?)", ("prj_5a32d5e07a", "Progetto di prova", "{}", 6))
-c.commit(); c.close()
-PY
+from pathlib import Path
+db_path, radice = sys.argv[1], sys.argv[2]
+sys.path.insert(0, radice)
+schema_del_prodotto = False
+try:
+    from kora_studio.db.database import Database
+
+    Database(Path(db_path))
+    schema_del_prodotto = True
+except Exception:
+    schema_del_prodotto = False
+c = sqlite3.connect(db_path)
+if not schema_del_prodotto:
+    c.execute(
+        "CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, title TEXT, "
+        "storyboard_json TEXT, current_version INTEGER)"
+    )
+    c.execute(
+        "INSERT OR REPLACE INTO projects VALUES (?,?,?,?)",
+        ("prj_5a32d5e07a", "Progetto di prova", "{}", 6),
+    )
+else:
+    c.execute(
+        "INSERT OR REPLACE INTO projects (id, title, theme, mode, preset, status, "
+        "current_version, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+        (
+            "prj_5a32d5e07a",
+            "Progetto di prova",
+            "collaudo",
+            "AUTO",
+            "kora_reel",
+            "pronto",
+            6,
+            "2026-01-01T00:00:00Z",
+            "2026-01-01T00:00:00Z",
+        ),
+    )
+c.commit()
+c.close()
+print("schema_del_prodotto" if schema_del_prodotto else "schema_minimo")
+ADATTA
+SCHEMA_DB="$("$PY" - "$FINTA/kora_data/kora_studio.db" <<'ADATTA' 2>/dev/null || echo 0
+import sqlite3, sys
+c = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
+print(c.execute("SELECT COUNT(*) FROM pragma_table_info('projects')").fetchone()[0])
+c.close()
+ADATTA
+)"
+esito PASS "Database della copia" "progetto prj_5a32d5e07a · $SCHEMA_DB colonne nella tabella projects"
 FINTA="$(cd "$FINTA" && pwd)"
 IMPRONTA_PRIMA="$(impronta_codice "$FINTA")"
 FIRMA_PRIMA_SHA="$(sha256 "$FINTA/kora_data/brand/sonic_signature/kora_sonic_signature.mp3")"
@@ -294,6 +371,11 @@ if [ -n "$VERSIONE_DOPO" ] && [ "$VERSIONE_DOPO" != "$VERSIONE_PRIMA" ]; then
 else
   esito FAIL "Sostituzione non avvenuta" "VERSIONE ${VERSIONE_DOPO:-assente}"
 fi
+ESITO_APPLICA="$(sed 's/\x1b\[[0-9;]*m//g' "$OUT/applica.log" | grep -E '^   Esito:' | tail -1 | sed 's/^   Esito: //')"
+case "$CODICE_APPLICA" in
+  0|2) esito PASS "Applicazione senza FAIL dichiarati" "exit $CODICE_APPLICA · ${ESITO_APPLICA:-esito non stampato}" ;;
+  *)   esito FAIL "Applicazione chiusa con exit $CODICE_APPLICA" "${ESITO_APPLICA:-vedi applica.log}" ;;
+esac
 if grep -q 'Avvio saltato (--no-avvio)' "$OUT/applica.log"; then
   esito PASS "--no-avvio rispettato" "nessun backend avviato"
 else
@@ -342,9 +424,19 @@ fi
 BACKUP_ROLLBACK="$(python3 "$QUI/sessione_collaudo_3753.py" --sessione "$SESSA" --elenca 2>/dev/null | tail -1)"
 if [ -n "$BACKUP_ROLLBACK" ] && [ -d "$BACKUP_ROLLBACK" ]; then
   esito PASS "Backup della sessione usato per il rollback" "$(basename "$BACKUP_ROLLBACK")"
-  env HOME="$HOME_SESSA" "${BASH:-bash}" "$SCRIPT" --rollback "$BACKUP_ROLLBACK" --cartella "$FINTA" \
-      >"$OUT/rollback.log" 2>&1
+  # la verifica preventiva dell'installer cerca anche il pacchetto: senza
+  # --da-zip dichiara «Pacchetto non trovato» e chiude con 1 pur avendo
+  # ripristinato il codice. Il rollback si dichiara con tutti i suoi parametri.
+  env HOME="$HOME_SESSA" "${BASH:-bash}" "$SCRIPT" --rollback "$BACKUP_ROLLBACK" \
+      --cartella "$FINTA" --da-zip "$ZIP" >"$OUT/rollback.log" 2>&1
   CODICE_ROLLBACK=$?
+  # contratto dell'installer: 0 = PASS, 2 = PASS con avvisi, 1 = FAIL.
+  # Non basta «ha riportato la versione»: serve che non abbia dichiarato FAIL.
+  ESITO_ROLLBACK="$(sed 's/\x1b\[[0-9;]*m//g' "$OUT/rollback.log" | grep -E '^   Esito:' | tail -1 | sed 's/^   Esito: //')"
+  case "$CODICE_ROLLBACK" in
+    0|2) esito PASS "Rollback senza FAIL dichiarati" "exit $CODICE_ROLLBACK · ${ESITO_ROLLBACK:-esito non stampato}" ;;
+    *)   esito FAIL "Rollback chiuso con exit $CODICE_ROLLBACK" "${ESITO_ROLLBACK:-vedi rollback.log}" ;;
+  esac
   VERSIONE_ROLLBACK="$("$QUI/percorsi_3753.py" --radice "$FINTA" --versione 2>/dev/null | cut -f1)"
   if [ "$VERSIONE_ROLLBACK" = "$VERSIONE_PRIMA" ]; then
     esito PASS "Rollback riporta la versione di partenza" "VERSIONE $VERSIONE_ROLLBACK · exit $CODICE_ROLLBACK"
