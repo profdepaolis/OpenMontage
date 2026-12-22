@@ -247,16 +247,19 @@ print(d.hexdigest())" "$PACCHETTO")"
     esito WARN "File .sha256 accanto al pacchetto" "assente: l'impronta non ha un riferimento esterno"
   fi
 
-  local elenco
-  elenco="$(unzip -Z1 "$PACCHETTO" 2>/dev/null | head -1)"
-  if [ -n "$elenco" ]; then
-    esito PASS "Archivio leggibile" "$(unzip -Z1 "$PACCHETTO" 2>/dev/null | wc -l | tr -d ' ') file"
+  # l'elenco si legge UNA volta su file: `set -o pipefail` fa fallire la pipeline
+  # quando `grep -q` esce al primo riscontro e `unzip` muore di SIGPIPE
+  local elenco_file="${TMPDIR:-/tmp}/kora_elenco_pacchetto_$$.txt"
+  unzip -Z1 "$PACCHETTO" >"$elenco_file" 2>/dev/null
+  if [ -s "$elenco_file" ]; then
+    esito PASS "Archivio leggibile" "$(wc -l <"$elenco_file" | tr -d ' ') file"
   else
     esito FAIL "Archivio leggibile" "unzip non riesce ad aprire il pacchetto"
     chiudi 1
   fi
-  for atteso in kora_studio/VERSIONE aggiorna_kora_3.7.5.3.sh SHA256SUMS; do
-    if unzip -Z1 "$PACCHETTO" 2>/dev/null | grep -qx "$atteso"; then
+  # l'archivio ha una cartella di primo livello: si cerca la voce, non il percorso
+  for atteso in VERSIONE app/kora_studio/__init__.py aggiorna_kora_3.7.5.3.sh SHA256SUMS collaudo/collaudo_cumulativo_3753.sh collaudo/collaudo_render_3753.py; do
+    if grep -qE "(^|/)$atteso$" "$elenco_file"; then
       esito PASS "Contiene $atteso"
     else
       esito FAIL "Contiene $atteso" "assente dal pacchetto"
