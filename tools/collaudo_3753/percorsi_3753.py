@@ -51,6 +51,11 @@ def tipo_di(radice: Path) -> str:
         return "pacchetto"
     if (radice / "kora_studio").is_dir() and (radice / "SHA256SUMS").is_file():
         return "pacchetto"
+    # pacchetto come lo costruiamo noi: radice con VERSIONE e SHA256SUMS, codice in app/
+    # (senza questa riga, invocato dalla radice del pacchetto si dichiarava «sconosciuta»
+    # e la fase 0 dava due FAIL per un pacchetto che era a posto)
+    if (radice / "SHA256SUMS").is_file() and (radice / "app" / "kora_studio").is_dir():
+        return "pacchetto"
     if (radice / "kora_studio").is_dir() and (
         all((radice / m).exists() for m in MARCATORI_INSTALLAZIONE)
     ):
