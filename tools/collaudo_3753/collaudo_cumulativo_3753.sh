@@ -72,7 +72,16 @@ if [ -z "$FASE" ]; then
 fi
 
 QUI="$(cd "$(dirname "$0")" && pwd)"
-RADICE="$(cd "$QUI/../.." && pwd)"
+# La radice dipende da dove ci hanno messo: nel repository gli strumenti stanno in
+# tools/collaudo_3753/ (due livelli sotto la radice), nel pacchetto in collaudo/
+# (uno solo, accanto a VERSIONE). Due livelli fissi sbagliavano il pacchetto e la
+# fase 0 dichiarava «contesto non riconosciuto» per un pacchetto sano.
+RADICE="$(cd "$QUI/.." && pwd)"
+if [ -f "$RADICE/VERSIONE" ] && [ -d "$RADICE/app/kora_studio" ]; then
+  : # pacchetto estratto: la radice è questa
+else
+  RADICE="$(cd "$QUI/../.." && pwd)"
+fi
 [ -z "$OUT" ] && OUT="${TMPDIR:-/tmp}/kora_collaudo_fase${FASE}_$(date -u '+%Y%m%dT%H%M%SZ').json"
 
 # L'interprete si risolve una volta per tutte le fasi: se un .venv non c'è
