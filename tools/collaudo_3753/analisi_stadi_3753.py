@@ -1,0 +1,484 @@
+#!/usr/bin/env python3
+"""Analisi indipendente per stadi (RC5.2, A-RC51-07…18).
+
+La RC5.1 è stata respinta con numeri che non tornavano: 298 fotogrammi invece di
+625, 11,92 s invece di 25, zero testi dichiarati mentre almeno due si vedevano,
+QC vuoto, manifest «non rilevati». Quei numeri possono venire da tre posti
+diversi — prodotto, collaudo, o ambiente — e finora nessuno li ha separati.
+
+Questo strumento **non rende nulla**: legge ciò che esiste e ricostruisce la
+catena, stadio per stadio, dicendo per ognuno *cosa ci si aspettava* e *cosa c'è*:
+
+    progetto in archivio → duplicato → stato creativo → cache scene
+        → file prodotti → MP4 finale → QC → manifest → revisioni
+
+Se il numero cala, si vede **dove** cala. Se il difetto è del collaudo (un
+conteggio letto dal posto sbagliato), si vede anche quello: ogni voce dichiara la
+sua fonte.
+
+Uso:
+    python3 analisi_stadi_3753.py --installazione DIR --db COPIA --progetto prj_… \\
+        [--mp4 FILE] [--out FILE] [--json]
+
+Codici di uscita: 0 nessun FAIL · 1 almeno un FAIL · 2 prerequisiti assenti.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import sqlite3
+import sys
+from pathlib import Path
+
+PROTOCOLLO = "kora-analisi-stadi/1"
+
+
+# --------------------------------------------------------------------------- misure
+def sha256(percorso: Path) -> str:
+    impronta = hashlib.sha256()
+    with open(percorso, "rb") as maniglia:
+        for blocco in iter(lambda: maniglia.read(1 << 20), b""):
+            impronta.update(blocco)
+    return impronta.hexdigest()
+
+
+def misure_mp4(percorso: Path) -> dict:
+    dati: dict = {"file": str(percorso), "byte": percorso.stat().st_size}
+    try:
+        import av  # type: ignore
+
+        with av.open(str(percorso)) as contenitore:
+            video = [s for s in contenitore.streams if s.type == "video"]
+            audio = [s for s in contenitore.streams if s.type == "audio"]
+            dati["video_stream"] = len(video)
+            dati["audio_stream"] = len(audio)
+            if video:
+                flusso = video[0]
+                dati["larghezza"] = flusso.codec_context.width
+                dati["altezza"] = flusso.codec_context.height
+                dati["fps"] = float(flusso.average_rate) if flusso.average_rate else 0.0
+                dati["codec_video"] = flusso.codec_context.name
+                fotogrammi = 0
+                fine = 0.0
+                for pacchetto in contenitore.demux(flusso):
+                    if pacchetto.pts is None:
+                        continue
+                    fine = float(pacchetto.pts * pacchetto.time_base) + float(
+                        (pacchetto.duration or 0) * pacchetto.time_base
+                    )
+                    if pacchetto.size:
+                        fotogrammi += 1
+                dati["fotogrammi"] = fotogrammi
+                dati["durata_video"] = round(fine, 3)
+            if audio:
+                flusso = audio[0]
+                dati["codec_audio"] = flusso.codec_context.name
+                durata = float(flusso.duration * flusso.time_base) if flusso.duration else 0.0
+                if not durata:
+                    ultimo = 0.0
+                    for pacchetto in contenitore.demux(flusso):
+                        if pacchetto.pts is None:
+                            continue
+                        ultimo = float(pacchetto.pts * pacchetto.time_base) + float(
+                            (pacchetto.duration or 0) * pacchetto.time_base
+                        )
+                    durata = ultimo
+                dati["durata_audio"] = round(durata, 3)
+    except Exception as errore:  # noqa: BLE001
+        dati["errore"] = str(errore)[:300]
+    return dati
+
+
+# ------------------------------------------------------------------------ esiti
+class Esiti:
+    def __init__(self) -> None:
+        self.voci: list[dict] = []
+
+    def aggiungi(self, stato: str, prova: str, dettaglio: str = "", fonte: str = "") -> None:
+        voce = {"stato": stato, "prova": prova, "dettaglio": dettaglio, "fonte": fonte}
+        self.voci.append(voce)
+        colore = {"PASS": "\033[32m", "FAIL": "\033[31m", "WARN": "\033[33m"}.get(stato, "\033[2m")
+        coda = f" — {dettaglio}" if dettaglio else ""
+        fonte_txt = f"  [{fonte}]" if fonte else ""
+        print(f"  {colore}{stato}\033[0m {prova}{coda}{fonte_txt}")
+
+    def conteggi(self) -> dict:
+        return {
+            stato: sum(1 for voce in self.voci if voce["stato"] == stato)
+            for stato in ("PASS", "FAIL", "WARN", "NOT_TESTED")
+        }
+
+
+def _leggi_progetto(db: Path, progetto: str) -> dict | None:
+    connessione = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=20)
+    connessione.row_factory = sqlite3.Row
+    try:
+        riga = connessione.execute("SELECT * FROM projects WHERE id = ?", (progetto,)).fetchone()
+        return dict(riga) if riga else None
+    finally:
+        connessione.close()
+
+
+def _revisioni(db: Path, progetto: str) -> list[dict]:
+    connessione = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=20)
+    connessione.row_factory = sqlite3.Row
+    try:
+        righe = connessione.execute(
+            "SELECT version, summary, agent_name, created_at FROM project_versions"
+            " WHERE project_id = ? ORDER BY version",
+            (progetto,),
+        ).fetchall()
+        return [dict(riga) for riga in righe]
+    finally:
+        connessione.close()
+
+
+def _json_sicuro(valore, difetto):
+    if valore is None:
+        return difetto
+    if isinstance(valore, (dict, list)):
+        return valore
+    try:
+        return json.loads(valore)
+    except Exception:  # noqa: BLE001
+        return difetto
+
+
+def _conta_testi(scene: list[dict]) -> dict:
+    """I testi si contano su ciò che il renderer legge davvero, campo per campo."""
+    con_testo, campi = [], {}
+    for indice, scena in enumerate(scene):
+        for campo in ("screen_text", "text", "testo", "overlay_text", "caption"):
+            valore = str(scena.get(campo) or "").strip()
+            if valore:
+                campi[campo] = campi.get(campo, 0) + 1
+                con_testo.append({"indice": indice, "campo": campo, "testo": valore[:120]})
+                break
+    return {"scene_con_testo": len(con_testo), "per_campo": campi, "testi": con_testo}
+
+
+def analizza(argomenti) -> int:
+    esiti = Esiti()
+    installazione = Path(argomenti.installazione).expanduser()
+    db = Path(argomenti.db).expanduser() if argomenti.db else Path()
+    contesto: dict = {"installazione": str(installazione), "db": str(db), "progetto": argomenti.progetto}
+
+    if not (installazione / "kora_studio").is_dir():
+        esiti.aggiungi("NOT_TESTED", "Installazione", f"{installazione} non contiene kora_studio")
+        return _scrivi(esiti, contesto, argomenti, 2)
+    if not db.is_file():
+        esiti.aggiungi("NOT_TESTED", "Database", "serve --db con una copia del database")
+        return _scrivi(esiti, contesto, argomenti, 2)
+    esiti.aggiungi("PASS", "Installazione e database leggibili", f"{db.name} · sola lettura", "ambiente")
+
+    progetto = _leggi_progetto(db, argomenti.progetto)
+    if not progetto:
+        esiti.aggiungi("NOT_TESTED", "Progetto in archivio", f"{argomenti.progetto} non esiste in {db}")
+        return _scrivi(esiti, contesto, argomenti, 2)
+
+    scene = _json_sicuro(progetto.get("storyboard_json"), [])
+    if not isinstance(scene, list):
+        scene = []
+    preferenze = _json_sicuro(progetto.get("preferences_json"), {})
+    fps = int(progetto.get("fps") or 0)
+    frame_dichiarati = sum(int(scena.get("duration_frames") or 0) for scena in scene)
+    contesto["progetto"] = {
+        "titolo": progetto.get("title"),
+        "fps": fps,
+        "scene": len(scene),
+        "frame_dichiarati": frame_dichiarati,
+        "durata_dichiarata": round(frame_dichiarati / fps, 3) if fps else 0,
+        "target_duration_sec": progetto.get("target_duration_sec"),
+        "revisione": progetto.get("current_version"),
+        "storyboard_bytes": len(progetto.get("storyboard_json") or ""),
+    }
+    esiti.aggiungi(
+        "PASS",
+        "Stato creativo in archivio",
+        f"{len(scene)} scene · {frame_dichiarati} fotogrammi · {fps} fps · revisione {progetto.get('current_version')}",
+        "projects.storyboard_json",
+    )
+    if not scene:
+        esiti.aggiungi(
+            "FAIL",
+            "Storyboard vuoto in archivio",
+            "il progetto non ha scene: il renderer ne ricostruirebbe uno nuovo (ipotesi A-RC51-07)",
+            "projects.storyboard_json",
+        )
+
+    # --- testi: la verità è il campo che il renderer legge, non un conteggio a caso
+    testi = _conta_testi(scene)
+    contesto["testi"] = testi
+    stato_testi = "PASS" if testi["scene_con_testo"] == 5 else ("FAIL" if testi["scene_con_testo"] else "NOT_TESTED")
+    esiti.aggiungi(
+        stato_testi,
+        "Testi attivi nello storyboard",
+        f"{testi['scene_con_testo']} scene con testo {testi['per_campo'] or ''}".strip(),
+        "projects.storyboard_json[].screen_text",
+    )
+    if testi["scene_con_testo"] == 0 and argomenti.testi_visti is not None:
+        esiti.aggiungi(
+            "FAIL",
+            "Conteggio dei testi del collaudo smentito dall'osservazione",
+            f"il collaudo dichiarava 0 testi, il PO ne vede {argomenti.testi_visti}: "
+            "il difetto è nel conteggio (A-RC51-09), non necessariamente nel video",
+            "confronto strumento/osservazione",
+        )
+
+    # --- cache e file prodotti
+    cartella = Path(str(argomenti.cartella_progetto)) if argomenti.cartella_progetto else (
+        installazione / "kora_data" / "projects" / argomenti.progetto
+    )
+    contesto["cartella_progetto"] = str(cartella)
+    cache = cartella / "scene_cache"
+    clip = sorted(cache.glob("*.mp4")) if cache.is_dir() else []
+    dettaglio_cache = []
+    for percorso in clip:
+        contrassegno = percorso.with_suffix(percorso.suffix + ".json")
+        dati_contrassegno = {}
+        if contrassegno.is_file():
+            dati_contrassegno = _json_sicuro(contrassegno.read_text(encoding="utf-8"), {})
+        dettaglio_cache.append(
+            {
+                "clip": percorso.name,
+                "byte": percorso.stat().st_size,
+                "frame_attesi": dati_contrassegno.get("frame_attesi"),
+                "frame_decodificati": dati_contrassegno.get("frame_decodificati"),
+                "riferimento_assoluto": _contiene_percorsi_assoluti(percorso, installazione),
+            }
+        )
+    contesto["scene_cache"] = dettaglio_cache
+    esiti.aggiungi(
+        "PASS" if clip else "NOT_TESTED",
+        "Cache delle scene",
+        f"{len(clip)} clip contrassegnate" if clip else "nessuna clip in cache: il render non è passato di qui",
+        str(cache),
+    )
+
+    # --- MP4
+    mp4 = Path(argomenti.mp4).expanduser() if argomenti.mp4 else cartella / f"{argomenti.progetto}_preview.mp4"
+    if mp4.is_file():
+        misure = misure_mp4(mp4)
+        contesto["mp4"] = misure
+        esiti.aggiungi("PASS", "MP4 trovato", f"{mp4.name} · {misure.get('byte')} byte", str(mp4))
+        attesi = frame_dichiarati or 0
+        ottenuti = misure.get("fotogrammi")
+        if ottenuti is None:
+            esiti.aggiungi("FAIL", "Fotogrammi misurabili", "PyAV non ha letto il file", "misura")
+        elif attesi and ottenuti < attesi:
+            esiti.aggiungi(
+                "FAIL",
+                "Fotogrammi (A-RC51-07)",
+                f"{ottenuti} decodificati su {attesi} dichiarati dallo storyboard "
+                f"({round(100 * ottenuti / attesi, 1)}%)",
+                "projects.storyboard_json vs MP4",
+            )
+        elif attesi:
+            esiti.aggiungi("PASS", "Fotogrammi (A-RC51-07)", f"{ottenuti} su {attesi}", "MP4")
+        if fps and abs(float(misure.get("fps") or 0) - fps) > 0.01:
+            esiti.aggiungi(
+                "FAIL",
+                "Frequenza (A-RC4-10/A-RC51-07)",
+                f"MP4 a {misure.get('fps')} fps, progetto a {fps} fps: la durata cambia di conseguenza",
+                "MP4 vs progetto",
+            )
+        else:
+            esiti.aggiungi("PASS", "Frequenza", f"{misure.get('fps')} fps", "MP4")
+        durata_video = float(misure.get("durata_video") or 0)
+        durata_audio = float(misure.get("durata_audio") or 0)
+        attesa = round(attesi / fps, 3) if fps and attesi else 0
+        if attesa and abs(durata_video - attesa) > 0.1:
+            esiti.aggiungi("FAIL", "Durata video (A-RC51-08)", f"{durata_video} s, attesa {attesa} s", "MP4")
+        elif attesa:
+            esiti.aggiungi("PASS", "Durata video (A-RC51-08)", f"{durata_video} s", "MP4")
+        if attesa and abs(durata_audio - attesa) > 0.15:
+            esiti.aggiungi("FAIL", "Durata audio (A-RC51-08)", f"{durata_audio} s, attesa {attesa} s", "MP4")
+        elif attesa:
+            esiti.aggiungi("PASS", "Durata audio (A-RC51-08)", f"{durata_audio} s", "MP4")
+        if (misure.get("larghezza"), misure.get("altezza")) == (1080, 1920):
+            esiti.aggiungi("PASS", "Formato", "1080×1920", "MP4")
+        else:
+            esiti.aggiungi("FAIL", "Formato", f"{misure.get('larghezza')}×{misure.get('altezza')}", "MP4")
+    else:
+        esiti.aggiungi("NOT_TESTED", "MP4 del progetto", f"{mp4} non esiste", "filesystem")
+
+    # --- QC, export, manifest, grafo, revisioni
+    qc = _json_sicuro(progetto.get("qc_report_json"), {})
+    esiti.aggiungi(
+        "PASS" if qc else "FAIL",
+        "QC effettivo (A-RC51-10)",
+        f"{len(qc)} voci" if qc else "qc_report vuoto: il controllo qualità non ha lasciato traccia",
+        "projects.qc_report_json",
+    )
+    export = _json_sicuro(progetto.get("export_bundle_json"), {})
+    cartella_export = cartella / "exports"
+    esiti.aggiungi(
+        "PASS" if (export or cartella_export.is_dir()) else "FAIL",
+        "Manifest dell'export (A-RC51-14)",
+        f"export_bundle {len(export)} voci · cartella {'sì' if cartella_export.is_dir() else 'no'}",
+        "projects.export_bundle_json + exports/",
+    )
+    eseguibili = _trova_manifest_eseguibili(installazione, cartella)
+    esiti.aggiungi(
+        "PASS" if eseguibili else "FAIL",
+        "Manifest eseguibili (A-RC51-12)",
+        f"{eseguibili}" if eseguibili else "nessun manifest con eseguibili e SHA-256 trovato",
+        "installazione + cartella progetto",
+    )
+    grafo = _trova_grafo(cartella)
+    esiti.aggiungi(
+        "PASS" if grafo else "FAIL",
+        "Grafo del render (A-RC51-13)",
+        f"{grafo}" if grafo else "nessun file di grafo nella cartella del progetto",
+        "cartella progetto",
+    )
+    revisioni = _revisioni(db, argomenti.progetto)
+    contesto["revisioni"] = revisioni
+    esiti.aggiungi(
+        "PASS" if revisioni else "FAIL",
+        "Revisioni tracciabili",
+        f"{len(revisioni)} revisioni · ultima {revisioni[-1]['version'] if revisioni else '—'}",
+        "project_versions",
+    )
+
+    # --- payoff e firma: solo presenza di tracce, l'udito non si simula
+    chiusura = (preferenze.get("outro_testi") or {}) if isinstance(preferenze, dict) else {}
+    payoff = str(chiusura.get("payoff") or "").strip()
+    esiti.aggiungi(
+        "PASS" if payoff else "NOT_TESTED",
+        "Payoff finale previsto (A-RC51-17)",
+        payoff[:80] if payoff else "nessun payoff nelle preferenze: la conservazione non è dimostrabile",
+        "projects.preferences_json.outro_testi.payoff",
+    )
+    riferimento_firma = ""
+    for candidato in (cartella / "kora_data").rglob("*") if (cartella / "kora_data").is_dir() else []:
+        if candidato.is_file() and candidato.suffix.lower() in (".mp3", ".wav", ".m4a"):
+            riferimento_firma = str(candidato)
+            break
+    esiti.aggiungi(
+        "PASS" if riferimento_firma else "NOT_TESTED",
+        "Traccia della firma nel progetto (A-RC51-05)",
+        riferimento_firma or "nessun asset firma nella cartella progetto",
+        "cartella progetto",
+    )
+
+    # --- riferimenti assoluti residui (A-RC51-02/03)
+    assoluti = _percorsi_assoluti_in_metadati(cartella)
+    esiti.aggiungi(
+        "FAIL" if assoluti else "PASS",
+        "Riferimenti assoluti nei metadati (A-RC51-02/03)",
+        "; ".join(assoluti[:5]) if assoluti else "nessun percorso dell'installazione originale nei metadati",
+        "meta.json, preferenze, contrassegni",
+    )
+
+    contesto["sintesi"] = {
+        "frame_dichiarati": frame_dichiarati,
+        "frame_misurati": (contesto.get("mp4") or {}).get("fotogrammi"),
+        "testi_dichiarati": testi["scene_con_testo"],
+        "qc_voci": len(qc),
+    }
+    return _scrivi(esiti, contesto, argomenti, 1 if esiti.conteggi()["FAIL"] else 0)
+
+
+def _contiene_percorsi_assoluti(percorso: Path, installazione: Path) -> bool:
+    try:
+        testo = percorso.with_suffix(percorso.suffix + ".json").read_text(encoding="utf-8")
+    except OSError:
+        return False
+    return str(installazione) in testo or "/Users/" in testo
+
+
+def _percorsi_assoluti_in_metadati(cartella: Path) -> list[str]:
+    trovati: list[str] = []
+    if not cartella.is_dir():
+        return trovati
+    for percorso in cartella.rglob("*"):
+        if not percorso.is_file() or percorso.suffix.lower() not in (".json", ".yaml", ".yml", ".env", ".txt"):
+            continue
+        try:
+            testo = percorso.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for frammento in ("/Users/", "/Volumes/", "/home/"):
+            if frammento in testo:
+                trovati.append(f"{percorso.name}: {frammento}")
+                break
+    return trovati
+
+
+def _trova_manifest_eseguibili(installazione: Path, cartella: Path) -> str:
+    candidati = [
+        cartella / "render_manifest.json",
+        cartella / "manifest_core.json",
+        cartella / "manifest_eseguibili.json",
+        installazione / "kora_data" / "manifest_eseguibili.json",
+        installazione / "tools" / "collaudo_3753" / "eseguibili.json",
+    ]
+    for base in (installazione / "kora_data", installazione / "tools"):
+        if base.is_dir():
+            candidati.extend(sorted(base.rglob("manifest*.json")))
+    for candidato in candidati:
+        if candidato.is_file():
+            dati = _json_sicuro(candidato.read_text(encoding="utf-8"), {})
+            voci = dati.get("eseguibili") or dati.get("strumenti") or dati
+            if isinstance(voci, dict) and voci:
+                return f"{candidato.name} · {len(voci)} voci"
+    return ""
+
+
+def _trova_grafo(cartella: Path) -> str:
+    for nome in ("render_graph.json", "render_state.json", "grafo_render.json"):
+        percorso = cartella / nome
+        if percorso.is_file():
+            return percorso.name
+    if cartella.is_dir():
+        for percorso in cartella.glob("*graph*.json"):
+            return percorso.name
+    return ""
+
+
+def _scrivi(esiti: Esiti, contesto: dict, argomenti, codice: int) -> int:
+    uscita = Path(argomenti.out).expanduser() if argomenti.out else Path(
+        os.environ.get("TMPDIR", "/tmp")
+    ) / "kora_analisi_stadi.json"
+    uscita.parent.mkdir(parents=True, exist_ok=True)
+    uscita.write_text(
+        json.dumps(
+            {
+                "protocollo": PROTOCOLLO,
+                "progetto": argomenti.progetto,
+                "codice_uscita": codice,
+                "conteggi": esiti.conteggi(),
+                "contesto": contesto,
+                "prove": esiti.voci,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    print(f"\n  esiti: {esiti.conteggi()}\n  rapporto: {uscita}")
+    return codice
+
+
+def main(argv: list[str] | None = None) -> int:
+    analizzatore = argparse.ArgumentParser(description="Analisi indipendente per stadi (RC5.2)")
+    analizzatore.add_argument("--installazione", required=True)
+    analizzatore.add_argument("--db", required=True)
+    analizzatore.add_argument("--progetto", default="prj_0614530f2c")
+    analizzatore.add_argument("--mp4", default="")
+    analizzatore.add_argument("--cartella-progetto", default="")
+    analizzatore.add_argument("--testi-visti", type=int, default=None,
+                              help="quanti testi ha visto il PO nel video (per separare difetto del collaudo e del prodotto)")
+    analizzatore.add_argument("--out", default="")
+    analizzatore.add_argument("--json", action="store_true")
+    argomenti = analizzatore.parse_args(argv)
+    return analizza(argomenti)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -78,7 +78,7 @@ PY
 if [ "$MEM_GB" = "n/d" ]; then
   warn "memoria non rilevata"
 elif "$PY" -c "raise SystemExit(0 if float('$MEM_GB') >= 4 else 1)"; then
-  ok "memoria disponibile: ${MEM_GB} GB (sufficiente per il modello «$MODELLO»)"
+  ok "memoria disponibile: ${MEM_GB} GB (sufficiente per il modello «${MODELLO}»)"
 else
   warn "memoria ${MEM_GB} GB: usa il livello «rapido» per stare tranquillo"
 fi
@@ -100,7 +100,7 @@ fi
 
 titolo "2/5 Riepilogo"
 echo "  motore ......  faster-whisper (locale, CPU, int8)"
-echo "  livello .....  $LIVELLO → modello «$MODELLO» (~${PESO_MB} MB, scaricato una volta)"
+echo "  livello .....  $LIVELLO → modello «${MODELLO}» (~${PESO_MB} MB, scaricato una volta)"
 echo "  ambiente ....  $CARTELLA/.venv"
 echo "  costo .......  nessuno (nessun servizio cloud)"
 if [ "$SI" -eq 0 ]; then
@@ -124,7 +124,7 @@ else
   fi
 fi
 
-titolo "4/5 Modello «$MODELLO»"
+titolo "4/5 Modello «${MODELLO}»"
 info "primo uso: download del modello (una sola volta, resta nella cache dell'utente)"
 "$PY" - "$MODELLO" <<'PY'
 import sys

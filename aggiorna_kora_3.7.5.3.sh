@@ -298,7 +298,7 @@ richiedi_strumento() { # variabile relativo piatto descrizione [preferenza]
   fi
   printf -v "$__variabile" '%s' ""
   esito FAIL "Strumento di collaudo richiesto e non trovato: $descrizione" \
-        "cercato «$rel» nel pacchetto, nell'installazione e accanto allo script · nessun ripiego al 3.7.5.2"
+        "cercato «${rel}» nel pacchetto, nell'installazione e accanto allo script · nessun ripiego al 3.7.5.2"
   return 1
 }
 impronta_cartella() { # dir [escludi…] → sha256 di (percorso, dimensione, mtime)

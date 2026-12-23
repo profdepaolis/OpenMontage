@@ -174,13 +174,13 @@ AMBIENTE
   local db="$copia/kora_data/kora_studio.db"
   if [ -f "$db" ]; then
     local impronta; impronta="$(shasum -a 256 "$db" 2>/dev/null | cut -c1-16 || sha256sum "$db" | cut -c1-16)"
-    esito PASS "Database della copia" "$(basename "$db") · $impronta…"
+    esito PASS "Database della copia" "$(basename "$db") · ${impronta}…"
     local orig_db="$origine/kora_data/kora_studio.db"
     if [ -f "$orig_db" ]; then
       local impronta_orig; impronta_orig="$(shasum -a 256 "$orig_db" 2>/dev/null | cut -c1-16 || sha256sum "$orig_db" | cut -c1-16)"
       scrivi_dato "$SESSA/sessione.json" "db_originale" "$orig_db"
       scrivi_dato "$SESSA/sessione.json" "db_originale_impronta" "$impronta_orig"
-      esito PASS "Originale identificato e sigillato" "$(basename "$orig_db") · $impronta_orig…"
+      esito PASS "Originale identificato e sigillato" "$(basename "$orig_db") · ${impronta_orig}…"
     else
       esito WARN "Database originale" "non trovato nella installazione indicata"
     fi
@@ -353,9 +353,9 @@ macro6() {
   if [ -n "$originale" ] && [ -f "$originale" ] && [ -n "$impronta_attesa" ]; then
     local adesso; adesso="$(shasum -a 256 "$originale" 2>/dev/null | cut -c1-16 || sha256sum "$originale" | cut -c1-16)"
     if [ "$adesso" = "$impronta_attesa" ]; then
-      esito PASS "Database originale intatto" "$impronta_attesa…"
+      esito PASS "Database originale intatto" "${impronta_attesa}…"
     else
-      esito FAIL "Database originale modificato" "$impronta_attesa… → $adesso…"
+      esito FAIL "Database originale modificato" "${impronta_attesa}… → ${adesso}…"
     fi
   else
     esito NOT_TESTED "Database originale" "impronta non registrata nella macrofase 1"
