@@ -219,3 +219,40 @@ superamento prima dell'esecuzione.
   - registro `1cu0CgiPSyFVZeEZGpG00qz0HRkyfnPi1`
 * **non** dichiarato superato: il collaudo audiovisivo Mac (macrofasi 1-6 sul
   Mac Intel, render da 625 fotogrammi, ascolto e visione, rollback reale)
+
+---
+
+# RC5.2 · mandato correttivo unificato (avviata il 2026-12-23)
+
+Mandato: `KORA_MANDATO_CORRETTIVO_UNIFICATO_RC52.md` (Drive `1PbSQ1acoB7dkVkEymHMoMA4bMV3_vi6x`). La RC5.1 è **respinta** dopo il collaudo reale su Mac Intel.
+
+## Attribuzione delle 18 anomalie
+
+| gruppo | anomalie | stato in RC5.2 |
+|---|---|---|
+| ambiente | 01, 11 | corrette e provate |
+| collaudo | 02, 03, 04, 05, 09 (conteggio), 12, 13, 14, 18 | corrette e provate (12-14: strumento; prodotto da verificare) |
+| prodotto | 07, 08, 10, 15, 16, 17 | **misurabili**, verdetto dal render reale |
+| progetto | 06 (Teaser 01/02) | aperta: servono le fixture autentiche, non si fabbricano |
+
+## Blocchi
+
+| blocco | commit | contenuto |
+|---|---|---|
+| N | `064ea06` | `verifica_bash32_3753.py` (A-RC51-01: 9 punti corretti, 24 script puliti), `analisi_stadi_3753.py` (07…18), `firma_diagnostica_3753.py` (03/05/15/16/17), `rilocalizza_3753.py` (02/03/11); 20 prove |
+| O | `391588e` | macrofase 1 verifica la rialocazione e azzera le credenziali; **macrofase 7** di analisi indipendente; 5 prove; tre difetti corretti nel collaudo (help vuoto, `temporanei/` assente, credenziali che si mangiavano la riga dopo) |
+| P | (questo) | documenti RC5.2 in 5 file, pacchetto esteso agli strumenti nuovi e ai documenti, controllo Bash 3.2 **dentro** la costruzione del pacchetto |
+
+## Prove
+
+* RC5.2: **25 prove** — bash32 3 · analisi stadi 6 · firma 6 · rilocalizzazione 6 · macrofasi 4
+* RC5.1 + RC5.2: **48 passed** in 19,52 s
+* le prove costruiscono artefatti veri: video H.264 con fotogrammi esatti (298 su 623), audio AAC con e senza la firma, database con lo schema del prodotto, `.env` con credenziale
+
+## Misure di riferimento della RC5.1 respinta (non riutilizzabili come PASS)
+
+298/625 fotogrammi · 25 fps · 1080×1920 · video 11,920 s · audio 11,908 s · 16 PASS / 6 FAIL / 4 WARN / 1 NOT_TESTED · QC vuoto · manifest non rilevati · firma non udibile · relazione: 0 testi dichiarati contro ≥2 osservati.
+
+## Resta al PO
+
+Le sette macrofasi sul Mac Intel, nell'ordine, con `prj_0614530f2c`; la macrofase 7 è quella che deve dire **dove** la catena perde i fotogrammi. Nessuna dichiarazione di superamento prima dell'esecuzione.

@@ -68,6 +68,14 @@ for strumento in percorsi_3753.py sessione_collaudo_3753.py ambiente_python_3753
                  collaudo_render_reale_3753.py collaudo_isolamento_3753.sh; do
   [ -f "$RADICE/tools/collaudo_3753/$strumento" ] && cp "$RADICE/tools/collaudo_3753/$strumento" "$PKG/collaudo/"
 done
+# RC5.2 — gli strumenti che separano prodotto, collaudo e ambiente
+for strumento in verifica_bash32_3753.py analisi_stadi_3753.py firma_diagnostica_3753.py \
+                 rilocalizza_3753.py; do
+  [ -f "$RADICE/tools/collaudo_3753/$strumento" ] && cp "$RADICE/tools/collaudo_3753/$strumento" "$PKG/collaudo/"
+done
+chmod +x "$PKG/collaudo/verifica_bash32_3753.py" "$PKG/collaudo/analisi_stadi_3753.py" \
+         "$PKG/collaudo/firma_diagnostica_3753.py" "$PKG/collaudo/rilocalizza_3753.py" 2>/dev/null
+
 chmod +x "$PKG/collaudo/prova_copia_isolata_3753.sh" "$PKG/collaudo/collaudo_cumulativo_3753.sh" \
          "$PKG/collaudo/collaudo_isolamento_3753.sh" "$PKG/collaudo/percorsi_3753.py" \
          "$PKG/collaudo/sessione_collaudo_3753.py" "$PKG/collaudo/ambiente_python_3753.py" \
@@ -169,6 +177,19 @@ done
 for f in "$RADICE"/master_roadmap_v2/fase0ter_moduloA/rc5_1/[0-9][0-9]_*.md; do
   [ -f "$f" ] && cp "$f" "$PKG/documenti/rc51_$(basename "$f")"
 done
+# RC5.2: cause radice, registro delle 18 anomalie, matrice, istruzioni, rollback
+for f in "$RADICE"/master_roadmap_v2/fase0ter_moduloA/rc5_2/[0-9][0-9]_*.md; do
+  [ -f "$f" ] && cp "$f" "$PKG/documenti/rc52_$(basename "$f")"
+done
+# RC5.2 — il pacchetto non si costruisce con script incompatibili con Bash 3.2
+if [ -f "$RADICE/tools/collaudo_3753/verifica_bash32_3753.py" ]; then
+  if ! python3 "$RADICE/tools/collaudo_3753/verifica_bash32_3753.py" --cartella "$PKG" >"$PKG/.bash32.txt" 2>&1; then
+    cat "$PKG/.bash32.txt" >&2
+    echo "script incompatibili con Bash 3.2: pacchetto non costruito" >&2
+    exit 1
+  fi
+  rm -f "$PKG/.bash32.txt"
+fi
 printf '3.7.5.3\n' >"$PKG/VERSIONE"
 cp "$RADICE/aggiorna_kora_3.7.5.3.sh" "$PKG/aggiorna_kora_3.7.5.3.sh"
 chmod +x "$PKG/aggiorna_kora_3.7.5.3.sh"
