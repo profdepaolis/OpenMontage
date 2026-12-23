@@ -1,0 +1,64 @@
+{
+  "protocollo": "kora-collaudo-fase/1",
+  "versione": "3.7.5.3",
+  "fase": 0,
+  "codice_uscita": 1,
+  "conteggi": {
+    "PASS": 5,
+    "FAIL": 1,
+    "WARN": 3,
+    "NOT_TESTED": 1
+  },
+  "prove": [
+    {
+      "stato": "PASS",
+      "prova": "Interprete Python",
+      "dettaglio": "Python 3.11.2"
+    },
+    {
+      "stato": "WARN",
+      "prova": "pytest non disponibile",
+      "dettaglio": "la suite non gira qui: si dichiara, non si finge"
+    },
+    {
+      "stato": "FAIL",
+      "prova": "ffmpeg",
+      "dettaglio": "il motore non lo trova: nessun render è possibile"
+    },
+    {
+      "stato": "WARN",
+      "prova": "ffprobe assente",
+      "dettaglio": "il motore usa PyAV: le prove che dipendono dal binario saranno NOT_TESTED"
+    },
+    {
+      "stato": "WARN",
+      "prova": "ffmpeg non nel PATH",
+      "dettaglio": "si usa quello del motore (imageio-ffmpeg o .venv): non è un errore"
+    },
+    {
+      "stato": "PASS",
+      "prova": "Contesto del collaudo",
+      "dettaglio": "pacchetto · codice in /tmp/estratto_rc52/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc5.2/app"
+    },
+    {
+      "stato": "PASS",
+      "prova": "Versione dichiarata",
+      "dettaglio": "3.7.5.3 · da /tmp/estratto_rc52/KORA_3.7.5.3_aggiornamento_macOS_Intel_rc5.2/VERSIONE"
+    },
+    {
+      "stato": "PASS",
+      "prova": "Spazio libero",
+      "dettaglio": "18G"
+    },
+    {
+      "stato": "NOT_TESTED",
+      "prova": "Impronte dei dati",
+      "dettaglio": "nessuna cartella kora_data in questo ambiente"
+    },
+    {
+      "stato": "PASS",
+      "prova": "Strumenti di collaudo presenti",
+      "dettaglio": "26 file in tools/collaudo_3753"
+    }
+  ]
+}

@@ -241,7 +241,10 @@ Mandato: `KORA_MANDATO_CORRETTIVO_UNIFICATO_RC52.md` (Drive `1PbSQ1acoB7dkVkEymH
 |---|---|---|
 | N | `064ea06` | `verifica_bash32_3753.py` (A-RC51-01: 9 punti corretti, 24 script puliti), `analisi_stadi_3753.py` (07…18), `firma_diagnostica_3753.py` (03/05/15/16/17), `rilocalizza_3753.py` (02/03/11); 20 prove |
 | O | `391588e` | macrofase 1 verifica la rialocazione e azzera le credenziali; **macrofase 7** di analisi indipendente; 5 prove; tre difetti corretti nel collaudo (help vuoto, `temporanei/` assente, credenziali che si mangiavano la riga dopo) |
-| P | (questo) | documenti RC5.2 in 5 file, pacchetto esteso agli strumenti nuovi e ai documenti, controllo Bash 3.2 **dentro** la costruzione del pacchetto |
+| P | `f3e6c35` | documenti RC5.2 in 5 file, pacchetto esteso agli strumenti nuovi e ai documenti, controllo Bash 3.2 **dentro** la costruzione del pacchetto |
+| Q | `d4fc8e1` | il controllo Bash 3.2 scende nelle sottocartelle: esaminava 1 script invece di 24 |
+| R | `75521eb` | il pacchetto si riconosce dalla radice (fase 0 non dà più due FAIL per un pacchetto sano) |
+| S | `04600ff` | la fase 0 trova la radice anche dentro il pacchetto |
 
 ## Prove
 
@@ -256,3 +259,11 @@ Mandato: `KORA_MANDATO_CORRETTIVO_UNIFICATO_RC52.md` (Drive `1PbSQ1acoB7dkVkEymH
 ## Resta al PO
 
 Le sette macrofasi sul Mac Intel, nell'ordine, con `prj_0614530f2c`; la macrofase 7 è quella che deve dire **dove** la catena perde i fotogrammi. Nessuna dichiarazione di superamento prima dell'esecuzione.
+
+## Consegna RC5.2
+
+* pacchetto: `KORA_3.7.5.3_aggiornamento_macOS_Intel_rc5.2.zip` · 4 125 577 B · SHA-256 `09c81279316ff1176d23c2d50e694a0da7e8dc491f7e15d80840072f1312c4b4` · build `04600ff`
+* verifica: `1037 identici · 0 diversi · 0 fuori` dal commit; manifest 1095 righe, SHA256SUMS 1094, entrambi coerenti
+* fase 1 nel pacchetto: **PASS 9 · FAIL 0**; fase 0 nel pacchetto: **PASS 5 · FAIL 1 · WARN 3 · NOT_TESTED 1** (l'unico FAIL è l'ffmpeg di sistema assente in questo ambiente Linux: sul Mac lo fornisce `imageio-ffmpeg` dell'installazione)
+* prove: **52 passed** (23 RC5.1 + 29 RC5.2)
+* **non** dichiarato superato: il render da 625 fotogrammi, la firma udibile sul mix reale, il QC, il payoff e il rollback reale. Restano NOT_TESTED fino alle sette macrofasi sul Mac Intel.

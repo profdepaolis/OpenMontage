@@ -1,0 +1,20 @@
+RC5.2 — pacchetto costruito e verificato
+data: 2026-12-23 (seduta RC5.2)
+commit: 04600ff (04600ff4062ff46b8d0151bde0f5e639540a64de)
+ramo: arena/36db4987-openmontage
+
+file: KORA_3.7.5.3_aggiornamento_macOS_Intel_rc5.2.zip
+byte: 4125577
+sha256: 09c81279316ff1176d23c2d50e694a0da7e8dc491f7e15d80840072f1312c4b4
+
+verifica_pacchetto.py: manifest 1095 righe OK · SHA256SUMS 1094 righe OK · commit 1037 identici, 0 diversi, 0 fuori
+fase 1 (integrità del pacchetto): PASS 9 · FAIL 0 · WARN 0 · NOT_TESTED 0
+fase 0 dentro il pacchetto estratto: PASS 5 · FAIL 1 · WARN 3 · NOT_TESTED 1
+  - l'unico FAIL è «ffmpeg — il motore non lo trova»: il pacchetto non porta un .venv
+    (per progetto) e in questo ambiente Linux non c'è un ffmpeg di sistema. Sul Mac
+    il motore usa imageio-ffmpeg dell'installazione (.venv), come già in RC5.1.
+  - WARN: ffprobe assente, ffmpeg non nel PATH, pytest non nel pacchetto — dichiarati, non fingono un PASS.
+  - NOT_TESTED: impronte dei dati, perché nel pacchetto non c'è kora_data.
+fase 0 nel repository: PASS 8 · FAIL 0 · WARN 2 · NOT_TESTED 0
+prove: 52 passed (23 RC5.1 + 29 RC5.2) in 17,64 s
+Bash 3.2: tutti gli script del pacchetto e del repository senza violazioni
