@@ -1,0 +1,16 @@
+RC5.2 — deposito nello Shared Workspace ufficiale
+cartella: KORA 3.7.5.3 — RC5.2 collaudo correttivo (2026-12-23)
+          id 1cgXkiWT0PSiLMsCnOmoNzZzHdbYpcRqF
+          dentro KORA — AUDIT SORGENTE 3.6.23 (1UGouN_MqZrrIvlEj_SBnqnUu9PHjHe76)
+
+file caricati (8):
+  1nSGa3IHw7EyeAUotIPCD4yY46MeVpvnx  KORA_3.7.5.3_aggiornamento_macOS_Intel_rc5.2.zip   4 125 577 B
+  1u3cL7jJA-QtdcpmJPWgPAyg471fLVfxo  KORA_3.7.5.3_aggiornamento_macOS_Intel_rc5.2.zip.sha256   115 B
+  1w9soRf2heHyhWeWVVgyLyp5GZv90oTn4  RC5.2_00_RAPPORTO_TECNICO.md   13 375 B
+  1zBKb0r4DnF6oHY4KRNvSEOAJ1EiqyJrO  RC5.2_01_REGISTRO_ANOMALIE.md   5 713 B
+  1dyxl1BuSXL25AtJNFVBnPFJOdgmI-78n  RC5.2_02_MATRICE_REQUISITO_TEST_ESITO.md   5 551 B
+  1To4Je2KyvG6C7zxa3ykbpRIFyJv_cB49  RC5.2_03_ISTRUZIONI_MAC_INTEL.md   5 948 B
+  1Hz83xSEcCFaCBPHs6P4rSIG49BfGaPkr  RC5.2_04_ROLLBACK_ESPLICITO.md   2 747 B
+  1YNh9swCJGZZ4I9tt1QhBtN2fn8P_V8Vi  RC5.2_RC5_PROGRESS.md   15 704 B
+
+Nessun database, nessuna credenziale, nessun asset riservato è stato caricato.

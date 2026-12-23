@@ -267,3 +267,19 @@ Le sette macrofasi sul Mac Intel, nell'ordine, con `prj_0614530f2c`; la macrofas
 * fase 1 nel pacchetto: **PASS 9 · FAIL 0**; fase 0 nel pacchetto: **PASS 5 · FAIL 1 · WARN 3 · NOT_TESTED 1** (l'unico FAIL è l'ffmpeg di sistema assente in questo ambiente Linux: sul Mac lo fornisce `imageio-ffmpeg` dell'installazione)
 * prove: **52 passed** (23 RC5.1 + 29 RC5.2)
 * **non** dichiarato superato: il render da 625 fotogrammi, la firma udibile sul mix reale, il QC, il payoff e il rollback reale. Restano NOT_TESTED fino alle sette macrofasi sul Mac Intel.
+
+### Deposito Drive RC5.2
+
+cartella `KORA 3.7.5.3 — RC5.2 collaudo correttivo (2026-12-23)` = `1cgXkiWT0PSiLMsCnOmoNzZzHdbYpcRqF`
+(dentro `KORA — AUDIT SORGENTE 3.6.23` = `1UGouN_MqZrrIvlEj_SBnqnUu9PHjHe76`)
+
+| file | id Drive | byte |
+|---|---|---|
+| ZIP | `1nSGa3IHw7EyeAUotIPCD4yY46MeVpvnx` | 4 125 577 |
+| `.sha256` | `1u3cL7jJA-QtdcpmJPWgPAyg471fLVfxo` | 115 |
+| rapporto tecnico | `1w9soRf2heHyhWeWVVgyLyp5GZv90oTn4` | 13 375 |
+| registro anomalie | `1zBKb0r4DnF6oHY4KRNvSEOAJ1EiqyJrO` | 5 713 |
+| matrice requisito/test | `1dyxl1BuSXL25AtJNFVBnPFJOdgmI-78n` | 5 551 |
+| istruzioni Mac | `1To4Je2KyvG6C7zxa3ykbpRIFyJv_cB49` | 5 948 |
+| rollback esplicito | `1Hz83xSEcCFaCBPHs6P4rSIG49BfGaPkr` | 2 747 |
+| registro | `1YNh9swCJGZZ4I9tt1QhBtN2fn8P_V8Vi` | 15 704 |
