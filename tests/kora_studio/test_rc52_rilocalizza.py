@@ -122,3 +122,16 @@ def test_origine_non_assoluta_rifiutata(tmp_path):
     )
     assert esito.returncode == 2
     assert "percorso assoluto" in esito.stderr
+
+def test_credenziali_escluse_senza_toccare_il_resto(tmp_path):
+    base = _copia(tmp_path)
+    codice, rapporto, stdout = _esegui(base, "--escludi-credenziali")
+    assert "segreto-che-non-deve-uscire" not in stdout
+    assert rapporto["esito"]["credenziali"] == "PASS"
+    assert rapporto["file_credenziali_escluse"] == [".env"]
+    righe = (base / ".env").read_text(encoding="utf-8").splitlines()
+    assert "FREELLMAPI_API_KEY=" in righe
+    assert "KORA_MODE=locale" in righe  # le altre righe restano, una per riga
+    assert len(righe) == 2
+    backup = base / ".rilocalizza_backup" / ".env"
+    assert "segreto-che-non-deve-uscire" in backup.read_text(encoding="utf-8")

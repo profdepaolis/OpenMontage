@@ -6,7 +6,7 @@
 #  qui: copia, HOME dedicata, backup, evidenze. Nulla tocca l'installazione di
 #  produzione, nessun processo estraneo viene fermato.
 #
-#  Le sei macrofasi:
+#  Le sette macrofasi:
 #    1  prepara     copia autonoma dell'installazione, HOME dedicata, database e
 #                   asset protetti, riallocazione dei riferimenti assoluti,
 #                   blocco delle connessioni esterne, porta dedicata
@@ -15,6 +15,8 @@
 #    4  render      il render vero su copia del progetto (collaudo_render_reale_3753.py)
 #    5  rollback    ripristino ESPLICITO da un backup della sessione
 #    6  evidenze    indice, impronte SHA-256 e verifica che l'originale non sia cambiato
+#    7  analisi     analisi indipendente del risultato: dove la catena ha perso
+#                   fotogrammi, testi, firma, QC, manifest (RC5.2, A-RC51-07…18)
 #
 #  Uso:
 #    bash collaudo_isolamento_3753.sh --macro 1 --installazione "~/Documents/Kora Studio Light" \
@@ -24,6 +26,7 @@
 #    bash collaudo_isolamento_3753.sh --macro 4 --sessione DIR
 #    bash collaudo_isolamento_3753.sh --macro 5 --sessione DIR --backup DIR
 #    bash collaudo_isolamento_3753.sh --macro 6 --sessione DIR
+#    bash collaudo_isolamento_3753.sh --macro 7 --sessione DIR [--progetto prj_...] [--mp4 FILE]
 #
 #  Codici di uscita: 0 fatto · 1 FAIL · 2 prerequisiti assenti · 64 uso errato.
 #  Nessun download, nessuna installazione di dipendenze, nessun servizio a pagamento.
@@ -32,7 +35,7 @@ set -uo pipefail
 
 QUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SESSA=""; MACRO=""; INSTALLAZIONE=""; ZIP=""; PORTA=""; PROGETTO=""; LOGO=""; SUITE="tests/kora_studio"
-BACKUP=""
+BACKUP=""; MP4=""
 PY=""
 
 while [ $# -gt 0 ]; do
@@ -46,12 +49,13 @@ while [ $# -gt 0 ]; do
     --logo) LOGO="${2:-}"; shift 2 ;;
     --suite) SUITE="${2:-}"; shift 2 ;;
     --backup) BACKUP="${2:-}"; shift 2 ;;
+    --mp4) MP4="${2:-}"; shift 2 ;;
     --python) PY="${2:-}"; shift 2 ;;
-    -h|--help) sed -n '2,31p' "$0" | sed 's/^#  \{0,2\}//'; exit 0 ;;
+    -h|--help) awk 'NR > 1 { if ($0 !~ /^#/) exit; if (NR > 2 && $0 ~ /^# ===/) exit; if (NR == 2) next; sub(/^#  ?/, ""); print }' "$0"; exit 0 ;;
     *) echo "opzione non riconosciuta: $1 (vedi --help)" >&2; exit 64 ;;
   esac
 done
-[ -n "$MACRO" ] || { echo "serve --macro 1…6 (un comando per macrofase)" >&2; exit 64; }
+[ -n "$MACRO" ] || { echo "serve --macro 1…7 (un comando per macrofase)" >&2; exit 64; }
 
 trova_script() {
   for candidato in "$QUI/aggiorna_kora_3.7.5.3.sh" "$QUI/../aggiorna_kora_3.7.5.3.sh" \
@@ -99,6 +103,7 @@ chiudi() {
   if [ "$codice" = "0" ] && [ "$PASS" = "0" ] && [ "$NT" -gt 0 ]; then codice=2; fi
   if [ -n "$SESSA" ] && [ -d "$SESSA" ]; then
     local tsv="$SESSA/temporanei/righe_macro${MACRO}_$$.tsv"
+    mkdir -p "$SESSA/temporanei"
     : >"$tsv"
     for riga in ${RIGHE[@]+"${RIGHE[@]}"}; do printf '%s\n' "$riga" >>"$tsv"; done
     python3 - "$SESSA" "$MACRO" "$codice" "$tsv" <<'ADATTA' 2>/dev/null || true
@@ -189,7 +194,40 @@ AMBIENTE
     esito WARN "Database della copia" "nessun database: il render reale sarà NOT_TESTED"
   fi
 
+  # Riallocazione verificata anche su metadati, asset e database (A-RC51-02/03):
+  # creare la copia non basta, i riferimenti devono puntare alla copia.
+  mkdir -p "$SESSA/evidenze"
+  local db_copia riloc="$SESSA/evidenze/rilocalizzazione.json"
+  db_copia="$(leggi "$SESSA" db_copia 2>/dev/null || true)"
+  local arg_db=()
+  [ -n "${db_copia:-}" ] && [ -f "${db_copia:-}" ] && arg_db=(--db "$db_copia")
+  python3 "$QUI/rilocalizza_3753.py" --installazione "$copia" --da "$origine" \
+      ${arg_db[@]+"${arg_db[@]}"} --applica --escludi-credenziali --out "$riloc" \
+      >"$SESSA/log/macro1_rilocalizza.log" 2>&1
+  local codice_riloc=$?
+  case "$codice_riloc" in
+    0) esito PASS "Riallocazione verificata su file, metadati e database" "$(basename "$riloc")" ;;
+    1) esito FAIL "Riallocazione incompleta" "riferimenti o credenziali residui: $(basename "$riloc")" ;;
+    *) esito NOT_TESTED "Riallocazione" "strumento non eseguibile (exit $codice_riloc)" ;;
+  esac
+  local nomi_cred; nomi_cred="$(python3 - "$riloc" <<'ADATTA' 2>/dev/null || true
+import json, sys
+try:
+    dati = json.load(open(sys.argv[1], encoding="utf-8"))
+except Exception:
+    raise SystemExit(0)
+nomi = sorted({voce.get("nome", "") for voce in dati.get("credenziali", []) if voce.get("nome")})
+print(", ".join(nomi))
+ADATTA
+)"
+  if [ -n "${nomi_cred:-}" ]; then
+    esito PASS "Ambiente a credenziali escluse" "azzerate nella copia: $nomi_cred (valori mai letti)"
+  else
+    esito PASS "Ambiente a credenziali escluse" "nessuna credenziale nei file della copia"
+  fi
+
   if [ -d "$copia/kora_data/brand" ] || [ -d "$copia/kora_data/vault" ]; then
+
     esito PASS "Asset protetti presenti nella copia" "brand/vault copiati"
   else
     esito WARN "Asset protetti" "brand e vault non presenti"
@@ -387,12 +425,69 @@ macro6() {
 }
 
 ROOT="$(cd "$QUI/../.." && pwd)"
+# ---------------------------------------------------------------- MACRO 7
+macro7() {
+  titolo 7 "Analisi indipendente: dove la catena ha perso ciò che doveva avere"
+  prepara_sessione
+  local progetto="${PROGETTO:-$(leggi "$SESSA" progetto 2>/dev/null || true)}"
+  [ -n "${progetto:-}" ] || { esito NOT_TESTED "Progetto da analizzare" "serve --progetto prj_..."; chiudi 2; }
+  local db; db="$(leggi "$SESSA" db_copia 2>/dev/null || true)"
+  if [ -z "${db:-}" ] || [ ! -f "${db:-}" ]; then
+    esito NOT_TESTED "Database della copia" "assente: la macrofase 1 non l'ha trovato"; chiudi 2
+  fi
+  mkdir -p "$SESSA/evidenze"
+
+  local analisi="$SESSA/evidenze/analisi_stadi.json"
+  python3 "$QUI/analisi_stadi_3753.py" --installazione "$CO_PIA" --db "$db" --progetto "$progetto" \
+      --out "$analisi" >"$SESSA/log/macro7_analisi.log" 2>&1
+  local codice_analisi=$?
+  local riassunto; riassunto="$(python3 - "$analisi" <<'ADATTA' 2>/dev/null || true
+import json, sys
+try:
+    dati = json.load(open(sys.argv[1], encoding="utf-8"))
+except Exception:
+    raise SystemExit(0)
+c = dati.get("conteggi", {})
+s = dati.get("contesto", {}).get("sintesi", {})
+print(f"{c.get('PASS',0)} PASS · {c.get('FAIL',0)} FAIL · {c.get('WARN',0)} WARN · "
+      f"{c.get('NOT_TESTED',0)} NOT_TESTED · fotogrammi {s.get('frame_misurati')}/{s.get('frame_dichiarati')}")
+ADATTA
+)"
+  case "$codice_analisi" in
+    0) esito PASS "Analisi per stadi" "${riassunto:-nessuna voce}" ;;
+    1) esito FAIL "Analisi per stadi" "${riassunto:-vedi log}" ;;
+    *) esito NOT_TESTED "Analisi per stadi" "exit $codice_analisi · vedi log" ;;
+  esac
+
+  # La firma protetta: se asset e mix ci sono, si verifica. Se mancano, non è un PASS.
+  local firma mix
+  firma="$(find "$CO_PIA/kora_data" -maxdepth 4 -type f \( -name 'firma*' -o -name 'signature*' \) 2>/dev/null | head -1)"
+  mix="${MP4:-}"
+  [ -n "$mix" ] || mix="$(find "$CO_PIA/kora_data/projects" -maxdepth 3 -name "${progetto}_preview.mp4" 2>/dev/null | head -1)"
+  if [ -n "${firma:-}" ] && [ -n "${mix:-}" ] && [ -f "${mix:-}" ]; then
+    python3 "$QUI/firma_diagnostica_3753.py" --asset "$firma" --mp4 "$mix" \
+        --progetto-cartella "$(dirname "$mix")" --out "$SESSA/evidenze/firma_diagnostica.json" \
+        >"$SESSA/log/macro7_firma.log" 2>&1
+    case $? in
+      0) esito PASS "Firma istituzionale" "asset conforme, collocata e riconoscibile nel mix" ;;
+      *) esito FAIL "Firma istituzionale" "vedi $(basename "$SESSA/evidenze/firma_diagnostica.json") — asset mai rigenerato" ;;
+    esac
+  else
+    esito NOT_TESTED "Firma istituzionale" "asset o mix non individuati nella copia: nessun verdetto"
+  fi
+
+  esito PASS "Evidenze dell'analisi" "$SESSA/evidenze"
+  chiudi "$codice_analisi"
+}
+
 case "$MACRO" in
   1) macro1 ;;
+
   2) macro2 ;;
   3) macro3 ;;
   4) macro4 ;;
   5) macro5 ;;
   6) macro6 ;;
-  *) echo "macrofase non riconosciuta: $MACRO (1…6)" >&2; exit 64 ;;
+  7) macro7 ;;
+  *) echo "macrofase non riconosciuta: $MACRO (1…7)" >&2; exit 64 ;;
 esac

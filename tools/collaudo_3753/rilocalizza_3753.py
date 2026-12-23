@@ -13,7 +13,9 @@ Questo strumento fa tre cose, in ordine, e non una di più:
    una copia di ogni file toccato in `.rilocalizza_backup/` (i backup non si
    cancellano);
 3. **elenca** le credenziali presenti nell'ambiente della copia **senza mai
-   mostrarne il valore**: solo nome, file e riga.
+   mostrarne il valore**: solo nome, file e riga; con `--escludi-credenziali`
+   le azzera nei file di ambiente della copia (backup conservato), perché il
+   collaudo deve girare in un ambiente a credenziali escluse.
 
 Uso:
     python3 rilocalizza_3753.py --installazione NUOVA --da VECCHIA \\
@@ -37,8 +39,10 @@ PROTOCOLLO = "kora-rilocalizza/1"
 CARTELLA_BACKUP = ".rilocalizza_backup"
 ESTENSIONI_TESTO = {".json", ".yaml", ".yml", ".env", ".txt", ".ini", ".cfg", ".conf", ".toml", ".sh"}
 NOMI_CREDENZIALE = re.compile(r"(API[_-]?KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|ACCESS[_-]?KEY)", re.I)
+# Il fine riga si àncora a [^\S\n]* e non a \s*: con MULTILINE `\s` includerebbe
+# il ritorno a capo e l'azzeramento si mangerebbe la riga successiva.
 RIGA_CREDENZIALE = re.compile(
-    r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(\S+)\s*$", re.MULTILINE
+    r"^[^\S\n]*(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*(\S+)[ \t]*$", re.MULTILINE
 )
 SEGNI_ASSOLUTI = ("/Users/", "/Volumes/", "/home/")
 
@@ -182,12 +186,49 @@ def riscrivi_file(base: Path, origine: str, destinazione: str) -> list[str]:
     return toccati
 
 
+def escludi_credenziali(base: Path, voci: list[dict]) -> list[str]:
+    """Azzera i valori: le variabili restano, i segreti no.
+
+    Si toccano soltanto i file in cui una credenziale è stata dichiarata, e prima
+    di toccarli se ne conserva una copia in `.rilocalizza_backup/`. Il valore
+    letto non viene mai scritto nel rapporto né stampato.
+    """
+    toccati: list[str] = []
+    for voce in voci:
+        percorso = base / voce["file"]
+        testo = _testo_di(percorso)
+        if testo is None:
+            continue
+        def azzera(riscontro: re.Match) -> str:
+            nome = riscontro.group(1)
+            if not NOMI_CREDENZIALE.search(nome):
+                return riscontro.group(0)
+            return f"{nome}="
+
+        nuovo_testo = RIGA_CREDENZIALE.sub(azzera, testo)
+        if nuovo_testo == testo:
+            continue
+        copia = base / CARTELLA_BACKUP / voce["file"]
+        copia.parent.mkdir(parents=True, exist_ok=True)
+        if not copia.exists():
+            shutil.copy2(percorso, copia)
+        percorso.write_text(nuovo_testo, encoding="utf-8")
+        if voce["file"] not in toccati:
+            toccati.append(voce["file"])
+    return toccati
+
+
 def main(argv: list[str] | None = None) -> int:
     analizzatore = argparse.ArgumentParser(description="Riallocazione completa della copia (RC5.2)")
     analizzatore.add_argument("--installazione", required=True, help="copia isolata")
     analizzatore.add_argument("--da", required=True, help="percorso dell'installazione di origine")
     analizzatore.add_argument("--db", default="", help="database della copia (opzionale)")
     analizzatore.add_argument("--applica", action="store_true", help="riscrive i riferimenti trovati")
+    analizzatore.add_argument(
+        "--escludi-credenziali",
+        action="store_true",
+        help="azzera i valori delle credenziali nei file di ambiente della copia (backup conservato)",
+    )
     analizzatore.add_argument("--out", default="")
     analizzatore.add_argument("--json", action="store_true")
     argomenti = analizzatore.parse_args(argv)
@@ -224,6 +265,18 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  credenziali presenti: {len(credenziali_trovate)} (valori non mostrati)")
         for voce in credenziali_trovate[:10]:
             print(f"    {voce['nome']} · {voce['file']}:{voce['riga']}")
+
+    if argomenti.escludi_credenziali and credenziali_trovate:
+        toccati_credenziali = escludi_credenziali(base, credenziali_trovate)
+        rapporto["file_credenziali_escluse"] = toccati_credenziali
+        print(f"  credenziali azzerate in {len(toccati_credenziali)} file (valori mai mostrati)")
+        credenziali_trovate = [
+            {**voce, "vuota": True} if voce["file"] in toccati_credenziali else voce
+            for voce in credenziali_trovate
+        ]
+        rapporto["credenziali"] = [
+            {chiave: valore for chiave, valore in voce.items() if chiave != "valore"} for voce in credenziali_trovate
+        ]
 
     if argomenti.applica and (riferimenti or riferimenti_db.get("tabelle")):
         toccati = riscrivi_file(base, origine, destinazione)
