@@ -53,3 +53,18 @@ def test_script_del_pacchetto_puliti():
     assert rapporto["violazioni"] == [], rapporto["violazioni"]
     assert codice == 0
     assert rapporto["file"] >= 20
+
+def test_cartella_scende_nelle_sottocartelle(tmp_path):
+    """Il pacchetto mette gli script in collaudo/: cercare solo in radice li mancherebbe."""
+    (tmp_path / "collaudo").mkdir()
+    (tmp_path / "aggiorna.sh").write_text("echo ok\n", encoding="utf-8")
+    (tmp_path / "collaudo" / "strumento.sh").write_text('echo «$x»\n', encoding="utf-8")
+    (tmp_path / "node_modules").mkdir()
+    (tmp_path / "node_modules" / "estraneo.sh").write_text("declare -A m\n", encoding="utf-8")
+    codice, uscita = _esegui("--cartella", str(tmp_path), "--json")
+    rapporto = json.loads(uscita)
+    assert codice == 1
+    assert rapporto["file"] == 2  # node_modules escluso
+    file_violati = [voce["file"] for voce in rapporto["violazioni"]]
+    assert len(file_violati) == 1
+    assert file_violati[0].endswith("collaudo/strumento.sh")

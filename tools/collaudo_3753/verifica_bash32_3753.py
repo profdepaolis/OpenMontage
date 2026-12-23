@@ -50,6 +50,9 @@ P2 = [
     ("globstar **", re.compile(r"\*\*/"), "globstar è di Bash 4 (serve shopt)"),
 ]
 
+# Cartelle che non contengono script nostri.
+ESCLUSE = {".git", "node_modules", ".venv", "__pycache__", "venv", ".rilocalizza_backup"}
+
 # I file che finiscono nel pacchetto e girano sul Mac.
 DISTRIBUITI = [
     "aggiorna_kora_3.7.5.3.sh",
@@ -114,8 +117,14 @@ def main(argv: list[str] | None = None) -> int:
         if argomenti.solo_distribuiti:
             percorsi = [base / nome for nome in DISTRIBUITI if (base / nome).is_file()]
         else:
-            percorsi = sorted(base.glob("*.sh")) + sorted((base / "tools" / "collaudo_3753").glob("*.sh"))
-            percorsi += sorted((base / "scripts").glob("*.sh")) if (base / "scripts").is_dir() else []
+            # si scende in tutte le cartelle: il pacchetto mette gli strumenti in
+            # collaudo/, il repository in tools/: cercare in un posto solo
+            # lascerebbe fuori proprio gli script che girano sul Mac.
+            percorsi = sorted(
+                percorso
+                for percorso in base.rglob("*.sh")
+                if not ESCLUSE.intersection(percorso.parts)
+            )
     elif argomenti.file:
         percorsi = [Path(nome) for nome in argomenti.file]
     else:
