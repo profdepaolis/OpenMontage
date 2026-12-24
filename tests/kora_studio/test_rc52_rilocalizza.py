@@ -135,3 +135,44 @@ def test_credenziali_escluse_senza_toccare_il_resto(tmp_path):
     assert len(righe) == 2
     backup = base / ".rilocalizza_backup" / ".env"
     assert "segreto-che-non-deve-uscire" in backup.read_text(encoding="utf-8")
+
+
+def test_credenziali_con_spazi_e_export_vengono_verificate_dopo_l_azzeramento(tmp_path):
+    base = _copia(tmp_path)
+    segreto = "segreto con spazi"
+    (base / ".env").write_text(
+        f'export FREELLMAPI_API_KEY="{segreto}" # commento\nKORA_MODE=locale\n',
+        encoding="utf-8",
+    )
+    _, rapporto, stdout = _esegui(base, "--escludi-credenziali")
+    assert rapporto["esito"]["credenziali"] == "PASS"
+    assert segreto not in stdout
+    assert segreto not in json.dumps(rapporto)
+    righe = (base / ".env").read_text(encoding="utf-8").splitlines()
+    assert righe[0].startswith("export FREELLMAPI_API_KEY=")
+    assert "commento" in righe[0]
+    assert righe[1] == "KORA_MODE=locale"
+
+
+def test_master_key_con_spazi_viene_azzero_senza_divulgare(tmp_path):
+    base = _copia(tmp_path)
+    segreto = "maestro con spazi"
+    (base / ".env").write_text(
+        f"KORA_MASTER_KEY='{segreto}'\nKORA_MODE=locale\n", encoding="utf-8"
+    )
+    _, rapporto, stdout = _esegui(base, "--escludi-credenziali")
+    assert rapporto["esito"]["credenziali"] == "PASS"
+    assert segreto not in stdout
+    assert segreto not in json.dumps(rapporto)
+    assert (base / ".env").read_text(encoding="utf-8").splitlines()[0].startswith("KORA_MASTER_KEY=")
+    assert segreto in (base / ".rilocalizza_backup" / ".env").read_text(encoding="utf-8")
+
+
+def test_database_studio_e_origine_posix_vengono_letti_in_sola_lettura(tmp_path):
+    base = _copia(tmp_path)
+    db = base / "kora_data" / "kora_studio.db"
+    db.write_bytes((base / "kora_data" / "kora.db").read_bytes())
+    codice, rapporto, _ = _esegui(base, "--db", str(db))
+    assert codice == 1  # i riferimenti residue sono rilevati, non riscritti
+    assert rapporto["riferimenti_db"]["tabelle"] == {"projects": 1}
+    assert not (base / ".rilocalizza_backup").exists()

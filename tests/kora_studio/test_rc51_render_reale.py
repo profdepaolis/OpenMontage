@@ -99,6 +99,72 @@ def test_fase_4_senza_reale_dichiara_che_non_ha_reso_nulla(tmp_path: Path):
     assert prove.get("Render eseguito da questo collaudo") == "NOT_TESTED"
 
 
+def test_ambiente_isolato_esclude_tutte_le_credenziali(tmp_path: Path, monkeypatch):
+    modulo = _modulo()
+    monkeypatch.setenv("FREELLMAPI_API_KEY", "segreto")
+    monkeypatch.setenv("KORA_MASTER_KEY", "segreto")
+    monkeypatch.setenv("PRIVATE_KEY", "segreto")
+    monkeypatch.setenv("KORA_MODE", "locale")
+    ambiente = modulo.ambiente_isolato(tmp_path)
+    assert "FREELLMAPI_API_KEY" not in ambiente
+    assert "KORA_MASTER_KEY" not in ambiente
+    assert "PRIVATE_KEY" not in ambiente
+    assert ambiente["KORA_MODE"] == "locale"
+
+
+def _report_rete(tmp_path: Path, installazione: Path, **extra) -> Path:
+    rapporto = tmp_path / "rete.json"
+    dati = {
+        "installazione": str(installazione), "sufficiente": True, "codice_uscita": 0,
+        "conteggi": {"PASS": 1, "FAIL": 0, "WARN": 0, "NOT_TESTED": 0},
+        "prove": [{"stato": "PASS", "prova": "Blocco della rete con sandbox-exec"}],
+    }
+    dati.update(extra)
+    rapporto.write_text(json.dumps(dati), encoding="utf-8")
+    return rapporto
+
+
+def test_evidenza_di_rete_valida_non_e_un_solo_flag(tmp_path: Path):
+    modulo = _modulo()
+    installazione = tmp_path / "installazione"
+    installazione.mkdir()
+    stato, _ = modulo._evidenza_rete(_report_rete(tmp_path, installazione), installazione)
+    assert stato == "PASS"
+
+
+def test_evidenza_di_rete_di_un_altra_installazione_non_e_ammessa(tmp_path: Path):
+    modulo = _modulo()
+    installazione = tmp_path / "installazione"
+    altra = tmp_path / "altra"
+    installazione.mkdir()
+    altra.mkdir()
+    stato, _ = modulo._evidenza_rete(_report_rete(tmp_path, altra), installazione)
+    assert stato == "NOT_TESTED"
+
+
+def test_solo_flag_di_rete_non_basta(tmp_path: Path):
+    modulo = _modulo()
+    installazione = tmp_path / "installazione"
+    installazione.mkdir()
+    rapporto = _report_rete(tmp_path, installazione, prove=[], conteggi={"PASS": 0})
+    stato, _ = modulo._evidenza_rete(rapporto, installazione)
+    assert stato == "NOT_TESTED"
+
+
+def test_output_interno_alla_copia_e_ammesso(tmp_path: Path):
+    modulo = _modulo()
+    installazione = tmp_path / "installazione"
+    (installazione / "kora_data").mkdir(parents=True)
+    assert modulo._output_confinato(installazione / "kora_data" / "exports" / "reel.mp4", installazione)
+
+
+def test_output_esterno_alla_copia_non_e_ammesso(tmp_path: Path):
+    modulo = _modulo()
+    installazione = tmp_path / "installazione"
+    (installazione / "kora_data").mkdir(parents=True)
+    assert not modulo._output_confinato(tmp_path / "reel.mp4", installazione)
+
+
 def test_fase_4_reale_senza_database_e_not_tested(tmp_path: Path):
     rapporto = tmp_path / "fase4reale.json"
     esito = subprocess.run(

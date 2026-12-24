@@ -38,11 +38,18 @@ from pathlib import Path
 PROTOCOLLO = "kora-rilocalizza/1"
 CARTELLA_BACKUP = ".rilocalizza_backup"
 ESTENSIONI_TESTO = {".json", ".yaml", ".yml", ".env", ".txt", ".ini", ".cfg", ".conf", ".toml", ".sh"}
-NOMI_CREDENZIALE = re.compile(r"(API[_-]?KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|ACCESS[_-]?KEY)", re.I)
+NOMI_CREDENZIALE = re.compile(
+    r"(API[_-]?KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|ACCESS[_-]?KEY|"
+    r"MASTER[_-]?KEY|PRIVATE[_-]?KEY|SESSION[_-]?KEY|SIGNING[_-]?KEY|ENCRYPTION[_-]?KEY)",
+    re.I,
+)
 # Il fine riga si àncora a [^\S\n]* e non a \s*: con MULTILINE `\s` includerebbe
-# il ritorno a capo e l'azzeramento si mangerebbe la riga successiva.
+# il ritorno a capo e l'azzeramento si mangerebbe la riga successiva. Il valore
+# può contenere spazi, virgolette e un commento inline.
 RIGA_CREDENZIALE = re.compile(
-    r"^[^\S\n]*(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*(\S+)[ \t]*$", re.MULTILINE
+    r"^(?P<prefix>[^\S\n]*(?:export[ \t]+)?)(?P<nome>[A-Za-z_][A-Za-z0-9_]*)"
+    r"[ \t]*=[ \t]*(?P<valore>.*?)[ \t]*$",
+    re.MULTILINE,
 )
 SEGNI_ASSOLUTI = ("/Users/", "/Volumes/", "/home/")
 
@@ -147,6 +154,36 @@ def riscrivi_db(db: Path, origine: str, destinazione: str) -> dict:
     return {"modificate": modificate, "integrita": integrita, "backup": str(copia)}
 
 
+def _commento_esterno(valore: str) -> str:
+    """Restituisce un eventuale # fuori dalle virgolette, senza leggere il segreto."""
+    virgolette = ""
+    escapato = False
+    for indice, carattere in enumerate(valore):
+        if escapato:
+            escapato = False
+            continue
+        if carattere == "\\" and virgolette == '"':
+            escapato = True
+            continue
+        if carattere in ("'", '"'):
+            if not virgolette:
+                virgolette = carattere
+            elif virgolette == carattere:
+                virgolette = ""
+        elif carattere == "#" and not virgolette and (
+            indice == 0 or valore[indice - 1].isspace()
+        ):
+            return valore[indice:].rstrip()
+    return ""
+
+
+def _valore_vuoto(valore: str) -> bool:
+    commento = _commento_esterno(valore)
+    if commento:
+        valore = valore[: valore.find(commento)]
+    return valore.strip().strip("\"'").strip() in ("",)
+
+
 def credenziali(base: Path) -> list[dict]:
     """Nomi e posizioni delle credenziali — mai i valori (A-RC51-11)."""
     trovate: list[dict] = []
@@ -157,7 +194,7 @@ def credenziali(base: Path) -> list[dict]:
         if testo is None:
             continue
         for riscontro in RIGA_CREDENZIALE.finditer(testo):
-            nome, valore = riscontro.group(1), riscontro.group(2)
+            nome, valore = riscontro.group("nome"), riscontro.group("valore")
             if not NOMI_CREDENZIALE.search(nome):
                 continue
             riga = testo[: riscontro.start()].count("\n") + 1
@@ -166,7 +203,7 @@ def credenziali(base: Path) -> list[dict]:
                     "file": str(percorso.relative_to(base)),
                     "riga": riga,
                     "nome": nome,
-                    "vuota": valore.strip("\"'") in ("", '""', "''"),
+                    "vuota": _valore_vuoto(valore),
                 }
             )
     return trovate
@@ -200,10 +237,13 @@ def escludi_credenziali(base: Path, voci: list[dict]) -> list[str]:
         if testo is None:
             continue
         def azzera(riscontro: re.Match) -> str:
-            nome = riscontro.group(1)
+            nome = riscontro.group("nome")
             if not NOMI_CREDENZIALE.search(nome):
                 return riscontro.group(0)
-            return f"{nome}="
+            commento = _commento_esterno(riscontro.group("valore"))
+            # Conserva export e commento, ma non il valore. Il backup prima
+            # della scrittura contiene il file originale.
+            return f"{riscontro.group('prefix')}{nome}=" + (f" {commento}" if commento else "")
 
         nuovo_testo = RIGA_CREDENZIALE.sub(azzera, testo)
         if nuovo_testo == testo:

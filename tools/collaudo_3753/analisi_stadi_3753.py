@@ -147,6 +147,37 @@ def _json_sicuro(valore, difetto):
         return difetto
 
 
+def _frame_totali(scene: list[dict]) -> int:
+    """Somma solo i fotogrammi dichiarati dalle scene, senza inventarne di mancanti."""
+    totale = 0
+    for scena in scene:
+        if not isinstance(scena, dict):
+            continue
+        try:
+            totale += int(scena.get("duration_frames") or 0)
+        except (TypeError, ValueError):
+            continue
+    return totale
+
+
+def _percorso_da_render(percorso: Path) -> str:
+    """Legge solo il percorso dichiarato da un'evidenza già esistente."""
+    try:
+        dati = json.loads(percorso.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return ""
+    if not isinstance(dati, dict):
+        return ""
+    contesto = dati.get("contesto") if isinstance(dati.get("contesto"), dict) else {}
+    misure = contesto.get("misure") if isinstance(contesto.get("misure"), dict) else {}
+    return str(
+        contesto.get("output_video_path")
+        or misure.get("file")
+        or dati.get("output_video_path")
+        or ""
+    )
+
+
 def _conta_testi(scene: list[dict]) -> dict:
     """I testi si contano su ciò che il renderer legge davvero, campo per campo."""
     con_testo, campi = [], {}
@@ -166,9 +197,10 @@ def analizza(argomenti) -> int:
     db = Path(argomenti.db).expanduser() if argomenti.db else Path()
     contesto: dict = {"installazione": str(installazione), "db": str(db), "progetto": argomenti.progetto}
 
-    if not (installazione / "kora_studio").is_dir():
-        esiti.aggiungi("NOT_TESTED", "Installazione", f"{installazione} non contiene kora_studio")
+    if not installazione.is_dir():
+        esiti.aggiungi("NOT_TESTED", "Installazione", f"{installazione} non esiste")
         return _scrivi(esiti, contesto, argomenti, 2)
+    # L'analisi legge DB, metadati e MP4: non importa né reinstalla KORA Studio.
     if not db.is_file():
         esiti.aggiungi("NOT_TESTED", "Database", "serve --db con una copia del database")
         return _scrivi(esiti, contesto, argomenti, 2)
@@ -184,7 +216,51 @@ def analizza(argomenti) -> int:
         scene = []
     preferenze = _json_sicuro(progetto.get("preferences_json"), {})
     fps = int(progetto.get("fps") or 0)
-    frame_dichiarati = sum(int(scena.get("duration_frames") or 0) for scena in scene)
+    frame_dichiarati = _frame_totali(scene)
+
+    # Il duplicato descrive lo stato di lavoro; solo il database canonico può
+    # fornire l'atteso indipendente per frame, fps e durata.  Un render JSON
+    # descrive l'evidenza, non sostituisce quel prerequisito.
+    canonico = None
+    canonical_db = Path(argomenti.db_canonico).expanduser() if argomenti.db_canonico else None
+    if canonical_db is not None:
+        if canonical_db.is_file():
+            canonico = _leggi_progetto(canonical_db, argomenti.progetto_canonico)
+        if canonico is None:
+            esiti.aggiungi(
+                "NOT_TESTED", "Riferimento canonico",
+                f"database o progetto {argomenti.progetto_canonico} non leggibile: {canonical_db}",
+                "db canonico",
+            )
+        else:
+            scene_canoniche = _json_sicuro(canonico.get("storyboard_json"), [])
+            if not isinstance(scene_canoniche, list):
+                scene_canoniche = []
+            contesto["canonico"] = {
+                "progetto": argomenti.progetto_canonico,
+                "fps": int(canonico.get("fps") or 0),
+                "frame_dichiarati": _frame_totali(scene_canoniche),
+                "presente": True,
+                "db": str(canonical_db),
+            }
+            esiti.aggiungi(
+                "PASS", "Riferimento canonico",
+                f"{argomenti.progetto_canonico} · {contesto['canonico']['frame_dichiarati']} fotogrammi · "
+                f"{contesto['canonico']['fps']} fps",
+                "db canonico",
+            )
+    elif argomenti.render_json:
+        esiti.aggiungi(
+            "NOT_TESTED", "Riferimento canonico",
+            "il render JSON non sostituisce il database canonico: frame, fps e durata restano non provati",
+            "render JSON",
+        )
+    contesto["canonico"] = contesto.get("canonico") or {
+        "progetto": argomenti.progetto_canonico,
+        "presente": False,
+        "fps": 0,
+        "frame_dichiarati": None,
+    }
     contesto["progetto"] = {
         "titolo": progetto.get("title"),
         "fps": fps,
@@ -259,45 +335,84 @@ def analizza(argomenti) -> int:
     )
 
     # --- MP4
-    mp4 = Path(argomenti.mp4).expanduser() if argomenti.mp4 else cartella / f"{argomenti.progetto}_preview.mp4"
+    if argomenti.mp4:
+        mp4 = Path(argomenti.mp4).expanduser()
+    elif argomenti.render_json:
+        dichiarato = _percorso_da_render(Path(argomenti.render_json).expanduser())
+        mp4 = Path(dichiarato).expanduser() if dichiarato else cartella / f"{argomenti.progetto}_preview.mp4"
+    else:
+        mp4 = cartella / f"{argomenti.progetto}_preview.mp4"
+    if canonico is not None:
+        attesi = contesto["canonico"]["frame_dichiarati"]
+        fps_atteso = contesto["canonico"]["fps"]
+    elif argomenti.db_canonico or argomenti.render_json:
+        attesi = None
+        fps_atteso = None
+    else:
+        # Compatibilità con l'uso locale senza evidenze di render: qui il
+        # riferimento è esplicitamente lo storyboard del progetto letto.
+        attesi = frame_dichiarati
+        fps_atteso = fps
     if mp4.is_file():
         misure = misure_mp4(mp4)
         contesto["mp4"] = misure
         esiti.aggiungi("PASS", "MP4 trovato", f"{mp4.name} · {misure.get('byte')} byte", str(mp4))
-        attesi = frame_dichiarati or 0
         ottenuti = misure.get("fotogrammi")
         if ottenuti is None:
             esiti.aggiungi("FAIL", "Fotogrammi misurabili", "PyAV non ha letto il file", "misura")
+        elif attesi is None:
+            esiti.aggiungi(
+                "NOT_TESTED", "Fotogrammi (A-RC51-07)",
+                "manca il database canonico leggibile: lo storyboard del duplicato non è un atteso indipendente",
+                "prerequisito canonico",
+            )
         elif attesi and ottenuti < attesi:
             esiti.aggiungi(
                 "FAIL",
                 "Fotogrammi (A-RC51-07)",
+                f"{ottenuti} decodificati su {attesi} dichiarati dal riferimento canonico "
+                f"({round(100 * ottenuti / attesi, 1)}%)"
+                if canonico is not None else
                 f"{ottenuti} decodificati su {attesi} dichiarati dallo storyboard "
                 f"({round(100 * ottenuti / attesi, 1)}%)",
-                "projects.storyboard_json vs MP4",
+                "riferimento canonico vs MP4" if canonico is not None else "projects.storyboard_json vs MP4",
             )
         elif attesi:
             esiti.aggiungi("PASS", "Fotogrammi (A-RC51-07)", f"{ottenuti} su {attesi}", "MP4")
-        if fps and abs(float(misure.get("fps") or 0) - fps) > 0.01:
+        else:
+            esiti.aggiungi("NOT_TESTED", "Fotogrammi (A-RC51-07)", "nessun atteso di fotogrammi disponibile", "prerequisito")
+        if fps_atteso is None:
+            esiti.aggiungi(
+                "NOT_TESTED", "Frequenza",
+                "il fps canonico non è disponibile; il fps del duplicato non è una misura indipendente",
+                "prerequisito canonico",
+            )
+        elif fps_atteso and abs(float(misure.get("fps") or 0) - fps_atteso) > 0.01:
             esiti.aggiungi(
                 "FAIL",
                 "Frequenza (A-RC4-10/A-RC51-07)",
-                f"MP4 a {misure.get('fps')} fps, progetto a {fps} fps: la durata cambia di conseguenza",
-                "MP4 vs progetto",
+                f"MP4 a {misure.get('fps')} fps, riferimento a {fps_atteso} fps: la durata cambia di conseguenza",
+                "MP4 vs riferimento canonico" if canonico is not None else "MP4 vs progetto",
             )
-        else:
+        elif fps_atteso:
             esiti.aggiungi("PASS", "Frequenza", f"{misure.get('fps')} fps", "MP4")
+        else:
+            esiti.aggiungi("NOT_TESTED", "Frequenza", "fps di riferimento non disponibile", "prerequisito")
         durata_video = float(misure.get("durata_video") or 0)
         durata_audio = float(misure.get("durata_audio") or 0)
-        attesa = round(attesi / fps, 3) if fps and attesi else 0
-        if attesa and abs(durata_video - attesa) > 0.1:
-            esiti.aggiungi("FAIL", "Durata video (A-RC51-08)", f"{durata_video} s, attesa {attesa} s", "MP4")
-        elif attesa:
-            esiti.aggiungi("PASS", "Durata video (A-RC51-08)", f"{durata_video} s", "MP4")
-        if attesa and abs(durata_audio - attesa) > 0.15:
-            esiti.aggiungi("FAIL", "Durata audio (A-RC51-08)", f"{durata_audio} s, attesa {attesa} s", "MP4")
-        elif attesa:
-            esiti.aggiungi("PASS", "Durata audio (A-RC51-08)", f"{durata_audio} s", "MP4")
+        attesa = round(attesi / fps_atteso, 3) if attesi and fps_atteso else None
+        if attesa is None:
+            esiti.aggiungi("NOT_TESTED", "Durata video (A-RC51-08)", "frame o fps canonici mancanti", "prerequisito")
+            esiti.aggiungi("NOT_TESTED", "Durata audio (A-RC51-08)", "frame o fps canonici mancanti", "prerequisito")
+        else:
+            if abs(durata_video - attesa) > 0.1:
+                esiti.aggiungi("FAIL", "Durata video (A-RC51-08)", f"{durata_video} s, attesa {attesa} s", "MP4")
+            else:
+                esiti.aggiungi("PASS", "Durata video (A-RC51-08)", f"{durata_video} s", "MP4")
+            if abs(durata_audio - attesa) > 0.15:
+                esiti.aggiungi("FAIL", "Durata audio (A-RC51-08)", f"{durata_audio} s, attesa {attesa} s", "MP4")
+            else:
+                esiti.aggiungi("PASS", "Durata audio (A-RC51-08)", f"{durata_audio} s", "MP4")
         if (misure.get("larghezza"), misure.get("altezza")) == (1080, 1920):
             esiti.aggiungi("PASS", "Formato", "1080×1920", "MP4")
         else:
@@ -470,6 +585,9 @@ def main(argv: list[str] | None = None) -> int:
     analizzatore.add_argument("--installazione", required=True)
     analizzatore.add_argument("--db", required=True)
     analizzatore.add_argument("--progetto", default="prj_0614530f2c")
+    analizzatore.add_argument("--db-canonico", default="", help="copia SQLite del riferimento canonico")
+    analizzatore.add_argument("--progetto-canonico", default="prj_0614530f2c")
+    analizzatore.add_argument("--render-json", default="", help="evidenza esistente; non sostituisce il DB canonico")
     analizzatore.add_argument("--mp4", default="")
     analizzatore.add_argument("--cartella-progetto", default="")
     analizzatore.add_argument("--testi-visti", type=int, default=None,

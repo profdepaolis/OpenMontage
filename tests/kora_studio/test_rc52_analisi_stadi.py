@@ -10,6 +10,7 @@ generico.
 from __future__ import annotations
 
 import json
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -196,6 +197,81 @@ def test_riferimenti_assoluti_nei_metadati(tmp_path):
     voce = _voce(rapporto, "Riferimenti assoluti")
     assert voce["stato"] == "FAIL"
     assert "/Users/" in voce["dettaglio"]
+
+
+def _canonico(contesto: dict, *, fps: int = 25, frame: int = 625) -> Path:
+    """Copia il fixture e cambia solo il riferimento canonico."""
+    db = contesto["installazione"] / "canonico.db"
+    shutil.copy2(contesto["db"], db)
+    connessione = sqlite3.connect(db)
+    connessione.execute(
+        "UPDATE projects SET id = ?, fps = ?, storyboard_json = ? WHERE id = ?",
+        ("prj_0614530f2c", fps, json.dumps([{"duration_frames": frame}]), "prj_prova"),
+    )
+    connessione.commit()
+    connessione.close()
+    return db
+
+
+def _render_json(contesto: dict, mp4: Path) -> Path:
+    percorso = contesto["installazione"] / "render.json"
+    percorso.write_text(
+        json.dumps({"contesto": {"output_video_path": str(mp4)}}), encoding="utf-8"
+    )
+    return percorso
+
+
+def test_render_json_non_sostituisce_il_db_canonico(tmp_path, mp4_298):
+    contesto = _prepara(tmp_path, [_scena(indice) for indice in range(7)])
+    render = _render_json(contesto, mp4_298)
+    _, rapporto = _esegui(contesto, mp4_298, "--render-json", str(render))
+    assert _voce(rapporto, "Riferimento canonico")["stato"] == "NOT_TESTED"
+    assert _voce(rapporto, "Fotogrammi (A-RC51-07)")["stato"] == "NOT_TESTED"
+    assert _voce(rapporto, "Frequenza")["stato"] == "NOT_TESTED"
+
+
+def test_fps_canonico_ha_precedenza_sul_duplicato(tmp_path, mp4_298):
+    contesto = _prepara(tmp_path, [_scena(indice) for indice in range(7)])
+    canonico = _canonico(contesto, fps=50, frame=625)
+    _, rapporto = _esegui(
+        contesto, mp4_298, "--db-canonico", str(canonico),
+        "--progetto-canonico", "prj_0614530f2c",
+    )
+    assert rapporto["contesto"]["canonico"]["fps"] == 50
+    assert "riferimento a 50 fps" in _voce(rapporto, "Frequenza")["dettaglio"]
+
+
+def test_frame_canonici_hanno_precedenza_sullo_storyboard(tmp_path, mp4_298):
+    contesto = _prepara(tmp_path, [_scena(indice) for indice in range(7)])
+    canonico = _canonico(contesto, fps=25, frame=625)
+    _, rapporto = _esegui(
+        contesto, mp4_298, "--db-canonico", str(canonico),
+        "--progetto-canonico", "prj_0614530f2c",
+    )
+    voce = _voce(rapporto, "Fotogrammi (A-RC51-07)")
+    assert voce["stato"] == "FAIL"
+    assert "298 decodificati su 625" in voce["dettaglio"]
+    assert "riferimento canonico" in voce["dettaglio"]
+
+
+def test_progetto_canonico_assente_resta_not_tested(tmp_path, mp4_298):
+    contesto = _prepara(tmp_path, [_scena(0)])
+    canonico = _canonico(contesto)
+    _, rapporto = _esegui(
+        contesto, mp4_298, "--db-canonico", str(canonico),
+        "--progetto-canonico", "prj_assente",
+    )
+    assert _voce(rapporto, "Riferimento canonico")["stato"] == "NOT_TESTED"
+    assert _voce(rapporto, "Fotogrammi (A-RC51-07)")["stato"] == "NOT_TESTED"
+
+
+def test_senza_canonico_nessuna_misura_diventa_pass(tmp_path, mp4_298):
+    contesto = _prepara(tmp_path, [_scena(indice) for indice in range(7)])
+    render = _render_json(contesto, mp4_298)
+    _, rapporto = _esegui(contesto, mp4_298, "--render-json", str(render))
+    nomi = {voce["prova"]: voce["stato"] for voce in rapporto["prove"]}
+    for nome in ("Fotogrammi (A-RC51-07)", "Frequenza", "Durata video (A-RC51-08)", "Durata audio (A-RC51-08)"):
+        assert nomi.get(nome) == "NOT_TESTED", (nome, nomi.get(nome))
 
 
 def test_progetto_assente_non_diventa_pass(tmp_path):

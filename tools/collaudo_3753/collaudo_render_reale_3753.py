@@ -36,6 +36,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -47,6 +48,11 @@ FRAME_ATTESI = 625
 FPS_ATTESI = 25
 DURATA_ATTESA = 25.0
 LARGHEZZA, ALTEZZA = 1080, 1920
+NOME_CREDENZIALE = re.compile(
+    r"(?:API[_-]?KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|ACCESS[_-]?KEY|"
+    r"MASTER[_-]?KEY|PRIVATE[_-]?KEY|SESSION[_-]?KEY|SIGNING[_-]?KEY|ENCRYPTION[_-]?KEY)",
+    re.I,
+)
 
 
 class Esiti:
@@ -86,6 +92,46 @@ def sha256(percorso: Path) -> str:
     return impronta.hexdigest()
 
 
+def _output_confinato(percorso: Path, installazione: Path) -> bool:
+    """Un output può stare solo dentro kora_data dell'installazione isolata."""
+    try:
+        percorso.expanduser().resolve().relative_to(
+            (installazione.expanduser() / "kora_data").resolve()
+        )
+    except (OSError, ValueError):
+        return False
+    return True
+
+
+def _evidenza_rete(rapporto: Path, installazione: Path) -> tuple[str, str]:
+    """Valuta un rapporto di sonde, non il solo flag o la presenza dei proxy."""
+    if not rapporto.is_file():
+        return "NOT_TESTED", f"rapporto di rete assente: {rapporto}"
+    try:
+        dati = json.loads(rapporto.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "NOT_TESTED", "rapporto di rete illeggibile"
+    if not isinstance(dati, dict):
+        return "NOT_TESTED", "rapporto di rete non valido"
+    dichiarato = dati.get("installazione")
+    if not dichiarato or Path(str(dichiarato)).expanduser().resolve() != installazione.expanduser().resolve():
+        return "NOT_TESTED", "il rapporto di rete non appartiene a questa installazione"
+    if dati.get("sufficiente") is not True or dati.get("codice_uscita") != 0:
+        return "NOT_TESTED", "le sonde non dichiarano un controllo sufficiente"
+    conteggi = dati.get("conteggi") if isinstance(dati.get("conteggi"), dict) else {}
+    if conteggi.get("FAIL") or conteggi.get("NOT_TESTED"):
+        return "NOT_TESTED", "il rapporto contiene prove non superate o non eseguite"
+    prove = dati.get("prove") if isinstance(dati.get("prove"), list) else []
+    pass_rete = [
+        voce for voce in prove
+        if isinstance(voce, dict) and voce.get("stato") == "PASS"
+        and "rete" in str(voce.get("prova", "")).lower()
+    ]
+    if not pass_rete:
+        return "NOT_TESTED", "nessuna prova di blocco della rete superata"
+    return "PASS", f"{len(pass_rete)} prove di rete superate nel rapporto"
+
+
 def impronta_albero(cartella: Path) -> str:
     impronta = hashlib.sha256()
     if not cartella.exists():
@@ -98,9 +144,11 @@ def impronta_albero(cartella: Path) -> str:
 
 
 def ambiente_isolato(home: Path) -> dict:
-    """Ambiente del render: HOME dedicata, nessuna credenziale, rete di fatto chiusa."""
-    ambiente = {chiave: valore for chiave, valore in os.environ.items() if not chiave.endswith("_API_KEY")}
-    ambiente.pop("KORA_MASTER_KEY", None)
+    """HOME dedicata e credenziali escluse; i proxy non sono una prova di rete."""
+    ambiente = {
+        chiave: valore for chiave, valore in os.environ.items()
+        if not NOME_CREDENZIALE.search(chiave)
+    }
     ambiente["HOME"] = str(home)
     ambiente["TMPDIR"] = str(home / "tmp")
     for variabile in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
@@ -438,9 +486,18 @@ def collauda(argomenti) -> int:
         esiti.pass_("Nessuna credenziale nell'ambiente del render", "variabili *_API_KEY assenti")
     else:
         esiti.fail("Credenziali presenti nell'ambiente", ", ".join(chiavi))
-    esiti.pass_("Rete di fatto chiusa", "proxy verso 127.0.0.1:9 e KORA_COLLAUDO_OFFLINE=1")
+    if argomenti.rete_json:
+        stato, dettaglio = _evidenza_rete(
+            Path(argomenti.rete_json).expanduser(), Path(contesto["installazione"])
+        )
+        esiti._aggiungi(stato, "Rete di fatto chiusa", dettaglio)
+    else:
+        esiti.non_provato(
+            "Rete di fatto chiusa",
+            "i proxy verso 127.0.0.1:9 non sono una prova; servirebbe --rete-json con sonde valide",
+        )
 
-    return scrivi(1 if esiti.conteggi()["FAIL"] else 0)
+    return scrivi(1 if esiti.conteggi()["FAIL"] else (2 if esiti.conteggi()["NOT_TESTED"] else 0))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -453,6 +510,7 @@ def main(argv: list[str] | None = None) -> int:
     analizzatore.add_argument("--home", default="")
     analizzatore.add_argument("--out", default="")
     analizzatore.add_argument("--timeout", type=int, default=0)
+    analizzatore.add_argument("--rete-json", default="", help="rapporto di sonde; i proxy da soli non bastano")
     analizzatore.add_argument("--solo-prerequisiti", action="store_true")
     argomenti = analizzatore.parse_args(argv)
     if argomenti.home:
