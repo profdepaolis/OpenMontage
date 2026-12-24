@@ -1,6 +1,6 @@
 # RC5.2 · Rapporto delle verifiche della consegna
 
-Data dell'esecuzione: 2026-11-19 (UTC). Ambiente: sandbox Linux, non Mac Intel.
+Data dell'esecuzione: 2026-12-24 (UTC, orologio dell'ambiente di esecuzione). Ambiente: sandbox Linux, non Mac Intel.
 
 ## 1. Selezione RC5.1/RC5.2
 
