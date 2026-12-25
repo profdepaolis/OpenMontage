@@ -19,6 +19,20 @@ Il difetto RC5.1 **non è risolto** da questa diagnosi: ciò che è maturato è 
 
 ---
 
+## 1bis. Distinzione probatoria (integrativa, richiesta dalla validazione condizionata)
+
+Questo documento **non dichiara dimostrata la causa radice**. Si distinguono rigorosamente tre livelli:
+
+| classe | cosa contiene | stato |
+|---|---|---|
+| **Evidenze sperimentali** (misurate, riproducibili) | le 11 elaborazioni 625f della diagnostica; misura PyAV di clip/mix/preview; identità del binario (sha `430d60fb…`, «SHA storico corrispondente»); SHA sorgenti = fb7b710; timeout escluso (1000 ≫ 24,7); 9 impronte SHA protette OK prima/dopo; preview RC5.1 = MP4 **valido** 298f/11,92 s con A/V troncati allo stesso punto | fatti misurati, non opinioni |
+| **Inferenze logiche** (derivate, non misurate direttamente) | la causa non risiede nel grafo/binario/input/timeout; il taglio è unico e coordinato A+V; `render_seconds=24,7` è il momento in cui il processo è terminato; con exit 0 l'errore è invisibile senza il conteggio finale (A-RC4-07 ha funzionato) | ragionamento su evidenze, da confermare |
+| **Ipotesi residue** (non dimostrate, nessuna preferibile a priori) | **H-A** terminazione gentile anticipata del sottoprocesso (segnale/`q` via stdin); **H-B** lettura di input in transizione non atomica; **H-D** corsa concorrente sullo stesso output/percorso con `-y` | nessuna dichiarata dimostrata; discriminabili solo con le evidenze forensi (`15_FORENSE…`) o col collaudo del pacchetto |
+
+**Conseguenza operativa:** nessun documento RC5.2 dichiara «causa dimostrata»; la correzione proposta è **defensiva per costruzione** (copre H-A/H-B/H-D senza toccare filtri o encoding); la discriminazione H-A/H-B/H-D è demandata all'acquisizione forense retrospettiva (`15_FORENSE_RETROSPETTIVA_MAC_INTEL.md`) e al collaudo del pacchetto, **non a nuove assunzioni**.
+
+---
+
 ## 2. Le due esecuzioni a confronto (dati integrali)
 
 | aspetto | **A · applicativa RC5.1** (2026-12-23T18:41:30+00:00, job_6f0ec873a9) | **B · diagnostica RC5.2** (2026-12-25, `grafo_definitivo_20261225-140518`) |
@@ -151,7 +165,7 @@ Disposizione: **registrare e escludere dalle operazioni**; non cancellare (prove
 
 **Distinzione critica rispetto alla RC5.2 precedente:** H1 (incompatibilità FFmpeg) e la proposta §9 (`enable=between`) sono **escluse per misura diretta**; H3 (input con PTS anomali) è **esclusa** (misura PyAV su tutti gli input, pts 0-based, tb 1/25); H4 (audio corto) è **esclusa** (25,0 s).
 
-**Dichiarazione di onestà:** la causa radice non può essere dichiarata chiusa finché H-A/H-B/H-D non sono discriminati sul Mac. Ciò che questo documento dimostra è che **il difetto non è nel prodotto e non è nel comando**: è nel **ciclo di vita del processo di render**. La correzione proposta (`12_PROPOSTA…`) è difensiva e copre tutte e tre le classi senza toccare i filtri.
+**Dichiarazione di onestà (confermata):** nessuna delle ipotesi residue H-A/H-B/H-D è dimostrata; la causa radice **non** è dimostrata; questo rapporto enumera esclusioni misurate e ipotesi residue senza dichiarare vincitori. L'acquisizione forense (`15_FORENSE_RETROSPETTIVA_MAC_INTEL.md`) è l'unico passo che può ordinare le probabilità — e se i log storici non sono disponibili, la classe H resta NOT_TESTED e NON blocca la decisione del PO. Ciò che questo documento dimostra è che **il difetto non è nel prodotto e non è nel comando**: è nel **ciclo di vita del processo di render**. La correzione proposta (`12_PROPOSTA…`) è difensiva e copre tutte e tre le classi senza toccare i filtri.
 
 ---
 
