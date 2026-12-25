@@ -1,0 +1,132 @@
+[
+  {
+    "campo": "edit_plan_json.output_mp4",
+    "classe": "riferimento_sorgente",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_0614530f2c/prj_0614530f2c_preview.mp4"
+  },
+  {
+    "campo": "edit_plan_json.remotion_spec_path",
+    "classe": "riferimento_sorgente",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_0614530f2c/remotion_composition.json"
+  },
+  {
+    "campo": "edit_plan_json.screen_texts[0].png",
+    "classe": "riferimento_sorgente",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_0614530f2c/subtitles/piano/s02/elementi/text_s2_0.png"
+  },
+  {
+    "campo": "edit_plan_json.screen_texts[0].maschera",
+    "classe": "riferimento_sorgente",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_0614530f2c/subtitles/piano/s02/elementi/mask_s2_0.png"
+  },
+  {
+    "campo": "edit_plan_json.screen_texts[1].png",
+    "classe": "riferimento_sorgente",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_0614530f2c/subtitles/piano/s04/elementi/text_s4_0.png"
+  },
+  {
+    "campo": "edit_plan_json.screen_texts[1].maschera",
+    "classe": "riferimento_sorgente",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_0614530f2c/subtitles/piano/s04/elementi/mask_s4_0.png"
+  },
+  {
+    "campo": "edit_plan_json.screen_texts[2].png",
+    "classe": "riferimento_sorgente",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_0614530f2c/subtitles/piano/s05/elementi/text_s5_0.png"
+  },
+  {
+    "campo": "edit_plan_json.screen_texts[2].maschera",
+    "classe": "riferimento_sorgente",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_0614530f2c/subtitles/piano/s05/elementi/mask_s5_0.png"
+  },
+  {
+    "campo": "edit_plan_json.screen_texts[3].png",
+    "classe": "riferimento_sorgente",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_0614530f2c/subtitles/piano/s06/elementi/text_s6_0.png"
+  },
+  {
+    "campo": "edit_plan_json.screen_texts[3].maschera",
+    "classe": "riferimento_sorgente",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_0614530f2c/subtitles/piano/s06/elementi/mask_s6_0.png"
+  },
+  {
+    "campo": "edit_plan_json.screen_texts[4].png",
+    "classe": "riferimento_sorgente",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_0614530f2c/subtitles/piano/s07/elementi/text_s7_0.png"
+  },
+  {
+    "campo": "edit_plan_json.screen_texts[4].maschera",
+    "classe": "riferimento_sorgente",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_0614530f2c/subtitles/piano/s07/elementi/mask_s7_0.png"
+  },
+  {
+    "campo": "edit_plan_json.testi_contrasto.stili[0].analisi.sorgente",
+    "classe": "copia_installazione",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/vault/originals/ast_20ba98ebd8e1_KORA_T02_CLIP_02.mp4"
+  },
+  {
+    "campo": "edit_plan_json.testi_contrasto.stili[1].analisi.sorgente",
+    "classe": "copia_installazione",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/vault/originals/ast_fb926067415e_KORA_T02_CLIP_04.mp4"
+  },
+  {
+    "campo": "edit_plan_json.testi_contrasto.stili[2].analisi.sorgente",
+    "classe": "copia_installazione",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/vault/originals/ast_3c18b762d25c_KORA_T02_CLIP_05.mp4"
+  },
+  {
+    "campo": "edit_plan_json.testi_contrasto.stili[3].analisi.sorgente",
+    "classe": "copia_installazione",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/vault/originals/ast_392f94a6d4c8_KORA_T02_CLIP_06.mp4"
+  },
+  {
+    "campo": "edit_plan_json.testi_contrasto.stili[4].analisi.sorgente",
+    "classe": "copia_installazione",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/vault/originals/ast_50979770ceb5_LOGO_KORA.PNG"
+  },
+  {
+    "campo": "audio_plan_json.music.file_path",
+    "classe": "copia_installazione",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/sound_library/next_to_you_joth_cc0.mp3"
+  },
+  {
+    "campo": "audio_plan_json.sfx_cues[0].file_path",
+    "classe": "copia_installazione",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/sound_library/sfx_vento_pergolato.wav"
+  },
+  {
+    "campo": "audio_plan_json.sfx_cues[1].file_path",
+    "classe": "copia_installazione",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/sound_library/sfx_vento_pergolato.wav"
+  },
+  {
+    "campo": "audio_plan_json.sfx_cues[2].file_path",
+    "classe": "copia_installazione",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/sound_library/sfx_vento_pergolato.wav"
+  },
+  {
+    "campo": "audio_plan_json.firma.file_path",
+    "classe": "copia_installazione",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/brand/sonic_signature/kora_sonic_signature.mp3"
+  },
+  {
+    "campo": "audio_plan_json.mix_verifica.percorso",
+    "classe": "riferimento_sorgente",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_0614530f2c/audio_mix.wav"
+  },
+  {
+    "campo": "preferences_json.materiali_report.cartella_usata",
+    "classe": "esterno_o_storico",
+    "percorso": "/Users/rapace/Desktop/KORA_CAMPAGNA_VELA_2026/KORA_Teaser_02_materiali"
+  },
+  {
+    "campo": "preferences_json.materiali_report.cartelle_consultate[0]",
+    "classe": "esterno_o_storico",
+    "percorso": "/Users/rapace/Desktop/KORA_CAMPAGNA_VELA_2026/KORA_Teaser_02_materiali"
+  },
+  {
+    "campo": "preferences_json.duplicazione.registro",
+    "classe": "progetto_duplicato",
+    "percorso": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/derivati_invalidati.json"
+  }
+]

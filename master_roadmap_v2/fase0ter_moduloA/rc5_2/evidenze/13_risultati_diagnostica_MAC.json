@@ -1,0 +1,318 @@
+[
+  {
+    "file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_01_3062838d18838789.mp4",
+    "durata_container": 3.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 3.0,
+    "frames": 75,
+    "pts_primo": 0.0,
+    "pts_ultimo": 2.96,
+    "attesi": 75,
+    "stadio": "input_scena_1"
+  },
+  {
+    "file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_02_6fed59faef8afa26.mp4",
+    "durata_container": 3.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 3.0,
+    "frames": 75,
+    "pts_primo": 0.0,
+    "pts_ultimo": 2.96,
+    "attesi": 75,
+    "stadio": "input_scena_2"
+  },
+  {
+    "file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_03_d6fa45124fedf062.mp4",
+    "durata_container": 4.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 4.0,
+    "frames": 100,
+    "pts_primo": 0.0,
+    "pts_ultimo": 3.96,
+    "attesi": 100,
+    "stadio": "input_scena_3"
+  },
+  {
+    "file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_04_67e4aa554a0b1103.mp4",
+    "durata_container": 3.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 3.0,
+    "frames": 75,
+    "pts_primo": 0.0,
+    "pts_ultimo": 2.96,
+    "attesi": 75,
+    "stadio": "input_scena_4"
+  },
+  {
+    "file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_05_dd55c88063eb5889.mp4",
+    "durata_container": 4.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 4.0,
+    "frames": 100,
+    "pts_primo": 0.0,
+    "pts_ultimo": 3.96,
+    "attesi": 100,
+    "stadio": "input_scena_5"
+  },
+  {
+    "file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_06_8f5ff964d7239892.mp4",
+    "durata_container": 3.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 3.0,
+    "frames": 75,
+    "pts_primo": 0.0,
+    "pts_ultimo": 2.96,
+    "attesi": 75,
+    "stadio": "input_scena_6"
+  },
+  {
+    "file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_07_cafd186b02a0a4c2.mp4",
+    "durata_container": 5.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 5.0,
+    "frames": 125,
+    "pts_primo": 0.0,
+    "pts_ultimo": 4.96,
+    "attesi": 125,
+    "stadio": "input_scena_7"
+  },
+  {
+    "file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/audio_mix.wav",
+    "durata_container": 25.0,
+    "durata_audio": 25.0,
+    "stadio": "mix_originale"
+  },
+  {
+    "file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/prj_62154ab84c_preview.mp4",
+    "durata_container": 11.92,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 11.92,
+    "frames": 298,
+    "pts_primo": 0.0,
+    "pts_ultimo": 11.88,
+    "durata_audio": 11.908,
+    "stadio": "preview_difettosa"
+  },
+  {
+    "file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/01_concat.mp4",
+    "durata_container": 25.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 25.0,
+    "frames": 625,
+    "pts_primo": 0.0,
+    "pts_ultimo": 24.96,
+    "exit_code": 0,
+    "attesi": 625,
+    "esito": "625_FRAME",
+    "stadio": "01_concat"
+  },
+  {
+    "file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/02_vignette.mp4",
+    "durata_container": 25.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 25.0,
+    "frames": 625,
+    "pts_primo": 0.0,
+    "pts_ultimo": 24.96,
+    "exit_code": 0,
+    "attesi": 625,
+    "esito": "625_FRAME",
+    "stadio": "02_vignette"
+  },
+  {
+    "file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/03_overlay_1.mp4",
+    "durata_container": 25.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 25.0,
+    "frames": 625,
+    "pts_primo": 0.0,
+    "pts_ultimo": 24.96,
+    "exit_code": 0,
+    "attesi": 625,
+    "esito": "625_FRAME",
+    "stadio": "03_overlay_1"
+  },
+  {
+    "file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/04_overlay_2.mp4",
+    "durata_container": 25.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 25.0,
+    "frames": 625,
+    "pts_primo": 0.0,
+    "pts_ultimo": 24.96,
+    "exit_code": 0,
+    "attesi": 625,
+    "esito": "625_FRAME",
+    "stadio": "04_overlay_2"
+  },
+  {
+    "file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/05_overlay_3.mp4",
+    "durata_container": 25.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 25.0,
+    "frames": 625,
+    "pts_primo": 0.0,
+    "pts_ultimo": 24.96,
+    "exit_code": 0,
+    "attesi": 625,
+    "esito": "625_FRAME",
+    "stadio": "05_overlay_3"
+  },
+  {
+    "file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/06_overlay_4.mp4",
+    "durata_container": 25.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 25.0,
+    "frames": 625,
+    "pts_primo": 0.0,
+    "pts_ultimo": 24.96,
+    "exit_code": 0,
+    "attesi": 625,
+    "esito": "625_FRAME",
+    "stadio": "06_overlay_4"
+  },
+  {
+    "file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/07_overlay_5.mp4",
+    "durata_container": 25.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 25.0,
+    "frames": 625,
+    "pts_primo": 0.0,
+    "pts_ultimo": 24.96,
+    "exit_code": 0,
+    "attesi": 625,
+    "esito": "625_FRAME",
+    "stadio": "07_overlay_5"
+  },
+  {
+    "file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/08_finale_video.mp4",
+    "durata_container": 25.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 25.0,
+    "frames": 625,
+    "pts_primo": 0.0,
+    "pts_ultimo": 24.96,
+    "exit_code": 0,
+    "attesi": 625,
+    "esito": "625_FRAME",
+    "stadio": "08_finale_video"
+  },
+  {
+    "file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/09_mux_originale.mp4",
+    "durata_container": 25.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 25.0,
+    "frames": 625,
+    "pts_primo": 0.0,
+    "pts_ultimo": 24.96,
+    "durata_audio": 25.0,
+    "exit_code": 0,
+    "attesi": 625,
+    "esito": "625_FRAME",
+    "stadio": "09_mux_originale"
+  },
+  {
+    "file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/10_mux_enable.mp4",
+    "durata_container": 25.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 25.0,
+    "frames": 625,
+    "pts_primo": 0.0,
+    "pts_ultimo": 24.96,
+    "durata_audio": 25.0,
+    "exit_code": 0,
+    "attesi": 625,
+    "esito": "625_FRAME",
+    "stadio": "10_mux_enable"
+  },
+  {
+    "file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/11_mux_repeat.mp4",
+    "durata_container": 25.0,
+    "fps": "25/1",
+    "risoluzione": [
+      1080,
+      1920
+    ],
+    "durata_video": 25.0,
+    "frames": 625,
+    "pts_primo": 0.0,
+    "pts_ultimo": 24.96,
+    "durata_audio": 25.0,
+    "exit_code": 0,
+    "attesi": 625,
+    "esito": "625_FRAME",
+    "stadio": "11_mux_repeat"
+  }
+]

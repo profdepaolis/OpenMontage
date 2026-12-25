@@ -398,3 +398,17 @@ echo "=== Fine ==="
 | Comando diagnostico Mac Intel unico | ✔ (§11) |
 | Commit e push remoto | ✔ (riportato nel rapporto di consegna in chat) |
 | Nessuna chiusura della anomalia in assenza delle misure sul Mac | ✔ esplicita (§8, §14) |
+
+---
+
+## 16. Addendum 2026-12-25 — evidenze Mac Intel definitive (successive a questo documento)
+
+La diagnostica Mac Intel `grafo_definitivo_20261225-140518` ha prodotto **11 elaborazioni su 11 a 625 fotogrammi** (concat → … → mux originale/enable/repeat), durata 25,00 s, PTS 0–24,96, 1080×1920@25, audio 25,00 s, **firma istituzionale correttamente udibile** (approvazione audiovisiva del PO sul video `09_mux_originale.mp4` depositato nel Drive RC5.2), **9 impronte SHA256 protette verificate prima e dopo** (DB, firma, MP4 duplicato, `render_reale.json`, `render_graph.json`, database_diagnostico.db, binario FFmpeg — tutte `OK`), **FFmpeg 8.0.1-tessus identico allo storico** («SHA storico corrispondente: True») e **sorgenti coincidenti con fb7b710**.
+
+Conseguenze:
+
+1. **H1 (incompatibilità overlay/framesync della build tessus) è ESCLUSA per misura diretta** — la §9 di questo documento (`enable='between(t,S,E)'`) è **RITIRATA**; nessun filtro va modificato (mandato §2).
+2. **H3 (input reali con TB/PTS anomali) è ESCLUSA** (PyAV: durata/fps/pts nominali su tutte le clip e sul mix). **H4 (audio_mix troncato) è ESCLUSA** (25,000 s, firma udibile).
+3. La preview difettosa RC5.1 (298/11,92 s) è un MP4 **valido e finalato** con video e audio troncati nello stesso punto: pattern di una **terminazione gentile anticipata del processo** (H-A) o di **lettura di input in transizione non atomica** (H-B) o di **corsa concorrente sullo stesso output** (H-D) — tutte ambientate nel **ciclo di vita del processo applicativo**, non nel grafo.
+4. Il riferimento operativo vigente per ogni valutazione successiva è **`11_RAPPORTO_COMPARATIVO_RC5.2.md`** (rapporto comparativo), `12_PROPOSTA_PACCHETTO_CORRETTIVO_RC5.2.md` (proposta, non applicata), `13_PROCEDURA_COLLAUDO_MAC_INTEL_RC5.2.md` e `14_ROLLBACK_VERIFICABILE_RC5.2.md`.
+5. Nessun PASS reale è maturato: il collaudo applicativo RC5.2 resta subordinato alla validazione tecnica e all'autorizzazione esplicita del PO. Evidenze: `evidenze/12_RAPPORTO_GRAFO_MAC_20261225.log`, `13_risultati_diagnostica_MAC.json`, `14_derivati_invalidati_26.json`, `15_09_mux_originale_comando.json`.

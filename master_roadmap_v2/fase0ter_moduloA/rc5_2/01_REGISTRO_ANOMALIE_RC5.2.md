@@ -32,3 +32,20 @@ Legenda attribuzione: **P** prodotto · **C** collaudo · **A** ambiente · **?*
 - **aperta** = nessuna correzione possibile senza un dato che oggi non abbiamo (fixture autentiche, fotogramma finale, verifica interna del mixer).
 
 Sette voci su diciotto sono chiuse nel collaudo. Le altre undici non sono «quasi chiuse»: sono **in attesa di un numero** che la RC5.2 sa finalmente dove andare a prendere.
+
+## Addendum 2026-12-25 — evidenze Mac Intel definitive (diagnostica `grafo_definitivo_20261225-140518`)
+
+Stato aggiornato di voci esistenti e nuove anomalie rilevate dal confronto applicativo/diagnostico (`evidenze/12_RAPPORTO_GRAFO_MAC_20261225.log`, `11_RAPPORTO_COMPARATIVO_RC5.2.md`):
+
+| # | anomalia | attr. | azione RC5.2 | prova | stato |
+|---|---|---|---|---|---|
+| 07 | 298 fotogrammi invece di 625 | ? → **A (ambiente di processo)** | esclusi per misura: binario (sha identico, 11/11 stadi 625f), grafo, input (PyAV), timeout (1000 ≫ 24,7 wall); residui: H-A (terminazione gentile), H-B (input in transizione), H-D (corsa concorrente) | `evidenze/12…log` §4–9; `11_…` §3–7 | **misurabile; causa ambientata nel ciclo di vita del processo — discriminazione H-A/H-B/H-D sul Mac con log/crash/mtimes** |
+| 08 | Durata video/audio non conforme (11,92 / 11,908) | idem | idem (A/V si troncano nello stesso punto ⇒ un solo evento di taglio) | idem | **misurabile** |
+| 19 | Riferimenti assoluti ereditati nel duplicato (13 sorgente + 10 copia-installazione + 2 esterno/storico + 1 duplicato) | C | analisi individuale in `11_…` §6; ri-derivazione proposta in pacchetto (P6) con backup+riverifica; storici segnalati, non toccati; firma (`kora_sonic_signature.mp3`) intatta | `evidenze/14_derivati_invalidati_26.json` | **aperta (in pacchetto)** |
+| 20 | stderr del montaggio sepolto a exit 0 (cause del troncamento irrintracciabili) | P | P3: log forense `montaggio_ffmpeg.log` sempre scritto; P5: grafo con `stdin`, `cwd`, `input_precheck`, `render_wallclock_sec` | `11_…` §4; `12_…` P3/P5 | **aperta (in pacchetto)** |
+| 21 | stdin ereditata dal sottoprocesso ffmpeg; nessun `-nostdin` (firma del sintomo: MP4 valido troncato) | P | P1: `stdin=subprocess.DEVNULL` in `run_ffmpeg` + `-nostdin` esplicito | `11_…` §4/§7; `12_…` P1 | **aperta (in pacchetto) — residuo meccanico più probabile del sintomo, non ancora dimostrato sul Mac** |
+| 22 | Nessun lock di montaggio per progetto (due montaggi/anteprime concorrenti sullo stesso percorso con `-y`) | P | P4: lock consultivo `O_EXCL` con pid+ts; secondo processo rifiutato con diagnostica | `11_…` §7 H-D; `12_…` P4 | **aperta (in pacchetto)** |
+| 23 | Clip scritte direttamente su `scene_cache/` (non tmp+rename): mutazione non atomica possibile durante il render | P/C | P2: pre-misura obbligatoria di clip/PNG/audio subito prima del mux; stop esplicito con nome dell'input | `11_…` §4/§7 H-B; `12_…` P2 | **aperta (in pacchetto)** |
+| 24 | `origine="venv"` sul binario `static_ffmpeg` registrato nel grafo (classificazione non prodotta dalla logica del repo) | P | P5: grafo arricchito + verifica dell'origine effettiva sul Mac; nessuna selezione silenziosa ammessa | `10_…` §5; `11_…` §8 | **documentata, da verificare sul Mac** |
+
+**Regola di lettura invariata.** Nessuna di queste voci è chiusa finché il pacchetto non è validato, applicato sulla copia isolata e collaudato sul Mac Intel con esito A1–A13 completo (`13_PROCEDURA_COLLAUDO_MAC_INTEL_RC5.2.md`).

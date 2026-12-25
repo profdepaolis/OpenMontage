@@ -1,0 +1,137 @@
+========================================
+KORA RC5.2 - DIAGNOSTICA GRAFO
+========================================
+=== 1. PROTEZIONI INIZIALI ===
+/Users/rapace/Documents/Kora Studio Light/kora_data/kora_studio.db: OK
+/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/kora_studio.db: OK
+/Users/rapace/Documents/Kora Studio Light/kora_data/brand/sonic_signature/kora_sonic_signature.mp3: OK
+/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/brand/sonic_signature/kora_sonic_signature.mp3: OK
+/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/prj_62154ab84c_preview.mp4: OK
+/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/render_reale_20261223-193924/render_reale.json: OK
+=== 2. SPAZIO DISPONIBILE ===
+Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk1s1   326Gi   270Gi    18Gi    94%    2,6M  186M    1%   /System/Volumes/Data
+=== 3. SANDBOX ===
+=== AVVIO ANALISI ISOLATA ===
+
+=== 4. IDENTITA ESEGUIBILE ===
+Python: /Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/.venv/bin/python
+FFmpeg: /Users/rapace/Library/Python/3.9/lib/python/site-packages/static_ffmpeg/bin/darwin/ffmpeg
+Percorso reale: /Users/rapace/Library/Python/3.9/lib/python/site-packages/static_ffmpeg/bin/darwin/ffmpeg
+SHA256: 430d60fbf419dab28daee9b679e7929a31ee9bae53f6e42e8ae26b725584290f
+SHA storico corrispondente: True
+ffmpeg version 8.0.1-tessus  https://evermeet.cx/ffmpeg/  Copyright (c) 2000-2025 the FFmpeg developers
+
+=== 5. IDENTITA SORGENTI ===
+cinematic_editor.py a978689c8d82e5df8711d22e8dfbd526144297e8c943442189460f49434b301d match fb7b710: True
+composizione.py 4ad61a37afe3ba4f0ce411ac075e8f4a120db7b1b6d8b6c1b259807cf7febac7 match fb7b710: True
+text_overlay.py 284af7190ed650cf58be0c6be80462e25af186e4ec3e7dac9cf73d2b32939828 match fb7b710: True
+
+=== 6. INPUT REALI ===
+/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/diagnostica.py:55: DeprecationWarning: VideoStream.width is deprecated; use VideoStream.cctx.width instead
+  v.width, v.height
+/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/diagnostica.py:55: DeprecationWarning: VideoStream.height is deprecated; use VideoStream.cctx.height instead
+  v.width, v.height
+{"file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_01_3062838d18838789.mp4", "durata_container": 3.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 3.0, "frames": 75, "pts_primo": 0.0, "pts_ultimo": 2.96, "attesi": 75, "stadio": "input_scena_1"}
+{"file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_02_6fed59faef8afa26.mp4", "durata_container": 3.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 3.0, "frames": 75, "pts_primo": 0.0, "pts_ultimo": 2.96, "attesi": 75, "stadio": "input_scena_2"}
+{"file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_03_d6fa45124fedf062.mp4", "durata_container": 4.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 4.0, "frames": 100, "pts_primo": 0.0, "pts_ultimo": 3.96, "attesi": 100, "stadio": "input_scena_3"}
+{"file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_04_67e4aa554a0b1103.mp4", "durata_container": 3.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 3.0, "frames": 75, "pts_primo": 0.0, "pts_ultimo": 2.96, "attesi": 75, "stadio": "input_scena_4"}
+{"file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_05_dd55c88063eb5889.mp4", "durata_container": 4.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 4.0, "frames": 100, "pts_primo": 0.0, "pts_ultimo": 3.96, "attesi": 100, "stadio": "input_scena_5"}
+{"file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_06_8f5ff964d7239892.mp4", "durata_container": 3.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 3.0, "frames": 75, "pts_primo": 0.0, "pts_ultimo": 2.96, "attesi": 75, "stadio": "input_scena_6"}
+{"file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_07_cafd186b02a0a4c2.mp4", "durata_container": 5.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 5.0, "frames": 125, "pts_primo": 0.0, "pts_ultimo": 4.96, "attesi": 125, "stadio": "input_scena_7"}
+{"file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/audio_mix.wav", "durata_container": 25.0, "durata_audio": 25.0, "stadio": "mix_originale"}
+{"file": "/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/prj_62154ab84c_preview.mp4", "durata_container": 11.92, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 11.92, "frames": 298, "pts_primo": 0.0, "pts_ultimo": 11.88, "durata_audio": 11.908, "stadio": "preview_difettosa"}
+PNG 1 text_s2_0.png byte: 37251
+PNG 2 text_s4_0.png byte: 30133
+PNG 3 text_s5_0.png byte: 42768
+PNG 4 text_s6_0.png byte: 33373
+PNG 5 text_s7_0.png byte: 24341
+
+=== 7. ANALISI AUDIO ===
+[Parsed_astats_0 @ 0x7fce04a06040] Peak level dB: -3.334850
+[Parsed_astats_0 @ 0x7fce04a06040] RMS level dB: -25.276153
+[Parsed_astats_0 @ 0x7fce04a06040] Peak level dB: -3.187451
+[Parsed_astats_0 @ 0x7fce04a06040] RMS level dB: -24.993958
+[Parsed_astats_0 @ 0x7fce04a06040] Peak level dB: -3.187451
+[Parsed_astats_0 @ 0x7fce04a06040] RMS level dB: -25.132764
+
+=== 8. RIPRODUZIONE PROGRESSIVA ===
+
+INIZIO STADIO: 01_concat
+{"file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/01_concat.mp4", "durata_container": 25.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 25.0, "frames": 625, "pts_primo": 0.0, "pts_ultimo": 24.96, "exit_code": 0, "attesi": 625, "esito": "625_FRAME", "stadio": "01_concat"}
+
+INIZIO STADIO: 02_vignette
+{"file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/02_vignette.mp4", "durata_container": 25.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 25.0, "frames": 625, "pts_primo": 0.0, "pts_ultimo": 24.96, "exit_code": 0, "attesi": 625, "esito": "625_FRAME", "stadio": "02_vignette"}
+
+INIZIO STADIO: 03_overlay_1
+{"file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/03_overlay_1.mp4", "durata_container": 25.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 25.0, "frames": 625, "pts_primo": 0.0, "pts_ultimo": 24.96, "exit_code": 0, "attesi": 625, "esito": "625_FRAME", "stadio": "03_overlay_1"}
+
+INIZIO STADIO: 04_overlay_2
+{"file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/04_overlay_2.mp4", "durata_container": 25.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 25.0, "frames": 625, "pts_primo": 0.0, "pts_ultimo": 24.96, "exit_code": 0, "attesi": 625, "esito": "625_FRAME", "stadio": "04_overlay_2"}
+
+INIZIO STADIO: 05_overlay_3
+{"file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/05_overlay_3.mp4", "durata_container": 25.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 25.0, "frames": 625, "pts_primo": 0.0, "pts_ultimo": 24.96, "exit_code": 0, "attesi": 625, "esito": "625_FRAME", "stadio": "05_overlay_3"}
+
+INIZIO STADIO: 06_overlay_4
+{"file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/06_overlay_4.mp4", "durata_container": 25.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 25.0, "frames": 625, "pts_primo": 0.0, "pts_ultimo": 24.96, "exit_code": 0, "attesi": 625, "esito": "625_FRAME", "stadio": "06_overlay_4"}
+
+INIZIO STADIO: 07_overlay_5
+{"file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/07_overlay_5.mp4", "durata_container": 25.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 25.0, "frames": 625, "pts_primo": 0.0, "pts_ultimo": 24.96, "exit_code": 0, "attesi": 625, "esito": "625_FRAME", "stadio": "07_overlay_5"}
+
+INIZIO STADIO: 08_finale_video
+{"file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/08_finale_video.mp4", "durata_container": 25.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 25.0, "frames": 625, "pts_primo": 0.0, "pts_ultimo": 24.96, "exit_code": 0, "attesi": 625, "esito": "625_FRAME", "stadio": "08_finale_video"}
+
+=== 9. CONFRONTO MUX ===
+
+INIZIO STADIO: 09_mux_originale
+{"file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/09_mux_originale.mp4", "durata_container": 25.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 25.0, "frames": 625, "pts_primo": 0.0, "pts_ultimo": 24.96, "durata_audio": 25.0, "exit_code": 0, "attesi": 625, "esito": "625_FRAME", "stadio": "09_mux_originale"}
+
+INIZIO STADIO: 10_mux_enable
+{"file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/10_mux_enable.mp4", "durata_container": 25.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 25.0, "frames": 625, "pts_primo": 0.0, "pts_ultimo": 24.96, "durata_audio": 25.0, "exit_code": 0, "attesi": 625, "esito": "625_FRAME", "stadio": "10_mux_enable"}
+
+INIZIO STADIO: 11_mux_repeat
+{"file": "/Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518/tmp/11_mux_repeat.mp4", "durata_container": 25.0, "fps": "25/1", "risoluzione": [1080, 1920], "durata_video": 25.0, "frames": 625, "pts_primo": 0.0, "pts_ultimo": 24.96, "durata_audio": 25.0, "exit_code": 0, "attesi": 625, "esito": "625_FRAME", "stadio": "11_mux_repeat"}
+
+=== 10. RIFERIMENTI EREDITATI ===
+Riferimenti per classe: {'riferimento_sorgente': 13, 'copia_installazione': 10, 'esterno_o_storico': 2, 'progetto_duplicato': 1}
+
+=== 11. RIEPILOGO FINALE ===
+input_scena_1 | frame: 75 | durata: 3.0 | exit: N/D | esito: MISURA
+input_scena_2 | frame: 75 | durata: 3.0 | exit: N/D | esito: MISURA
+input_scena_3 | frame: 100 | durata: 4.0 | exit: N/D | esito: MISURA
+input_scena_4 | frame: 75 | durata: 3.0 | exit: N/D | esito: MISURA
+input_scena_5 | frame: 100 | durata: 4.0 | exit: N/D | esito: MISURA
+input_scena_6 | frame: 75 | durata: 3.0 | exit: N/D | esito: MISURA
+input_scena_7 | frame: 125 | durata: 5.0 | exit: N/D | esito: MISURA
+mix_originale | frame: N/D | durata: 25.0 | exit: N/D | esito: MISURA
+preview_difettosa | frame: 298 | durata: 11.92 | exit: N/D | esito: MISURA
+01_concat | frame: 625 | durata: 25.0 | exit: 0 | esito: 625_FRAME
+02_vignette | frame: 625 | durata: 25.0 | exit: 0 | esito: 625_FRAME
+03_overlay_1 | frame: 625 | durata: 25.0 | exit: 0 | esito: 625_FRAME
+04_overlay_2 | frame: 625 | durata: 25.0 | exit: 0 | esito: 625_FRAME
+05_overlay_3 | frame: 625 | durata: 25.0 | exit: 0 | esito: 625_FRAME
+06_overlay_4 | frame: 625 | durata: 25.0 | exit: 0 | esito: 625_FRAME
+07_overlay_5 | frame: 625 | durata: 25.0 | exit: 0 | esito: 625_FRAME
+08_finale_video | frame: 625 | durata: 25.0 | exit: 0 | esito: 625_FRAME
+09_mux_originale | frame: 625 | durata: 25.0 | exit: 0 | esito: 625_FRAME
+10_mux_enable | frame: 625 | durata: 25.0 | exit: 0 | esito: 625_FRAME
+11_mux_repeat | frame: 625 | durata: 25.0 | exit: 0 | esito: 625_FRAME
+
+DIAGNOSTICA TERMINATA
+=== 12. VERIFICA FINALE PROTEZIONI ===
+/Users/rapace/Documents/Kora Studio Light/kora_data/kora_studio.db: OK
+/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/kora_studio.db: OK
+/Users/rapace/Documents/Kora Studio Light/kora_data/brand/sonic_signature/kora_sonic_signature.mp3: OK
+/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/brand/sonic_signature/kora_sonic_signature.mp3: OK
+/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/prj_62154ab84c_preview.mp4: OK
+/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/render_reale_20261223-193924/render_reale.json: OK
+/Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/kora_collaudo/KORA_COLLAUDO_20261223T150758Z_ccdea5/copia/installazione/kora_data/projects/prj_62154ab84c/render_graph.json: OK
+/Users/rapace/KORA_AUDIT_RC52/recupero_identita_20261225-015434/database_diagnostico.db: OK
+/Users/rapace/Library/Python/3.9/lib/python/site-packages/static_ffmpeg/bin/darwin/ffmpeg: OK
+========================================
+EXIT DIAGNOSTICA: 0
+EVIDENZE: /Users/rapace/KORA_AUDIT_RC52/grafo_definitivo_20261225-140518
+Nessun aggiornamento applicativo.
+Nessuna rigenerazione della firma.
+Nessun rollback.
+========================================

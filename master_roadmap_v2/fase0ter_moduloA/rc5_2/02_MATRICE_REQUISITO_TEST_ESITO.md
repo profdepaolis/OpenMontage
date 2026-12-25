@@ -46,3 +46,20 @@ I requisiti sono quelli del mandato RC5.2, che conserva integralmente RC5 e l'ad
 | `tests/kora_studio/test_rc52_macrofasi.py` | 4 | sette macrofasi elencate, ottava rifiutata, sessione assente ≠ PASS, progetto assente = NOT_TESTED |
 
 **Totale RC5.2: 25 prove.** Con le 23 della RC5.1: 48. Tutte verdi.
+
+## D · Aggiornamento 2026-12-25 — evidenze Mac Intel (diagnostica `grafo_definitivo_20261225-140518`)
+
+| requisito (mandato RC5.2) | esito misurato | prova |
+|---|---|---|
+| 11 elaborazioni refertate in "Risultati" | **11/11 a 625 fotogrammi** (01_concat…09/10/11_mux) | `evidenze/13_risultati_diagnostica_MAC.json`; `evidenze/12_RAPPORTO_GRAFO_MAC_20261225.log` §8–11 |
+| 25 s video e audio; 1080×1920@25; PTS 0–24,96 | misurato su ogni stadio (PyAV) | idem |
+| Firma istituzionale udibile | firma udibile; approvazione audiovisiva del PO (video `09_mux_originale.mp4` nel Drive RC5.2) | PO (2026-12-25); PO ha anche confermato testi e musica corretti, nessuna ulteriore osservazione |
+| FFmpeg identico allo storico; sorgenti = fb7b710 | «SHA storico corrispondente: True»; 3 sha `match True` | `evidenze/12…log` §4–5 |
+| Nessuna regressione delle protezioni | 9 impronte SHA verificate prima e dopo: tutte `OK` | `evidenze/12…log` §1 e §12 |
+| Derivati del duplicato analizzati individualmente | 13+10+2+1 = 26 voci classificate; nessuna sostituzione indiscriminata | `11_RAPPORTO_COMPARATIVO_RC5.2.md` §6; `evidenze/14_derivati_invalidati_26.json` |
+| Causa radice dimostrata | **NO — documentate le ipotesi residue** (H-A/H-B/H-D) con discriminatori; escluse H1/H3/H4 e il timeout | `11_…` §7–8; `10_…` §16 (addendum) |
+| Correzione circoscritta e motivata | proposta `12_PROPOSTA_PACCHETTO_CORRETTIVO_RC5.2.md` (P1–P8), **non applicata**; include test di regressione (4) e nessuna modifica ai filtri | `12_…` |
+| Procedura cumulativa di collaudo Mac Intel | `13_PROCEDURA_COLLAUDO_MAC_INTEL_RC5.2.md` (Fasi 0–5; A1–A13; isolamento; decisione; consegna) | `13_…` |
+| Procedura di rollback verificabile | `14_ROLLBACK_VERIFICABILE_RC5.2.md` (una volta sola; verifiche obbligatorie con hash attesi; installazione operativa mai toccata) | `14_…` |
+| Pacchetto validato e applicato | **NO** — in attesa della validazione tecnica e dell'autorizzazione esplicita del PO | — |
+| Commit e push remoto | vedi registro di consegna e `git log` del branch `arena/36db4987-openmontage` | §Consegna |
