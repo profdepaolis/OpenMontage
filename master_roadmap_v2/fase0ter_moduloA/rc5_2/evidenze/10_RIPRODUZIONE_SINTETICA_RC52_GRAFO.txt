@@ -1,0 +1,60 @@
+================================================================================
+RC5.2 · EVIDENZA RIPRODUZIONE SINTETICA DEL GRAFO REALE (Linux, fixture sintetiche)
+================================================================================
+data_utc: 2026-12-25T01:16:15Z
+uname: Linux e2b.local 6.1.158+ #1 SMP PREEMPT_DYNAMIC Mon May 11 18:48:24 UTC 2026 x86_64 GNU/Linux
+NOTA: questo ambiente NON e' macOS e NON riproduce l'eseguibile RC5.1
+      (static_ffmpeg/bin/darwin/ffmpeg, 8.0.1-tessus, sha 430d60fb...). Le misure
+      qui valgono come prova che il grafo CORRETTO produce 625/25.00 sui ffmpeg
+      locali; il difetto RC5.1 richiede la misura sul Mac (comando unico).
+
+--- eseguibili locali usati per la prova
+ffmpeg version n9.0.2-17-g2a571b6068-20260930 Copyright (c) 2000-2026 the FFmpeg developers
+sha256: 0d709a0bed1a43f24cd2c420878c63afea4580671b6949ad19ed124572f3bc3d
+ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
+sha256: e7e7fb30477f717e6f55f9180a70386c62677ef8a4d4d1a5d948f4098aa3eb99
+
+--- fixtures (sintetiche, deterministiche)
+clip: testsrc2 270x480 CFR 25 fps, durate 3 3 4 3 4 3 5 s -> frame 75 75 100 75 100 75 125 = 625
+png: 5 PNG RGBA full-frame 270x480 con riquadro semitrasparente e testo, fade alpha 0.45s
+audio_mix.wav: 330 Hz, 25.000 s, pcm_s16le 48 kHz;  audio_corto.wav: 11.920 s (prova negativa)
+
+--- catena RC5.1 stadio per stadio (n9.0.2)
+s1_n9.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s2_n9.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s3_1_n9.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s3_2_n9.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s3_3_n9.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s3_4_n9.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s3_5_n9.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s4_n9.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s5_n9.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s7_n9.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+
+--- catena RC5.1 stadio per stadio (7.0.2)
+s1_7.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s2_7.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s3_1_7.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s3_2_7.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s3_3_7.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s3_4_7.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s3_5_7.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s4_7.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s5_7.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+s7_7.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+
+--- PTS primo/ultimo fotogramma (mostra prima e ultima riga showinfo)
+pts_time:0
+pts_time:24.96
+
+--- fotogrammi prodotti da un ramo PNG (-loop 1 -framerate 25 -t D)
+t=2.7000 -> frame=   68
+t=2.8000 -> frame=   70
+t=3.6000 -> frame=   90
+t=2.8000 -> frame=   70
+t=4.3000 -> frame=  108
+
+--- prova negativa: audio 11.920 s non tronca il video (nessun -shortest nel comando reale)
+s7_audio12_n9.0.2.mp4  frames_decodificati=625  Duration: 00:00:25.00
+
+--- fine evidenza

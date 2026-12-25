@@ -1,0 +1,114 @@
+# RC5.2 · EVIDENZA AUSILIARIA · dry-run del comando diagnostico (Linux, ALBERO SINTETICO)
+# NON è una prova del prodotto reale: serve solo a verificare che 10_DIAGNOSI_GRAFO_RC5.2.md §11
+# sia eseguibile e produca output sensati. Su Mac Intel il percorso non si applica.
+# Fixture: stesse della evidenza 10 (testsrc2 270x480); DB sqlite minimo con 3 classi di riferimenti.
+# Data: 2026-12-25T01:23:11Z · exit=0 · FFmpeg usato: imageio n9.0.2-17 (KORA_FFMPEG override)
+
+=== RC5.2 · diagnosi grafo reale RC5.1 · 2026-12-25T01:23:11Z ===
+SESSA=/tmp/rc52dry
+DIAG=/tmp/rc52dry/diagnostica_rc52_grafo_20261225T012311Z
+
+### A) Eseguibile dichiarato dal grafo (A-RC52-10)
+KORA_FFMPEG=/tmp/venv-repro/lib/python3.11/site-packages/imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v9.0.2
+-rwxr-xr-x 1 user user 172692552 Dec 25 01:08 /tmp/venv-repro/lib/python3.11/site-packages/imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v9.0.2
+(non è un symlink)
+0d709a0bed1a43f24cd2c420878c63afea4580671b6949ad19ed124572f3bc3d  /tmp/venv-repro/lib/python3.11/site-packages/imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v9.0.2
+ffmpeg version n9.0.2-17-g2a571b6068-20260930 Copyright (c) 2000-2026 the FFmpeg developers
+built with gcc 16.2.0 (crosstool-NG 1.29.0.7_b1a94f6)
+PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games
+which -a ffmpeg=
+which -a ffprobe=
+command -v ffprobe=
+
+### B) Identità della copia installata vs fb7b710 (A-RC52-10)
+kora_studio/agents/cinematic_editor.py
+  atteso(fb7b710)=a978689c8d82e5df8711d22e8dfbd526144297e8c943442189460f49434b301d
+  installato     =a978689c8d82e5df8711d22e8dfbd526144297e8c943442189460f49434b301d
+  match=True
+kora_studio/agents/composizione.py
+  atteso(fb7b710)=4ad61a37afe3ba4f0ce411ac075e8f4a120db7b1b6d8b6c1b259807cf7febac7
+  installato     =4ad61a37afe3ba4f0ce411ac075e8f4a120db7b1b6d8b6c1b259807cf7febac7
+  match=True
+kora_studio/agents/text_overlay.py
+  atteso(fb7b710)=284af7190ed650cf58be0c6be80462e25af186e4ec3e7dac9cf73d2b32939828
+  installato     =284af7190ed650cf58be0c6be80462e25af186e4ec3e7dac9cf73d2b32939828
+  match=True
+venv python: /tmp/rc52dry/copia/installazione/.venv/bin/python | 3.11.2
+VERSIONE: 3.7.5.3
+
+### C) Misure sui file RC5.1 esistenti (read-only)
+--- clip scene_cache (attesi 75 75 100 75 100 75 125 = 625)
+scene_01_3062838d18838789.mp4 -> frame=   75
+scene_02_6fed59faef8afa26.mp4 -> frame=   75
+scene_03_d6fa45124fedf062.mp4 -> frame=  100
+scene_04_67e4aa554a0b1103.mp4 -> frame=   75
+scene_05_dd55c88063eb5889.mp4 -> frame=  100
+scene_06_8f5ff964d7239892.mp4 -> frame=   75
+scene_07_cafd186b02a0a4c2.mp4 -> frame=  125
+--- rami PNG testo (-loop 1 -framerate 25 -t atteso 2.7 2.8 3.6 2.8 4.3)
+text_s2_0.png t=2.7000 -> frame=   68
+text_s4_0.png t=2.8000 -> frame=   70
+text_s5_0.png t=3.6000 -> frame=   90
+text_s6_0.png t=2.8000 -> frame=   70
+text_s7_0.png t=4.3000 -> frame=  108
+--- audio_mix.wav: byte, durata, RMS in [19..24.5]s (firma attesa a 20,15s + 2,586s)
+-rw-r--r-- 1 user user 2205078 Dec 25 01:22 /tmp/rc52dry/copia/installazione/kora_data/projects/prj_62154ab84c/audio_mix.wav
+  Duration: 00:00:25.00, bitrate: 705 kb/s
+  Stream #0:0: Audio: pcm_s16le ([1][0][0][0] / 0x0001), 44100 Hz, mono, s16, 705 kb/s
+[Parsed_astats_0 @ 0x7fcbb8001b40] Peak level dB: -18.063656
+[Parsed_astats_0 @ 0x7fcbb8001b40] RMS level dB: -21.073685
+[Parsed_astats_0 @ 0x7fcbb8001b40] Peak level dB: -18.063656
+[Parsed_astats_0 @ 0x7fcbb8001b40] RMS level dB: -21.073685
+--- preview MP4: byte, durata container, fotogrammi decodificati, PTS primo/ultimo
+-rw-r--r-- 1 user user 2451079 Dec 25 01:22 /tmp/rc52dry/copia/installazione/kora_data/projects/prj_62154ab84c/prj_62154ab84c_preview.mp4
+  Duration: 00:00:25.00, start: 0.000000, bitrate: 784 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 270x480 [SAR 1:1 DAR 9:16], 585 kb/s, 25 fps, 25 tbr, 12800 tbn (default)
+  Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+PyAV non disponibile per questo interprete: No module named 'av'
+preview frame (ffmpeg) -> frame=  625
+pts_time:0
+pts_time:24.96
+
+### D) Catena RC5.1 stadio per stadio (output isolato in /tmp/rc52dry/diagnostica_rc52_grafo_20261225T012311Z/tmp)
+rc52_concat.mp4 -> frame=  625
+rc52_vignette.mp4 -> frame=  625
+rc52_overlay1.mp4 -> frame=  625
+rc52_overlay2.mp4 -> frame=  625
+rc52_overlay3.mp4 -> frame=  625
+rc52_overlay4.mp4 -> frame=  625
+rc52_overlay5.mp4 -> frame=  625
+rc52_finale.mp4 -> frame=  625
+--- D2) mux completo come RC5.1 (audio al posto 7, PNG ai posti 8-12)
+rc52_mux_completo.mp4 -> frame=  625
+pts_time:0
+pts_time:24.96
+--- D3) variante con enable='between(t,S,E)' per overlay (diagnosi del fix; NON produzione)
+rc52_mux_enable.mp4 -> frame=  625
+pts_time:0
+pts_time:24.96
+--- D4) variante diagnostica con eof_action=repeat (solo diagnostica)
+rc52_mux_repeat.mp4 -> frame=  625
+
+### F) Riferimenti assoluti nei JSON di progetto (read-only) — classificazione
+conteggi per classe: {"in_copia": 4, "installazione_canonica": 1, "collaudo_storico": 1}
+[export_bundle_json] (in_copia) /tmp/rc52dry/copia/installazione/ora_data/projects/prj_62154ab84c/anteprima_vecchia.mp4
+[edit_plan_json] (in_copia) /tmp/rc52dry/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_01_3062838d18838789.mp4
+[edit_plan_json] (installazione_canonica) /Users/rapace/Documents/Kora Studio Light/kora_data/assets/kora/x.png
+[edit_plan_json] (collaudo_storico) /Users/rapace/KORA_prova_3.7.5.3_RC51/evidenze/macro1_20261223-160755/tmp/vecchio.mp4
+[audio_plan_json] (in_copia) /tmp/rc52dry/copia/installazione/kora_data/audio_mix.wav
+[preferences_json] (in_copia) /tmp/rc52dry/copia/installazione/kora_data/projects/prj_62154ab84c/logo.png
+scritto: /tmp/rc52dry/diagnostica_rc52_grafo_20261225T012311Z/derivati.json
+output_video_path = /tmp/rc52dry/copia/installazione/kora_data/projects/prj_62154ab84c/prj_62154ab84c_preview.mp4
+--- elenco file MP4 nella cartella progetto (non modificare)
+-rw-r--r-- 1 user user 479298 Dec 25 01:22 /tmp/rc52dry/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_01_3062838d18838789.mp4
+-rw-r--r-- 1 user user 479180 Dec 25 01:22 /tmp/rc52dry/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_02_6fed59faef8afa26.mp4
+-rw-r--r-- 1 user user 648086 Dec 25 01:22 /tmp/rc52dry/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_03_d6fa45124fedf062.mp4
+-rw-r--r-- 1 user user 479144 Dec 25 01:22 /tmp/rc52dry/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_04_67e4aa554a0b1103.mp4
+-rw-r--r-- 1 user user 648109 Dec 25 01:22 /tmp/rc52dry/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_05_dd55c88063eb5889.mp4
+-rw-r--r-- 1 user user 479207 Dec 25 01:22 /tmp/rc52dry/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_06_8f5ff964d7239892.mp4
+-rw-r--r-- 1 user user 812716 Dec 25 01:22 /tmp/rc52dry/copia/installazione/kora_data/projects/prj_62154ab84c/scene_cache/scene_07_cafd186b02a0a4c2.mp4
+-rw-r--r-- 1 user user 2451079 Dec 25 01:22 /tmp/rc52dry/copia/installazione/kora_data/projects/prj_62154ab84c/prj_62154ab84c_preview.mp4
+
+=== Fine. Nessun file originale modificato; DB in sola lettura; nessun render depositato nel progetto.
+Log: /tmp/rc52dry/diagnostica_rc52_grafo_20261225T012311Z/diagnostica_rc52_grafo.log
+=== Fine ===
