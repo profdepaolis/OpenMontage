@@ -102,13 +102,12 @@ def trova_radice_repo(esplicita: str | None) -> Path | None:
     env = os.environ.get("KORA_REPO")
     if env:
         candidati.append(Path(env))
-    for inizio in (Path.cwd(), Path(__file__).resolve().parent):
-        corrente = inizio
-        for _ in range(40):
-            candidati.append(corrente)
-            if corrente.parent == corrente:
-                break
-            corrente = corrente.parent
+    corrente = Path.cwd()
+    for _ in range(40):
+        candidati.append(corrente)
+        if corrente.parent == corrente:
+            break
+        corrente = corrente.parent
     for candidato in candidati:
         radice = candidato / ".git"
         if radice.is_dir() or radice.is_file():
@@ -227,7 +226,9 @@ def _esegui() -> int:
             voci = len(archivio.namelist())
         radici = [p for p in (lavoro / "estratto").iterdir() if p.is_dir()]
         if len(radici) != 1:
-            print(f"il pacchetto deve avere una sola cartella radice, trovate {len(radici)}", file=sys.stderr)
+            print(json.dumps({"protocollo": "kora-verifica-pacchetto/1", "ok": False,
+                              "errore": f"il pacchetto deve avere una sola cartella radice, trovate {len(radici)}"},
+                             ensure_ascii=False))
             return 1
         pacchetto = radici[0]
 
