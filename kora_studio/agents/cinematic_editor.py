@@ -27,7 +27,17 @@ from kora_studio.agents.hyperframes_captions import (
 )
 from kora_studio.config import ASSETS_KORA_DIR, DEFAULT_FPS, DEFAULT_HEIGHT, DEFAULT_WIDTH
 from kora_studio.db.models import EditingPreset, StoryboardScene
-from kora_studio.media_tools import check_remotion_runtime, run_ffmpeg
+from kora_studio.media_tools import (
+    check_remotion_runtime,
+    find_ffprobe,
+    descrivi_segnale,
+    env_allowlist,
+    istantanea_file,
+    percorso_tmp,
+    produzione_lock,
+    pubblica_atomico,
+    run_ffmpeg,
+)
 from kora_studio.vault.media_vault import MediaVault
 
 # --------------------------------------------------------------- 3.6.2 velocità
@@ -43,6 +53,30 @@ def accetta_clip_incomplete() -> bool:
     comportamento «dolce» lo deve scegliere con ``KORA_ACCETTA_CLIP_INCOMPLETE=1``.
     """
     return os.environ.get("KORA_ACCETTA_CLIP_INCOMPLETE", "").strip() in {"1", "true", "si", "sì"}
+
+
+def _ora_utc_iso() -> str:
+    """Orario UTC con millisecondi, per i record del log forense."""
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
+def _eseguibile_ffprobe() -> dict[str, Any]:
+    """Path/versione/sha256 di ffprobe, se disponibile (P5)."""
+    prova = find_ffprobe()
+    if not prova:
+        return {"disponibile": False}
+    try:
+        esito = subprocess.run([prova, "-version"], capture_output=True, text=True, timeout=15)
+        versione = (esito.stdout or "").splitlines()[0][:200] if esito.returncode == 0 else "sconosciuta"
+    except Exception:
+        versione = "sconosciuta"
+    try:
+        from kora_studio.media_tools import _sha256_blocchi
+
+        sha = _sha256_blocchi(Path(prova))
+    except Exception:
+        sha = None
+    return {"disponibile": True, "percorso": str(prova), "versione": versione, "sha256": sha}
 
 
 def eseguibile_ffmpeg() -> dict[str, Any]:
@@ -427,12 +461,16 @@ class CinematicEditor:
                     "yuv420p",
                     "-frames:v",
                     str(attesi),
-                    str(cached_mp4),
+                    # RC5.2 (P2-bis): la clip si scrive su `.tmp/` e diventa visibile
+                    # solo dopo la misura (rename atomico). Il formato va dichiarato.
+                    "-f", "mp4",
+                    str(clip_tmp := percorso_tmp(cached_mp4)),
                 ],
                 timeout=scene_timeout,
             )
             info = self._misura_e_contrassegna(
-                cached_mp4,
+                clip_tmp,
+                destinazione_finale=cached_mp4,
                 attesi=attesi,
                 sorgente_sha=asset["sha256"],
                 fps=fps,
@@ -494,12 +532,16 @@ class CinematicEditor:
                     "yuv420p",
                     "-frames:v",
                     str(attesi),
-                    str(cached_mp4),
+                    # RC5.2 (P2-bis): la clip si scrive su `.tmp/` e diventa visibile
+                    # solo dopo la misura (rename atomico). Il formato va dichiarato.
+                    "-f", "mp4",
+                    str(clip_tmp := percorso_tmp(cached_mp4)),
                 ],
                 timeout=scene_timeout,
             )
             info = self._misura_e_contrassegna(
-                cached_mp4,
+                clip_tmp,
+                destinazione_finale=cached_mp4,
                 attesi=attesi,
                 sorgente_sha=asset["sha256"],
                 fps=fps,
@@ -564,12 +606,14 @@ class CinematicEditor:
                 "yuv420p",
                 "-frames:v",
                 str(attesi),
-                str(cached_mp4),
+                "-f", "mp4",
+                str(clip_tmp := percorso_tmp(cached_mp4)),
             ],
             timeout=scene_timeout,
         )
         info = self._misura_e_contrassegna(
-            cached_mp4,
+            clip_tmp,
+            destinazione_finale=cached_mp4,
             attesi=attesi,
             sorgente_sha=asset["sha256"],
             fps=fps,
@@ -588,6 +632,7 @@ class CinematicEditor:
         self,
         clip: Path,
         *,
+        destinazione_finale: Optional[Path] = None,
         attesi: int,
         sorgente_sha: Optional[str],
         fps: int,
@@ -603,6 +648,14 @@ class CinematicEditor:
         """
         eseguibile = eseguibile_ffmpeg()
         misura = scene_cache.misura_clip(clip)
+        decodificati_pre = misura.get("frame_decodificati")
+        completa_pre = decodificati_pre is not None and int(decodificati_pre) == int(attesi)
+        # RC5.2 (P2-bis): il rename atomico sul finale avviene **solo** dopo la misura
+        # (o dopo la decisione esplicita KORA_ACCETTA_CLIP_INCOMPLETE=1). Prima di
+        # quel momento il finale non esiste o resta il file precedente.
+        if destinazione_finale is not None and (completa_pre or accetta_clip_incomplete()):
+            pubblica_atomico(Path(clip), Path(destinazione_finale))
+            clip = Path(destinazione_finale)
         contrassegno = scene_cache.scrivi_contrassegno(
             clip,
             {
@@ -647,7 +700,149 @@ class CinematicEditor:
             )
         return info
 
-    def render_reel(
+    def _registro_montaggio(self, percorso: Path, record: dict[str, Any]) -> None:
+        """Append JSONL su `montaggio_ffmpeg.log`: una riga per evento, mai riscritto."""
+        voce = {"quando": _ora_utc_iso(), **record}
+        try:
+            with open(percorso, "a", encoding="utf-8") as handle:
+                handle.write(json.dumps(voce, ensure_ascii=False) + "\n")
+        except OSError:
+            # il log forense non deve mascherare l'esito del montaggio
+            pass
+
+    def _precheck_montaggio(
+        self,
+        *,
+        clip_paths: list[Path],
+        render_stats: list[dict[str, Any]],
+        audio_mix_path: Optional[Path],
+        lavoro_dir: Path,
+        testo_percorsi: Optional[list[Optional[str]]] = None,
+    ) -> dict[str, Any]:
+        """Verifica gli input del montaggio PRIMA che ffmpeg venga lanciato (P2).
+
+        Per ogni input: il contrassegno è quello scritto alla contrassegna,
+        `valida()` non trova motivi, e la doppia istantanea (byte/mtime/sha256
+        prima e dopo le misure) dimostra che nessun altro processo li sta
+        riscrivendo. Se qualcosa diverge, il montaggio **non parte**.
+        """
+        anomalie: list[str] = []
+        voci: list[dict[str, Any]] = []
+
+        snap_audio_prima = istantanea_file(audio_mix_path) if audio_mix_path else None
+        snap_prima = {str(clip): istantanea_file(clip) for clip in clip_paths}
+
+        for clip, stat in zip(clip_paths, render_stats):
+            scena = stat.get("scene_number")
+            voce: dict[str, Any] = {"scena": scena, "clip": Path(clip).name}
+            if not Path(clip).is_file():
+                anomalie.append(f"scena {scena}: clip assente ({clip})")
+                voci.append(voce)
+                continue
+            # misure (ffprobe, senza ricodifica) + contrassegno: identità del file
+            esito = scene_cache.valida(
+                Path(clip),
+                attesi_frame=int(stat.get("frame") or 0),
+                eseguibile_sha=stat.get("eseguibile_sha"),
+                decodifica=False,
+            )
+            voce["valida"] = esito["valida"]
+            voce["motivi"] = list(esito["motivi"])
+            if esito["motivi"]:
+                anomalie.append(f"scena {scena}: {', '.join(esito['motivi'])}")
+            contrassegno = esito.get("contrassegno")
+            if stat.get("contrassegno_impronta") and (
+                not isinstance(contrassegno, dict)
+                or contrassegno.get("impronta") != stat.get("contrassegno_impronta")
+            ):
+                anomalie.append(f"scena {scena}: contrassegno modificato dopo la contrassegna")
+            voce["contrassegno_impronta"] = (
+                contrassegno.get("impronta") if isinstance(contrassegno, dict) else None
+            )
+            dopo = istantanea_file(clip)
+            prima = snap_prima[str(clip)]
+            voce["sha256"] = dopo["sha256"]
+            voce["mutato_durante_la_verifica"] = (
+                prima["byte"],
+                prima["mtime_ns"],
+                prima["sha256"],
+            ) != (dopo["byte"], dopo["mtime_ns"], dopo["sha256"])
+            if voce["mutato_durante_la_verifica"]:
+                anomalie.append(
+                    f"scena {scena}: byte/mtime/sha256 cambiati durante la verifica (input mutato)"
+                )
+            voci.append(voce)
+
+        voci_testi: list[dict[str, Any]] = []
+        for indice, png in enumerate(testo_percorsi or [], start=1):
+            voce_txt: dict[str, Any] = {"indice": indice, "percorso": png}
+            if not png or not Path(png).is_file():
+                anomalie.append(f"testi: PNG assente ({png or 'non dichiarato'})")
+            else:
+                dimensione = Path(png).stat().st_size
+                voce_txt["byte"] = dimensione
+                if dimensione <= 0:
+                    anomalie.append(f"testi: PNG vuoto ({png})")
+            voci_testi.append(voce_txt)
+
+        if audio_mix_path and snap_audio_prima is not None:
+            snap_audio_dopo = istantanea_file(audio_mix_path)
+            if (
+                snap_audio_prima["byte"],
+                snap_audio_prima["mtime_ns"],
+                snap_audio_prima["sha256"],
+            ) != (
+                snap_audio_dopo["byte"],
+                snap_audio_dopo["mtime_ns"],
+                snap_audio_dopo["sha256"],
+            ):
+                anomalie.append("audio mix mutato durante la verifica degli input")
+            try:
+                from kora_studio import media_tools as _media_tools
+
+                sonda = _media_tools.probe_media(audio_mix_path)
+                durata = float((sonda.get("format") or {}).get("duration") or 0.0) or None
+            except Exception:
+                durata = None
+            snap_audio_prima["durata_sec"] = durata
+
+        ok = not anomalie
+        log_path = Path(lavoro_dir) / "montaggio_ffmpeg.log"
+        precheck = {
+            "protocollo": "kora-input-precheck/1",
+            "eseguito_utc": _ora_utc_iso(),
+            "ok": ok,
+            "anomalie": anomalie,
+            "clip": voci,
+            "testi": voci_testi,
+            "audio": snap_audio_prima,
+            "log": str(log_path),
+        }
+        self._registro_montaggio(
+            log_path,
+            {
+                "evento": "precheck_montaggio",
+                **{k: v for k, v in precheck.items() if k != "log"},
+            },
+        )
+        return precheck
+
+    def render_reel(self, *args, job_id: Optional[str] = None, **kwargs):
+        """Montaggio sotto lock di produzione (RC5.2, P4).
+
+        Avvolge l'intero ciclo del progetto (rigenerazione clip → montaggio →
+        output) in `.kora_produzione.lock`: due lavori sullo stesso progetto
+        non possono più sovrapporsi (H-D). Firma e semantica restano identiche.
+        """
+        project_dir = kwargs.get("project_dir")
+        if project_dir is None:
+            project_dir = args[4] if len(args) > 4 else None
+        if project_dir is None:
+            raise ValueError("render_reel richiede project_dir")
+        with produzione_lock(Path(project_dir), "montaggio", job_id=job_id):
+            return self._render_reel_produzione(*args, job_id=job_id, **kwargs)
+
+    def _render_reel_produzione(
         self,
         project_id: str,
         title: str,
@@ -670,6 +865,7 @@ class CinematicEditor:
         opzioni_outro: Optional[dict[str, Any]] = None,
         piano: Optional[dict[str, Any]] = None,
         piano_audio: Optional[dict[str, Any]] = None,
+        job_id: Optional[str] = None,
     ) -> dict[str, Any]:
         """Assemble full 1080x1920 25fps H.264/AAC Rec.709 MP4 with transitions, captions and editorial texts."""
         if not scenes:
@@ -824,9 +1020,13 @@ class CinematicEditor:
             cur_v = "[vfade]"
         filter_parts.append(f"{cur_v}format=yuv420p[vfinal]")
         output_mp4.parent.mkdir(parents=True, exist_ok=True)
+        # RC5.2 (P2-bis): il montaggio scrive su `.tmp/…mp4.<pid>-<ms>.tmp`; il file
+        # finale diventa visibile solo dopo la misura (rename atomico), mai prima.
+        output_tmp = percorso_tmp(output_mp4)
 
         cmd = [
             "-y",
+            "-nostdin",
             "-loglevel",
             "error",
             *inputs,
@@ -873,25 +1073,100 @@ class CinematicEditor:
             "bt709",
             "-movflags",
             "+faststart",
-            str(output_mp4),
+            "-f", "mp4",
+            str(output_tmp),
         ]
         render_started = time.perf_counter()
         montaggio_timeout = render_timeout_seconds(total_frames or expected_duration * fps)
+        precheck = self._precheck_montaggio(
+            clip_paths=clip_paths,
+            render_stats=render_stats,
+            audio_mix_path=audio_mix_path if (audio_mix_path and Path(audio_mix_path).is_file()) else None,
+            lavoro_dir=project_dir,
+            testo_percorsi=[seg.get("png") for seg in testi_segmenti],
+        )
+        if not precheck["ok"]:
+            raise scene_cache.AnomaliaInputPrecheck(
+                "Input del montaggio non validi — i file cambiano sotto KORA o non sono più lo "
+                "stesso input che ha prodotto la verifica. Anomalie: " + "; ".join(precheck["anomalie"])
+                + f". Log: {precheck['log']}"
+            )
+        proc_montaggio: Optional[subprocess.CompletedProcess] = None
         try:
-            run_ffmpeg(cmd, timeout=montaggio_timeout)
+            proc_montaggio = run_ffmpeg(cmd, timeout=montaggio_timeout)
+        except RuntimeError as exc:
+            proc_fallito = getattr(exc, "_kora_proc", None)
+            self._registro_montaggio(
+                project_dir / "montaggio_ffmpeg.log",
+                {
+                    "evento": "montaggio_fallito",
+                    "job_id": job_id or "?",
+                    "progetto": project_id,
+                    "pid": getattr(proc_fallito, "_kora_pid", None) if proc_fallito else None,
+                    "comando": ["ffmpeg", *cmd],
+                    "cwd": getattr(proc_fallito, "_kora_cwd", None) if proc_fallito else None,
+                    "env_ammesse": env_allowlist(),
+                    "avviato_utc": getattr(proc_fallito, "_kora_avviato_utc", None) if proc_fallito else None,
+                    "terminato_utc": getattr(proc_fallito, "_kora_terminato_utc", None) if proc_fallito else None,
+                    "durata_sec": getattr(proc_fallito, "_kora_durata_sec", None) if proc_fallito else None,
+                    "returncode": getattr(proc_fallito, "returncode", None) if proc_fallito else None,
+                    "segnale": descrivi_segnale(getattr(proc_fallito, "returncode", None) if proc_fallito else None),
+                    "stderr_tail": (getattr(proc_fallito, "stderr", "") or "")[-4000:] if proc_fallito else str(exc)[-4000:],
+                    "temporaneo": str(output_tmp),
+                },
+            )
+            raise
         except subprocess.TimeoutExpired as exc:
+            self._registro_montaggio(
+                project_dir / "montaggio_ffmpeg.log",
+                {
+                    "evento": "montaggio_timeout",
+                    "job_id": job_id or "?",
+                    "progetto": project_id,
+                    "pid": getattr(exc, "_kora_pid", None),
+                    "comando": ["ffmpeg", *cmd],
+                    "cwd": getattr(exc, "_kora_cwd", None),
+                    "env_ammesse": env_allowlist(),
+                    "avviato_utc": getattr(exc, "_kora_avviato_utc", None),
+                    "terminato_utc": getattr(exc, "_kora_terminato_utc", None),
+                    "durata_sec": getattr(exc, "_kora_durata_sec", None),
+                    "segnale": descrivi_segnale(None),
+                    "temporaneo": str(output_tmp),
+                },
+            )
+            # il montaggio è verso output_tmp: l'eventuale residuo .tmp resta identificabile
             raise ValueError(
                 f"Montaggio troppo lento su questa macchina: superato il limite di "
                 f"{montaggio_timeout} s per {int(total_frames or 0)} frame. "
                 "Le scene sono già in cache: premi «Riprova» per completare solo il montaggio. "
                 "Puoi anche alzare il limite con KORA_RENDER_TIMEOUT_SEC=1800 e riavviare KORA."
             ) from exc
+        if proc_montaggio is not None:
+            self._registro_montaggio(
+                project_dir / "montaggio_ffmpeg.log",
+                {
+                    "evento": "montaggio_completato",
+                    "job_id": job_id or "?",
+                    "progetto": project_id,
+                    "pid": getattr(proc_montaggio, "_kora_pid", None),
+                    "comando": ["ffmpeg", *cmd],
+                    "cwd": getattr(proc_montaggio, "_kora_cwd", None),
+                    "env_ammesse": env_allowlist(),
+                    "avviato_utc": getattr(proc_montaggio, "_kora_avviato_utc", None),
+                    "terminato_utc": getattr(proc_montaggio, "_kora_terminato_utc", None),
+                    "durata_sec": getattr(proc_montaggio, "_kora_durata_sec", None),
+                    "returncode": proc_montaggio.returncode,
+                    "segnale": descrivi_segnale(proc_montaggio.returncode),
+                    "stderr_tail": (proc_montaggio.stderr or "")[-4000:],
+                    "temporaneo": str(output_tmp),
+                },
+            )
         render_seconds = round(time.perf_counter() - render_started, 2)
 
         # 3.7.5.3 — A-RC4-07: la diagnosi non è un\'ipotesi. Si contano i fotogrammi
         # davvero decodificati nel file finale e si confrontano con il piano e con la
         # somma delle clip; il grafo effettivo del render resta su file.
-        misura_finale = scene_cache.misura_clip(output_mp4)
+        misura_finale = scene_cache.misura_clip(output_tmp)
         frame_finale = misura_finale.get("frame_decodificati")
         frame_clip = sum(int(stat.get("frame") or 0) for stat in render_stats)
         diagnosi = scene_cache.diagnosi_frame(
@@ -943,12 +1218,18 @@ class CinematicEditor:
                     "sha256": eseguibile.get("sha256"),
                     "origine": eseguibile.get("origine"),
                 },
+                "ffprobe": _eseguibile_ffprobe(),
             },
+            "input_precheck": precheck,
             "comando": {
                 "programma": "ffmpeg",
                 "argomenti": cmd,
                 "timeout_sec": montaggio_timeout,
                 "durata_sec": render_seconds,
+                "durata_sec_deprecata": True,
+                "render_wallclock_sec": render_seconds,
+                "cwd": getattr(proc_montaggio, "_kora_cwd", None) if proc_montaggio else None,
+                "stdin": "devnull",
             },
             "filtri": filter_parts,
             "ingressi": [
@@ -968,6 +1249,22 @@ class CinematicEditor:
                 f"Grafo del render: {grafo_path}. Per la sola diagnosi, rieseguire con "
                 "KORA_ACCETTA_CLIP_INCOMPLETE=1."
             )
+        # P2-bis: solo ora il file finale diventa visibile; prima esisteva al più il .tmp
+        pubblica_atomico(output_tmp, output_mp4)
+        self._registro_montaggio(
+            project_dir / "montaggio_ffmpeg.log",
+            {
+                "evento": "montaggio_pubblicato",
+                "job_id": job_id or "?",
+                "progetto": project_id,
+                "output": str(output_mp4),
+                "sha256": misura_finale.get("sha256"),
+                "byte": misura_finale.get("byte"),
+                "frame_attesi": int(total_frames),
+                "frame_decodificati": frame_finale,
+                "temporaneo_rimosso": not output_tmp.exists(),
+            },
+        )
 
         # Emit Remotion-compatible spec & TSX descriptor for interoperability
         remotion_spec_path = project_dir / "remotion_composition.json"

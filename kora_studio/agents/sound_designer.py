@@ -464,9 +464,16 @@ class SoundDesigner:
             f"alimiter=limit=0.891:attack=5:release=60[mixout]"
         )
 
+        # 3.7.0 — la presenza dello stream non basta: si misura l'energia.
+        # RC5.2 (P2-bis): il mix si scrive su `.tmp/`, si misura là dentro e solo
+        # dopo compare al suo percorso finale (rename atomico).
+        from kora_studio.media_tools import percorso_tmp, pubblica_atomico
+
+        output_tmp = percorso_tmp(output_wav)
         run_ffmpeg(
             [
                 "-y",
+                "-nostdin",
                 "-loglevel",
                 "error",
                 *inputs,
@@ -480,16 +487,17 @@ class SoundDesigner:
                 "48000",
                 "-ac",
                 "2",
-                str(output_wav),
+                "-f", "wav",
+                str(output_tmp),
             ],
             timeout=120,
         )
-
-        # 3.7.0 — la presenza dello stream non basta: si misura l'energia.
-        esito = verifica_audio(output_wav, atteso_audio=not silenzio_voluto)
+        esito = verifica_audio(output_tmp, atteso_audio=not silenzio_voluto)
         audio_plan["mix_verifica"] = esito
         if esito["stato"] == "muto" and not silenzio_voluto:
+            # il temporaneo NON pubblica: il wav finale resta quello precedente (o non esiste)
             raise MixAudioVuoto(
                 "Il mix è stato creato ma è silenzio digitale: " + esito["messaggio"]
             )
+        pubblica_atomico(output_tmp, output_wav)
         return output_wav

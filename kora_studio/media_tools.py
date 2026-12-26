@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+import contextlib
+import hashlib
 import json
 import os
+import re
 import shutil
+import socket
 import subprocess
 import sys
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -271,20 +277,289 @@ def parse_fps(rate_str: str) -> float:
     return float(rate_str)
 
 
+def _ora_utc() -> str:
+    """Marca temporale ISO-8601 in UTC, con i millisecondi."""
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
 def run_ffmpeg(args: list[str], timeout: int = 300) -> subprocess.CompletedProcess[str]:
+    """Esegue ffmpeg con la stdin isolata (RC5.2, P1) e l'esito tracciato (P3).
+
+    - ``stdin=subprocess.DEVNULL``: il figlio non può vedere la tastiera di chi lo
+      lancia (un `q` ereditato tronca il montaggio in modo pulito — il profilo
+      del difetto RC5.1);
+    - il processo registrato porta sempre ``_kora_*`` (pid, cwd, orari, durata):
+      i chiamanti che tengono il log forense (montage, mix) li usano senza
+      ri-misurare nulla;
+    - in caso di exit ≠ 0 l'eccezione RuntimeError porta ``_kora_proc`` con gli
+      stessi attributi, così il log non dipende dal ramo d'eccezione.
+    """
     ffmpeg = find_ffmpeg()
     if not ffmpeg:
         raise RuntimeError("FFmpeg non disponibile nel sistema.")
     env = os.environ.copy()
     bin_dir = str(Path(ffmpeg).parent)
     env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
-    proc = subprocess.run(
-        [ffmpeg, *args],
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        env=env,
-    )
+    avviato = _ora_utc()
+    inizio = time.perf_counter()
+    try:
+        proc = subprocess.run(
+            [ffmpeg, *args],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env=env,
+            stdin=subprocess.DEVNULL,
+        )
+    except subprocess.TimeoutExpired as exc:
+        terminato = _ora_utc()
+        exc._kora_pid = None  # il pid del figlio non sopravvive all'eccezione
+        exc._kora_cwd = os.getcwd()
+        exc._kora_avviato_utc = avviato
+        exc._kora_terminato_utc = terminato
+        exc._kora_durata_sec = round(time.perf_counter() - inizio, 3)
+        raise
+    terminato = _ora_utc()
+    proc._kora_pid = proc.pid  # type: ignore[attr-defined]
+    proc._kora_cwd = os.getcwd()  # type: ignore[attr-defined]
+    proc._kora_avviato_utc = avviato  # type: ignore[attr-defined]
+    proc._kora_terminato_utc = terminato  # type: ignore[attr-defined]
+    proc._kora_durata_sec = round(time.perf_counter() - inizio, 3)  # type: ignore[attr-defined]
     if proc.returncode != 0:
-        raise RuntimeError(f"Errore FFmpeg ({proc.returncode}): {proc.stderr[-1200:]}")
+        errore = RuntimeError(f"Errore FFmpeg ({proc.returncode}): {proc.stderr[-1200:]}")
+        errore._kora_proc = proc  # type: ignore[attr-defined]
+        errore._kora_pid = proc.pid  # type: ignore[attr-defined]
+        errore._kora_cwd = proc._kora_cwd  # type: ignore[attr-defined]
+        errore._kora_avviato_utc = proc._kora_avviato_utc  # type: ignore[attr-defined]
+        errore._kora_terminato_utc = proc._kora_terminato_utc  # type: ignore[attr-defined]
+        errore._kora_durata_sec = proc._kora_durata_sec  # type: ignore[attr-defined]
+        raise errore
     return proc
+
+
+# ------------------------------------------------------------------
+# RC5.2 (3.7.5.3+rc52-fix-processo) — ciclo di vita dei processi di produzione
+# ------------------------------------------------------------------
+
+
+def _sha256_blocchi(percorso: Path, *, blocco: int = 1024 * 1024) -> str:
+    digest = hashlib.sha256()
+    with open(percorso, "rb") as handle:
+        while True:
+            chunk = handle.read(blocco)
+            if not chunk:
+                break
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def istantanea_file(percorso: Optional[Path]) -> dict[str, Any]:
+    """byte, mtime_ns e SHA-256 di un file (una fotografia, non una speranza)."""
+    if percorso is None:
+        return {"esiste": False, "byte": None, "mtime_ns": None, "sha256": None}
+    p = Path(percorso)
+    if not p.is_file():
+        return {"esiste": False, "byte": None, "mtime_ns": None, "sha256": None}
+    stat = p.stat()
+    return {
+        "esiste": True,
+        "byte": stat.st_size,
+        "mtime_ns": stat.st_mtime_ns,
+        "sha256": _sha256_blocchi(p),
+    }
+
+
+def percorso_tmp(finale: Path) -> Path:
+    """Percorso `.tmp/<nome>.<pid>-<ms>.tmp` accanto al finale (stessa dir)."""
+    finale = Path(finale)
+    tmp_dir = finale.parent / ".tmp"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    return tmp_dir / f"{finale.name}.{os.getpid()}-{int(time.time() * 1000)}.tmp"
+
+
+def _fsync_dir(percorso: Path) -> None:
+    try:
+        fd = os.open(str(percorso), os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    except OSError:
+        return
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def pubblica_atomico(tmp: Path, finale: Path) -> Path:
+    """Rename atomico verificato: il finale compare solo con il file completo."""
+    tmp = Path(tmp)
+    finale = Path(finale)
+    if not tmp.is_file():
+        raise FileNotFoundError(f"temporaneo assente prima della pubblicazione: {tmp}")
+    os.replace(tmp, finale)
+    _fsync_dir(finale.parent)
+    return finale
+
+
+def descrivi_segnale(returncode: Optional[int]) -> str:
+    """Mappa un returncode negativo sul nome del segnale (POSIX)."""
+    if returncode is None:
+        return "TIMEOUT"
+    segnali = {
+        1: "SIGHUP", 2: "SIGINT", 3: "SIGQUIT", 6: "SIGABRT", 9: "SIGKILL",
+        13: "SIGPIPE", 14: "SIGALRM", 15: "SIGTERM", 17: "SIGCHLD", 18: "SIGCONT",
+        19: "SIGSTOP", 20: "SIGTSTP",
+    }
+    if returncode < 0:
+        return segnali.get(-returncode, f"SIG{-returncode}")
+    return "exit 0" if returncode == 0 else f"exit {returncode}"
+
+
+_SENSIBILE_NOME = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL)", re.I)
+_AMMESSE = ("PATH", "TMPDIR", "TEMP", "TMP", "LANG", "LC_ALL", "LC_CTYPE", "TERM", "TZ", "USER", "LOGNAME")
+
+
+def env_allowlist(env: Optional[dict[str, str]] = None) -> dict[str, str]:
+    """Le sole variabili che un log forense può permettersi di registrare.
+
+    PATH/TMPDIR/LANG e affini, più le ``KORA_*`` **non sensibili**: qualunque nome
+    contenente KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL viene escluso, sempre.
+    """
+    sorgente = env if env is not None else os.environ
+    varco: dict[str, str] = {}
+    for nome, valore in sorgente.items():
+        if nome in _AMMESSE:
+            varco[nome] = valore
+        elif nome.startswith("KORA_") and not _SENSIBILE_NOME.search(nome):
+            varco[nome] = valore
+    return varco
+
+
+class ProduzioneBloccata(RuntimeError):
+    """Il progetto è già in produzione altrove (RC5.2, P4)."""
+
+
+def _pid_esiste(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+_LOCK_PROFONDITA: dict[str, int] = {}
+
+
+@contextlib.contextmanager
+def produzione_lock(
+    progetto_dir: Path,
+    fase: str,
+    *,
+    job_id: Optional[str] = None,
+    timeout_sec: int = 1800,
+):
+    """Lock per-progetto sull'intero ciclo produttivo (RC5.2, P4).
+
+    - acquisizione ``O_CREAT|O_EXCL`` su ``<progetto>/.kora_produzione.lock``;
+      il file dichiara pid, hostname, job, fase e orario d'avvio;
+    - **rilascio garantito** in ``finally`` su ogni esito (successo, eccezione,
+      ``AnomaliaClipFrame``, ``TimeoutExpired``): nessun lock orfano in condizioni
+      normali;
+    - ri-entrante per lo **stesso** processo (pid+hostname): le fasi sequenziali
+      dello stesso job non si bloccano fra loro;
+    - un secondo richiedente è rifiutato con errore che nomina pid/job/fase/età
+      del detentore; lo stale esiste solo se il pid **non** esiste (o l'host
+      dichiarato è un altro) **e** l'età supera 2×``timeout_sec`` — e anche in
+      quel caso il lock **non** viene rimosso automaticamente: la rimozione è
+      decisione dell'operatore, con percorso e istruzioni nel messaggio.
+    """
+    progetto = Path(progetto_dir)
+    progetto.mkdir(parents=True, exist_ok=True)
+    lock_path = progetto / ".kora_produzione.lock"
+    chiave = str(lock_path)
+    io_corrente = (os.getpid(), socket.gethostname())
+
+    def _leggi_detentore() -> dict[str, Any]:
+        try:
+            dati = json.loads(lock_path.read_text(encoding="utf-8"))
+            return dati if isinstance(dati, dict) else {}
+        except (OSError, json.JSONDecodeError):
+            return {}
+
+    if _LOCK_PROFONDITA.get(chiave):
+        _LOCK_PROFONDITA[chiave] += 1
+        try:
+            yield lock_path
+        finally:
+            _LOCK_PROFONDITA[chiave] -= 1
+        return
+
+    avviato_utc = _ora_utc()
+    try:
+        descrittore = os.open(str(lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        detentore = _leggi_detentore()
+        pid_det = detentore.get("pid")
+        host_det = detentore.get("hostname")
+        stesso = (pid_det, host_det) == io_corrente
+        eta_sec = None
+        avviato_det = detentore.get("avviato_utc")
+        if avviato_det:
+            try:
+                eta_sec = (datetime.now(timezone.utc) - datetime.fromisoformat(avviato_det)).total_seconds()
+            except ValueError:
+                eta_sec = None
+        pid_assente = isinstance(pid_det, int) and not _pid_esiste(pid_det)
+        altro_host = bool(host_det) and host_det != io_corrente[1]
+        stale = (pid_assente or altro_host) and (eta_sec is not None and eta_sec > 2 * timeout_sec)
+        dettaglio = (
+            f"il progetto è in produzione: pid {pid_det} su {host_det}, job {detentore.get('job_id')}, "
+            f"fase {detentore.get('fase')}, avviato {avviato_det}"
+            + (f" (da {int(eta_sec)} s)" if eta_sec is not None else "")
+        )
+        if stesso:
+            raise ProduzioneBloccata(
+                f"{dettaglio}. Il lock dichiara questo stesso processo (pid {pid_det}, host {host_det}): "
+                f"un ciclo è già aperto su questo progetto in un task non annidato di questo processo. "
+                f"Chiuderlo prima di aprirne un secondo, oppure rimuovere manualmente {lock_path} "
+                f"se il ciclo è stato interrotto senza rilascio."
+            ) from None
+        elif stale:
+            raise ProduzioneBloccata(
+                f"{dettaglio}. Il lock sembra stale (pid assente o altro host, età > 2×{timeout_sec}s): "
+                f"verificare il processo; se la verifica conferma l'assenza, rimuovere manualmente "
+                f"{lock_path}. KORA non lo rimuove da solo."
+            ) from None
+        else:
+            raise ProduzioneBloccata(
+                f"{dettaglio}. Attendere la fine del lavoro o, se il processo è caduto, "
+                f"verificare prima di rimuovere {lock_path}."
+            ) from None
+    else:
+        contenuto = {
+            "pid": io_corrente[0],
+            "hostname": io_corrente[1],
+            "job_id": job_id,
+            "fase": fase,
+            "avviato_utc": avviato_utc,
+            "timeout_sec": timeout_sec,
+        }
+        try:
+            os.write(descrittore, json.dumps(contenuto, ensure_ascii=False).encode("utf-8"))
+            os.fsync(descrittore)
+        finally:
+            os.close(descrittore)
+        _fsync_dir(progetto)
+    _LOCK_PROFONDITA[chiave] = _LOCK_PROFONDITA.get(chiave, 0) + 1
+    try:
+        yield lock_path
+    finally:
+        _LOCK_PROFONDITA[chiave] = _LOCK_PROFONDITA.get(chiave, 1) - 1
+        if _LOCK_PROFONDITA[chiave] <= 0:
+            _LOCK_PROFONDITA.pop(chiave, None)
+            detentore = _leggi_detentore()
+            if (detentore.get("pid"), detentore.get("hostname")) == io_corrente:
+                try:
+                    lock_path.unlink()
+                except OSError:
+                    pass

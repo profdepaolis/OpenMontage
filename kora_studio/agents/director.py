@@ -1486,6 +1486,16 @@ class KoraDirector:
             json.dumps(registro, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
         )
 
+        # 3.7.5.3-rc52 (P6) — ri-derivazione **validata** dei riferimenti assoluti
+        # al sorgente rimasti dentro i blob del DB. Mai REPLACE cieco: backup,
+        # classificazione e riverifica per ogni colonna.
+        rideriva = self._rideriva_riferimenti_duplicato(
+            progetto_destinazione=destinazione,
+            sorgente_id=project_id,
+            nuovo_id=nuovo_id,
+            adesso=adesso,
+        )
+
         # la provenienza sta nelle preferenze della copia: revisioni e derivati non si
         # confondono con quelli del sorgente
         copia = self.get_project(nuovo_id) or {}
@@ -1496,6 +1506,8 @@ class KoraDirector:
             "revisione_sorgente": proj.get("current_version"),
             "derivati_invalidati": len(derivati_invalidati),
             "registro": str(destinazione / "derivati_invalidati.json"),
+            "riderivazione": str(destinazione / "riderivazione_riferimenti.json"),
+            "riderivati": rideriva.get("tot_riscritti"),
         }
         self.salva_preferenze(
             nuovo_id,
@@ -1510,8 +1522,245 @@ class KoraDirector:
             "titolo": nuovo_titolo,
             "derivati_invalidati": derivati_invalidati,
             "registro_derivati": str(destinazione / "derivati_invalidati.json"),
+            "riderivazione_riferimenti": str(destinazione / "riderivazione_riferimenti.json"),
+            "riderivazione": rideriva,
             "progetto": self.get_project(nuovo_id),
         }
+
+    # ------------------------------------------------------------------ #
+    # 3.7.5.3-rc52 (P6) — ri-derivazione validata dei riferimenti assoluti
+    # ------------------------------------------------------------------ #
+    #: Prefisso dei derivati prodotti dal render/export del sorgente.
+    _RC52_DERIVATI_OPERATIVI = (
+        "render_manifest.json", "manifest_core.json", "audio_mix.json",
+        "render_graph.json", "anteprima.json", "audio_mix.wav", "audio_mix.mp3",
+        "remotion_composition.json", "exports", "render", "anteprima",
+        "scene_cache", "subtitles", "hyperframes_captions", ".tmp", ".kora_produzione.lock",
+    )
+
+    @classmethod
+    def _classifica_riferimento(cls, testo: str, *, radice_sorgente: str, radice_nuova: str, radice_dati: str) -> dict[str, Any]:
+        """Classifica un singolo stringa-percorso assoluto (P6).
+
+        Nessun percorso viene riscritto senza classificazione esplicita.
+        """
+        if testo.startswith(radice_nuova):
+            return {"classe": "progetto_duplicato", "percorso": testo}
+        if testo.startswith(radice_sorgente):
+            suffisso = testo[len(radice_sorgente):].lstrip("/")
+            primo = suffisso.split("/", 1)[0] if suffisso else ""
+            if primo in cls._RC52_DERIVATI_OPERATIVI:
+                is_png = suffisso.lower().endswith((".png", ".webp", ".jpg", ".jpeg", ".bmp"))
+                sembra_maschera = any(x in suffisso.lower() for x in ("maschera", "mask", "overlay"))
+                if primo == "subtitles" and (is_png or sembra_maschera):
+                    return {"classe": "screen_text_creativo", "suffisso": suffisso}
+                return {"classe": "operativo", "suffisso": suffisso}
+            return {"classe": "sconosciuta_interno_sorgente", "suffisso": suffisso}
+        if testo.startswith(radice_dati):
+            return {"classe": "asset_condiviso", "percorso": testo}
+        return {"classe": "esterno_storico", "percorso": testo}
+
+    @staticmethod
+    def _cammina_stringhe(nodo: Any):
+        """Emette (chiave, percorso, padre, campo) di ogni stringa dell'albero JSON."""
+        if isinstance(nodo, dict):
+            for chiave, figlio in nodo.items():
+                yield from KoraDirector._cammina_stringhe(figlio)
+        elif isinstance(nodo, list):
+            for figlio in nodo:
+                yield from KoraDirector._cammina_stringhe(figlio)
+        elif isinstance(nodo, str):
+            yield nodo
+
+    def _rideriva_riferimenti_duplicato(
+        self,
+        *,
+        progetto_destinazione: Path,
+        sorgente_id: str,
+        nuovo_id: str,
+        adesso: str,
+    ) -> dict[str, Any]:
+        """P6: ri-deriva i riferimenti assoluti al sorgente rimasti nel DB.
+
+        Per ognuna delle colonne-blob (edit_plan_json, audio_plan_json,
+        preferences_json): backup `*.bak-rc52-<ts>`, classificazione di ogni
+        percorso assoluto, riscrittura a prefisso esatto **limitata alle classi
+        riscritte**, riverifica a zero residui; in caso di fallimento ripristino
+        dal backup. Gli asset condivisi non sono mai toccati (firma inclusa);
+        gli esterni_storico sono solo elencati. Se un riferimento
+        ``screen_text_creativo`` non trova il gemello nella copia, la copia
+        **non si completa**: si solleva errore con il rapporto nominato.
+        """
+        import json as _json
+        import shutil as _shutil
+
+        from kora_studio.config import DATA_DIR, PROJECTS_DIR
+
+        radice_sorgente = str(PROJECTS_DIR / sorgente_id) + "/"
+        radice_nuova = str(PROJECTS_DIR / nuovo_id) + "/"
+        radice_dati = str(DATA_DIR)
+        project_dir = Path(progetto_destinazione)
+        backup_dir = project_dir / "blob_backup"
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        ts = utcnow_iso().replace(':', '').replace('-', '').split('.')[0].replace('+', '').replace('Z', 'Z')
+
+        rapporto: dict[str, Any] = {
+            "protocollo": "kora-riderivazione-riferimenti/1",
+            "da": sorgente_id,
+            "a": nuovo_id,
+            "quando": adesso,
+            "colonna": {},
+            "tot_riscritti": 0,
+            "non_verificabili": [],
+            "asset_condivisi": [],
+            "esterni_storico": [],
+            "sconosciuti": [],
+            "progetto_duplicato": [],
+        }
+
+        colonne = ("edit_plan_json", "audio_plan_json", "preferences_json")
+        with self.db.session() as conn:
+            riga = conn.execute(
+                "SELECT edit_plan_json, audio_plan_json, preferences_json FROM projects WHERE id = ?",
+                (nuovo_id,),
+            ).fetchone()
+            if not riga:
+                raise KeyError(f"Copia {nuovo_id} non trovata subito dopo l'inserimento.")
+            testi = {c: (riga[c] or "{}") for c in colonne}
+
+        # --- backup preventivo (file-level, prima di ogni riscrittura)
+        for c, testo in testi.items():
+            (backup_dir / f"{c}.bak-rc52-{ts}.json").write_text(testo, encoding="utf-8")
+
+        dati: dict[str, Any] = {}
+        for c, testo in testi.items():
+            try:
+                dati[c] = _json.loads(testo)
+            except _json.JSONDecodeError as exc:
+                rapporto["colonna"][c] = {"errore": f"JSON non parsabile: {exc}"}
+                dati[c] = None
+
+        def _riscrive(nodo: Any, stats: dict[str, Any]) -> Any:
+            if isinstance(nodo, dict):
+                return {k: _riscrive(v, stats) for k, v in nodo.items()}
+            if isinstance(nodo, list):
+                return [_riscrive(v, stats) for v in nodo]
+            if not isinstance(nodo, str):
+                return nodo
+            if "/" not in nodo:
+                return nodo
+            classifica = cls = KoraDirector._classifica_riferimento(
+                nodo, radice_sorgente=radice_sorgente, radice_nuova=radice_nuova, radice_dati=radice_dati
+            )
+            classe = classifica["classe"]
+            if classe == "operativo":
+                stats["operativo"] += 1
+                return radice_nuova + classifica["suffisso"]
+            if classe == "screen_text_creativo":
+                gemello = project_dir / classifica["suffisso"]
+                if gemello.is_file() and gemello.stat().st_size > 0:
+                    stats["screen_text_creativo"] += 1
+                    return radice_nuova + classifica["suffisso"]
+                stats["non_verificabili"].append(str(gemello))
+                return nodo  # mai riscritto senza gemello verificato
+            if classe == "asset_condiviso":
+                percorso = classifica["percorso"]
+                firma = Path(percorso).name.startswith("kora_sonic_signature")
+                if firma:
+                    stats["firma_mai_toccata"] = True
+                stats["asset_condivisi"].append(
+                    {"percorso": percorso, "esiste": Path(percorso).is_file(), "firma": firma}
+                )
+                return nodo  # asset condiviso: mai riscritto qui
+            if classe == "esterno_storico":
+                stats["esterni_storico"].append(classifica["percorso"])
+                return nodo
+            if classe == "sconosciuta_interno_sorgente":
+                stats["sconosciuti"].append(classifica["suffisso"])
+                return nodo  # sconosciuta: mai tocca
+            if classe == "progetto_duplicato":
+                return nodo
+            return nodo
+
+        ripristina: dict[str, Any] = {}
+        for c, oggetto in dati.items():
+            if oggetto is None:
+                continue
+            stats: dict[str, Any] = {
+                "operativo": 0,
+                "screen_text_creativo": 0,
+                "firma_mai_toccata": False,
+                "asset_condivisi": [],
+                "esterni_storico": [],
+                "sconosciuti": [],
+                "non_verificabili": [],
+            }
+            nuovo_oggetto = _riscrive(oggetto, stats)
+            # riverifica a zero residui per le sole classi riscritte in blocco
+            # (operazioni). I testi creativi non verificabili restano per disegno
+            # nel blob: sono loro a far fallire esplicitamente la copia più avanti.
+            residui = sum(
+                1 for s in KoraDirector._cammina_stringhe(nuovo_oggetto) if s.startswith(radice_sorgente)
+                and KoraDirector._classifica_riferimento(
+                    s, radice_sorgente=radice_sorgente, radice_nuova=radice_nuova, radice_dati=radice_dati
+                )["classe"] == "operativo"
+            )
+            rapporto["colonna"][c] = {
+                "operativo_riscritti": stats["operativo"],
+                "screen_text_riscritti": stats["screen_text_creativo"],
+                "non_verificabili": stats["non_verificabili"],
+                "asset_condivisi": stats["asset_condivisi"],
+                "esterni_storico": stats["esterni_storico"],
+                "sconosciuti": stats["sconosciuti"],
+                "firma_mai_toccata": stats["firma_mai_toccata"],
+                "residui_operativi": residui,
+            }
+            rapporto["tot_riscritti"] += stats["operativo"] + stats["screen_text_creativo"]
+            rapporto["non_verificabili"] += stats["non_verificabili"]
+            rapporto["asset_condivisi"] += stats["asset_condivisi"]
+            rapporto["esterni_storico"] += stats["esterni_storico"]
+            rapporto["sconosciuti"] += stats["sconosciuti"]
+            try:
+                if residui:
+                    raise RuntimeError(f"zero-residuo fallito su {c}: {residui} riferimenti residui")
+                _test = _json.dumps(nuovo_oggetto, ensure_ascii=False, sort_keys=False)  # round-trip
+                _json.loads(_test)
+            except Exception as exc:
+                # rollback del singolo contenitore dal backup
+                (backup_dir / f"{c}.bak-rc52-{ts}.json").replace(backup_dir / f"{c}.restore-{ts}.json")
+                ripristina[c] = str(exc)
+                with self.db.session() as conn:
+                    conn.execute(f"UPDATE projects SET {c} = ? WHERE id = ?", (testi[c], nuovo_id))
+                continue
+            dati[c] = nuovo_oggetto
+            with self.db.session() as conn:
+                conn.execute(
+                    f"UPDATE projects SET {c} = ? WHERE id = ?",
+                    (_json.dumps(nuovo_oggetto, ensure_ascii=False), nuovo_id),
+                )
+
+        rapporto["ripristinati"] = ripristina
+        rapporto["ok"] = not rapporto["non_verificabili"] and not ripristina
+        rapporto_path = project_dir / "riderivazione_riferimenti.json"
+        rapporto_path.write_text(
+            _json.dumps(rapporto, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
+        )
+        if rapporto["non_verificabili"]:
+            # la copia non si completa: il render non partirebbe su riferimenti al sorgente
+            raise RuntimeError(
+                "Duplicazione non completata: riferimenti creativi non verificabili nella copia: "
+                + "; ".join(rapporto["non_verificabili"])
+                + f". Rapporto: {rapporto_path}. Il gemello manca perché la cartella `subtitles` è "
+                "un derivato e non viene copiata: rigenerare i sottotitoli nella copia o rimuovere "
+                "questi campi dal piano. Backup dei blob: " + str(backup_dir)
+            )
+        if ripristina:
+            raise RuntimeError(
+                "Duplicazione parziale: ripristinati i blob dal backup per: "
+                + ", ".join(ripristina)
+                + f". Rapporto: {rapporto_path}"
+            )
+        return rapporto
 
     def confronta_versioni(
         self, project_id: str, versione: int, con: Optional[int] = None

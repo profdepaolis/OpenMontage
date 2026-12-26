@@ -243,9 +243,23 @@ def diagnosi_frame(
         stadio = "montaggio"
         dettaglio = (
             f"le clip sono coerenti ({clip_i}) ma il file finale ha {finale_i} fotogrammi: "
-            f"differenza {finale_i - attesi_i}"
+            f"differenza {finale_i - attesi_i}. Cause tipiche da verificare in ordine: "
+            "(1) INPUT_CORTO — una clip rigenerata mentre il mux la leggeva (scrittura non atomica); "
+            "(2) SEGNALE — ffmpeg terminato in anticipo da un segnale gestito (SIGINT/SIGTERM) o dalla "
+            "stdin ereditata (controllare `montaggio_ffmpeg.log`: evento, pid, segnale, env_ammesse); "
+            "(3) CONCORRENZA — un secondo processo ffmpeg ha scritto sullo stesso output (controllare i lock "
+            "`.kora_produzione.lock` e `montaggio_ffmpeg.log`). La misura vale come prova, non come verdetto sulle cause."
         )
     else:
         stadio = "nessuno"
         dettaglio = f"{finale_i} fotogrammi: piano, clip e finale coincidono"
     return {"coerente": stadio == "nessuno", "stadio": stadio, "dettaglio": dettaglio, **numeri}
+
+
+class AnomaliaInputPrecheck(RuntimeError):
+    """Un input del montaggio non corrisponde più a ciò che lo ha prodotto.
+
+    RC5.2 (P2): sollevata **prima** del lancio di ffmpeg quando la verifica
+    degli input fallisce (contrassegno assente/diverso, `valida()` con motivi,
+    byte/mtime/sha256 cambiati tra le due istantanee). Il montaggio non parte.
+    """
