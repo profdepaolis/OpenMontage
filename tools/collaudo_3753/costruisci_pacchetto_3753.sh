@@ -20,6 +20,8 @@ set -uo pipefail
 
 RADICE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DEST="${1:-$RADICE/consegna_3.7.5.3}"
+mkdir -p "$DEST"
+DEST="$(cd "$DEST" && pwd)"   # assoluto: il pacchetto si costruisce in una tmp dir
 # il nome si può cambiare (es. «_rc2» per la ricostruzione dell'addendum correttivo)
 NOME="${KORA_PACCHETTO:-KORA_3.7.5.3_aggiornamento_macOS_Intel}"
 LAVORO="$(mktemp -d "${TMPDIR:-/tmp}/pkg3753.XXXXXX")"
