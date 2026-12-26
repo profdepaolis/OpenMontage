@@ -1,5 +1,7 @@
 # RC5.2 · Procedura cumulativa di collaudo Mac Intel (pacchetto 3.7.5.3+rc52-fix-processo)
 
+> **SUPERSEDED (2026-12-26):** l'unica procedura operativa supportata oggi è l'unico comando in `21_UNICO_COMANDO_COLLAUDO_MAC_INTEL_RC5.2.md` (`collaudo_mac_intel_rc52.sh`). Questo documento resta come storia del metodo (macrofasi); non è da eseguire così com'era.
+
 **Mandato:** RC5.2 §7 — «Procedura cumulativa di collaudo Mac Intel». Da eseguire **solo dopo** l'autorizzazione esplicita del PO e **solo su copia isolata**: `~/Documents/Kora Studio Light` (installazione operativa) **non viene mai toccata** da questa procedura.
 **Basi:** mandato RC5/RC5.1/RC5.2; `01_REGISTRO_ANOMALIE_RC5.2.md`; `02_MATRICE_REQUISITO_TEST_ESITO.md`; `11_RAPPORTO_COMPARATIVO_RC5.2.md`; `12_PROPOSTA_PACCHETTO_CORRETTIVO_RC5.2.md`; baseline 3.7.5.2 e `fb7b710`.
 **Terminologia:** PASS = evidenza misurata; NOT_TESTED = assente; FAIL = misurato e difforme. Mai convertire NOT_TESTED in PASS.

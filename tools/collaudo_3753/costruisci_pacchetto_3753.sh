@@ -73,6 +73,10 @@ for strumento in verifica_bash32_3753.py analisi_stadi_3753.py firma_diagnostica
                  rilocalizza_3753.py; do
   [ -f "$RADICE/tools/collaudo_3753/$strumento" ] && cp "$RADICE/tools/collaudo_3753/$strumento" "$PKG/collaudo/"
 done
+# RC5.2 — il comando unico del collaudo Mac Intel va in collaudo/ accanto agli altri
+[ -f "$RADICE/tools/collaudo_3753/collaudo_mac_intel_rc52.sh" ] \
+  && cp "$RADICE/tools/collaudo_3753/collaudo_mac_intel_rc52.sh" "$PKG/collaudo/" \
+  && chmod +x "$PKG/collaudo/collaudo_mac_intel_rc52.sh"
 chmod +x "$PKG/collaudo/verifica_bash32_3753.py" "$PKG/collaudo/analisi_stadi_3753.py" \
          "$PKG/collaudo/firma_diagnostica_3753.py" "$PKG/collaudo/rilocalizza_3753.py" 2>/dev/null
 
@@ -156,6 +160,22 @@ mai dall'installazione verificata; tutti i controlli del 3.7.5.2 restano.
 
 Codici di uscita dei tre strumenti: 0 PASS · 2 PASS con WARN (o NOT_TESTED) · 1 FAIL.
 TXT
+cat >>"$PKG/collaudo/LEGGIMI.txt" <<'RC52TXT'
+
+RC5.2 — UNICO comando di collaudo Mac Intel:
+
+    bash collaudo_mac_intel_rc52.sh --zip ~/Downloads/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2.zip
+
+Verifica il pacchetto e i prerequisiti (macOS Intel, Python 3.12.10, FFmpeg/FFprobe
+8.0.1, disco), sigilla l'installazione operativa (SHA-256 dell'albero + firma
+d7d6ebae…52b2) e la riverifica a fine collaudo, crea la copia isolata (porta 8021,
+Home dedicata, rete chiusa, credenziali escluse), installa SOLO sulla copia,
+esegue la suite completa, duplica prj_0614530f2c, esegue il render reale dalla
+pipeline normale dell'app, l'analisi indipendente per stadi, l'export del pacchetto
+Reel, il rollback nell'ambiente isolato, e infine apre il Reel per l'approvazione
+audiovisiva del Product Owner. L'installazione operativa NON viene mai toccata.
+Istruzioni complete: documenti/rc52_21_UNICO_COMANDO_COLLAUDO_MAC_INTEL_RC5.2.md
+RC52TXT
 
 # --- 3. documenti, versione, script ------------------------------------------
 # il documento che dichiara l'impronta dell'archivio resta fuori, come il .sha256

@@ -81,3 +81,28 @@ Presenti nella cartella Drive e non parte della consegna documentale RC5.2. Non 
 Il pacchetto correttivo (`12_PROPOSTA_PACCHETTO_CORRETTIVO_RC5.2.md`) è ora **implementato** sul ramo `arena/36db4987-openmontage` (commit `f238a7b`, `44cfa0e`, `7ef1e08`, `2fe1f6c`). Dettaglio, numeri di suite e limiti in **`17_IMPLEMENTAZIONE_APPLICATA_RC5.2.md`**.
 
 Questo aggiornamento **non modifica** le Sezioni A–D: l'indice Drive resta l'unico riferimento per la consegna documentale autorizzata; `17_…` è un rapporto di stato di repository, senza Drive, senza distribuzione, senza installazione sull'installazione operativa. La verifica al paragrafo §4 del `17_…` resta **NOT_TESTED** e il PASS audiovisivo richiede il collaudo Mac Intel (`13_…`) prima di qualunque consegna.
+
+## F. Consegna del pacchetto consolidato (2026-12-26) — «KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2.zip»
+
+Autorizzata dal Product Owner (mandato 2026-12-26): costruire, verificare end-to-end e
+depositare il pacchetto consolidato RC5.2 sul Drive ufficiale KORA. **Il deposito autorizza
+il collaudo Mac Intel, non la promozione in produzione.**
+
+Documenti aggiunti (tutti nel pacchetto, prefisso `rc52_`):
+
+| file | contenuto |
+|---|---|
+| `18_RELEASE_NOTES_RC5.2.md` | release notes della consegna consolidata (contenuto, vincoli, limiti, riferimenti commit) |
+| `19_REGISTRO_ANOMALIE_RESIDUE_RC5.2.md` | le 7 failure preesistenti singole + timing + lock P4 esteso + procedura manuale lock orfani |
+| `20_SPEC_JSON_3.7.5.3.md` | specifica JSON per ChatGPT aggiornata; protocollo `kora-reel/2` invariato |
+| `21_UNICO_COMANDO_COLLAUDO_MAC_INTEL_RC5.2.md` | l'unico comando di collaudo (sostituisce come ipotesi operativa il documento `13_…`) |
+
+Strumenti aggiunti: `tools/collaudo_3753/collaudo_mac_intel_rc52.sh` (Bash 3.2, in `collaudo/`
+del pacchetto; verifica prerequisiti e integrità ZIP, sigilla l'installazione operativa e la
+riverifica a fine collaudo, copia isolata porta 8021, install sulla copia, suite, duplicato
+`prj_0614530f2c`, render reale, analisi, export, rollback, apertura del Reel).
+
+Le sezioni A–E restano valide; `13_PROCEDURA_COLLAUDO_MAC_INTEL_RC5.2.md` resta nel pacchetto
+come storia (sostituita in pratica da `21_…`). L'aggiornamento operativo sulla baseline
+3.7.5.2 è **vietato** prima di: (1) collaudo Mac Intel superato, (2) approvazione audiovisiva
+esplicita del Product Owner.
