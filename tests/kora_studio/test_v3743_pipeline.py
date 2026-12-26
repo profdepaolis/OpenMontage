@@ -113,11 +113,33 @@ def test_il_montaggio_da_interfaccia_riceve_gli_argomenti_dello_studio(
         acquisito["piano"] = piano_
         return {}
 
+    # RC5.2 (P2): il precheck del montaggio pretende che gli input esistano e
+    # passino `scene_cache.valida()` PRIMA di ffmpeg; e (P2-bis) il finale
+    # viene pubblicato solo se il temporaneo esiste. La finta run_ffmpeg
+    # crea quindi l'output dichiarato in coda alla argv (argv[-1] = output_tmp).
+    (tmp_path / "finta.mp4").write_bytes(b"\x00" * 2048)
+
     monkeypatch.setattr(cinematic_editor.composizione, "segmenti_piano", finto_segmenti)
     monkeypatch.setattr(
         CinematicEditor, "_render_scene_clip", lambda self, *a, **k: (tmp_path / "finta.mp4", {"cache_hit": True})
     )
-    monkeypatch.setattr(cinematic_editor, "run_ffmpeg", lambda *a, **k: None)
+    monkeypatch.setattr(
+        cinematic_editor.scene_cache,
+        "valida",
+        lambda *a, **k: {
+            "valida": True,
+            "motivi": [],
+            "spiegazione": [],
+            "misura": {"frame_decodificati": 0},
+            "contrassegno": None,
+        },
+    )
+
+    def finto_run_ffmpeg(*args, **kwargs):
+        argv = args[0]
+        Path(argv[-1]).write_bytes(b"\x00" * 2048)
+
+    monkeypatch.setattr(cinematic_editor, "run_ffmpeg", finto_run_ffmpeg)
 
     editor = CinematicEditor.__new__(CinematicEditor)
     editor.opzioni_outro = {}
