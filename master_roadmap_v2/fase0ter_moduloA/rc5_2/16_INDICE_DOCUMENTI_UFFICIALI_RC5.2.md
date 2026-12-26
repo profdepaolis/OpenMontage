@@ -75,3 +75,9 @@ Presenti nella cartella Drive e non parte della consegna documentale RC5.2. Non 
 3. La causa radice non è dichiarata dimostrata: restano aperte le ipotesi **H-A** (terminazione gentile anticipata), **H-B** (input in transizione non atomica), **H-D** (corsa concorrente sullo stesso output). L'acquisizione forense retrospettiva (`forense/raccolta_forense_rc52.sh`, documento `15_…`) è l'unico strumento di discriminazione disponibile: esito `NOT_TESTED` legittimo, non attiva nuovi cicli di richieste al PO.
 4. I file indicizzati nella Sezione A costituiscono l'unica consegna documentale autorizzata di questa fase. Ogni altra copia (Sezione B/C) è superseded o storica.
 5. `media_tools.py` non ha un hash pubblicato nelle evidenze RC5.2: la verifica canonica resta `RC52_BACKUP_MANIFEST.txt` generato dall'installer del pacchetto (vedi `14_…`). Nessun hash è stato inventato.
+
+## E. Applicazione nel repository (2026-12-26) — NON è la consegna
+
+Il pacchetto correttivo (`12_PROPOSTA_PACCHETTO_CORRETTIVO_RC5.2.md`) è ora **implementato** sul ramo `arena/36db4987-openmontage` (commit `f238a7b`, `44cfa0e`, `7ef1e08`, `2fe1f6c`). Dettaglio, numeri di suite e limiti in **`17_IMPLEMENTAZIONE_APPLICATA_RC5.2.md`**.
+
+Questo aggiornamento **non modifica** le Sezioni A–D: l'indice Drive resta l'unico riferimento per la consegna documentale autorizzata; `17_…` è un rapporto di stato di repository, senza Drive, senza distribuzione, senza installazione sull'installazione operativa. La verifica al paragrafo §4 del `17_…` resta **NOT_TESTED** e il PASS audiovisivo richiede il collaudo Mac Intel (`13_…`) prima di qualunque consegna.
