@@ -17,8 +17,18 @@ import sys
 import tempfile
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
-FRAG = REPO / "tools" / "collaudo_3753" / "risolvi_binari_3753.sh"
+# Il file viaggia in due layout: nel repository (collaudo_tests/ -> tools/collaudo_3753/)
+# e nel pacchetto di consegna (collaudo/fixture_tests/ -> collaudo/).
+_QUI = Path(__file__).resolve().parent
+for _cand in (
+    _QUI.parent / "tools" / "collaudo_3753" / "risolvi_binari_3753.sh",  # repository
+    _QUI.parent / "risolvi_binari_3753.sh",                                     # pacchetto (collaudo/)
+):
+    if _cand.is_file():
+        FRAG = _cand
+        break
+else:
+    FRAG = _QUI.parent / "tools" / "collaudo_3753" / "risolvi_binari_3753.sh"  # segnalerà il mancante
 
 FILE_STUB = """#!/bin/bash
 ultimo=""

@@ -17,7 +17,18 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-VERIFICA = Path(__file__).resolve().parent.parent / "tools" / "collaudo_3753" / "verifica_pacchetto.py"
+# Due layout: nel repository (collaudo_tests/ -> tools/collaudo_3753/)
+# e nel pacchetto di consegna (collaudo/fixture_tests/ -> collaudo/).
+_QUI = Path(__file__).resolve().parent
+for _cand in (
+    _QUI.parent / "tools" / "collaudo_3753" / "verifica_pacchetto.py",  # repository
+    _QUI.parent / "verifica_pacchetto.py",                                     # pacchetto (collaudo/)
+):
+    if _cand.is_file():
+        VERIFICA = _cand
+        break
+else:
+    VERIFICA = _QUI.parent / "tools" / "collaudo_3753" / "verifica_pacchetto.py"  # segnalerà il mancante
 
 
 def crea_fixture(destinazione: Path, nome_radice: str = "KORA_TEST", corrompi: str | None = None) -> Path:
