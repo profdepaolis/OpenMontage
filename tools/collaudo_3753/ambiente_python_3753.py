@@ -82,17 +82,24 @@ def _crea_ambiente(base: Path, python3: str) -> tuple[str, str]:
 
 
 def candidati(radice: Path, cartella: Path | None = None, sessione: Path | None = None) -> list[tuple[str, str]]:
-    """[(percorso, origine)] nell'ordine in cui vanno provati."""
+    """[(percorso, origine)] nell'ordine in cui vanno provati.
+
+    L'interprete dell'installazione viene **prima** di KORA_COLLAUDO_PYTHON:
+    l'esportazione di HOTFIX1 (python3.12 di sistema) non conosce PyAV né i
+    moduli dell'app, e sceglierlo per primo faceva fallire il render con
+    «ModuleNotFoundError: av» (A-RC51-11). KORA_COLLAUDO_PYTHON resta come
+    preferenza dichiarata solo per gli strumenti che non eseguono l'app.
+    """
     voci: list[tuple[str, str]] = []
-    esplicito = os.environ.get("KORA_COLLAUDO_PYTHON", "").strip()
-    if esplicito:
-        voci.append((esplicito, "KORA_COLLAUDO_PYTHON"))
     if radice:
         voci.append((str(Path(radice) / ".venv" / "bin" / "python"), "radice/.venv"))
     if cartella:
         voci.append((str(Path(cartella) / ".venv" / "bin" / "python"), "cartella/.venv"))
     if sessione:
         voci.append((str(Path(sessione) / "venv" / "bin" / "python"), "sessione/venv"))
+    esplicito = os.environ.get("KORA_COLLAUDO_PYTHON", "").strip()
+    if esplicito:
+        voci.append((esplicito, "KORA_COLLAUDO_PYTHON"))
     voci.append((sys.executable, "interprete corrente"))
     voci.append(("python3", "python3 nel PATH"))
     return voci

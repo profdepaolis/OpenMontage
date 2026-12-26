@@ -256,8 +256,11 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if argomenti.crea:
+            # le evidenze non vivono solo in /tmp (A-RC51-22): la base di
+            # default e' persistente (HOME/KORA_COLLAUDO), sovrascrivibile con
+            # --base o KORA_COLLAUDO_BASE
             base = Path(argomenti.base) if argomenti.base else Path(
-                os.environ.get("KORA_COLLAUDO_BASE", "") or (Path(os.environ.get("TMPDIR", "/tmp")) / "kora_collaudo")
+                os.environ.get("KORA_COLLAUDO_BASE", "") or (Path.home() / "KORA_COLLAUDO")
             )
             dati = crea(base, Path(argomenti.radice) if argomenti.radice else None)
             print(json.dumps(dati, ensure_ascii=False, indent=2) if argomenti.json else dati["sessione"])

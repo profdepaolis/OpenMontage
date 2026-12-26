@@ -70,7 +70,7 @@ for strumento in percorsi_3753.py sessione_collaudo_3753.py ambiente_python_3753
 done
 # RC5.2 — gli strumenti che separano prodotto, collaudo e ambiente
 for strumento in verifica_bash32_3753.py analisi_stadi_3753.py firma_diagnostica_3753.py \
-                 rilocalizza_3753.py; do
+                 rilocalizza_3753.py rete_chiusa_3753.py; do
   [ -f "$RADICE/tools/collaudo_3753/$strumento" ] && cp "$RADICE/tools/collaudo_3753/$strumento" "$PKG/collaudo/"
 done
 # RC5.2 — il comando unico del collaudo Mac Intel va in collaudo/ accanto agli altri
@@ -217,6 +217,25 @@ Test fixture del verificatore in fixture_tests/ (Linux, non Mac Intel).
 Leggere: documenti/rc52_23_RAPPORTO_VERIFICHE_RELEASE_CANDIDATE.md,
 documenti/rc52_24_INDICE_BONIFICA_SSD.md, documenti/rc52_25_SPEC_JSON_3.7.5.3_RELEASE_CANDIDATE.md
 RCTXT
+cat >>"$PKG/collaudo/LEGGIMI.txt" <<'RC53TXT'
+
+CONSOLIDATA (2026-12-26) — KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate_Consolidato.zip
+
+Nasce dal collaudo tecnico reale sul Mac Intel (sessione
+KORA_COLLAUDO_20261226T213106Z_9af926). Motore invariato; correzioni a
+duplicazione, misura dei testi e collaudo:
+la copia materializza i testi creativi (subtitles/ e preview/subtitles/) con
+verifica byte per byte invece di chiedere la copia manuale; la misura dei
+testi legge gli stessi elementi che il renderer disegna; il grafo richiesto
+per tracciabilita' e' render_graph.json; l'asset firma si verifica per
+SHA-256 d7d6ebae…52b2 dentro l'installazione; il collaudo esegue le sonde di
+rete (rete_chiusa_3753.py --sonde) sulla copia e dichiara NOT_TESTED fuori
+macOS; ogni macrofase mai raggiunta si registra come NOT_TESTED, mai come
+PASS; gli avvisi del rollback si acquisiscono e si classificano. Nessun PASS
+audiovisivo dichiarato dal deposito: lo dichiara solo il Product Owner.
+Mac Intel reale: obbligatorio, non ancora superato · Linux: solo fixture.
+Leggere: documenti/rc53_01_RAPPORTO_CONSOLIDAMENTO_RC_3.7.5.3.md
+RC53TXT
 
 # --- 3. documenti, versione, script ------------------------------------------
 # il documento che dichiara l'impronta dell'archivio resta fuori, come il .sha256
@@ -241,6 +260,10 @@ done
 # RC5.2: cause radice, registro delle 18 anomalie, matrice, istruzioni, rollback
 for f in "$RADICE"/master_roadmap_v2/fase0ter_moduloA/rc5_2/[0-9][0-9]_*.md; do
   [ -f "$f" ] && cp "$f" "$PKG/documenti/rc52_$(basename "$f")"
+done
+# 3.7.5.3-consolidato: rapporto, matrice di accettazione, unico comando
+for f in "$RADICE"/master_roadmap_v2/fase0ter_moduloA/rc5_3/[0-9][0-9]_*.md; do
+  [ -f "$f" ] && cp "$f" "$PKG/documenti/rc53_$(basename "$f")"
 done
 # RC5.2 — il pacchetto non si costruisce con script incompatibili con Bash 3.2
 if [ -f "$RADICE/tools/collaudo_3753/verifica_bash32_3753.py" ]; then

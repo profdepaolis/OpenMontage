@@ -13,7 +13,7 @@
 #
 #  Uso (copia e incolla in Terminal, una sola riga):
 #
-#     bash "KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1/collaudo/collaudo_mac_intel_rc52.sh" \
+#     bash "KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1/collaudo/collaudo_mac_intel_rc52.sh"  \
 #          --zip "$HOME/Downloads/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1.zip"
 #
 #  Se il pacchetto è già estratto nella sessione di lavoro:
@@ -36,11 +36,13 @@ QUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
 
 ZIP=""
 CARTELLA="$HOME/Documents/Kora Studio Light"
-PORTA=8021
+PORTA=""
+PORTA_ESPLICITA=0
 PROGETTO="prj_0614530f2c"
 LOGO=""
-BASE="${TMPDIR:-/tmp}"
+BASE="${KORA_COLLAUDO_BASE:-$HOME/KORA_COLLAUDO}"
 SOLO_PREREQUISITI=0
+SEGNAPROCESSO=0
 F12310=0
 F810=0
 
@@ -48,7 +50,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --zip) ZIP="${2:-}"; shift 2 ;;
     --cartella) CARTELLA="${2:-}"; shift 2 ;;
-    --porta) PORTA="${2:-}"; shift 2 ;;
+    --porta) PORTA="${2:-}"; PORTA_ESPLICITA=1; shift 2 ;;
     --progetto) PROGETTO="${2:-}"; shift 2 ;;
     --logo) LOGO="${2:-}"; shift 2 ;;
     --base) BASE="${2:-}"; shift 2 ;;
@@ -148,9 +150,40 @@ print(len(out))
 ADATTA
 }
 
+FASI_FATTE=""
+segna_fase() { FASI_FATTE="$FASI_FATTE $1"; }
+segna_non_raggiunte() {
+  # ogni sessione dichiara TUTTE le macrofasi: quelle mai raggiunte sono
+  # NOT_TESTED con il motivo, non spariscono (A-RC51-24)
+  local fase
+  for fase in 1 2 3 4 5 6 7; do
+    case " $FASI_FATTE " in *" $fase "*) continue ;; esac
+    if [ -n "${SESSA:-}" ] && [ -d "${SESSA:-}/evidenze" ] && [ ! -f "${SESSA}/evidenze/macrofase_${fase}.json" ]; then
+      "$PY12" - "$SESSA/evidenze/macrofase_${fase}.json" "$fase" <<'ADATTA' 2>/dev/null || true
+import json, sys
+destinazione, fase = sys.argv[1:3]
+dati = {
+    "protocollo": "kora-collaudo-isolamento/1",
+    "macrofase": int(fase),
+    "codice_uscita": 2,
+    "conteggi": {"PASS": 0, "FAIL": 0, "WARN": 0, "NOT_TESTED": 1},
+    "prove": [{"stato": "NOT_TESTED", "prova": "Fase non raggiunta",
+               "dettaglio": "il comando si è fermato prima: vedere i log delle fasi eseguite e questo rapporto"}],
+}
+open(destinazione, "w", encoding="utf-8").write(json.dumps(dati, ensure_ascii=False, indent=2) + "\n")
+ADATTA
+    fi
+  done
+}
 chiudi() { # codice
   local codice="${1:-0}"
   if [ "$FAIL" -gt 0 ]; then codice=1; fi
+  segna_non_raggiunte
+  if [ -n "${SESSA:-}" ] && [ -d "${SESSA:-}" ]; then
+    mkdir -p "$SESSA/evidenze" 2>/dev/null
+    { printf '{\n  "protocollo": "kora-processo-collaudo/1",\n  "pid": %s,\n  "exit_code": %s,\n  "fasi_eseguite": "%s"\n}\n' "$$" "$codice" "${FASI_FATTE# }"
+    } >"$SESSA/evidenze/processo.json" 2>/dev/null || true
+  fi
   printf '\n  esiti: PASS %s · FAIL %s · WARN %s · NOT_TESTED %s\n' "$PASS" "$FAIL" "$WARN" "$NT"
   if [ "$codice" != "0" ]; then
     printf '\n  COLLAUDO NON SUPERATO. L'\''installazione operativa non è stata toccata.\n  Le evidenze sono conservate nella sessione stampata qui sopra.\n'
@@ -252,7 +285,7 @@ if [ "$SOLO_PREREQUISITI" = "1" ]; then
 fi
 
 titolo "Fase 1 — Sessione di collaudo (isolata)"
-SESSA="$("$PY12" "$QUI/sessione_collaudo_3753.py" --crea --base "$BASE" --json \
+SESSA="$("$PY12" "$QUI/sessione_collaudo_3753.py" --crea --base "$BASE" --json  \
     | "$PY12" -c 'import json,sys; print(json.load(sys.stdin)["sessione"])')"
 if [ -d "$SESSA" ]; then
   esito PASS "Sessione" "$SESSA"
@@ -262,12 +295,26 @@ else
 fi
 LOGROOT="$SESSA/log"; EVID="$SESSA/evidenze"
 mkdir -p "$LOGROOT" "$EVID"
+# porta locale libera: senza --porta esplicito il collaudo non ne fissa nessuna
+# e sceglie una porta libera, dichiarata nelle evidenze
+if [ "$PORTA_ESPLICITA" = "0" ]; then
+  PORTA="$("$PY12" - <<'ADATTA'
+import socket
+s = socket.socket()
+s.bind(("127.0.0.1", 0))
+print(s.getsockname()[1])
+s.close()
+ADATTA
+)"
+  esito PASS "Porta locale libera" "$PORTA (scelta automaticamente: nessuna porta imposta)"
+fi
+printf '%s\n' "$PORTA" >"$EVID/PORTA.txt"
 
 titolo "Fase 1b — Integrità del pacchetto (prima di tutto)"
 nano_zip_comprovato "$ZIP" "$EVID/ZIP_SHA256.txt"
 if [ -f "$ZIP.sha256" ]; then
-  ( cd "$(dirname "$ZIP")" && shasum -a 256 -c "$(basename "$ZIP.sha256")" >"$EVID/ZIP_VERIFICA_ESTERNA.txt" 2>&1 ) \
-    && esito PASS "SHA-256 esterno" "$ZIP.sha256 verificato" \
+  ( cd "$(dirname "$ZIP")" && shasum -a 256 -c "$(basename "$ZIP.sha256")" >"$EVID/ZIP_VERIFICA_ESTERNA.txt" 2>&1 )  \
+    && esito PASS "SHA-256 esterno" "$ZIP.sha256 verificato"  \
     || { esito FAIL "SHA-256 esterno" "il .sha256 non corrisponde"; chiudi 1; }
 else
   esito WARN "SHA-256 esterno" ".sha256 companion non trovato (procedo con la verifica interna)"
@@ -319,60 +366,91 @@ fi
 [ -n "$LOGO" ] && esito PASS "Logo di riferimento" "$LOGO" || esito WARN "Logo di riferimento" "non trovato: la macrofase 4 lo dichiarerà"
 
 titolo "Fase 2 — Copia isolata, percorsi riallocati, rete e credenziali escluse"
-bash "$QUI/collaudo_isolamento_3753.sh" --macro 1 --sessione "$SESSA" \
-    --installazione "$CARTELLA" --zip "$ZIP" --porta "$PORTA" --progetto "$PROGETTO" \
+bash "$QUI/collaudo_isolamento_3753.sh" --macro 1 --sessione "$SESSA"  \
+    --installazione "$CARTELLA" --zip "$ZIP" --porta "$PORTA" --progetto "$PROGETTO"  \
     ${LOGO:+--logo "$LOGO"} >"$LOGROOT/macro1.log" 2>&1
 COD1=$?
 sed 's/\x1b\[[0-9;]*m//g' "$SESSA/evidenze/macrofase_1.json" 2>/dev/null >/dev/null || true
 if [ "$COD1" -eq 0 ]; then
+  segna_fase 1
   esito PASS "Macrofase 1 (copia isolata)" "porta $PORTA · vedi $LOGROOT/macro1.log"
 else
+  segna_fase 1
   esito FAIL "Macrofase 1 (copia isolata)" "exit $COD1 · $LOGROOT/macro1.log"
   chiudi 1
 fi
 CO_PIA="$("$PY12" -c 'import json,sys; print(json.load(open(sys.argv[1])).get("copia",""))' "$SESSA/sessione.json")"
 
+titolo "Fase 2b — Rete di fatto chiusa (sonde sandbox-exec, solo macOS)"
+RETE_OUT="$EVID/rete_chiusa.json"
+"$PY12" "$QUI/rete_chiusa_3753.py" --installazione "$CO_PIA" --sonde  \
+    --python "$CO_PIA/.venv/bin/python" --out "$RETE_OUT" >"$LOGROOT/rete_chiusa.log" 2>&1
+COD_RETE=$?
+case "$COD_RETE" in
+  0) esito PASS "Rete di fatto chiusa" "la sonda sandbox non ha raggiunto il controllo locale · $RETE_OUT" ;;
+  2) esito NOT_TESTED "Rete di fatto chiusa" "sonde non eseguibili (non macOS, solo interprete di sistema o controllo non riuscito) · $RETE_OUT — le altre fasi dichiareranno NOT_TESTED, mai PASS per rete" ;;
+  *) esito FAIL "Rete di fatto chiusa" "exit $COD_RETE · $LOGROOT/rete_chiusa.log — fermarsi: la copia non si installa in un ambiente con rete raggiungibile"; chiudi 1 ;;
+esac
+
 titolo "Fase 3 — Installazione SOLO sulla copia (--no-avvio, porta $PORTA)"
-bash "$QUI/collaudo_isolamento_3753.sh" --macro 2 --sessione "$SESSA" \
+bash "$QUI/collaudo_isolamento_3753.sh" --macro 2 --sessione "$SESSA"  \
     ${ZIP:+--zip "$ZIP"} --porta "$PORTA" >"$LOGROOT/macro2.log" 2>&1
 COD2=$?
 if [ "$COD2" -eq 0 ]; then
+  segna_fase 2
   esito PASS "Macrofase 2 (installazione sulla copia)" "exit $COD2 · $LOGROOT/macro2.log"
 else
   esito FAIL "Macrofase 2 (installazione sulla copia)" "exit $COD2 · $LOGROOT/macro2.log"
+  segna_fase 2  # macrofase raggiunta, esito FAIL: le successive si registrano NOT_TESTED
   chiudi 1
 fi
 
 titolo "Fase 4 — Suite completa di release sulla copia"
-bash "$QUI/collaudo_isolamento_3753.sh" --macro 3 --sessione "$SESSA" \
+bash "$QUI/collaudo_isolamento_3753.sh" --macro 3 --sessione "$SESSA"  \
     --suite tests/kora_studio >"$LOGROOT/macro3.log" 2>&1
 COD3=$?
 if [ "$COD3" -eq 0 ]; then
+  segna_fase 3
   esito PASS "Macrofase 3 (suite tests/kora_studio)" "$(tail -1 "$LOGROOT/macro3.log" | tr -d '\033' | sed 's/\[[0-9;]*m//g' | cut -c1-140)"
 else
   esito FAIL "Macrofase 3 (suite)" "exit $COD3 · $LOGROOT/macro3.log — nessuna correzione di asserzioni è ammessa in collaudo"
+  segna_fase 3
   chiudi 1
 fi
 
 titolo "Fase 5 — Render VERO del duplicato del progetto di riferimento"
-bash "$QUI/collaudo_isolamento_3753.sh" --macro 4 --sessione "$SESSA" \
+bash "$QUI/collaudo_isolamento_3753.sh" --macro 4 --sessione "$SESSA"  \
     --progetto "$PROGETTO" ${LOGO:+--logo "$LOGO"} >"$LOGROOT/macro4.log" 2>&1
 COD4=$?
 if [ "$COD4" -eq 0 ]; then
+  segna_fase 4
   esito PASS "Macrofase 4 (render reale: duplicazione + pipeline + QC)" "$SESSA/evidenze/render_reale.json"
 else
   esito FAIL "Macrofase 4 (render reale)" "exit $COD4 · $LOGROOT/macro4.log"
+  segna_fase 4
   chiudi 1
 fi
 
 titolo "Fase 5b — Analisi indipendente e firma istituzionale nel mix"
-bash "$QUI/collaudo_isolamento_3753.sh" --macro 7 --sessione "$SESSA" \
+bash "$QUI/collaudo_isolamento_3753.sh" --macro 7 --sessione "$SESSA"  \
     --progetto "$PROGETTO" >"$LOGROOT/macro7.log" 2>&1
 COD7=$?
+NT7="$("$PY12" -c 'import json,sys
+try:
+    d = json.load(open(sys.argv[1], encoding="utf-8"))
+    print(d.get("conteggi", {}).get("NOT_TESTED", 0))
+except Exception:
+    print(-1)' "$SESSA/evidenze/analisi_stadi.json" 2>/dev/null || echo -1)"
 if [ "$COD7" -eq 0 ]; then
-  esito PASS "Macrofase 7 (analisi stadi + firma)" "$SESSA/evidenze/analisi_stadi.json"
+  segna_fase 7
+  if [ "$NT7" != "0" ] && [ "$NT7" != "-1" ]; then
+    esito NOT_TESTED "Macrofase 7 non conclusiva ($NT7 voci NOT_TESTED)" "$SESSA/evidenze/analisi_stadi.json — le voci restanti non diventano PASS"
+  else
+    esito PASS "Macrofase 7 (analisi stadi + firma)" "$SESSA/evidenze/analisi_stadi.json"
+  fi
 else
   esito FAIL "Macrofase 7 (analisi/firma)" "exit $COD7 · $LOGROOT/macro7.log"
+  segna_fase 7
   chiudi 1
 fi
 
@@ -384,7 +462,7 @@ MP4="$CO_PIA/kora_data/projects/$NUVO_ID/${NUVO_ID}_preview.mp4"
 titolo "Fase 5c — Export del pacchetto Reel dalla copia"
 if [ -n "$NUVO_ID" ] && [ -f "$MP4" ]; then
   mkdir -p "$EVID/export"
-  KORA_DATA_DIR="$CO_PIA/kora_data" KORA_DB_PATH="$CO_PIA/kora_data/kora_studio.db" HOME="$SESSA/home" \
+  KORA_DATA_DIR="$CO_PIA/kora_data" KORA_DB_PATH="$CO_PIA/kora_data/kora_studio.db" HOME="$SESSA/home"  \
   "$CO_PIA/.venv/bin/python" - "$CO_PIA" "$NUVO_ID" "$EVID/export" "$EVID/export_bundle.json" <<'ADATTA' >"$LOGROOT/export.log" 2>&1
 import json, sys
 from pathlib import Path
@@ -438,13 +516,15 @@ BACK_LIST="$("$PY12" "$QUI/sessione_collaudo_3753.py" --sessione "$SESSA" --elen
 BACK_CHOICE="$(printf '%s\n' "$BACK_LIST" | sed '/^$/d' | LC_ALL=C sort -r | head -1)"
 if [ -n "$BACK_CHOICE" ] && [ -d "$BACK_CHOICE" ]; then
   esito PASS "Backup della sessione scelto" "$(basename "$BACK_CHOICE") (l'unico sotto il controllo della sessione)"
-  bash "$QUI/collaudo_isolamento_3753.sh" --macro 5 --sessione "$SESSA" \
+  bash "$QUI/collaudo_isolamento_3753.sh" --macro 5 --sessione "$SESSA"  \
       --backup "$BACK_CHOICE" --zip "$ZIP" >"$LOGROOT/macro5.log" 2>&1
   COD5=$?
   if [ "$COD5" -eq 0 ]; then
-    esito PASS "Macrofase 5 (rollback verificato)" "exit $COD5 · $LOGROOT/macro5.log"
+    segna_fase 5
+  esito PASS "Macrofase 5 (rollback verificato)" "exit $COD5 · $LOGROOT/macro5.log"
   else
     esito FAIL "Macrofase 5 (rollback)" "exit $COD5 · $LOGROOT/macro5.log"
+    segna_fase 5
     chiudi 1
   fi
 else
@@ -453,13 +533,15 @@ else
 fi
 
 titolo "Fase 6b — Evidenze e integrità dell'installazione operativa"
-bash "$QUI/collaudo_isolamento_3753.sh" --macro 6 --sessione "$SESSA" \
+bash "$QUI/collaudo_isolamento_3753.sh" --macro 6 --sessione "$SESSA"  \
     >"$LOGROOT/macro6.log" 2>&1
 COD6=$?
 if [ "$COD6" -eq 0 ]; then
+  segna_fase 6
   esito PASS "Macrofase 6 (evidenze)" "$LOGROOT/macro6.log"
 else
   esito FAIL "Macrofase 6 (evidenze)" "exit $COD6 · $LOGROOT/macro6.log"
+  segna_fase 6
   chiudi 1
 fi
 N_FILE_FINE="$(manifesto_albero "$CARTELLA" "$EVID/ORIGINE_SHA256_TREE_FINALE.txt")"
@@ -476,14 +558,27 @@ NUOVO_FIRMA="$(shasum -a 256 "$FIRMA_MP3" 2>/dev/null | awk '{print $1}')"
 titolo "Fase 7 — INDICE delle evidenze"
 {
   printf '# Collaudo KORA Studio 3.7.5.3 — evidenze\n\n'
-  printf -- '- Sessione: `%s`\n- Pacchetto: `%s`\n- SHA-256 pacchetto: `%s`\n- Installazione operativa (non toccata): `%s`\n- Baseline: 3.7.5.2 · Porta copia: %s · Progetto duplicato: `%s`\n\n' \
+  printf -- '- Sessione: `%s`\n- Pacchetto: `%s`\n- SHA-256 pacchetto: `%s`\n- Installazione operativa (non toccata): `%s`\n- Baseline: 3.7.5.2 · Porta copia: %s · Progetto duplicato: `%s`\n\n'  \
     "$SESSA" "$ZIP" "$(awk '{print $1}' "$EVID/ZIP_SHA256.txt")" "$CARTELLA" "$PORTA" "${NUVO_ID:-n/d}"
   printf '| fase | log |\n|---|---|\n'
   for f in verifica_pacchetto macro1 macro2 macro3 macro4 macro5 macro6 macro7 export; do
     [ -f "$LOGROOT/$f.log" ] && printf '| %s | log/%s.log |\n' "$f" "$f"
   done
-  printf '\nRapporti JSON: ZIP_SHA256.txt · verifica_pacchetto.json · render_reale.json · analisi_stadi.json · revisions.json · export_bundle.json · macrofase_*.json\n'
+  printf '\nRapporti JSON:\n'
+  for f in ZIP_SHA256.txt verifica_pacchetto.json render_reale.json analisi_stadi.json \
+           revisions.json export_bundle.json firma_diagnostica.json rete_chiusa.json; do
+    [ -f "$EVID/$f" ] && printf -- '- presente: %s\n' "$f"
+  done
+  mancanti=""
+  for f in render_reale.json analisi_stadi.json revisions.json export_bundle.json; do
+    [ -f "$EVID/$f" ] || mancanti="$mancanti $f"
+  done
+  [ -n "$mancanti" ] && printf -- '- **mancanti**:%s\n' "$mancanti"
 } >"$EVID/INDICE.md"
+if grep -q 'mancanti' "$EVID/INDICE.md"; then
+  esito FAIL "Indice delle evidenze incompleto" "mancano artefatti attesi nella sessione: $EVID/INDICE.md — la corsa completa non è consegnabile"
+  chiudi 1
+fi
 esito PASS "Indice delle evidenze" "$EVID/INDICE.md"
 
 printf '\n\033[1mCollaudo Mac Intel completato: tutte le fasi sono PASS.\033[0m\n'

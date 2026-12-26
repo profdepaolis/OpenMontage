@@ -267,6 +267,8 @@ prepara_sessione() {
   CO_PIA="$(leggi "$SESSA" copia 2>/dev/null)"
   [ -n "$CO_PIA" ] || CO_PIA="$SESSA/copia/installazione"
   HOME_SESSA="$SESSA/home"
+  # interprete di base: sqlite3 (macro 2, 5, 6, 7); il render esige PyAV
+  # e lo risolve a parte in macro4 (A-RC51-11)
   [ -z "$PY" ] && PY="$("$PY3" "$QUI/ambiente_python_3753.py" --radice "$CO_PIA" --sessione "$SESSA" \
       --richiede sqlite3 --json | "$PY3" -c 'import json,sys; print(json.load(sys.stdin).get("python","") or "")')"
   [ -n "$PY" ] || { echo "nessun interprete Python utilizzabile" >&2; exit 2; }
@@ -290,18 +292,31 @@ macro2() {
     *)   esito FAIL "Installazione sulla copia" "exit $codice · ${esito_installer:-vedi log}" ;;
   esac
 
-  local registrati=0
-  local backup
-  while IFS= read -r backup; do
-    [ -n "$backup" ] || continue
-    if "$PY3" "$QUI/sessione_collaudo_3753.py" --sessione "$SESSA" --registra "$backup" >/dev/null 2>&1; then
-      registrati=$((registrati+1))
-    fi
-  done < <(find "$HOME_SESSA" -maxdepth 1 -type d -name 'KORA_backup_*' 2>/dev/null | LC_ALL=C sort)
+  registra_backup_sessione() { # conta e registra i backup nuovi della sessione
+    local trovati=0 backup
+    while IFS= read -r backup; do
+      [ -n "$backup" ] || continue
+      if "$PY3" "$QUI/sessione_collaudo_3753.py" --sessione "$SESSA" --registra "$backup" >/dev/null 2>&1; then
+        trovati=$((trovati+1))
+      fi
+    done < <(find "$HOME_SESSA" -maxdepth 1 -type d -name 'KORA_backup_*' 2>/dev/null | LC_ALL=C sort)
+    printf '%s' "$trovati"
+  }
+  local registrati; registrati="$(registra_backup_sessione)"
   if [ "$registrati" -gt 0 ]; then
     esito PASS "Backup della sessione registrati" "$registrati"
   else
     esito FAIL "Backup della sessione" "l'installer non ha creato backup nella HOME della sessione"
+  fi
+
+  # Le cause del FAIL si acquisiscono, non si deducono: nessuna migrazione
+  # viene applicata qui. L'approvazione della migrazione del progetto è un
+  # ordine scritto del Product Owner, non un passo implicito del collaudo.
+  if [ "$codice" -ne 0 ] && [ "$codice" -ne 2 ]; then
+    local dettaglio_fail; dettaglio_fail="$(sed 's/\x1b\[[0-9;]*m//g' "$SESSA/log/macro2_applica.log" | grep -E '^\s*(FAIL|   Esito)' | head -12 | sed 's/\x1b\[[0-9;]*m//g' | tr '\n' '|' | cut -c1-600)"
+    esito FAIL "Causa del FAIL (13–18 / chiusura)" "${dettaglio_fail:-nessuna riga FAIL estratta dal log — vedi $SESSA/log/macro2_applica.log}"
+    local dove_titolo; dove_titolo="$(sed 's/\x1b\[[0-9;]*m//g' "$SESSA/log/macro2_applica.log" | grep -E '^[0-9]+[ab]? ' | tail -3 | tr '\n' '|' | cut -c1-300)"
+    [ -n "$dove_titolo" ] && esito FAIL "Fasi raggiunte dall'installer" "$dove_titolo"
   fi
   chiudi 0
 }
@@ -328,6 +343,8 @@ macro3() {
   else
     esito FAIL "Suite sulla copia" "$riassunto · $junit"
   fi
+  # JUnit conservato nelle evidenze (requisito di consolidamento)
+  [ -f "$junit" ] && esito PASS "JUnit della suite conservato" "$junit" || esito NOT_TESTED "JUnit della suite" "il file $junit non è stato prodotto"
   chiudi 0
 }
 
@@ -344,7 +361,21 @@ macro4() {
                    --home "$SESSA/home" --out "$SESSA/evidenze/render_reale.json")
   [ -n "$originale" ] && argomenti+=(--db-originale "$originale")
   [ -n "$logo" ] && argomenti+=(--logo "$logo")
-  "$PY" "$QUI/collaudo_render_reale_3753.py" "${argomenti[@]}"
+  # le sonde di rete sono un rapporto: se c'è, lo strumento lo valuta
+  if [ -f "$SESSA/evidenze/rete_chiusa.json" ]; then
+    argomenti+=(--rete-json "$SESSA/evidenze/rete_chiusa.json")
+  fi
+  # interprete del render: deve saper importare PyAV. Se manca, NOT_TESTED con il
+  # percorso dichiarato, mai un render partito a metà (A-RC51-11)
+  local PY_RENDER
+  PY_RENDER="$("$PY3" "$QUI/ambiente_python_3753.py" --radice "$CO_PIA" --sessione "$SESSA" \
+      --richiede sqlite3,av --json | "$PY3" -c 'import json,sys; print(json.load(sys.stdin).get("python","") or "")')"
+  if [ -z "$PY_RENDER" ]; then
+    esito NOT_TESTED "Render reale" "nessun interprete capace di importare sqlite3 e av (PyAV): vedere ambiente_python_3753.py --radice $CO_PIA --richiede sqlite3,av"
+    chiudi 2
+  fi
+  esito PASS "Interprete del render" "$PY_RENDER"
+  "$PY_RENDER" "$QUI/collaudo_render_reale_3753.py" "${argomenti[@]}"
   local codice=$?
   case "$codice" in
     0) esito PASS "Render reale" "$SESSA/evidenze/render_reale.json" ;;
@@ -380,11 +411,80 @@ macro5() {
   env HOME="$HOME_SESSA" bash "$script" "${argomenti[@]}" >"$SESSA/log/macro5_rollback.log" 2>&1
   local codice=$?
   local esito_rollback; esito_rollback="$(sed 's/\x1b\[[0-9;]*m//g' "$SESSA/log/macro5_rollback.log" | grep -E '^   Esito:' | tail -1 | sed 's/^   Esito: //')"
+  classifica_avvisi_rollback "$SESSA/log/macro5_rollback.log" "$SESSA/evidenze/rollback_avvisi.json"
+  local n_avvisi; n_avvisi="$("$PY3" -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d.get("conteggi", {}).get("totale", 0))' "$SESSA/evidenze/rollback_avvisi.json" 2>/dev/null || echo '?')"
+  local n_da_verificare; n_da_verificare="$("$PY3" -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d.get("conteggi", {}).get("da_verificare", 0))' "$SESSA/evidenze/rollback_avvisi.json" 2>/dev/null || echo '?')"
   case "$codice" in
-    0|2) esito PASS "Rollback eseguito" "exit $codice · ${esito_rollback:-esito non stampato}" ;;
-    *)   esito FAIL "Rollback" "exit $codice · ${esito_rollback:-vedi log}" ;;
+    0) esito PASS "Rollback eseguito" "exit 0 · nessun avviso" ;;
+    2)
+      if [ "$n_da_verificare" = "0" ]; then
+        esito PASS "Rollback eseguito" "exit 2 · $n_avvisi avvisi, tutti classificati come attesi/informativi · $SESSA/evidenze/rollback_avvisi.json"
+      else
+        esito NOT_TESTED "Rollback eseguito con avvisi da verificare" "exit 2 · $n_da_verificare/$n_avvisi avvisi non classificabili come attesi: vedere $SESSA/evidenze/rollback_avvisi.json e $SESSA/log/macro5_rollback.log"
+      fi
+      ;;
+    *) esito FAIL "Rollback" "exit $codice · ${esito_rollback:-vedi log}" ;;
   esac
+  if ! "$PY3" - "$SESSA/evidenze/rollback_avvisi.json" <<'ADATTA'
+import json, sys
+try:
+    d = json.load(open(sys.argv[1], encoding="utf-8"))
+except Exception:
+    raise SystemExit(1)
+if d.get("conteggi", {}).get("righe_fail", 0):
+    raise SystemExit(2)
+ADATTA
+  then
+    esito FAIL "Rollback: righe FAIL nel log non riconosciute" "vedi $SESSA/log/macro5_rollback.log"
+  fi
   chiudi 0
+}
+
+classifica_avvisi_rollback() { # LOG JSON-OUT — acquisisce e classifica (non tace)
+  "$PY3" - "$1" "$2" <<'ADATTA'
+import json, re, sys, unicodedata
+
+log, out = sys.argv[1:3]
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+righe = []
+for grezza in open(log, encoding="utf-8", errors="replace"):
+    riga = ANSI.sub("", grezza).rstrip("\n")
+    if re.search(r"\bWARN\b", riga):
+        righe.append(riga.strip())
+ATTESO = (
+    "stabile 3.7.5 non trovato", "pip non presente", "dipendenze installate su richiesta",
+    "backend non avviato", "processo sulla porta", "processo in ascolto", "interfaccia non compilata",
+    "_next assente", "fixture dei test assenti", "dry-run non trova scene",
+    "impronta di kora_data", "impronta attuale non calcolabile",
+    "backup non contiene i dati", "firma ufficiale non trovata", ".env assente",
+    "backup nel formato di manutenzione", "avvio saltato",
+)
+classificazioni = []
+for i, riga in enumerate(righe, 1):
+    chiave = unicodedata.normalize("NFKD", riga).lower()
+    atteso = any(frammento in chiave for frammento in ATTESO)
+    classificazioni.append({
+        "n": i,
+        "riga": riga,
+        "classe": "atteso (informativo)" if atteso else "da verificare",
+        "regola": "corrispondenza esplicita con una voce informativa nota del rollback; altrimenti resta DA VERIFICARE" if atteso else "nessun pattern atteso corrispondente: non si silenzia",
+    })
+fail_righe = sum(1 for grezza in open(log, encoding="utf-8", errors="replace") if re.search(r"\bFAIL\b", ANSI.sub("", grezza)))
+dati = {
+    "protocollo": "kora-rollback-avvisi/1",
+    "log": log,
+    "avvisi": classificazioni,
+    "conteggi": {
+        "totale": len(classificazioni),
+        "attesi_informativi": sum(1 for c in classificazioni if c["classe"] == "atteso (informativo)"),
+        "da_verificare": sum(1 for c in classificazioni if c["classe"] == "da verificare"),
+        "righe_fail": fail_righe,
+    },
+    "regola": "exit 2 dell'installer significa PASS con avvisi; la sessione accetta il PASS solo se TUTTI gli avvisi sono classificati atteso/informativo; FAIL nel log o avvisi non classificabili non diventano PASS",
+}
+with open(out, "w", encoding="utf-8") as maniglia:
+    maniglia.write(json.dumps(dati, ensure_ascii=False, indent=2) + "\n")
+ADATTA
 }
 
 # ---------------------------------------------------------------- MACRO 6
@@ -458,8 +558,21 @@ print(f"{c.get('PASS',0)} PASS · {c.get('FAIL',0)} FAIL · {c.get('WARN',0)} WA
       f"{c.get('NOT_TESTED',0)} NOT_TESTED · fotogrammi {s.get('frame_misurati')}/{s.get('frame_dichiarati')}")
 ADATTA
 )"
+  local n_nt
+  n_nt="$("$PY3" -c 'import json,sys
+try:
+    d = json.load(open(sys.argv[1], encoding="utf-8"))
+except Exception:
+    print(-1); raise SystemExit
+print(d.get("conteggi", {}).get("NOT_TESTED", 0))' "$analisi" 2>/dev/null || echo -1)"
   case "$codice_analisi" in
-    0) esito PASS "Analisi per stadi" "${riassunto:-nessuna voce}" ;;
+    0)
+      if [ "$n_nt" != "0" ] && [ "$n_nt" != "-1" ]; then
+        esito NOT_TESTED "Analisi per stadi non conclusiva" "${riassunto:-nessuna voce} — $n_nt voci NOT_TESTED: nessun verdetto sulle prove rimaste indietro"
+      else
+        esito PASS "Analisi per stadi" "${riassunto:-nessuna voce}"
+      fi
+      ;;
     1) esito FAIL "Analisi per stadi" "${riassunto:-vedi log}" ;;
     *) esito NOT_TESTED "Analisi per stadi" "exit $codice_analisi · vedi log" ;;
   esac
@@ -468,7 +581,24 @@ ADATTA
   local firma mix
   firma="$(find "$CO_PIA/kora_data" -maxdepth 4 -type f \( -name 'firma*' -o -name 'signature*' \) 2>/dev/null | head -1)"
   mix="${MP4:-}"
-  [ -n "$mix" ] || mix="$(find "$CO_PIA/kora_data/projects" -maxdepth 3 -name "${progetto}_preview.mp4" 2>/dev/null | head -1)"
+  # priorità al duplicato prodotto dalla macrofase 4: l'accettazione della firma
+  # deve avvenire sul prodotto che il PO guarderà, non su quello di partenza
+  if [ -z "${mix:-}" ] && [ -f "$SESSA/evidenze/render_reale.json" ]; then
+    local erede
+    erede="$("$PY3" -c 'import json,sys
+try:
+    d = json.load(open(sys.argv[1], encoding="utf-8"))
+    print(d.get("contesto", {}).get("copia", ""))
+except Exception:
+    print("")' "$SESSA/evidenze/render_reale.json" 2>/dev/null)"
+    if [ -n "$erede" ]; then
+      mix="$(find "$CO_PIA/kora_data/projects/$erede" -maxdepth 2 -name "${erede}_preview.mp4" -print -quit 2>/dev/null)"
+    fi
+  fi
+  if [ -z "${mix:-}" ]; then
+    mix="$(find "$CO_PIA/kora_data/projects" -maxdepth 3 -name "${progetto}_preview.mp4" -print -quit 2>/dev/null)"
+    [ -n "${mix:-}" ] && esito WARN "Mix del progetto di partenza" "la firma verrà misurata su ${progetto}_preview.mp4, non sul duplicato — accettazione non conclusiva sulle misure di fase 5"
+  fi
   if [ -n "${firma:-}" ] && [ -n "${mix:-}" ] && [ -f "${mix:-}" ]; then
     "$PY3" "$QUI/firma_diagnostica_3753.py" --asset "$firma" --mp4 "$mix" \
         --progetto-cartella "$(dirname "$mix")" --out "$SESSA/evidenze/firma_diagnostica.json" \

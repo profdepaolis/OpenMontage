@@ -178,16 +178,79 @@ def _percorso_da_render(percorso: Path) -> str:
     )
 
 
+#: ruoli che il motore tipografico può disegnare (specchio di RUOLI_DISEGNABILI
+#: di kora_studio.agents.testi; il collaudo non importa l'app, la replica)
+_RUOLI_DISEGNABILI = ("titolo", "editoriale", "cta", "nota", "payoff")
+
+
+def _normalizza_contenuto(testo: object) -> str:
+    return " ".join(str(testo or "").split()).lower()
+
+
+def _testi_scena(scena: dict) -> list[tuple[str, str]]:
+    """(campo, testo) distinti per una scena, nella forma che il renderer legge.
+
+    Il 3.7.5 tiene i testi negli **elementi editoriali** (`elementi`, forma
+    migrata) e/o in `screen_texts` (specchio di compatibilità). Un singolo
+    campo piatto come in RC5.2 (`screen_text`, `testo`, ...) non è una forma
+    ammessa dal modello: da qui il conteggio "0 scene con testo" che smentiva
+    l'osservazione del PO (A-RC51-09). Le scene si contano sui testi davvero
+    disegnati, non su campi inesistenti.
+    """
+    raccolti: list[tuple[str, str]] = []
+    visti: set[str] = set()
+
+    def _aggiungi(campo: str, valore: object) -> None:
+        testo = str(valore or "").strip()
+        chiave = _normalizza_contenuto(testo)
+        if not chiave or chiave in visti:
+            return
+        visti.add(chiave)
+        raccolti.append((campo, testo[:120]))
+
+    # forma nuova: elementi editoriali (migrazione 3.7.5)
+    for elemento in scena.get("elementi") or []:
+        if not isinstance(elemento, dict):
+            continue
+        if elemento.get("attivo", True) is False:
+            continue
+        ruolo = str(elemento.get("ruolo") or "").strip().lower()
+        if ruolo and ruolo not in _RUOLI_DISEGNABILI:
+            continue
+        _aggiungi("elementi", elemento.get("testo"))
+    # specchio di compatibilità: screen_texts (lista di dict con `testo`).
+    # Se invece dichiara un ruolo fuori dal canale editoriale (es. sottotitolo),
+    # non conta: lo disegna il motore dei sottotitoli, non quello tipografico.
+    for voce in scena.get("screen_texts") or []:
+        if isinstance(voce, dict):
+            ruolo = str(voce.get("ruolo") or "").strip().lower()
+            if ruolo and ruolo not in _RUOLI_DISEGNABILI:
+                continue
+            if voce.get("attivo", True) is False:
+                continue
+            _aggiungi("screen_texts", voce.get("testo") or voce.get("text"))
+        else:
+            _aggiungi("screen_texts", voce)
+    # campi piatti di progetti molto vecchi (sola lettura, per compatibilità)
+    for campo in ("screen_text", "text", "testo", "overlay_text", "caption"):
+        _aggiungi(campo, scena.get(campo))
+    return raccolti
+
+
 def _conta_testi(scene: list[dict]) -> dict:
-    """I testi si contano su ciò che il renderer legge davvero, campo per campo."""
+    """I testi si contano su ciò che il renderer legge davvero, scena per scena."""
     con_testo, campi = [], {}
     for indice, scena in enumerate(scene):
-        for campo in ("screen_text", "text", "testo", "overlay_text", "caption"):
-            valore = str(scena.get(campo) or "").strip()
-            if valore:
-                campi[campo] = campi.get(campo, 0) + 1
-                con_testo.append({"indice": indice, "campo": campo, "testo": valore[:120]})
-                break
+        if not isinstance(scena, dict):
+            continue
+        testi = _testi_scena(scena)
+        if not testi:
+            continue
+        for campo, _ in testi:
+            campi[campo] = campi.get(campo, 0) + 1
+        con_testo.append(
+            {"indice": indice, "campo": testi[0][0], "testo": testi[0][1], "testi_distinti": len(testi)}
+        )
     return {"scene_con_testo": len(con_testo), "per_campo": campi, "testi": con_testo}
 
 
@@ -468,16 +531,12 @@ def analizza(argomenti) -> int:
         payoff[:80] if payoff else "nessun payoff nelle preferenze: la conservazione non è dimostrabile",
         "projects.preferences_json.outro_testi.payoff",
     )
-    riferimento_firma = ""
-    for candidato in (cartella / "kora_data").rglob("*") if (cartella / "kora_data").is_dir() else []:
-        if candidato.is_file() and candidato.suffix.lower() in (".mp3", ".wav", ".m4a"):
-            riferimento_firma = str(candidato)
-            break
+    riferimento_firma = _trova_firma_istituzionale(installazione)
     esiti.aggiungi(
         "PASS" if riferimento_firma else "NOT_TESTED",
-        "Traccia della firma nel progetto (A-RC51-05)",
-        riferimento_firma or "nessun asset firma nella cartella progetto",
-        "cartella progetto",
+        "Asset della firma istituzionale (A-RC51-05)",
+        riferimento_firma or "nessun asset con SHA-256 d7d6ebae… nella installazione",
+        "installazione/kora_data/brand (o radice kora_data)",
     )
 
     # --- riferimenti assoluti residui (A-RC51-02/03)
@@ -526,6 +585,7 @@ def _percorsi_assoluti_in_metadati(cartella: Path) -> list[str]:
 
 def _trova_manifest_eseguibili(installazione: Path, cartella: Path) -> str:
     candidati = [
+        cartella / "render_graph.json",
         cartella / "render_manifest.json",
         cartella / "manifest_core.json",
         cartella / "manifest_eseguibili.json",
@@ -544,14 +604,49 @@ def _trova_manifest_eseguibili(installazione: Path, cartella: Path) -> str:
     return ""
 
 
+SHA_ISTITUZIONALE = "d7d6ebae185d64c80a28b2bcfa0963357f98cb5e616d3a1e37da6e59a59852b2"
+
+
+def _trova_firma_istituzionale(installazione: Path) -> str:
+    """L'asset istituzionale si riconosce dalla sua impronta, non dal nome.
+
+    Cerca nell'installazione (sola lettura): prima `kora_data/brand` (dove
+    vive l'asset approvato), poi la radice di `kora_data` per compatibilità
+    con copie create a mano. Mai rigenerata, mai riscritta.
+    """
+    radici = [
+        installazione / "kora_data" / "brand",
+        installazione / "kora_data",
+    ]
+    for radice in radici:
+        if not radice.is_dir():
+            continue
+        for candidato in sorted(radice.rglob("*")):
+            if candidato.is_file() and candidato.suffix.lower() in (".mp3", ".wav", ".m4a"):
+                try:
+                    if sha256(candidato) == SHA_ISTITUZIONALE:
+                        return str(candidato)
+                except OSError:
+                    continue
+    return ""
+
+
 def _trova_grafo(cartella: Path) -> str:
-    for nome in ("render_graph.json", "render_state.json", "grafo_render.json"):
-        percorso = cartella / nome
-        if percorso.is_file():
-            return percorso.name
-    if cartella.is_dir():
-        for percorso in cartella.glob("*graph*.json"):
-            return percorso.name
+    """Il grafo è `render_graph.json`, scritto dal renderer. `render_state.json`
+    non è un manufatto prodotto dal motore: chiederlo produrrebbe un
+    «non trovato» falso (A-RC51-13)."""
+    percorso = cartella / "render_graph.json"
+    if percorso.is_file():
+        try:
+            dati = _json_sicuro(percorso.read_text(encoding="utf-8"), {})
+        except OSError:
+            return ""
+        if not isinstance(dati, dict) or not dati:
+            return ""
+        eseguibili = dati.get("eseguibili")
+        return f"render_graph.json · {len(dati)} chiavi" + (
+            f" · eseguibili: {sorted(eseguibili)[:3]}" if isinstance(eseguibili, dict) else ""
+        )
     return ""
 
 

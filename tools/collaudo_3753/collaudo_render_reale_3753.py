@@ -132,6 +132,92 @@ def _evidenza_rete(rapporto: Path, installazione: Path) -> tuple[str, str]:
     return "PASS", f"{len(pass_rete)} prove di rete superate nel rapporto"
 
 
+_RUOLI_DISEGNABILI = ("titolo", "editoriale", "cta", "nota", "payoff")
+
+
+def _testi_per_scena(scene: list) -> list[tuple[int, str]]:
+    """(numero scena, campo) delle scene con almeno un testo reale.
+
+    La forma canonica del 3.7.5 sono gli `elementi` editoriali (migrazione
+    3.7.5); `screen_texts` resta lo specchio di compatibilità. Contare un
+    singolo campo piatto (`screen_text`) produceva "0 scene con testo"
+    anche su progetti completi (A-RC51-09). I ruoli del canale sottotitoli
+    non contano come testo editoriale.
+    """
+    trovati: list[tuple[int, str]] = []
+    if not isinstance(scene, list):
+        return trovati
+
+    def _ha_testo(valore: object) -> bool:
+        return bool(str(valore or "").strip())
+
+    for scena in scene:
+        if not isinstance(scena, dict):
+            continue
+        numero = scena.get("scene_number") or scena.get("numero")
+        try:
+            numero = int(numero) if numero is not None else 0
+        except (TypeError, ValueError):
+            numero = 0
+        trovato = ""
+        for elemento in scena.get("elementi") or []:
+            if not isinstance(elemento, dict):
+                continue
+            if elemento.get("attivo", True) is False:
+                continue
+            ruolo = str(elemento.get("ruolo") or "").strip().lower()
+            if ruolo and ruolo not in _RUOLI_DISEGNABILI:
+                continue
+            if _ha_testo(elemento.get("testo")):
+                trovato = "elementi"
+                break
+        if not trovato:
+            for voce in scena.get("screen_texts") or []:
+                if isinstance(voce, dict):
+                    ruolo = str(voce.get("ruolo") or "").strip().lower()
+                    if ruolo and ruolo not in _RUOLI_DISEGNABILI:
+                        continue
+                    if voce.get("attivo", True) is False:
+                        continue
+                    if _ha_testo(voce.get("testo") or voce.get("text")):
+                        trovato = "screen_texts"
+                        break
+                elif _ha_testo(voce):
+                    trovato = "screen_texts"
+                    break
+        if not trovato:
+            for campo in ("screen_text", "text", "testo", "overlay_text", "caption"):
+                if _ha_testo(scena.get(campo)):
+                    trovato = campo
+                    break
+        if trovato:
+            trovati.append((numero, trovato))
+    return trovati
+
+
+_ESTENSIONI_FIRMA = (".mp3", ".wav", ".m4a")
+
+
+def _trova_firma_istituzionale(installazione: Path, attesa: str) -> str:
+    """L'asset istituzionale si riconosce dalla sua impronta, non dal nome.
+
+    Cerca nell'installazione (sola lettura): prima `kora_data/brand` (dove
+    l'asset approvato vive), poi la radice di `kora_data`. Mai rigenerato,
+    mai riscritto, mai dedotto da nomi di file.
+    """
+    for radice in (installazione / "kora_data" / "brand", installazione / "kora_data"):
+        if not radice.is_dir():
+            continue
+        for candidato in sorted(radice.rglob("*")):
+            if candidato.is_file() and candidato.suffix.lower() in _ESTENSIONI_FIRMA:
+                try:
+                    if sha256(candidato) == attesa:
+                        return str(candidato)
+                except OSError:
+                    continue
+    return ""
+
+
 def impronta_albero(cartella: Path) -> str:
     impronta = hashlib.sha256()
     if not cartella.exists():
@@ -402,11 +488,15 @@ def collauda(argomenti) -> int:
     # 5. testi e logo
     copia_progetto = direttore.get_project(nuovo_id) or {}
     scene = copia_progetto.get("storyboard") or []
-    testi = [scena for scena in scene if str(scena.get("screen_text") or "").strip()]
-    if len(testi) == 5:
-        esiti.pass_("Testi attivi", "5 scene con testo")
+    testi_per_scena = _testi_per_scena(scene)
+    n_scene_testo = len(testi_per_scena)
+    dettaglio_testi = ", ".join(f"scena {numero}: {campo}" for numero, campo in testi_per_scena)
+    if n_scene_testo == 5:
+        esiti.pass_("Testi attivi", f"5 scene con testo ({dettaglio_testi})")
+    elif n_scene_testo:
+        esiti.fail("Testi attivi", f"{n_scene_testo} scene con testo, attese 5 ({dettaglio_testi})")
     else:
-        esiti.fail("Testi attivi", f"{len(testi)} scene con testo, attese 5")
+        esiti.fail("Testi attivi", "0 scene con testo, attese 5")
     preferenze = copia_progetto.get("preferences") or {}
     logo_attivo = bool(
         (preferenze.get("outro_testi") or {}).get("logo")
@@ -423,45 +513,60 @@ def collauda(argomenti) -> int:
         from kora_studio.core import firma_resolver
 
         attesa_firma = getattr(firma_resolver, "SHA_ISTITUZIONALE", "")
-    except Exception:  # noqa: BLE001
+        dettaglio_eccezione = ""
+    except Exception as errore:  # noqa: BLE001
         attesa_firma = ""
+        dettaglio_eccezione = f"{type(errore).__name__}: {errore}"[:280]
+    installazione_p = Path(contesto["installazione"])
     if attesa_firma:
-        trovata = ""
-        for candidato in (cartella_progetto / "kora_data").rglob("*"):
-            if candidato.is_file() and sha256(candidato) == attesa_firma:
-                trovata = str(candidato)
-                break
+        trovata = _trova_firma_istituzionale(installazione_p, attesa_firma)
         if trovata:
-            esiti.pass_("Firma vocale istituzionale", f"{Path(trovata).name} · {attesa_firma[:12]}…")
-        else:
-            esiti.non_provato(
+            contesto["firma_istituzionale"] = trovata
+            esiti.pass_(
                 "Firma vocale istituzionale",
-                f"nessun file con SHA-256 {attesa_firma[:12]}… nel progetto: verifica manuale (R12)",
+                f"{Path(trovata).name} · {attesa_firma[:12]}… · {trovata}",
+            )
+        else:
+            esiti.fail(
+                "Firma vocale istituzionale",
+                f"nessun asset con SHA-256 {attesa_firma[:12]}… in {installazione_p / 'kora_data'}: "
+                "l'asset istituzionale è obbligatorio e non può essere rigenerato qui",
             )
     else:
-        esiti.non_provato("Firma vocale istituzionale", "SHA_ISTITUZIONALE non dichiarato")
+        esiti.non_provato(
+            "Firma vocale istituzionale",
+            f"firma_resolver non importabile dall'interprete del collaudo ({dettaglio_eccezione}): "
+            f"usare l'interprete dell'installazione ({contesto.get('interprete') or '…/.venv/bin/python'})",
+        )
 
-    # 7. tracciabilità FFmpeg e grafo
-    manifest = cartella_progetto / "manifest_eseguibili.json"
-    if not manifest.is_file():
-        candidati = list((Path(contesto["installazione"]) / "tools").rglob("manifest*.json"))
-        manifest = candidati[0] if candidati else manifest
-    if manifest.is_file():
+    # 7. tracciabilità FFmpeg e grafo: il renderer scrive render_graph.json,
+    # che contiene la voce `eseguibili` (ffmpeg/ffprobe, percorso, versione, sha256).
+    grafo = cartella_progetto / "render_graph.json"
+    if grafo.is_file():
         try:
-            dati = json.loads(manifest.read_text(encoding="utf-8"))
-            voci = dati.get("eseguibili") or dati.get("strumenti") or dati
-            esiti.pass_("Tracciabilità FFmpeg", f"{manifest.name} · {len(voci)} voci")
-            contesto["manifest_eseguibili"] = str(manifest)
-        except Exception as errore:  # noqa: BLE001
-            esiti.warn("Manifest eseguibili illeggibile", str(errore)[:200])
+            dati_grafo = json.loads(grafo.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as errore:
+            dati_grafo = None
+            esiti.warn("Grafo del render illeggibile", str(errore)[:200])
+        if isinstance(dati_grafo, dict):
+            esiti.pass_("Grafo del render", f"render_graph.json · {len(dati_grafo)} chiavi")
+            contesto["grafo_render"] = str(grafo)
+            eseguibili = dati_grafo.get("eseguibili") if isinstance(dati_grafo.get("eseguibili"), dict) else {}
+            voci_ok = []
+            for chiave in ("voce", "ffprobe"):
+                voce = eseguibili.get(chiave)
+                if isinstance(voce, dict) and voce.get("sha256") and voce.get("versione"):
+                    voci_ok.append(f"{chiave} {voce.get('versione')} ({str(voce.get('sha256'))[:12]}…)")
+            if voci_ok:
+                esiti.pass_("Tracciabilità FFmpeg", f"render_graph.json · {' · '.join(voci_ok)}")
+                contesto["manifest_eseguibili"] = str(grafo)
+            elif eseguibili:
+                esiti.warn("Tracciabilità FFmpeg", "render_graph.json senza sha256/versione in eseguibili")
+            else:
+                esiti.warn("Tracciabilità FFmpeg", "render_graph.json senza voce eseguibili")
     else:
-        esiti.warn("Manifest eseguibili", "non trovato: la tracciabilità FFmpeg resta da verificare")
-
-    traccia = cartella_progetto / "render_state.json"
-    if traccia.is_file():
-        esiti.pass_("Grafo del render", traccia.name)
-    else:
-        esiti.warn("Grafo del render", "render_state.json non presente nella cartella del progetto")
+        esiti.warn("Grafo del render", "render_graph.json non presente: il render non ha completato il suo protocollo")
+        esiti.warn("Tracciabilità FFmpeg", "nessun render_graph.json da cui leggere le impronte degli eseguibili")
 
     # 8. QC, manifest e revisioni
     qc = copia_progetto.get("qc_report") or {}

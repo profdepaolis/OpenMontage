@@ -1578,10 +1578,21 @@ class KoraDirector:
         if testo.startswith(radice_sorgente):
             suffisso = testo[len(radice_sorgente):].lstrip("/")
             primo = suffisso.split("/", 1)[0] if suffisso else ""
+            parti = suffisso.split("/", 2)
+            immagine = suffisso.lower().endswith((".png", ".webp", ".jpg", ".jpeg", ".bmp"))
+            # preview/subtitles/<file>: i testi creativi impaginati dalla preview
+            # vivono li'; la classificazione li riconosce come creativi sotto
+            # `preview/`, non come riferimenti sconosciuti (A-RC3-B)
+            if (
+                primo == "preview"
+                and len(parti) >= 2
+                and parti[1] == "subtitles"
+                and immagine
+            ):
+                return {"classe": "screen_text_creativo", "suffisso": suffisso}
             if primo in cls._RC52_DERIVATI_OPERATIVI:
-                is_png = suffisso.lower().endswith((".png", ".webp", ".jpg", ".jpeg", ".bmp"))
                 sembra_maschera = any(x in suffisso.lower() for x in ("maschera", "mask", "overlay"))
-                if primo == "subtitles" and (is_png or sembra_maschera):
+                if primo == "subtitles" and immagine:
                     return {"classe": "screen_text_creativo", "suffisso": suffisso}
                 return {"classe": "operativo", "suffisso": suffisso}
             return {"classe": "sconosciuta_interno_sorgente", "suffisso": suffisso}
@@ -1645,6 +1656,7 @@ class KoraDirector:
             "esterni_storico": [],
             "sconosciuti": [],
             "progetto_duplicato": [],
+            "creativi_copiati": [],
         }
 
         colonne = ("edit_plan_json", "audio_plan_json", "preferences_json")
@@ -1686,10 +1698,54 @@ class KoraDirector:
                 stats["operativo"] += 1
                 return radice_nuova + classifica["suffisso"]
             if classe == "screen_text_creativo":
-                gemello = project_dir / classifica["suffisso"]
+                suffisso = classifica["suffisso"]
+                gemello = project_dir / suffisso
                 if gemello.is_file() and gemello.stat().st_size > 0:
                     stats["screen_text_creativo"] += 1
-                    return radice_nuova + classifica["suffisso"]
+                    return radice_nuova + suffisso
+                # A-RC3-B: il gemello si puo' materializzare dal sorgente in modo
+                # automatico e verificabile: si copia il file creativo (testi
+                # impaginati dalla preview o dal render) figlia della cartella
+                # progetto, senza mai toccare fuori dalla copia.
+                sorgente_file = Path(radice_sorgente + suffisso)
+                try:
+                    sorgente_file = sorgente_file.resolve()
+                    dentro_sorgente = str(sorgente_file).startswith(str(Path(radice_sorgente.rstrip("/")).resolve()))
+                except OSError:
+                    dentro_sorgente = False
+                if (
+                    dentro_sorgente
+                    and sorgente_file.is_file()
+                    and sorgente_file.stat().st_size > 0
+                    and suffisso.lower().endswith((".png", ".webp", ".jpg", ".jpeg", ".bmp"))
+                ):
+                    try:
+                        gemello.parent.mkdir(parents=True, exist_ok=True)
+                        _shutil.copy2(sorgente_file, gemello)
+                        import hashlib as _hashlib
+
+                        def _impronta(p: Path) -> str:
+                            h = _hashlib.sha256()
+                            with open(p, "rb") as maniglia:
+                                for blocco in iter(lambda: maniglia.read(1 << 20), b""):
+                                    h.update(blocco)
+                            return h.hexdigest()
+
+                        if gemello.is_file() and gemello.stat().st_size == sorgente_file.stat().st_size \
+                                and _impronta(gemello) == _impronta(sorgente_file):
+                            stats["screen_text_creativo"] += 1
+                            stats["creativi_copiati"].append(
+                                {
+                                    "da": str(sorgente_file),
+                                    "a": str(gemello),
+                                    "byte": gemello.stat().st_size,
+                                    "sha256": _impronta(gemello),
+                                }
+                            )
+                            return radice_nuova + suffisso
+                        gemello.unlink(missing_ok=True)
+                    except OSError:
+                        pass
                 stats["non_verificabili"].append(str(gemello))
                 return nodo  # mai riscritto senza gemello verificato
             if classe == "asset_condiviso":
@@ -1723,6 +1779,7 @@ class KoraDirector:
                 "esterni_storico": [],
                 "sconosciuti": [],
                 "non_verificabili": [],
+                "creativi_copiati": [],
             }
             nuovo_oggetto = _riscrive(oggetto, stats)
             # riverifica a zero residui per le sole classi riscritte in blocco
@@ -1737,6 +1794,7 @@ class KoraDirector:
             rapporto["colonna"][c] = {
                 "operativo_riscritti": stats["operativo"],
                 "screen_text_riscritti": stats["screen_text_creativo"],
+                "creativi_copiati": stats["creativi_copiati"],
                 "non_verificabili": stats["non_verificabili"],
                 "asset_condivisi": stats["asset_condivisi"],
                 "esterni_storico": stats["esterni_storico"],
@@ -1745,6 +1803,7 @@ class KoraDirector:
                 "residui_operativi": residui,
             }
             rapporto["tot_riscritti"] += stats["operativo"] + stats["screen_text_creativo"]
+            rapporto["creativi_copiati"] += stats["creativi_copiati"]
             rapporto["non_verificabili"] += stats["non_verificabili"]
             rapporto["asset_condivisi"] += stats["asset_condivisi"]
             rapporto["esterni_storico"] += stats["esterni_storico"]
