@@ -1,0 +1,30 @@
+{
+  "protocollo": "kora-verifica-pacchetto/1",
+  "pacchetto": "KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1.zip",
+  "sha256_pacchetto": "e7f746a1aaf98cb0c38d6e0731a4adb81d0d52b15e44a1bdaa14be1914b4610d",
+  "byte": 4298015,
+  "voci_archivio": 1224,
+  "cartella_radice": "KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1",
+  "manifest": {
+    "presente": true,
+    "ok": true,
+    "righe": 1123,
+    "errori": []
+  },
+  "somme": {
+    "presente": true,
+    "ok": true,
+    "righe": 1122,
+    "errori": []
+  },
+  "commit": {
+    "ok": true,
+    "commit": "HEAD",
+    "file_nel_pacchetto": 1045,
+    "identici": 1045,
+    "diversi": [],
+    "non_nel_commit": [],
+    "esclusi_per_progetto": 2641
+  },
+  "ok": true
+}
