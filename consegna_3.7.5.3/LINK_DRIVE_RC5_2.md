@@ -1,77 +1,79 @@
-# Materiali depositati — KORA Studio 3.7.5.3 RC5.2 (consegna consolidata)
+# Materiali depositati — KORA Studio 3.7.5.3 RC5.2 + HOTFIX1 (consegna consolidata)
 
 Cartella Drive ufficiale: `1eFLI_WOkdm7lKhW2llsBxxPKZ_G_i6E2`
 Cartella di questa consegna: `RC5.2 — 3.7.5.3 (2026-12-26)` — `1QUHwbQgf6Drfkpx8EAbzNOTVxFuRycpo`
 <https://drive.google.com/drive/folders/1QUHwbQgf6Drfkpx8EAbzNOTVxFuRycpo>
 
-Data: 26 dicembre 2026 · **Motore applicativo:** commit `2fe1f6c` (P1–P8 applicati) · **Distribuzione (pacchetto):** commit `00117a2` · ramo `arena/36db4987-openmontage` (pushato)
-Base operativa: 3.7.5.2 · Baseline intatta · firma istituzionale SHA-256 `d7d6ebae185d64c80a28b2bcfa0963357f98cb5e616d3a1e37da6e59a59852b2` non toccata.
-
 **Questa consegna autorizza il collaudo Mac Intel — NON la promozione in produzione.**
 Nessun PASS audiovisivo è dichiarato qui.
 
-## Da scaricare per il collaudo (unico comando)
+## A. HOTFIX1 (16:59 UTC, 2026-12-26) — pacchetto ufficiale corrente
 
-| File | ID Drive | Cos'è |
+La consegna RC5.2 (sotto) resta depositata; per il collaudo si usa **HOTFIX1**, che
+corregge esclusivamente il validatore FFmpeg/FFprobe (vedi
+`documenti/rc52_22_HOTFIX1_VALIDATORE_FFMPEG_RC5.2.md`). Motore P1–P8 invariato.
+
+| File | ID Drive | Dettagli |
 |---|---|---|
-| `KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2.zip` | `1QVUQ6wKVwAttXf9vho1YfRNc94UdesT_` | pacchetto completo (4 266 877 byte, 1221 voci, 1119 file nel manifesto) — SHA-256 `81fc4cfa6622a8012fd9741b0ef58f2c81f9e2e2de61194eec2c46ac51823854` |
-| `KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2.zip.sha256` | `1aBpMgMhTVxL-l50Pqwitpb6OJ-pgW6O6` | la stessa impronta, verificabile con `shasum -a 256 -c` |
-| `aggiorna_kora_3.7.5.3.sh` | _non depositato — limite di caricamento Arena (da caricare in un giro seguente)_ | installer/updater da solo (identico a quello dentro lo ZIP; md5 `13bdba7f1e6c35b36c82d87e710fda8c`) |
-| `verifica_pacchetto_RC5_2.json` | _non depositato — limite di caricamento Arena (da caricare in un giro seguente)_ | esito di `verifica_pacchetto.py` sullo ZIP: `"ok": true`, `app/` 1044/1044 identici a HEAD, commit `00117a2` accettato |
+| `KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1.zip` | `1scEhZbizkcApwkTEe32nnoMIkzWzHMqI` | <https://drive.google.com/file/d/1scEhZbizkcApwkTEe32nnoMIkzWzHMqI/view?usp=drivesdk> · SHA-256 `e7f746a1aaf98cb0c38d6e0731a4adb81d0d52b15e44a1bdaa14be1914b4610d` · 4 298 015 byte · commit motore **`0f7b3c0`** |
+| `KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1.zip.sha256` | `1Rs6Nw5kCGbaEbmZ-tOwxm3KqTp2pvXyy` | companion `.sha256` |
+| `verifica_pacchetto_HOTFIX1.json` | `1rQg5IgmHgd-UprNWDr869YH8e5h8RSuQ` | manifesto ok · SHA256SUMS 1122/1122 · `app/` **1045/1045 identici a HEAD** (2641 esclusi per progetto) |
+| `aggiorna_kora_3.7.5.3.sh` | `1ZZz10R1ithlD5uM9QMJ-kZDrjCL4UGDt` | installer invariato dall'hotfix (identico alla copia nello ZIP) |
 
-Dentro lo ZIP (prefisso `KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2/`): `app/` con il codice
-(interfaccia **già compilata**, test, strumenti), `collaudo/` con gli strumenti 3752/3753/RC5.x
-e l'**unico comando** `collaudo_mac_intel_rc52.sh`, `documenti/` con Fase 0 → Modulo A → RC4/RC5/
-RC5.1/RC5.2 (`00`–`21`, prefisso `rc52_`), `VERSIONE` = 3.7.5.3, `SHA256SUMS` (1119) e
-`MANIFEST_SHA256.md` (1120 con il conteggio), `aggiorna_kora_3.7.5.3.sh`.
+Verifica: estrazione fresca → SHA256SUMS **0 errori** ·
+`verifica_pacchetto.py --zip` → **ok:true** · MANIFEST cita `0f7b3c0` · Bash 3.2
+**23 script nel pacchetto, nessuna violazione** (58 nell'intero albero di lavoro).
 
-## Come verificare il pacchetto (una riga)
+`app/` vs pacchetto RC5.2: differiscono SOLO in `tools/collaudo_3753/`
+(`risolvi_binari_3753.sh` aggiunto; `collaudo_mac_intel_rc52.sh`,
+`collaudo_isolamento_3753.sh`, `costruisci_pacchetto_3753.sh`,
+`verifica_bash32_3753.py` modificati). `kora_studio/`, `lib/`, `pipeline_defs/`,
+`schemas/`, `skills/`, `styles/`, `tests/` e i file di radice del pacchetto:
+**byte-identici** (git diff `00117a2..HEAD`, verificato).
+
+## B. Pacchetto RC5.2 originale (depositato in precedenza, superseded dal collaudo)
+
+| File | ID Drive | Dettagli |
+|---|---|---|
+| `KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2.zip` | `1QVUQ6wKVwAttXf9vho1YfRNc94UdesT_` | SHA-256 `81fc4cfa6622a8012fd9741b0ef58f2c81f9e2e2de61194eec2c46ac51823854` · 4 266 877 byte · motore distribuzione `00117a2` |
+| `KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2.zip.sha256` | `1aBpMgMhTVxL-l50Pqwitpb6OJ-pgW6O6` | companion `.sha256` |
+| `verifica_pacchetto_RC5_2.json` | `1TImcNk2fe0kPcrJVUJ1W98heaRYcYulr` | manifesto ok · `app/` 1044/1044 identici a HEAD |
+
+Nota storica: la Fase 0 del collaudo RC5.2 si è fermata per un difetto del validatore
+(falso FAIL con `8.0.1-tessus`). HOTFIX1 ne è la correzione. **Per il collaudo usare
+HOTFIX1.**
+
+## C. Unico comando di collaudo (HOTFIX1) — da incollare in Terminal sul Mac Intel
+
+Lo ZIP va scaricato in `~/Downloads`. Il comando verifica la SHA-256 **prima**
+dell'estrazione, estrae in una directory nuova e lascia al collaudo la selezione
+automatica dei binari FFmpeg/FFprobe conformi (nessun intervento manuale):
 
 ```bash
-mkdir -p "$HOME/KORA_verifica_RC5_2" && cd "$HOME/KORA_verifica_RC5_2" && \
-unzip -oq "$HOME/Downloads/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2.zip" && \
-python3 "KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2/collaudo/verifica_pacchetto.py" \
-  --zip "$HOME/Downloads/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2.zip"
+cd "$HOME/Downloads" && \
+printf '%s  %s\n' "e7f746a1aaf98cb0c38d6e0731a4adb81d0d52b15e44a1bdaa14be1914b4610d" "KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1.zip" > KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1.zip.sha256 && \
+shasum -a 256 -c KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1.zip.sha256 && \
+HOTFIX1_DIR="$HOME/Downloads/KORA_HOTFIX1_$(date +%Y%m%d-%H%M%S)" && mkdir -p "$HOTFIX1_DIR" && \
+unzip -oq "$HOME/Downloads/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1.zip" -d "$HOTFIX1_DIR" && \
+bash "$HOTFIX1_DIR/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1/collaudo/collaudo_mac_intel_rc52.sh" \
+  --zip "$HOME/Downloads/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1.zip"
 ```
 
-## Come collaudare sul Mac Intel (unico comando, da incollare in Terminal)
+Ambiente atteso: **Mac Intel x86_64** · Terminal (Bash 3.2) · **Python 3.12.10**
+(python.org) · **FFmpeg/FFprobe 8.0.1-tessus x86_64** — tipicamente già presenti in
+`~/Documents/Kora Studio Light/.venv/bin/` (collegamenti verso
+`~/Library/Python/3.9/bin/`); il validatore li risolve da solo. ≥ 10 Gi liberi ·
+nessun processo KORA/ffmpeg attivo.
 
-```bash
-cd "$HOME/Downloads" && rm -rf KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2 && \
-unzip -oq KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2.zip && \
-bash "KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2/collaudo/collaudo_mac_intel_rc52.sh" \
-  --zip "$HOME/Downloads/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2.zip"
-```
+Il collaudo lavora su una **copia isolata** (porta 8021); l'installazione operativa
+(`~/Documents/Kora Studio Light`, 3.7.5.2, porta 8020) non viene toccata e il suo
+sigillo SHA-256 viene riverificato alla fine. A fine collaudo viene aperto il Reel
+duplicato (`prj_0614530f2c`) per l'approvazione audiovisiva del Product Owner.
 
-Ambiente atteso: **Mac Intel x86_64** · **Python 3.12.10** (python.org) ·
-**FFmpeg/FFprobe 8.0.1** · ≥ 10 Gi liberi. Il comando: verifica prerequisiti e integrità
-dello ZIP; **sigilla** l'installazione operativa (`~/Documents/Kora Studio Light`, 3.7.5.2,
-porta 8020) con un SHA-256 completo e la **riverifica a fine collaudo**; lavora solo su una
-copia isolata (porta **8021**, HOME dedicata, rete chiusa, credenziali escluse); installa
-solo sulla copia; esegue la suite completa; duplica `prj_0614530f2c`; esegue il render reale
-dalla pipeline normale dell'app; analisi indipendente per stadi (PyAV); export del pacchetto
-Reel; rollback nell'ambiente isolato; infine **apre il Reel** per l'approvazione audiovisiva
-del Product Owner. L'installazione operativa **non viene mai toccata**.
+## D. Ancora vietato (come prima)
 
-## Anomalie residue e impatto (per il collaudo)
-
-| voce | impatto | dove |
-|---|---|---|
-| 7 failure preesistenti (ambientali) singolarmente elencate | bloccano il collaudo se rosse sul Mac pinnato; nessun impatto noto sul prodotto | `documenti/rc52_19_REGISTRO_ANOMALIE_RESIDUE_RC5.2.md` §1 |
-| `test_un_progetto_in_produzione_non_si_puo_cestinare` timing-dipendente | flaky sotto pressione disco | idem §2 |
-| Lock P4 esteso (anteprime/export/duplicazione) | novità; coperto dalla Fase 5 del comando unico | idem §3 |
-| Lock orfani: rimozione manuale vietata | procedura manuale documentata | idem §3 |
-| Causa radice troncamento (H-A/H-B/H-D) non dimostrata | rischio residuo accettabile solo dopo collaudo + approvazione PO | idem §4 R1 |
-| Fixture autentiche Teaser 01/02 mai fabbricate | confronto visivo delegato al PO | idem §4 R4 |
-
-Dettaglio completo: `documenti/rc52_18_RELEASE_NOTES_RC5.2.md` · `documenti/rc52_19_…` ·
-`documenti/rc52_21_UNICO_COMANDO_COLLAUDO_MAC_INTEL_RC5.2.md` (anche il §6 con l'aggiornamento
-operativo, **NON eseguibile ora**).
-
-## Nota di stato
-
-Nessun PASS audiovisivo è dichiarato; nessuna promozione in produzione; nessun aggiornamento
-della baseline; nessuna chiamata a provider AI; nessuna attenuazione del QC; firma
-istituzionale intatta. Prossimo passo obbligato: **collaudo Mac Intel** → **approvazione
-audiovisiva del PO sul Reel duplicato** → solo allora il comando unico di aggiornamento
-operativo (separato, con backup verificato e rollback pronto).
+- Installazione operativa sulla baseline 3.7.5.2 — richiede: collaudo Mac Intel
+  superato **e** approvazione scritta del PO.
+- Qualunque PASS audiovisivo dichiarato da questo deposito; qualunque modifica al
+  motore; qualunque riavvio della diagnosi del renderer; moduli B/C/D.
+- Firma istituzionale `d7d6ebae185d64c80a28b2bcfa0963357f98cb5e616d3a1e37da6e59a59852b2`: intatta.
