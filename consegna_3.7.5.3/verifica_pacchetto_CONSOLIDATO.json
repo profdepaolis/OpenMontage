@@ -1,0 +1,32 @@
+{
+  "protocollo": "kora-verifica-pacchetto/1",
+  "pacchetto": "KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate_Consolidato.zip",
+  "sha256_pacchetto": "0848f4d894d80a0a8c4779c72b1c64c6bca98be201a5e585e2f7677f7425a768",
+  "byte": 4378008,
+  "voci_archivio": 1239,
+  "cartella_radice": "KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate_Consolidato",
+  "manifest": {
+    "presente": true,
+    "ok": true,
+    "righe": 1136,
+    "errori": []
+  },
+  "somme": {
+    "presente": true,
+    "ok": true,
+    "righe": 1135,
+    "errori": []
+  },
+  "commit": {
+    "ok": true,
+    "stato": "PASS",
+    "repo": "/home/user/OpenMontage",
+    "commit": "HEAD",
+    "file_nel_pacchetto": 1047,
+    "identici": 1047,
+    "diversi": [],
+    "non_nel_commit": [],
+    "esclusi_per_progetto": 2656
+  },
+  "ok": true
+}
