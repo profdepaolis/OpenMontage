@@ -56,18 +56,20 @@ def test_run_ffmpeg_devnull_e_nostdin(monkeypatch, tmp_path):
     """P1: il figlio non eredita la tastiera — `q` non può più troncare nulla."""
     chiamate: dict = {}
 
-    class FintoProc:
-        returncode = 0
-        stdout = "ok"
-        stderr = ""
-        pid = 4242
+    class FintoPopen:
+        def __init__(self, argv, **kwargs):
+            chiamate["argv"] = argv
+            chiamate["kwargs"] = kwargs
+            self.pid = 4242
+            self.returncode = 0
 
-    def finto_run(argv, **kwargs):
-        chiamate["argv"] = argv
-        chiamate["kwargs"] = kwargs
-        return FintoProc()
+        def communicate(self, timeout=None):
+            return "ok", ""
 
-    monkeypatch.setattr(media_tools.subprocess, "run", finto_run)
+        def kill(self):
+            pass
+
+    monkeypatch.setattr(media_tools.subprocess, "Popen", FintoPopen)
     monkeypatch.setattr(media_tools, "find_ffmpeg", lambda: "/bin/true")
 
     proc = media_tools.run_ffmpeg(["-nostdin", "-i", "in.mp4", "out.mp4"], timeout=5)

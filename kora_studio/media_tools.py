@@ -302,25 +302,38 @@ def run_ffmpeg(args: list[str], timeout: int = 300) -> subprocess.CompletedProce
     env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
     avviato = _ora_utc()
     inizio = time.perf_counter()
+    # Popen esplicita: il pid del figlio serve al log forense; stdin DEVNULL sempre
+    child = subprocess.Popen(
+        [ffmpeg, *args],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+        stdin=subprocess.DEVNULL,
+    )
     try:
-        proc = subprocess.run(
-            [ffmpeg, *args],
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            env=env,
-            stdin=subprocess.DEVNULL,
-        )
+        stdout, stderr = child.communicate(timeout=timeout)
     except subprocess.TimeoutExpired as exc:
+        child.kill()
+        try:
+            child.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            pass
         terminato = _ora_utc()
-        exc._kora_pid = None  # il pid del figlio non sopravvive all'eccezione
+        exc._kora_pid = child.pid
         exc._kora_cwd = os.getcwd()
         exc._kora_avviato_utc = avviato
         exc._kora_terminato_utc = terminato
         exc._kora_durata_sec = round(time.perf_counter() - inizio, 3)
         raise
     terminato = _ora_utc()
-    proc._kora_pid = proc.pid  # type: ignore[attr-defined]
+    proc = subprocess.CompletedProcess(
+        args=[ffmpeg, *args],
+        returncode=child.returncode,
+        stdout=stdout or "",
+        stderr=stderr or "",
+    )
+    proc._kora_pid = child.pid  # type: ignore[attr-defined]
     proc._kora_cwd = os.getcwd()  # type: ignore[attr-defined]
     proc._kora_avviato_utc = avviato  # type: ignore[attr-defined]
     proc._kora_terminato_utc = terminato  # type: ignore[attr-defined]
