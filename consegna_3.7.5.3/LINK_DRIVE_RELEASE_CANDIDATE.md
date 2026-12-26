@@ -14,11 +14,11 @@ su Linux** e l'ispezione dei file depositati.
 
 | File | ID Drive | Dettagli |
 |---|---|---|
-| `KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate.zip` | *(vedi sotto, dopo il deposito)* | SHA-256 `abb81dddd4ff74dfbad2336bfbaab013f1d80363d68cf96bc48a60209214dd0a` · **4 313 893 byte** · manifesto cita commit di build `fe57edd` · motore P1–P8 **invariato** |
-| `KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate.zip.sha256` | *(vedi sotto)* | companion SHA256 esterno |
-| `verifica_pacchetto_RC.json` | *(vedi sotto)* | verifica dal pacchetto estratto fuori dal repository: ok:true · manifest ok · SHA256SUMS 1129/1129 · commit NON_APPLICABILE dichiarato |
-| `verifica_pacchetto_RC_in_repo.json` | *(vedi sotto)* | verifica da dentro il repository: ok:true · commit `fe57edd` · `app/` **1045/1045 identici** |
-| `aggiorna_kora_3.7.5.3.sh` | *(vedi sotto)* | installer invariato dall'hotfix |
+| `KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate.zip` | `1t3lvP0mCJLHav39ExV9RDkEk_6sAZf8K` · <https://drive.google.com/file/d/1t3lvP0mCJLHav39ExV9RDkEk_6sAZf8K/view?usp=drivesdk> | SHA-256 `abb81dddd4ff74dfbad2336bfbaab013f1d80363d68cf96bc48a60209214dd0a` · **4 313 893 byte** · manifesto cita commit di build `fe57edd` · motore P1–P8 **invariato** · **scaricato di nuovo dal Drive e riverificato: hash identico** |
+| `KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate.zip.sha256` | `1jpCJqUsfrjPgRvjC-_7zeOqRi-JsU2Sj` · <https://drive.google.com/file/d/1jpCJqUsfrjPgRvjC-_7zeOqRi-JsU2Sj/view?usp=drivesdk> | companion SHA256 esterno |
+| `verifica_pacchetto_RC.json` | `1uM7Q9L1Ij294_AbWmT-EHU-AQMwv4UC_` · <https://drive.google.com/file/d/1uM7Q9L1Ij294_AbWmT-EHU-AQMwv4UC_/view?usp=drivesdk> | verifica dal pacchetto estratto fuori dal repository: ok:true · manifest ok · SHA256SUMS 1129/1129 · commit NON_APPLICABILE dichiarato |
+| `verifica_pacchetto_RC_in_repo.json` | `1YqhkWsqgMk-9SHbPtEJo4_Tv13woHNRp` · <https://drive.google.com/file/d/1YqhkWsqgMk-9SHbPtEJo4_Tv13woHNRp/view?usp=drivesdk> | verifica da dentro il repository: ok:true · commit `fe57edd` · `app/` **1045/1045 identici** |
+| `aggiorna_kora_3.7.5.3.sh` | `1fU51YDiL77PWmaaSXQ_uJlh0FM7vgI_F` · <https://drive.google.com/file/d/1fU51YDiL77PWmaaSXQ_uJlh0FM7vgI_F/view?usp=drivesdk> | installer invariato dall'hotfix |
 
 Commit di build: **`fe57edd`** · ramo `arena/36db4987-openmontage`
 (commit di consegna successivi nel ramo: solo la nota Drive).
