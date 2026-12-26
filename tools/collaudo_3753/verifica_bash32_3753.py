@@ -66,6 +66,7 @@ DISTRIBUITI = [
     "tools/collaudo_3753/costruisci_pacchetto_3753.sh",
     "tools/collaudo_3753/prova_copia_isolata_3753.sh",
     "tools/collaudo_3753/collaudo_mac_intel_rc52.sh",
+    "tools/collaudo_3753/risolvi_binari_3753.sh",
 ]
 
 

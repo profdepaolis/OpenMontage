@@ -77,6 +77,10 @@ done
 [ -f "$RADICE/tools/collaudo_3753/collaudo_mac_intel_rc52.sh" ] \
   && cp "$RADICE/tools/collaudo_3753/collaudo_mac_intel_rc52.sh" "$PKG/collaudo/" \
   && chmod +x "$PKG/collaudo/collaudo_mac_intel_rc52.sh"
+# HOTFIX1 — risoluzione verificata dei binari FFmpeg/FFprobe (incluso dal collaudo)
+[ -f "$RADICE/tools/collaudo_3753/risolvi_binari_3753.sh" ] \
+  && cp "$RADICE/tools/collaudo_3753/risolvi_binari_3753.sh" "$PKG/collaudo/" \
+  && chmod +x "$PKG/collaudo/risolvi_binari_3753.sh"
 chmod +x "$PKG/collaudo/verifica_bash32_3753.py" "$PKG/collaudo/analisi_stadi_3753.py" \
          "$PKG/collaudo/firma_diagnostica_3753.py" "$PKG/collaudo/rilocalizza_3753.py" 2>/dev/null
 
@@ -164,7 +168,7 @@ cat >>"$PKG/collaudo/LEGGIMI.txt" <<'RC52TXT'
 
 RC5.2 — UNICO comando di collaudo Mac Intel:
 
-    bash collaudo_mac_intel_rc52.sh --zip ~/Downloads/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2.zip
+    bash collaudo_mac_intel_rc52.sh --zip ~/Downloads/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1.zip
 
 Verifica il pacchetto e i prerequisiti (macOS Intel, Python 3.12.10, FFmpeg/FFprobe
 8.0.1, disco), sigilla l'installazione operativa (SHA-256 dell'albero + firma
@@ -174,7 +178,16 @@ esegue la suite completa, duplica prj_0614530f2c, esegue il render reale dalla
 pipeline normale dell'app, l'analisi indipendente per stadi, l'export del pacchetto
 Reel, il rollback nell'ambiente isolato, e infine apre il Reel per l'approvazione
 audiovisiva del Product Owner. L'installazione operativa NON viene mai toccata.
+HOTFIX1 (RC5.2) — risolvi_binari_3753.sh, incluso dal comando unico:
+il collaudo non confronta piu' le versioni con stringhe secche. I binari
+FFmpeg/FFprobe vengono selezionati in automatico: prima quelli di
+<installazione>/.venv, poi il PATH, poi i percorsi noti; un candidato passa
+solo se, risolti i collegamenti simbolici, e' Mach-O x86_64 (verificato con
+`file`, oppure con `lipo -archs` su macOS) e la sua versione base e' 8.0.1
+(8.0.1 / 8.0.1-tessus). Una build 7.1 (es. ~/.local/bin) non puo' prevalere.
+Nessun controllo e' aggirato: --consenti-ffmpeg resta una scelta esplicita.
 Istruzioni complete: documenti/rc52_21_UNICO_COMANDO_COLLAUDO_MAC_INTEL_RC5.2.md
+(superseded per il validatore FFmpeg da documenti/rc52_22_HOTFIX1_VALIDATORE_FFMPEG_RC5.2.md)
 RC52TXT
 
 # --- 3. documenti, versione, script ------------------------------------------

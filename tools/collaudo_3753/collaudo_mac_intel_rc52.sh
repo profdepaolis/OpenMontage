@@ -3,7 +3,8 @@
 #  KORA STUDIO 3.7.5.3 — collaudo Mac Intel, UNICO COMANDO (RC5.2)
 # =============================================================================
 #  Destinatario: Mac Intel (x86_64), macOS con Terminal standard (Bash 3.2).
-#  Ambiente atteso: Python 3.12.10 · FFmpeg/FFprobe 8.0.1 · >= 10 Gi liberi.
+#  Ambiente atteso: Python 3.12.10 · FFmpeg/FFprobe 8.0.1-tessus (Mach-O x86_64,
+#  risolti e verificati automaticamente) · >= 10 Gi liberi.
 #  Installazione operativa: ~/Documents/Kora Studio Light (3.7.5.2, porta 8020)
 #  — NON viene toccata: il collaudo lavora solo su una copia isolata in una
 #  sessione nuova (porta 8021). Nessuna credenziale viene letta, nessun
@@ -12,8 +13,8 @@
 #
 #  Uso (copia e incolla in Terminal, una sola riga):
 #
-#     bash "KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2/collaudo/collaudo_mac_intel_rc52.sh" \
-#          --zip "$HOME/Downloads/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2.zip"
+#     bash "KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1/collaudo/collaudo_mac_intel_rc52.sh" \
+#          --zip "$HOME/Downloads/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1.zip"
 #
 #  Se il pacchetto è già estratto nella sessione di lavoro:
 #
@@ -184,18 +185,41 @@ else
   esito FAIL "Python" "$PY_VER — atteso 3.12.10 (python.org) · $PY12"
   chiudi 1
 fi
+# HOTFIX1 (RC5.2): gli script di collaudo chiamati da qui ereditano l'interprete
+# risolto e verificato, invece di affidarsi a un `python3` nudo del PATH.
+export KORA_COLLAUDO_PYTHON="$PY12"
 
-FFMPEG_BIN="$(command -v ffmpeg || true)"
-FFPROBE_BIN="$(command -v ffprobe || true)"
-FFV=""; FPV=""
-[ -n "$FFMPEG_BIN" ] && FFV="$("$FFMPEG_BIN" -version 2>/dev/null | head -1 | awk '{print $3}')"
-[ -n "$FFPROBE_BIN" ] && FPV="$("$FFPROBE_BIN" -version 2>/dev/null | head -1 | awk '{print $3}')"
-if [ "$FFV" = "8.0.1" ] && [ "$FPV" = "8.0.1" ]; then
-  esito PASS "FFmpeg/FFprobe" "8.0.1 · $FFMPEG_BIN"
+# FFmpeg/FFprobe — HOTFIX1: selezione automatica dei binari CONFORMI.
+# Il confronto non è più su una stringa secca né si fida del PATH: un candidato
+# supera la selezione solo se è Mach-O x86_64 (verificato), di versione base
+# (8.0.1 / 8.0.1-tessus), risolto attraverso i collegamenti simbolici.
+if [ ! -f "$QUI/risolvi_binari_3753.sh" ]; then
+  esito FAIL "Strumenti di collaudo" "risolvi_binari_3753.sh assente accanto al comando — estrarre di nuovo lo ZIP completo del pacchetto"
+  chiudi 1
+fi
+. "$QUI/risolvi_binari_3753.sh"
+
+seleziona_binario ffmpeg "$CARTELLA"; FF_SELEZIONATO=$?
+FFMPEG_BIN="$SEL_RISOLTO"; FFV="$SEL_VERSIONE"; FF_ORIGINE="$SEL_ORIGINE"; FF_MOTIVO="$R_MOTIVO"; FF_TENTATI="$SEL_TENTATI"
+seleziona_binario ffprobe "$CARTELLA"; FP_SELEZIONATO=$?
+FFPROBE_BIN="$SEL_RISOLTO"; FPV="$SEL_VERSIONE"; FP_ORIGINE="$SEL_ORIGINE"; FP_MOTIVO="$R_MOTIVO"; FP_TENTATI="$SEL_TENTATI"
+
+coppia_conforme "$FF_SELEZIONATO" "$FP_SELEZIONATO" "$FFV" "$FPV"
+COP_RC=$?
+if [ "$COP_RC" -eq 0 ]; then
+  esito PASS "FFmpeg/FFprobe" "ffmpeg $FFV · ffprobe $FPV · $FF_ORIGINE → $FFMPEG_BIN · $FFPROBE_BIN"
 elif [ "$F810" = "1" ]; then
-  esito WARN "FFmpeg/FFprobe" "ffmpeg ${FFV:-assente} · ffprobe ${FPV:-assente} — accettato per scelta esplicita"
+  esito WARN "FFmpeg/FFprobe" "ffmpeg ${FFV:-assente} · ffprobe ${FPV:-assente} — accettato per scelta esplicita (--consenti-ffmpeg)"
 else
-  esito FAIL "FFmpeg/FFprobe" "ffmpeg ${FFV:-assente} · ffprobe ${FPV:-assente} — attesi 8.0.1 (tessus x86_64)"
+  if [ "$FF_SELEZIONATO" -ne 0 ]; then
+    esito FAIL "FFmpeg" "nessun binario conforme (8.0.1 · Mach-O x86_64) — ultimo motivo: ${FF_MOTIVO:-n/d} — candidati esaminati:${FF_TENTATI}"
+  fi
+  if [ "$FP_SELEZIONATO" -ne 0 ]; then
+    esito FAIL "FFprobe" "nessun binario conforme (8.0.1 · Mach-O x86_64) — ultimo motivo: ${FP_MOTIVO:-n/d} — candidati esaminati:${FP_TENTATI}"
+  fi
+  if [ "$FF_SELEZIONATO" -eq 0 ] && [ "$FP_SELEZIONATO" -eq 0 ] && [ "$COP_RC" -eq 2 ]; then
+    esito FAIL "FFmpeg/FFprobe" "versioni differenti (ffmpeg $FFV · ffprobe $FPV) — attesa la stessa versione base: 8.0.1"
+  fi
   chiudi 1
 fi
 
@@ -208,11 +232,11 @@ else
 fi
 
 [ -n "$ZIP" ] || {
-  for candidato in "$HOME/Downloads/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2.zip" "$HOME/Desktop/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2.zip"; do
+  for candidato in "$HOME/Downloads/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1.zip" "$HOME/Desktop/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1.zip"; do
     [ -f "$candidato" ] && ZIP="$candidato" && break
   done
 }
-[ -n "$ZIP" ] || ZIP="$HOME/Downloads/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2.zip"
+[ -n "$ZIP" ] || ZIP="$HOME/Downloads/KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1.zip"
 if [ -f "$ZIP" ]; then
   esito PASS "Pacchetto" "$ZIP · $(wc -c <"$ZIP" | tr -d ' ') byte"
 else

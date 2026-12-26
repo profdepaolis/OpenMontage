@@ -106,3 +106,22 @@ Le sezioni A–E restano valide; `13_PROCEDURA_COLLAUDO_MAC_INTEL_RC5.2.md` rest
 come storia (sostituita in pratica da `21_…`). L'aggiornamento operativo sulla baseline
 3.7.5.2 è **vietato** prima di: (1) collaudo Mac Intel superato, (2) approvazione audiovisiva
 esplicita del Product Owner.
+
+## G. HOTFIX1 del validatore FFmpeg/FFprobe (2026-12-26) — «…_HOTFIX1.zip»
+
+Il Product Owner ha eseguito la Fase 0 sul Mac Intel (`RAPPORTO_FASE0.txt`): falso FAIL —
+il validatore confrontava le versioni per stringa secca (`8.0.1` vs `8.0.1-tessus`). Corretto
+**solo** lo strumento di collaudo/distribuzione; motore P1–P8 invariato; baseline 3.7.5.2
+non toccata; firma intatta.
+
+| file | contenuto |
+|---|---|
+| `22_HOTFIX1_VALIDATORE_FFMPEG_RC5.2.md` | causa dimostrata, correzioni (selezione automatica dei binari conformi: `.venv` KORA → PATH → percorsi noti; Mach-O x86_64 verificato; collegamenti risolti; 7.1 non può prevalere), esito test fixture 17/17 (Linux, **non** Mac Intel), limiti invariati |
+
+Strumenti aggiunti/modificati: `tools/collaudo_3753/risolvi_binari_3753.sh` (nuovo),
+`collaudo_mac_intel_rc52.sh` (Fase 0 con selezione automatica), `collaudo_isolamento_3753.sh`
+(20 `python3` nudi → `"$PY3"` verificato), `costruisci_pacchetto_3753.sh` (HOTFIX1 nel pacchetto),
+`verifica_bash32_3753.py` (DISTRIBUITI). Il pacchetto ufficiale diventa
+`KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1.zip`; `21_…` resta valido per
+struttura/fasi, per il validatore comanda `22_…`. Promozione operativa ancora **vietata**
+(serve: collaudo Mac Intel superato + approvazione scritta del PO).

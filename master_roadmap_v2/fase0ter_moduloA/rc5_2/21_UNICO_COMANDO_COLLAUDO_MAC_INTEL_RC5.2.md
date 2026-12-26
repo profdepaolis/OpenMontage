@@ -1,5 +1,7 @@
 # RC5.2 · Unico comando di collaudo Mac Intel — KORA Studio 3.7.5.3
 
+> **HOTFIX1 (2026-12-26):** il blocco alla Fase 0 segnalato dal Product Owner (rapporto `RAPPORTO_FASE0.txt`) — falso FAIL con FFmpeg/FFprobe `8.0.1-tessus` — è stato corretto. Vedere **`22_HOTFIX1_VALIDATORE_FFMPEG_RC5.2.md`** e usare il pacchetto `KORA_3.7.5.3_aggiornamento_macOS_Intel_RC5.2_HOTFIX1.zip`. Questo documento resta valido per struttura e fasi; per il validatore FFmpeg/FFprobe e per il nome del pacchetto/ZIP comanda il documento 22.
+
 **Mandato:** MANDATO ESECUTIVO FINALE (2026-12-26) §6. Questo documento **sostituisce la
 procedura manuale a macrofasi** (`13_PROCEDURA_COLLAUDO_MAC_INTEL_RC5.2.md`, superseded come
 ipotesi operativa; resta come storia). L'unica via supportata oggi è l'unico comando qui sotto.

@@ -33,6 +33,11 @@
 # =============================================================================
 set -uo pipefail
 
+# HOTFIX1 (RC5.2): l'interprete per il collaudo lo decide chi ci chiama
+# (KORA_COLLAUDO_PYTHON, risolto e verificato dal comando unico); altrimenti
+# si ricade su `python3` del PATH, senza inventare percorsi.
+PY3="${KORA_COLLAUDO_PYTHON:-python3}"
+
 QUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SESSA=""; MACRO=""; INSTALLAZIONE=""; ZIP=""; PORTA=""; PROGETTO=""; LOGO=""; SUITE="tests/kora_studio"
 BACKUP=""; MP4=""
@@ -65,8 +70,8 @@ trova_script() {
   return 1
 }
 
-leggi() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2], ""))' "$1/sessione.json" "$2"; }
-scrivi_dato() { python3 - "$1" "$2" "$3" <<'ADATTA'
+leggi() { "$PY3" -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2], ""))' "$1/sessione.json" "$2"; }
+scrivi_dato() { "$PY3" - "$1" "$2" "$3" <<'ADATTA'
 import json, sys
 percorso, chiave, valore = sys.argv[1:4]
 dati = json.load(open(percorso, encoding="utf-8"))
@@ -74,7 +79,7 @@ dati[chiave] = valore
 json.dump(dati, open(percorso, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 ADATTA
 }
-archivia_json() { python3 - "$1" "$2" "$3" <<'ADATTA'
+archivia_json() { "$PY3" - "$1" "$2" "$3" <<'ADATTA'
 import json, sys
 percorso, chiave, valore = sys.argv[1:4]
 dati = json.load(open(percorso, encoding="utf-8"))
@@ -106,7 +111,7 @@ chiudi() {
     mkdir -p "$SESSA/temporanei"
     : >"$tsv"
     for riga in ${RIGHE[@]+"${RIGHE[@]}"}; do printf '%s\n' "$riga" >>"$tsv"; done
-    python3 - "$SESSA" "$MACRO" "$codice" "$tsv" <<'ADATTA' 2>/dev/null || true
+    "$PY3" - "$SESSA" "$MACRO" "$codice" "$tsv" <<'ADATTA' 2>/dev/null || true
 import json, os, sys
 from pathlib import Path
 sessione, macro, codice, tsv = sys.argv[1:5]
@@ -137,8 +142,8 @@ macro1() {
   local origine; origine="$(cd "$INSTALLAZIONE" 2>/dev/null && pwd)"
   [ -n "$origine" ] && [ -d "$origine/kora_studio" ] || { esito FAIL "Installazione" "$INSTALLAZIONE non contiene kora_studio"; chiudi 1; }
 
-  [ -n "$SESSA" ] || SESSA="$(python3 "$QUI/sessione_collaudo_3753.py" --crea --radice "$origine" --json \
-      | python3 -c 'import json,sys; print(json.load(sys.stdin)["sessione"])')"
+  [ -n "$SESSA" ] || SESSA="$("$PY3" "$QUI/sessione_collaudo_3753.py" --crea --radice "$origine" --json \
+      | "$PY3" -c 'import json,sys; print(json.load(sys.stdin)["sessione"])')"
   [ -d "$SESSA" ] || { esito FAIL "Sessione" "non creata"; chiudi 1; }
   esito PASS "Sessione di collaudo" "$(basename "$SESSA")"
 
@@ -201,7 +206,7 @@ AMBIENTE
   db_copia="$(leggi "$SESSA" db_copia 2>/dev/null || true)"
   local arg_db=()
   [ -n "${db_copia:-}" ] && [ -f "${db_copia:-}" ] && arg_db=(--db "$db_copia")
-  python3 "$QUI/rilocalizza_3753.py" --installazione "$copia" --da "$origine" \
+  "$PY3" "$QUI/rilocalizza_3753.py" --installazione "$copia" --da "$origine" \
       ${arg_db[@]+"${arg_db[@]}"} --applica --escludi-credenziali --out "$riloc" \
       >"$SESSA/log/macro1_rilocalizza.log" 2>&1
   local codice_riloc=$?
@@ -210,7 +215,7 @@ AMBIENTE
     1) esito FAIL "Riallocazione incompleta" "riferimenti o credenziali residui: $(basename "$riloc")" ;;
     *) esito NOT_TESTED "Riallocazione" "strumento non eseguibile (exit $codice_riloc)" ;;
   esac
-  local nomi_cred; nomi_cred="$(python3 - "$riloc" <<'ADATTA' 2>/dev/null || true
+  local nomi_cred; nomi_cred="$("$PY3" - "$riloc" <<'ADATTA' 2>/dev/null || true
 import json, sys
 try:
     dati = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -245,8 +250,8 @@ ADATTA
   [ -n "$LOGO" ] && scrivi_dato "$SESSA/sessione.json" "logo" "$LOGO"
 
   # backup estranei: si dichiarano, non si toccano
-  local estranei; estranei="$(python3 "$QUI/sessione_collaudo_3753.py" --sessione "$SESSA" --estranei --json \
-      | python3 -c 'import json,sys; print(json.load(sys.stdin)["numero"])' 2>/dev/null || echo 0)"
+  local estranei; estranei="$("$PY3" "$QUI/sessione_collaudo_3753.py" --sessione "$SESSA" --estranei --json \
+      | "$PY3" -c 'import json,sys; print(json.load(sys.stdin)["numero"])' 2>/dev/null || echo 0)"
   esito PASS "Backup preesistenti censiti" "$estranei nella HOME vera, non toccati"
 
   esito PASS "Sessione pronta per la macrofase 2" "bash $0 --macro 2 --sessione \"$SESSA\""
@@ -262,8 +267,8 @@ prepara_sessione() {
   CO_PIA="$(leggi "$SESSA" copia 2>/dev/null)"
   [ -n "$CO_PIA" ] || CO_PIA="$SESSA/copia/installazione"
   HOME_SESSA="$SESSA/home"
-  [ -z "$PY" ] && PY="$(python3 "$QUI/ambiente_python_3753.py" --radice "$CO_PIA" --sessione "$SESSA" \
-      --richiede sqlite3 --json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("python","") or "")')"
+  [ -z "$PY" ] && PY="$("$PY3" "$QUI/ambiente_python_3753.py" --radice "$CO_PIA" --sessione "$SESSA" \
+      --richiede sqlite3 --json | "$PY3" -c 'import json,sys; print(json.load(sys.stdin).get("python","") or "")')"
   [ -n "$PY" ] || { echo "nessun interprete Python utilizzabile" >&2; exit 2; }
 }
 
@@ -289,7 +294,7 @@ macro2() {
   local backup
   while IFS= read -r backup; do
     [ -n "$backup" ] || continue
-    if python3 "$QUI/sessione_collaudo_3753.py" --sessione "$SESSA" --registra "$backup" >/dev/null 2>&1; then
+    if "$PY3" "$QUI/sessione_collaudo_3753.py" --sessione "$SESSA" --registra "$backup" >/dev/null 2>&1; then
       registrati=$((registrati+1))
     fi
   done < <(find "$HOME_SESSA" -maxdepth 1 -type d -name 'KORA_backup_*' 2>/dev/null | LC_ALL=C sort)
@@ -357,11 +362,11 @@ macro5() {
     esito NOT_TESTED "Backup scelto" "serve --backup DIR (nessun backup implicito: si sceglie)"
     while IFS= read -r voce; do
       [ -n "$voce" ] && printf '   disponibili: %s\n' "$voce"
-    done < <(python3 "$QUI/sessione_collaudo_3753.py" --sessione "$SESSA" --elenca 2>/dev/null)
+    done < <("$PY3" "$QUI/sessione_collaudo_3753.py" --sessione "$SESSA" --elenca 2>/dev/null)
     chiudi 2
   }
   [ -d "$BACKUP" ] || { esito FAIL "Backup scelto" "$BACKUP non esiste"; chiudi 1; }
-  if python3 "$QUI/sessione_collaudo_3753.py" --sessione "$SESSA" --elenca 2>/dev/null | grep -qxF "$(cd "$BACKUP" && pwd)"; then
+  if "$PY3" "$QUI/sessione_collaudo_3753.py" --sessione "$SESSA" --elenca 2>/dev/null | grep -qxF "$(cd "$BACKUP" && pwd)"; then
     esito PASS "Backup della sessione" "$(basename "$BACKUP")"
   else
     esito FAIL "Backup non appartiene alla sessione" "$BACKUP — un backup estraneo non si usa"
@@ -417,10 +422,10 @@ macro6() {
       printf '| %s | %s |\n' "$(basename "$rapporto" .json | sed 's/macrofase_//')" "$(basename "$rapporto")"
     done
     printf '\n## Backup della sessione\n\n'
-    python3 "$QUI/sessione_collaudo_3753.py" --sessione "$SESSA" --elenca 2>/dev/null | sed 's/^/  /'
+    "$PY3" "$QUI/sessione_collaudo_3753.py" --sessione "$SESSA" --elenca 2>/dev/null | sed 's/^/  /'
   } >"$indice"
   esito PASS "Indice delle evidenze" "$indice"
-  esito PASS "Sessione verificabile" "$(python3 "$QUI/sessione_collaudo_3753.py" --sessione "$SESSA" --verifica 2>/dev/null)"
+  esito PASS "Sessione verificabile" "$("$PY3" "$QUI/sessione_collaudo_3753.py" --sessione "$SESSA" --verifica 2>/dev/null)"
   chiudi 0
 }
 
@@ -438,10 +443,10 @@ macro7() {
   mkdir -p "$SESSA/evidenze"
 
   local analisi="$SESSA/evidenze/analisi_stadi.json"
-  python3 "$QUI/analisi_stadi_3753.py" --installazione "$CO_PIA" --db "$db" --progetto "$progetto" \
+  "$PY3" "$QUI/analisi_stadi_3753.py" --installazione "$CO_PIA" --db "$db" --progetto "$progetto" \
       --out "$analisi" >"$SESSA/log/macro7_analisi.log" 2>&1
   local codice_analisi=$?
-  local riassunto; riassunto="$(python3 - "$analisi" <<'ADATTA' 2>/dev/null || true
+  local riassunto; riassunto="$("$PY3" - "$analisi" <<'ADATTA' 2>/dev/null || true
 import json, sys
 try:
     dati = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -465,7 +470,7 @@ ADATTA
   mix="${MP4:-}"
   [ -n "$mix" ] || mix="$(find "$CO_PIA/kora_data/projects" -maxdepth 3 -name "${progetto}_preview.mp4" 2>/dev/null | head -1)"
   if [ -n "${firma:-}" ] && [ -n "${mix:-}" ] && [ -f "${mix:-}" ]; then
-    python3 "$QUI/firma_diagnostica_3753.py" --asset "$firma" --mp4 "$mix" \
+    "$PY3" "$QUI/firma_diagnostica_3753.py" --asset "$firma" --mp4 "$mix" \
         --progetto-cartella "$(dirname "$mix")" --out "$SESSA/evidenze/firma_diagnostica.json" \
         >"$SESSA/log/macro7_firma.log" 2>&1
     case $? in
