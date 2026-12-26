@@ -1,0 +1,21 @@
+KORA Studio — Launcher per il Product Owner (doppio clic)
+===========================================================
+
+Doppio clic su "KORA Studio.command": si apre Terminal con un menu:
+
+  1  Avvia KORA Studio (in background; si apre il browser su http://127.0.0.1:8020)
+  2  Arresta KORA Studio (chiude il processo sulla porta 8020)
+  3  Stato (versione installata, processo, .venv, ffmpeg, spazio disco)
+  4  Apri nel browser
+  5  Mostra il log di avvio (~/Library/Logs/KORA Studio/kora-studio.log)
+  6  Backup del database in ~/Documents/KORA Studio Backups/ (mai sovrascrive)
+  9  Esci
+
+Il launcher NON installa, NON aggiorna e NON promuove nulla: se l'ambiente non e'
+pronto (.venv assente, interfaccia non compilata) si ferma con una spiegazione.
+L'installazione/aggiornamento va fatto solo con il pacchetto autorizzato e con il
+collaudo Mac Intel superato.
+
+Override per casi particolari (non necessari nel uso normale):
+  KORA_HOME=/percorso/installazione   (default: ~/Documents/Kora Studio Light)
+  KORA_PORT=8021                       (default: 8020 — la porta di collaudo e' 8021)

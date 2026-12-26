@@ -94,6 +94,20 @@ chmod +x "$PKG/collaudo/attiva_firma_progetto.py" "$PKG/collaudo/collaudo_firma_
 cp "$RADICE/tests/kora_studio/fixtures/prj_5a32d5e07a_estratto.json" "$PKG/collaudo/fixtures/" 2>/dev/null || true
 cp "$RADICE/assets/kora/logo/LOGO KORA.PNG" "$PKG/collaudo/fixtures/" 2>/dev/null || true
 
+# Launcher per il Product Owner (doppio clic): start/stop/stato/backup senza terminale
+if [ -d "$RADICE/launcher" ]; then
+  cp -R "$RADICE/launcher" "$PKG/launcher"
+  chmod 755 "$PKG/launcher/KORA Studio.command" 2>/dev/null || true
+fi
+
+# --- 2b. fixture test del verificatore pacchetto (da eseguire nel repository/estratto)
+if [ -d "$RADICE/collaudo_tests" ]; then
+  mkdir -p "$PKG/collaudo/fixture_tests"
+  for t in "$RADICE"/collaudo_tests/test_*.py; do
+    [ -f "$t" ] && cp "$t" "$PKG/collaudo/fixture_tests/$(basename "$t")"
+  done
+fi
+
 cat >"$PKG/collaudo/LEGGIMI.txt" <<'TXT'
 Collaudo dell'installazione KORA 3.7.5.3 — sola lettura.
 
@@ -189,6 +203,20 @@ Nessun controllo e' aggirato: --consenti-ffmpeg resta una scelta esplicita.
 Istruzioni complete: documenti/rc52_21_UNICO_COMANDO_COLLAUDO_MAC_INTEL_RC5.2.md
 (superseded per il validatore FFmpeg da documenti/rc52_22_HOTFIX1_VALIDATORE_FFMPEG_RC5.2.md)
 RC52TXT
+
+cat >>"$PKG/collaudo/LEGGIMI.txt" <<'RCTXT'
+
+RELEASE CANDIDATE (2026-12-26) — KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate.zip
+
+Correzioni rispetto a HOTFIX1 (solo strumenti e consegna; motore invariato):
+il verificatore del pacchetto non va piu' in traceback fuori da un repository:
+manifest+SHA256SUMS restano vincolanti; il confronto col commit e' dichiarato
+NON_APPLICABILE se il repository non e' raggiungibile. Launcher per il Product
+Owner in launcher/KORA Studio.command (Avvio/Arresto/Stato/Apri/Log/Backup).
+Test fixture del verificatore in fixture_tests/ (Linux, non Mac Intel).
+Leggere: documenti/rc52_23_RAPPORTO_VERIFICHE_RELEASE_CANDIDATE.md,
+documenti/rc52_24_INDICE_BONIFICA_SSD.md, documenti/rc52_25_SPEC_JSON_3.7.5.3_RELEASE_CANDIDATE.md
+RCTXT
 
 # --- 3. documenti, versione, script ------------------------------------------
 # il documento che dichiara l'impronta dell'archivio resta fuori, come il .sha256
