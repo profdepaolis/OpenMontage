@@ -775,7 +775,7 @@ class CinematicEditor:
 
         voci_testi: list[dict[str, Any]] = []
         for indice, png in enumerate(testo_percorsi or [], start=1):
-            voce_txt: dict[str, Any] = {"indice": indice, "percorso": png}
+            voce_txt: dict[str, Any] = {"indice": indice, "percorso": str(png) if png else None}
             if not png or not Path(png).is_file():
                 anomalie.append(f"testi: PNG assente ({png or 'non dichiarato'})")
             else:

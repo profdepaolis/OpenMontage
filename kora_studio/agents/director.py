@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from kora_studio.agents.ai_media_lab import AIMediaLab, MediaCurator
+from kora_studio.media_tools import produzione_lock
 from kora_studio.agents.copywriter import Copywriter
 from kora_studio.agents.brand_guardian import BrandGuardian
 from kora_studio.agents.audio_timeline import (
@@ -89,6 +90,8 @@ _DERIVATI_FILE = (
     "audio_mix.json",
     "render_graph.json",
     "anteprima.json",
+    # RC5.2 (P4): un lock d'era, copiato nella copia, bloccava la produzione della copia
+    ".kora_produzione.lock",
 )
 
 #: Cartelle di cache e di uscita del sorgente.
@@ -99,6 +102,8 @@ _DERIVATI_CARTELLE = (
     "exports",
     "render",
     "anteprima",
+    # RC5.2 (P2-bis): gli scratch dell'encode non si ereditano
+    ".tmp",
 )
 
 #: Colonne del progetto che descrivono un derivato, non il creativo.
@@ -1387,6 +1392,50 @@ class KoraDirector:
     # ------------------------------------------------------------------ #
     # 3.7.3 (C10) — duplicazione e confronto fra revisioni
     # ------------------------------------------------------------------ #
+    def _copia_sorgente_in_copia(
+        self,
+        sorgente: Path,
+        destinazione: Path,
+        *,
+        project_id: str,
+        nuovo_id: str,
+    ) -> list[dict[str, Any]]:
+        """Copia l'albero del sorgente e **toglie** i derivati (RC5.2, A-RC4-08).
+
+        Eseguita sotto `produzione_lock(sorgente)`: nessuna fase del sorgente
+        può produrre mentre la copia è in corso (RC5.2, P4). Restituisce il
+        registro dei derivati lasciati fuori, con il conteggio dei file.
+        """
+        derivati_invalidati: list[dict[str, Any]] = []
+        import shutil as _shutil
+
+        _shutil.copytree(sorgente, destinazione)
+        for residuo in _DERIVATI_FILE:
+            percorso = destinazione / residuo
+            if percorso.exists():
+                derivati_invalidati.append(
+                    {
+                        "derivato": residuo,
+                        "tipo": "file",
+                        "motivo": "prodotto dal progetto sorgente: non vale per la copia",
+                    }
+                )
+                percorso.unlink(missing_ok=True)
+        for residuo in _DERIVATI_CARTELLE:
+            percorso = destinazione / residuo
+            if percorso.exists():
+                numero = sum(1 for voce in percorso.rglob("*") if voce.is_file())
+                derivati_invalidati.append(
+                    {
+                        "derivato": residuo,
+                        "tipo": "cartella",
+                        "file": numero,
+                        "motivo": "cache/render del progetto sorgente: la copia si rigenera i suoi",
+                    }
+                )
+                _shutil.rmtree(percorso, ignore_errors=True)
+        return derivati_invalidati
+
     def duplica_progetto(self, project_id: str, titolo: Optional[str] = None) -> dict[str, Any]:
         """Una copia autonoma del progetto: stessa timeline, nuova identità.
 
@@ -1416,36 +1465,16 @@ class KoraDirector:
         # export). Un derivato del sorgente non è valido per la copia: prima veniva
         # copiato e il pannello mostrava un video che il nuovo progetto non aveva mai
         # prodotto.
-        derivati_invalidati: list[dict[str, Any]] = []
+        # RC5.2 (P4): la duplicazione **rispetta** il ciclo produttivo del sorgente:
+        # se il progetto sorgente è in produzione la copia non si fa ora.
         if sorgente.exists():
-            shutil.copytree(sorgente, destinazione)
-            for residuo in _DERIVATI_FILE:
-                percorso = destinazione / residuo
-                if percorso.exists():
-                    derivati_invalidati.append(
-                        {
-                            "derivato": residuo,
-                            "tipo": "file",
-                            "motivo": "prodotto dal progetto sorgente: non vale per la copia",
-                        }
-                    )
-                    percorso.unlink(missing_ok=True)
-            for residuo in _DERIVATI_CARTELLE:
-                percorso = destinazione / residuo
-                if percorso.exists():
-                    numero = sum(1 for voce in percorso.rglob("*") if voce.is_file())
-                    derivati_invalidati.append(
-                        {
-                            "derivato": residuo,
-                            "tipo": "cartella",
-                            "file": numero,
-                            "motivo": "cache/render del progetto sorgente: la copia si rigenera i suoi",
-                        }
-                    )
-                    shutil.rmtree(percorso, ignore_errors=True)
+            with produzione_lock(sorgente, "duplicazione", job_id=f"duplica:{nuovo_id}"):
+                derivati_invalidati = self._copia_sorgente_in_copia(
+                    sorgente, destinazione, project_id=project_id, nuovo_id=nuovo_id
+                )
         else:
             destinazione.mkdir(parents=True, exist_ok=True)
-
+            derivati_invalidati = []
         with self.db.session() as conn:
             riga = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
             if not riga:
@@ -2896,6 +2925,11 @@ class KoraDirector:
         Non tocca il Reel completo: serve a controllare una modifica prima di
         rigenerare tutto. Il risultato è etichettato con la revisione corrente.
         """
+        # RC5.2 (P4): anche l'anteprima muta la cache del progetto → sotto lock
+        with produzione_lock(PROJECTS_DIR / project_id, "anteprima_scena", job_id=None):
+            return self._render_scene_preview_blocco(project_id, scene_number)
+
+    def _render_scene_preview_blocco(self, project_id: str, scene_number: int) -> dict[str, Any]:
         from kora_studio.agents.cinematic_editor import (
             PRESET_DEFINITIONS,
             PREVIEW_CRF,
@@ -2949,6 +2983,11 @@ class KoraDirector:
 
     def render_preview(self, project_id: str, force: bool = False) -> dict[str, Any]:
         """Low-res Cinematic Preview with one review card per scene (cached)."""
+        # RC5.2 (P4): sotto lock del progetto come il montaggio e l'export
+        with produzione_lock(PROJECTS_DIR / project_id, "anteprima", job_id=None):
+            return self._render_anteprima_blocco(project_id, force=force)
+
+    def _render_anteprima_blocco(self, project_id: str, force: bool = False) -> dict[str, Any]:
         proj, scenes = self._project_scenes(project_id)
         project_dir = PROJECTS_DIR / project_id
         audio_state = self.audio_state(project_id)

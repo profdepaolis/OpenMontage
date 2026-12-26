@@ -31,6 +31,8 @@ def _clip(percorso: Path, frame: int, *, fps: int = FPS) -> Path:
     import subprocess
 
     percorso.parent.mkdir(parents=True, exist_ok=True)
+    # RC5.2 (P2-bis): il montaggio scrive su `.tmp` — il formato va dichiarato
+    contenitore = [] if percorso.suffix.lower() in (".mp4", ".mov", ".mkv") else ["-f", "mp4"]
     subprocess.run(
         [
             FFMPEG,
@@ -47,6 +49,7 @@ def _clip(percorso: Path, frame: int, *, fps: int = FPS) -> Path:
             "libx264",
             "-pix_fmt",
             "yuv420p",
+            *contenitore,
             str(percorso),
         ],
         check=True,
@@ -338,6 +341,17 @@ def test_il_montaggio_deposita_il_grafo_con_eseguibili_e_misure(tmp_path):
         }
         for s in scene
     ]
+    # RC5.2 (P2): il precheck pretende input veri e contrassegnati PRIMA di ffmpeg
+    for stat in stats:
+        _contrassegna(
+            editor, next(s for s in scene if s.scene_number == stat["scene_number"]),
+            _clip(tmp_path / f"clip{stat['scene_number']}.mp4", stat["frame"]),
+            "a" * 64,  # sorgente finta: basta un'impronta coerente col contrassegno
+        )
+        stat["contrassegno_impronta"] = scene_cache.leggi_contrassegno(
+            tmp_path / f"clip{stat['scene_number']}.mp4"
+        )["impronta"]
+        stat["eseguibile_sha"] = None
     editor._render_scene_clip = lambda scena, *a, **k: (
         tmp_path / f"clip{scena.scene_number}.mp4",
         stats[scena.scene_number - 1],

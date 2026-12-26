@@ -473,16 +473,19 @@ def produzione_lock(
 ):
     """Lock per-progetto sull'intero ciclo produttivo (RC5.2, P4).
 
-    - acquisizione ``O_CREAT|O_EXCL`` su ``<progetto>/.kora_produzione.lock``;
-      il file dichiara pid, hostname, job, fase e orario d'avvio;
+    - scrittura ``.tmp`` + hard link atomico su ``<progetto>/.kora_produzione.lock``
+      (un rename normale non offre esclusione; il link sì), contenuto completo
+      **prima** della visibilità, fsync della directory;
+    - il file dichiara pid, hostname, job, fase e orario d'avvio;
     - **rilascio garantito** in ``finally`` su ogni esito (successo, eccezione,
       ``AnomaliaClipFrame``, ``TimeoutExpired``): nessun lock orfano in condizioni
       normali;
-    - ri-entrante per lo **stesso** processo (pid+hostname): le fasi sequenziali
-      dello stesso job non si bloccano fra loro;
+    - ri-entrante solo per **nidificazione** nello stesso processo (contatore di
+      profondità): un secondo ciclo aperto nello stesso pid è rifiutato;
     - un secondo richiedente è rifiutato con errore che nomina pid/job/fase/età
       del detentore; lo stale esiste solo se il pid **non** esiste (o l'host
-      dichiarato è un altro) **e** l'età supera 2×``timeout_sec`` — e anche in
+      dichiarato è un altro) **e** l'età supera 2×``timeout_sec`` (o del
+      `timeout_sec` dichiarato dal detentore, se presente); anche in
       quel caso il lock **non** viene rimosso automaticamente: la rimozione è
       decisione dell'operatore, con percorso e istruzioni nel messaggio.
     """
@@ -508,9 +511,18 @@ def produzione_lock(
         return
 
     avviato_utc = _ora_utc()
-    try:
-        descrittore = os.open(str(lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-    except FileExistsError:
+    contenuto = {
+        "pid": io_corrente[0],
+        "hostname": io_corrente[1],
+        "job_id": job_id,
+        "fase": fase,
+        "avviato_utc": avviato_utc,
+        "timeout_sec": timeout_sec,
+    }
+    blob = json.dumps(contenuto, ensure_ascii=False).encode("utf-8")
+    tmp_lock = progetto / f".kora_produzione.lock.tmp.{io_corrente[0]}-{int(time.time() * 1000)}"
+
+    def _rifiuto_da_detentore():
         detentore = _leggi_detentore()
         pid_det = detentore.get("pid")
         host_det = detentore.get("hostname")
@@ -519,12 +531,16 @@ def produzione_lock(
         avviato_det = detentore.get("avviato_utc")
         if avviato_det:
             try:
-                eta_sec = (datetime.now(timezone.utc) - datetime.fromisoformat(avviato_det)).total_seconds()
+                eta_sec = (
+                    datetime.now(timezone.utc) - datetime.fromisoformat(avviato_det)
+                ).total_seconds()
             except ValueError:
                 eta_sec = None
+        timeout_det = detentore.get("timeout_sec")
+        timeout_eff = timeout_det if isinstance(timeout_det, (int, float)) and timeout_det > 0 else timeout_sec
         pid_assente = isinstance(pid_det, int) and not _pid_esiste(pid_det)
         altro_host = bool(host_det) and host_det != io_corrente[1]
-        stale = (pid_assente or altro_host) and (eta_sec is not None and eta_sec > 2 * timeout_sec)
+        stale = (pid_assente or altro_host) and (eta_sec is not None and eta_sec > 2 * timeout_eff)
         dettaglio = (
             f"il progetto è in produzione: pid {pid_det} su {host_det}, job {detentore.get('job_id')}, "
             f"fase {detentore.get('fase')}, avviato {avviato_det}"
@@ -539,7 +555,7 @@ def produzione_lock(
             ) from None
         elif stale:
             raise ProduzioneBloccata(
-                f"{dettaglio}. Il lock sembra stale (pid assente o altro host, età > 2×{timeout_sec}s): "
+                f"{dettaglio}. Il lock sembra stale (pid assente o altro host, età > 2×{timeout_eff}s): "
                 f"verificare il processo; se la verifica conferma l'assenza, rimuovere manualmente "
                 f"{lock_path}. KORA non lo rimuove da solo."
             ) from None
@@ -548,21 +564,28 @@ def produzione_lock(
                 f"{dettaglio}. Attendere la fine del lavoro o, se il processo è caduto, "
                 f"verificare prima di rimuovere {lock_path}."
             ) from None
-    else:
-        contenuto = {
-            "pid": io_corrente[0],
-            "hostname": io_corrente[1],
-            "job_id": job_id,
-            "fase": fase,
-            "avviato_utc": avviato_utc,
-            "timeout_sec": timeout_sec,
-        }
+
+    try:
+        descrittore = os.open(str(tmp_lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         try:
-            os.write(descrittore, json.dumps(contenuto, ensure_ascii=False).encode("utf-8"))
+            os.write(descrittore, blob)
             os.fsync(descrittore)
         finally:
             os.close(descrittore)
-        _fsync_dir(progetto)
+        try:
+            # hard link: atomico e con semantica O_EXCL (fallisce se il lock esiste già)
+            os.link(tmp_lock, lock_path)
+        except FileExistsError:
+            _rifiuto_da_detentore()
+    except FileExistsError:
+        # il tmp_lock di un altro processo non dovrebbe mai esistere; difesa in più
+        _rifiuto_da_detentore()
+    finally:
+        try:
+            tmp_lock.unlink(missing_ok=True)
+        except OSError:
+            pass
+    _fsync_dir(progetto)
     _LOCK_PROFONDITA[chiave] = _LOCK_PROFONDITA.get(chiave, 0) + 1
     try:
         yield lock_path

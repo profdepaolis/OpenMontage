@@ -14,7 +14,7 @@ from kora_studio.agents.sound_designer import SoundDesigner
 from kora_studio.brand.brand_brain import BrandBrain
 from kora_studio.config import DEFAULT_FPS, DEFAULT_HEIGHT, DEFAULT_WIDTH, EXPORTS_DIR
 from kora_studio.db.models import StoryboardScene
-from kora_studio.media_tools import run_ffmpeg
+from kora_studio.media_tools import produzione_lock, run_ffmpeg
 from kora_studio.vault.media_vault import MediaVault
 
 
@@ -203,6 +203,38 @@ class ExportManager:
 
     def export_bundle(
         self,
+        project: dict[str, Any],
+        scenes: list[StoryboardScene],
+        project_dir: Path,
+        main_mp4: Path,
+        voice_audio_path: Optional[Path],
+        audio_plan: dict[str, Any],
+        include_no_subtitles_variant: bool = False,
+        include_no_music_variant: bool = False,
+        fps: int = DEFAULT_FPS,
+        caption_source: str = "",
+    ) -> dict[str, Any]:
+        project_id = project["id"]
+        export_dir = EXPORTS_DIR / project_id
+        export_dir.mkdir(parents=True, exist_ok=True)
+        # RC5.2 (P4): l'export muta gli artefatti del progetto → sotto lock
+        with produzione_lock(project_dir, "export", job_id=None):
+            return self._export_bundle_blocco(
+                project=project,
+                scenes=scenes,
+                project_dir=project_dir,
+                main_mp4=main_mp4,
+                voice_audio_path=voice_audio_path,
+                audio_plan=audio_plan,
+                include_no_subtitles_variant=include_no_subtitles_variant,
+                include_no_music_variant=include_no_music_variant,
+                fps=fps,
+                caption_source=caption_source,
+            )
+
+    def _export_bundle_blocco(
+        self,
+        *,
         project: dict[str, Any],
         scenes: list[StoryboardScene],
         project_dir: Path,
