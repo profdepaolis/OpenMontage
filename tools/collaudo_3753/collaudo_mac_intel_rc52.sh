@@ -29,6 +29,7 @@
 #  scritto del Product Owner.
 # =============================================================================
 set -uo pipefail
+export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
 
 QUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
 
@@ -102,7 +103,7 @@ cerca_python312() {
 }
 
 nano_zip_comprovato() { # ZIP PERCORSO-OUT
-  python3 - "$1" "$2" <<'ADATTA'
+  "$PY12" - "$1" "$2" <<'ADATTA'
 import hashlib, sys, zipfile
 percorso, out = sys.argv[1:3]
 somma = hashlib.sha256()
@@ -117,7 +118,7 @@ ADATTA
 }
 
 manifesto_albero() { # SORGENTE DESTINAZIONE
-  python3 - "$1" "$2" <<'ADATTA'
+  "$PY12" - "$1" "$2" <<'ADATTA'
 import hashlib, os, sys
 from pathlib import Path
 radice = Path(sys.argv[1])
