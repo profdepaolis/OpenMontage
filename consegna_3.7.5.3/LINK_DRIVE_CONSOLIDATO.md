@@ -14,10 +14,10 @@ eseguito e resta obbligatorio** per qualunque uso operativo.
 
 | File | ID Drive | Dettagli |
 |---|---|---|
-| `KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate_Consolidato.zip` | _VEDI_UPLOAD_ | SHA-256 `3ce6b55acb4b832b6fb97e706f32220b2ba955e46a5a825f73d5646360757d3e` · **4 378 008 byte** · manifesto cita commit di build `0a3be2a` · motore invariato (0 file di codice toccati dal commit di consegna; manifesto verificato) |
-| `KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate_Consolidato.zip.sha256` | _VEDI_UPLOAD_ | companion SHA256 esterno |
-| `verifica_pacchetto_CONSOLIDATO.json` | _VEDI_UPLOAD_ | ok:true · manifest ok (1136) · SHA256SUMS 1135/1135 · `app/` **1047/1047 identici a HEAD** (in repo) · commit NON_APPLICABILE fuori repo |
-| `aggiorna_kora_3.7.5.3.sh` | _VEDI_UPLOAD_ | installer invariato dall'hotfix |
+| `KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate_Consolidato.zip` | `1D0nUzFiAgqvOCbRq2F5sC7kPowQoo0ik` | SHA-256 `3ce6b55acb4b832b6fb97e706f32220b2ba955e46a5a825f73d5646360757d3e` · **4 378 008 byte** · manifesto cita commit di build `0a3be2a` · motore invariato (0 file di codice toccati dal commit di consegna; manifesto verificato) |
+| `KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate_Consolidato.zip.sha256` | `1K8V2673K0YsN1tUT0ccX-SWd7rubiU-f` | companion SHA256 esterno |
+| `verifica_pacchetto_CONSOLIDATO.json` | `1M6Z3G0bV6VJ5-naohfst3T-z-Uy9wgO4` | ok:true · manifest ok (1136) · SHA256SUMS 1135/1135 · `app/` **1047/1047 identici a HEAD** (`commit PASS` in repo) |
+| `aggiorna_kora_3.7.5.3.sh` | `1on_k-Zby1NdBsVR1QHgeRSyQE-82gGyp` | installer invariato dall'hotfix |
 
 Commit di build: **`0a3be2a`** · ramo `arena/36db4987-openmontage`.
 
