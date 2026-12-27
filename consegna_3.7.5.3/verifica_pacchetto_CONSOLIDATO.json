@@ -1,32 +1,29 @@
 {
   "protocollo": "kora-verifica-pacchetto/1",
   "pacchetto": "KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate_Consolidato.zip",
-  "sha256_pacchetto": "3ce6b55acb4b832b6fb97e706f32220b2ba955e46a5a825f73d5646360757d3e",
-  "byte": 4378008,
-  "voci_archivio": 1239,
+  "sha256_pacchetto": "9dada5ed37610033862097787fd15ef9e101dcee031964e3138d87a9607a5ca4",
+  "byte": 4394625,
+  "voci_archivio": 1240,
   "cartella_radice": "KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate_Consolidato",
   "manifest": {
     "presente": true,
     "ok": true,
-    "righe": 1136,
+    "righe": 1137,
     "errori": []
   },
   "somme": {
     "presente": true,
     "ok": true,
-    "righe": 1135,
+    "righe": 1136,
     "errori": []
   },
   "commit": {
     "ok": true,
-    "stato": "PASS",
-    "repo": "/home/user/OpenMontage",
+    "stato": "NON_APPLICABILE",
+    "motivo": "nessun repository git raggiungibile (atteso fuori dal repository: il controllo di corrispondenza col commit non si applica)",
     "commit": "HEAD",
-    "file_nel_pacchetto": 1047,
-    "identici": 1047,
-    "diversi": [],
-    "non_nel_commit": [],
-    "esclusi_per_progetto": 2659
+    "file_nel_pacchetto": 1048,
+    "esclusi_per_progetto": null
   },
   "ok": true
 }
