@@ -29,19 +29,27 @@
 # =============================================================================
 
 # Architettura Mach-O x86_64: 0 conforme · 1 non conforme · 2 non verificabile
+#               · 3 non applicabile (host non-macOS: la certificazione Mach-O
+#                  si fa solo su Darwin; la versione viene comunque verificata
+#                  e l'architettura reale viene REGISTRATA, mai inventata)
 e_macho_x86_64() { # PERCORSO-RISOLTO
+  if [ "$(uname -s 2>/dev/null)" != "Darwin" ]; then
+    R_ARCH_NOTA="host $(uname -s 2>/dev/null || echo '?') non-macOS: architettura reale: $(file -b "$1" 2>/dev/null | head -1) — la certificazione Mach-O x86_64 si esegue solo su macOS"
+    return 3
+  fi
   if command -v file >/dev/null 2>&1; then
     case "$(file -b "$1" 2>/dev/null)" in
-      *Mach-O*x86_64*) return 0 ;;
-      *)               return 1 ;;
+      *Mach-O*x86_64*) R_ARCH_NOTA="Mach-O x86_64 verificata"; return 0 ;;
+      *)               R_ARCH_NOTA="NON Mach-O x86_64: $(file -b "$1" 2>/dev/null)"; return 1 ;;
     esac
   fi
-  if [ "$(uname -s 2>/dev/null)" = "Darwin" ] && command -v lipo >/dev/null 2>&1; then
+  if command -v lipo >/dev/null 2>&1; then
     case "$(lipo -archs "$1" 2>/dev/null)" in
-      *x86_64*) return 0 ;;
-      *)        return 1 ;;
+      *x86_64*) R_ARCH_NOTA="x86_64 verificata (lipo)"; return 0 ;;
+      *)        R_ARCH_NOTA="NON x86_64: $(lipo -archs "$1" 2>/dev/null)"; return 1 ;;
     esac
   fi
+  R_ARCH_NOTA="architettura non verificabile: 'file' e 'lipo' non disponibili"
   return 2
 }
 
@@ -93,6 +101,11 @@ verifica_binario() { # PERCORSO
     2)
       R_MOTIVO="architettura NON verificabile: 'file' e 'lipo' non disponibili"
       return 1
+      ;;
+    3)
+      # host non-macOS (sviluppo/CI): la versione viene comunque verificata qui
+      # sotto; il PASS reale resta quello ottenuto su macOS (Mach-O x86_64).
+      R_MOTIVO="$R_ARCH_NOTA"
       ;;
     *)
       R_MOTIVO="architettura non conforme: $(file -b "$R_RISOLTO" 2>/dev/null) — atteso Mach-O x86_64"

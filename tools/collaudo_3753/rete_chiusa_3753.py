@@ -71,16 +71,30 @@ def evalua_report(dati: object, installazione: Path | None = None) -> tuple[str,
     return "PASS", f"{len(pass_rete)} prova/e di rete superata/e"
 
 
-def _ambiente_senza_credenziali() -> dict:
+def _ambiente_senza_credenziali() -> tuple[dict, list[str]]:
+    """Sottoprocesso senza credenziali né proxy: la prova è quella che vede.
+
+    PYTHONPATH viene tolto anch'esso: la sonda importa solo moduli di libreria
+    standard e deve comportarsi in modo deterministico. Restituisce anche i
+    NOMI delle variabili rimosse (mai i valori) per il rapporto.
+    """
     parole = ("API_KEY", "TOKEN", "SECRET", "PASSWORD", "MASTER_KEY", "PRIVATE_KEY")
+    rimosse = [
+        chiave for chiave in os.environ
+        if any(parola in chiave.upper() for parola in parole)
+    ]
     ambiente = {
         chiave: valore for chiave, valore in os.environ.items()
-        if not any(parola in chiave.upper() for parola in parole)
+        if not any(parola in chiave.upper() for parola in parole) and chiave != "PYTHONPATH"
     }
     for variabile in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
-        ambiente.pop(variabile, None)
+        if variabile in ambiente:
+            rimosse.append(variabile)
+            ambiente.pop(variabile)
+    if "PYTHONPATH" in os.environ:
+        rimosse.append("PYTHONPATH")
     ambiente["KORA_COLLAUDO_OFFLINE"] = "1"
-    return ambiente
+    return ambiente, sorted(set(rimosse))
 
 
 def _richiesta_locale(url: str) -> bool:
@@ -93,30 +107,96 @@ def _richiesta_locale(url: str) -> bool:
         return False
 
 
-def _richiesta_sandbox(executable: str, url: str) -> tuple[str, str]:
-    """Restituisce blocked/aperto/errore; il codice 42 distinto è deliberato."""
-    script = (
-        "import sys, urllib.request\n"
-        "op = urllib.request.build_opener(urllib.request.ProxyHandler({}))\n"
-        "try:\n"
-        "    with op.open(sys.argv[1], timeout=3) as risposta:\n"
-        "        if risposta.read(16) != b'KORA_OK':\n"
-        "            sys.exit(43)\n"
-        "except Exception:\n"
-        "    sys.exit(42)\n"
-    )
+_SONDA_SCRIPT = (
+    "import sys, urllib.request\n"
+    "op = urllib.request.build_opener(urllib.request.ProxyHandler({}))\n"
+    "try:\n"
+    "    with op.open(sys.argv[1], timeout=3) as risposta:\n"
+    "        if risposta.read(16) != b'KORA_OK':\n"
+    "            sys.exit(43)\n"
+    "except Exception:\n"
+    "    sys.exit(42)\n"
+)
+
+#: profili tentati in ordine; il primo che dà un esito INTERPRETABILE vince.
+_PROFILI = [
+    # minimo: nega tutto il traffico di rete, lascia il resto di default
+    "(version 1) (deny network*)",
+    # equivalente con allow default esplicito
+    "(version 1) (allow default) (deny network*)",
+    # variante con le singole operazioni di rete
+    "(version 1) (allow default) (deny network-outbound) (deny network-inbound) (deny network-bind) (deny network-remote-connected)",
+]
+
+
+def _esegui_sonda(eseguibile: str, profilo: str, url: str, ambiente: dict) -> dict:
+    """Un tentativo, descritto per intero: exit code e stderr completi."""
     try:
         processo = subprocess.run(
-            ["sandbox-exec", "-p", "(version 1) (deny network*)", executable, "-c", script, url],
-            capture_output=True, text=True, timeout=15, env=_ambiente_senza_credenziali(),
+            ["sandbox-exec", "-p", profilo, eseguibile, "-c", _SONDA_SCRIPT, url],
+            capture_output=True, text=True, timeout=15, env=ambiente,
         )
-    except (OSError, subprocess.SubprocessError):
-        return "errore", "sandbox-exec non utilizzabile"
+    except (OSError, subprocess.SubprocessError) as errore:
+        return {"profilo": profilo, "exit": None, "stderr": f"sandbox-exec non eseguibile: {errore}",
+                "stdout": "", "risultato": "non_eseguibile"}
+    stderr = (processo.stderr or "").strip().replace("\n", " | ")
+    if len(stderr) > 400:
+        stderr = stderr[:400] + "…"
     if processo.returncode == 0:
-        return "aperto", "la sonda sandbox ha raggiunto il controllo locale"
-    if processo.returncode == 42:
-        return "blocked", "la sonda sandbox non ha raggiunto il controllo locale"
-    return "errore", f"esito sandbox non interpretabile (exit {processo.returncode})"
+        esito = "aperto"
+    elif processo.returncode == 42:
+        esito = "blocked"
+    else:
+        esito = "errore"
+    return {"profilo": profilo, "exit": processo.returncode,
+            "stderr": stderr or "(stderr vuoto)", "stdout": (processo.stdout or "").strip()[:200],
+            "risultato": esito}
+
+
+def _richiesta_sandbox(executable: str, url: str) -> tuple[str, str, list[dict], list[str]]:
+    """blocked/aperto/errore + TUTTI i tentativi, con evidenza, mai un esito opaco.
+
+    Se il primo profilo fallisce con un exit code non interpretabile (es. 71 =
+    EX_OSERR: sandbox non applicabile dal contesto di esecuzione), si prova una
+    sonda con profilo permissivo per capire se sandbox-exec funziona affatto
+    su questa macchina. Esito «blocked» mostrato solo con prova positiva.
+    """
+    ambiente, rimosse = _ambiente_senza_credenziali()
+    tentativi: list[dict] = []
+
+    # tentativo 0: profilo permissivo banale — discrimina «sandbox-exec rotto»
+    # da «il profilo deny è il problema»
+    banale = _esegui_sonda(executable, "(version 1) (allow default)", url, ambiente)
+    tentativi.append(banale)
+    if banale["risultato"] == "non_eseguibile":
+        return ("errore",
+                f"sandbox-exec non disponibile o non eseguibile: {banale['stderr']}",
+                tentativi, rimosse)
+    if banale["risultato"] == "errore":
+        # neppure un profilo che permette tutto riesce ad avviare il processo:
+        # sandbox-exec non è applicabile in questo contesto (es. EX_OSERR).
+        return ("errore",
+                ("sandbox-exec non è applicabile in questo contesto di esecuzione: "
+                 f"il profilo permissivo `(version 1) (allow default)` esce con {banale['exit']} "
+                 f"({banale['stderr']}); l'isolamento di rete non è dimostrabile qui e non "
+                 "viene dichiarato PASS"),
+                tentativi, rimosse)
+
+    for profilo in _PROFILI:
+        tentativo = _esegui_sonda(executable, profilo, url, ambiente)
+        tentativi.append(tentativo)
+        if tentativo["risultato"] == "blocked":
+            return "blocked", (f"la sonda sandbox non ha raggiunto il controllo locale "
+                               f"(profilo `{profilo}`)"), tentativi, rimosse
+        if tentativo["risultato"] == "aperto":
+            return "aperto", (f"la sonda sandbox ha raggiunto il controllo locale: "
+                              f"il profilo `{profilo}` NON blocca la rete"), tentativi, rimosse
+        # errore non interpretabile: prova il prossimo profilo
+    dettaglio = (
+        "nessun profilo ha prodotto un esito interpretabile; ultimo tentativo: "
+        f"exit {tentativi[-1]['exit']} · {tentativi[-1]['stderr']}"
+    )
+    return "errore", dettaglio, tentativi, rimosse
 
 
 def esegui_sonde(installazione: Path, interprete: str) -> dict:
@@ -142,12 +222,14 @@ def esegui_sonde(installazione: Path, interprete: str) -> dict:
         controllo = _richiesta_locale(url)
         if not controllo:
             return {"sufficiente": False, "controllo": False, "motivo": "controllo locale fuori sandbox non riuscito"}
-        stato, dettaglio = _richiesta_sandbox(interprete, url)
+        stato, dettaglio, tentativi, rimosse = _richiesta_sandbox(interprete, url)
         return {
             "sufficiente": stato == "blocked",
             "controllo": True,
             "sandbox": stato,
             "dettaglio": dettaglio,
+            "tentativi": tentativi,
+            "variabili_rimosse": rimosse,
             "installazione": str(installazione),
         }
     finally:
@@ -172,6 +254,12 @@ def main(argv: list[str] | None = None) -> int:
         "meccanismo": "sandbox-exec" if args.sonde and sys.platform == "darwin" else None,
         "sufficiente": False,
         "proxy_presente": [k for k in ("HTTP_PROXY", "HTTPS_PROXY") if os.environ.get(k)],
+        # C03 — nota su ciò che il meccanismo fa e non fa:
+        "nota_meccanismo": (
+            "il blocco di rete viene dimostrato solo dentro un processo sonda; il backend "
+            "di KORA resta fuori dalla sandbox e usa 127.0.0.1: nessuna regola permanente "
+            "viene installata nel sistema; PASS solo con prova positiva"
+        ),
     }
     if not installazione.is_dir():
         esiti.aggiungi("NOT_TESTED", "Installazione", f"{installazione} non esiste")
@@ -211,6 +299,13 @@ def main(argv: list[str] | None = None) -> int:
         "codice_uscita": codice,
         "conteggi": conteggi,
         "contesto": contesto,
+        "diagnostica": {
+            "interprete_sonda": str(args.python),
+            "sandbox_eseguibile": shutil_which("sandbox-exec") or None,
+            # evidenza integrale di ogni tentativo (profilo, exit code, stderr)
+            "tentativi": contesto.get("tentativi") or [],
+            "variabili_rimosse": contesto.get("variabili_rimosse") or [],
+        },
         "prove": esiti.voci,
     }
     uscita = Path(args.out).expanduser() if args.out else Path("/tmp/kora_rete_chiusa.json")

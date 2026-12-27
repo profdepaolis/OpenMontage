@@ -25,6 +25,10 @@
 #    --da-zip FILE.zip     pacchetto (default: quello accanto a questo script)
 #    --rapporto FILE.json  rapporto del dry-run da approvare (default: ultimo)
 #    --backup DIR          backup da usare per --migra / --rollback
+#    --backup-dir DIR      destinazione del backup per --applica (cartella ESATTA da
+#                          creare: se esiste e non è vuota, l'operazione si ferma;
+#                          può stare su un volume secondario, solo con autorizzazione
+#                          del PO — e non è un backup fisicamente indipendente)
 #    --no-avvio            non avvia il backend alla fine di --applica
 #    --porta N             porta del backend (default: KORA_PORT, altrimenti 8020).
 #                          Per una copia isolata usare una porta libera, es. --porta 8021
@@ -102,7 +106,7 @@ ESITI="$LAVORO/esiti.txt"
 #: 3.7.5.3 RC3 (MAC-04) — evidenze permanenti; 0 = registrazione non attiva
 EVIDENZE=""
 REGISTRAZIONE=0
-PASS=0; FAIL=0; WARN=0
+PASS=0; FAIL=0; WARN=0; NOT_TESTED=0
 
 MODALITA=""
 #: 1 = le preparazioni di servizio non aggiungono esiti al rapporto (RC4)
@@ -173,12 +177,13 @@ prepara_evidenze
 titolo() { printf '\n\033[1m%s\033[0m %s\n' "$1" "${2:-}"; }
 info()   { printf '   ·  %s\n' "$*"; }
 avviso() { printf '   !  %s\n' "$*"; }
-esito() { # tipo testo [dettaglio]
+esito() { # tipo testo [dettaglio] — NOT_TESTED è un esito dichiarato, mai un PASS
   local tipo="$1" testo="$2" dettaglio="${3:-}"
   case "$tipo" in
     PASS) PASS=$((PASS+1)); printf '   \033[32mPASS\033[0m %s%s\n' "$testo" "${dettaglio:+ · $dettaglio}" ;;
     WARN) WARN=$((WARN+1)); printf '   \033[33mWARN\033[0m %s%s\n' "$testo" "${dettaglio:+ · $dettaglio}" ;;
     FAIL) FAIL=$((FAIL+1)); printf '   \033[31mFAIL\033[0m %s%s\n' "$testo" "${dettaglio:+ · $dettaglio}" ;;
+    NOT_TESTED) NOT_TESTED=$((NOT_TESTED+1)); printf '   \033[36mNOT_TESTED\033[0m %s%s\n' "$testo" "${dettaglio:+ · $dettaglio}" ;;
   esac
   printf '%s\t%s\t%s\n' "$tipo" "$testo" "$dettaglio" >>"$ESITI"
 }
@@ -418,32 +423,92 @@ PY
     || esito WARN "Firma: qualche progetto ha cambiato stato" "$verdetto (atteso: nessuno: l'installer non decide la firma)"
   return 0
 }
-collaudo_firma() { # file_rapporto [preferenza: pacchetto|installazione]
-  local out="$1" preferenza="${2:-pacchetto}" strumento f
-  # RC4 (§1–§4 del mandato): si esegue il collaudo 3.7.5.3 e SOLO quello. La
-  # RC3 riceveva il percorso del 3.7.5.2 e cercava il nuovo accanto a quello
-  # (`tools/collaudo_3752/`), dove non c'è: finiva sul vecchio strumento, con i
-  # tre FAIL già noti. Ora la scelta passa dalla risoluzione unica, che guarda
-  # `app/tools/collaudo_3753/` del pacchetto e `tools/collaudo_3753/`
-  # dell'installazione, e un'assenza è un FAIL esplicito.
-  [ -n "${VENVPY:-}" ] && [ -x "$VENVPY" ] || { esito FAIL "Collaudo della firma: interprete assente" "$VENVPY"; return 1; }
-  richiedi_strumento strumento "collaudo_3753/collaudo_firma_3753.py" \
-      "collaudo_firma_3753.py" "collaudo della firma livello A (3.7.5.3)" "$preferenza" || return 1
-  registra_strumento "collaudo firma (livello A)" "$strumento"
-  if env -u CARTESIA_API_KEY "$VENVPY" "$strumento" --cartella "$CARTELLA" --out "$out" >>"$LAVORO/collaudo_firma.log" 2>&1; then
-    f="$(sed -n 's/.*"FAIL": \([0-9]*\).*/\1/p' "$out" 2>/dev/null | head -1)"
-    if [ "${f:-0}" -gt 0 ]; then
-      # lo strumento è uscito con 0 ma il rapporto dichiara FAIL: vale il rapporto
-      esito FAIL "Collaudo della firma non superato" "${f} prove FAIL · $(basename "$out") · $(basename "$strumento")"
-      return 1
+collaudo_firma() { # file_rapporto [fase: preliminare|post-aggiornamento]
+  # RC5.3 (C01): la verifica PRELIMINARE gira sulla baseline 3.7.5.2, che non
+  # contiene kora_studio.core — lì il collaudo livello A non è eseguibile e il
+  # suo esito è NOT_TESTED con la motivazione nel rapporto, mai un FAIL (non è
+  # un difetto dell'installazione) e mai un PASS travestito. La fase
+  # post-aggiornamento esegue lo stesso strumento sulla 3.7.5.3 appena installata:
+  # lì un import fallito è un FAIL autentico e bloccante.
+  local out="$1" fase="${2:-post-aggiornamento}" strumento f w rc
+  [ -n "${VENVPY:-}" ] && [ -x "$VENVPY" ] || { esito FAIL "Collaudo della firma: interprete assente" "${VENVPY:-n/d}"; return 1; }
+
+  if [ "$fase" != "post-aggiornamento" ]; then
+    if [ -f "$CARTELLA/kora_studio/core/firma_resolver.py" ]; then
+      info "kora_studio.core presente in cartella (installazione già aggiornata): il collaudo livello A parte anche adesso"
+      fase="post-aggiornamento"
+    else
+      "$VENVPY" - "$out" "$CARTELLA" <<'PY'
+import json, sys, datetime, platform
+out, radice = sys.argv[1], sys.argv[2]
+rapporto = {
+    "protocollo": "kora-collaudo-firma/3",
+    "livello": "A",
+    "versione": "3.7.5.3",
+    "quando": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+    "installazione": radice,
+    "interprete": sys.executable,
+    "interprete_versione": platform.python_version(),
+    "strumento": "collaudo_firma_3753.py",
+    "esito": "NOT_TESTED",
+    "codice_uscita": 3,
+    "esito_motivo": "prerequisito assente in verifica preliminare: la baseline non contiene kora_studio.core",
+    "conteggi": {"PASS": 0, "FAIL": 0, "WARN": 0, "NOT_TESTED": 1},
+    "prove_totali": 1,
+    "prove": [{"prova": "prerequisito kora_studio.core", "esito": "NOT_TESTED",
+               "dettaglio": ("verifica preliminare eseguita sulla baseline: il collaudo "
+                             "livello A si esegue DOPO --applica, sulla copia aggiornata")}],
+    "nota": "NOT_TESTED non è un PASS e non è un FAIL: la prova non era eseguibile qui.",
+}
+import os
+os.makedirs(os.path.dirname(out), exist_ok=True)
+with open(out, "w", encoding="utf-8") as f_:
+    f_.write(json.dumps(rapporto, ensure_ascii=False, indent=2) + "\n")
+PY
+      esito NOT_TESTED "Collaudo della firma (livello A, verifica preliminare) rinviato" \
+            "la baseline non contiene kora_studio.core · si esegue dopo --applica · $(basename "$out")"
+      return 0
     fi
-    esito PASS "Collaudo della firma (livello A 3.7.5.3, fixture coerente nel processo di prova)" \
-          "$(basename "$out") · $(basename "$strumento") · versione $(versione_strumento "$strumento")"
-  else
-    esito FAIL "Collaudo della firma non superato" "vedi $LAVORO/collaudo_firma.log · $(basename "$out") · $(basename "$strumento")"
-    return 1
   fi
-  return 0
+
+  # Fase post-aggiornamento: stessi identici controlli di prima, senza sconti.
+  richiedi_strumento strumento "collaudo_3753/collaudo_firma_3753.py" \
+      "collaudo_firma_3753.py" "collaudo della firma livello A (3.7.5.3, installazione aggiornata)" "installazione" || return 1
+  registra_strumento "collaudo firma (livello A)" "$strumento"
+  env -u CARTESIA_API_KEY "$VENVPY" "$strumento" --cartella "$CARTELLA" --out "$out" >>"$LAVORO/collaudo_firma.log" 2>&1
+  rc=$?
+  case "$rc" in
+    0)
+      f="$(sed -n 's/.*"FAIL": \([0-9]*\).*/\1/p' "$out" 2>/dev/null | head -1)"
+      if [ "${f:-0}" -gt 0 ]; then
+        # lo strumento è uscito con 0 ma il rapporto dichiara FAIL: vale il rapporto
+        esito FAIL "Collaudo della firma non superato" "${f} prove FAIL · $(basename "$out") · $(basename "$strumento")"
+        return 1
+      fi
+      esito PASS "Collaudo della firma (livello A 3.7.5.3, fixture coerente nel processo di prova)" \
+            "$(basename "$out") · $(basename "$strumento") · versione $(versione_strumento "$strumento")"
+      return 0
+      ;;
+    2)
+      f="$(sed -n 's/.*"FAIL": \([0-9]*\).*/\1/p' "$out" 2>/dev/null | head -1)"
+      w="$(sed -n 's/.*"WARN": \([0-9]*\).*/\1/p' "$out" 2>/dev/null | head -1)"
+      p="$(sed -n 's/.*"PASS": \([0-9]*\).*/\1/p' "$out" 2>/dev/null | head -1)"
+      # contratto dello strumento: 2 = PASS con WARN (mai un FAIL travestito)
+      esito WARN "Collaudo della firma superato con avvisi" "PASS ${p:-?} · WARN ${w:-?} · FAIL ${f:-?} · $(basename "$out") · $(basename "$strumento")"
+      return 0
+      ;;
+    3)
+      # prerequisito assente DOPO l'aggiornamento: il codice nuovo non contiene
+      # kora_studio.core — difetto autentico del pacchetto o della copia. Bloccante.
+      esito FAIL "Collaudo della firma: prerequisito assente dopo l'aggiornamento" \
+            "exit 3 · kora_studio.core non importabile sulla 3.7.5.3 installata · vedi $LAVORO/collaudo_firma.log · $(basename "$out")"
+      return 1
+      ;;
+    *)
+      esito FAIL "Collaudo della firma non superato" "exit $rc · vedi $LAVORO/collaudo_firma.log · $(basename "$out") · $(basename "$strumento")"
+      return 1
+      ;;
+  esac
 }
 
 confronta_tipografia() { # diagnosi prima / diagnosi dopo
@@ -489,7 +554,7 @@ chiedi() { # domanda → 0 se sì
 
 riepilogo() {
   printf '\n\033[1mRIEPILOGO\033[0m  KORA Studio Light %s · %s\n' "$VERSIONE" "$(abbrevia "$CARTELLA")"
-  printf '   PASS %d · FAIL %d · WARN %d\n' "$PASS" "$FAIL" "$WARN"
+  printf '   PASS %d · FAIL %d · WARN %d · NOT_TESTED %d\n' "$PASS" "$FAIL" "$WARN" "$NOT_TESTED"
   [ -n "${BACKUP_DIR:-}" ] && echo "   Backup:   $BACKUP_DIR/MANIFEST.txt"
   [ -n "${BACKUP_DIR:-}" ] && echo "   Rollback: bash \"$0\" --rollback \"$BACKUP_DIR\" --cartella \"$CARTELLA\""
   if [ "${DATI_RIPRISTINATI:-0}" -eq 1 ]; then
@@ -560,25 +625,101 @@ json_escape() { # testo → stringa JSON valida (virgolette e barre fuggite)
   printf '%s' "$1" | tr '\n\r\t' '   ' | sed -e 's/[\\"]/\\&/g'
 }
 
+#: --------------------------------------------------------------- C05 · provenienza
+#: Il pacchetto si descrive da sé: VERSIONE, SHA-256 dell'archivio (quando
+#: disponibile) e il manifest interno (MANIFEST_SHA256.md), che dichiara il
+#: commit "motore" della consegna. Funziona fuori da Git e non inventa mai nulla:
+#: un dato non disponibile è dichiarato non disponibile, non "sconosciuto".
+provenienza_pacchetto() { # stampa JSON su stdout
+  local versione="" manifest="" commit="" zip_sha="" manifest_rel="" zip_sha_file
+  if [ -n "${SORGENTE:-}" ] && [ -f "$SORGENTE/VERSIONE" ]; then
+    versione="$(tr -d '[:space:]' <"$SORGENTE/VERSIONE" 2>/dev/null)"
+  fi
+  if [ -n "${SORGENTE:-}" ] && [ -f "$SORGENTE/MANIFEST_SHA256.md" ]; then
+    manifest="$SORGENTE/MANIFEST_SHA256.md"
+    manifest_rel="MANIFEST_SHA256.md"
+    commit="$(grep -oE 'commit `[0-9a-f]+`' "$manifest" 2>/dev/null | head -1 | sed 's/commit `//; s/`//')"
+    [ -z "$commit" ] && commit="$(grep -oE 'commit [0-9a-f]{7,40}' "$manifest" 2>/dev/null | head -1 | awk '{print $2}')"
+  fi
+  if [ -z "$commit" ] && [ -n "${SORGENTE:-}" ] && [ -f "$SORGENTE/COMMIT" ]; then
+    commit="$(cat "$SORGENTE/COMMIT" 2>/dev/null | tr -d '[:space:]')"
+  fi
+  if [ -n "${ZIP_FILE:-}" ] && [ -f "$ZIP_FILE" ]; then
+    zip_sha="$(sha_file "$ZIP_FILE")"
+    zip_sha_file="$ZIP_FILE"
+  fi
+  [ -z "$versione" ] && versione="non dichiarata dal pacchetto"
+  [ -z "$commit" ] && commit="non-disponibile: il pacchetto non dichiara il commit (MANIFEST_SHA256.md)"
+  "${VENVPY:-python3}" - "$versione" "$commit" "${zip_sha:-non calcolabile}" "${zip_sha_file:-}" "$manifest_rel" <<'PY'
+import json, sys
+versione, commit, zip_sha, zip_file, manifest = sys.argv[1:6]
+print(json.dumps({
+    "versione_pacchetto": versione,
+    "commit_pacchetto": commit,
+    "zip_sha256": zip_sha,
+    "zip_nome": __import__("os").path.basename(zip_file) if zip_file else None,
+    "manifest": manifest or None,
+    "provenienza": "metadati immutabili del pacchetto (VERSIONE, MANIFEST_SHA256.md, impronta ZIP)",
+}, ensure_ascii=False))
+PY
+}
+
+#: -------------------------------------------- C02/C06 · spazio su disco stimato
+stima_spazio_richiesta_kb() { # dimensione stimata per backup + estrazione (KB)
+  local cartella_kb dati_kb
+  cartella_kb="$(du -sk "$CARTELLA" 2>/dev/null | awk '{print $1}')"
+  [ -n "$cartella_kb" ] || cartella_kb=0
+  dati_kb="$(du -sk "$DATI" 2>/dev/null | awk '{print $1}')"
+  [ -n "$dati_kb" ] || dati_kb=0
+  # codice.tar.gz (~ cartella meno dati) + dati.tar.gz (~ dati) + copia calda del
+  # database (~ 1x DB) + margine del 20%
+  printf '%s\n' $(( (cartella_kb + dati_kb) * 6 / 5 + 262144 ))
+}
+
+verifica_spazio_o_ferma() { # destinazione [motivazione]
+  local dest="$1" motivo="${2:-operazione su disco}" richiesta liberi
+  richiesta="$(stima_spazio_richiesta_kb)"
+  liberi="$(df -Pk "$dest" 2>/dev/null | awk 'NR==2{print int($4)}')"
+  [ -n "$liberi" ] || liberi=0
+  if [ "$liberi" -ge "$richiesta" ]; then
+    info "spazio sufficiente per $motivo su $dest · stimati $((richiesta/1024)) MB · liberi $((liberi/1024)) MB"
+    return 0
+  fi
+  esito FAIL "Spazio libero insufficiente per $motivo" \
+    "richiesti ~$((richiesta/1024)) MB in $dest · liberi $((liberi/1024)) MB — nessuna scrittura eseguita; liberare spazio o scegliere un'altra destinazione con --backup-dir (es. un volume secondario: solo con autorizzazione del PO e NON è un backup indipendente); nessuna bonifica automatica viene eseguita"
+  return 1
+}
+
+#: ------------------------------------------------ C04 · manifest delle evidenze
+#: Dopo aver copiato tutto: manifest SHA-256 delle evidenze + verifica di
+#: rilettura. La cartella temporanea viene eliminata SOLO se la verifica riesce.
 conserva_evidenze() { # codice di uscita
-  local codice="${1:-1}" f commit ambiente backup rollback transcript
+  local codice="${1:-1}" f ambiente backup rollback transcript copiati_falliti verifica_ok commit versione_pacchetto zip_sha_pacchetto
   [ -n "$EVIDENZE" ] || return 0
   mkdir -p "$EVIDENZE" 2>/dev/null || return 0
 
-  for f in "$LAVORO"/*.log "$LAVORO"/*.json "$LAVORO"/*.txt; do
+  copiati_falliti=0
+  for f in "$LAVORO"/*.log "$LAVORO"/*.json "$LAVORO"/*.txt "$LAVORO"/*.tsv "$LAVORO"/*.xml; do
     [ -f "$f" ] || continue
-    cp -p "$f" "$EVIDENZE/" 2>/dev/null || true
+    if ! cp -p "$f" "$EVIDENZE/" 2>/dev/null; then
+      copiati_falliti=$((copiati_falliti+1))
+      printf 'ATTENZIONE: copia non riuscita: %s\n' "$f" >>"$EVIDENZE/COPIE_MANCANTI.txt"
+    fi
   done
-  cp -p "$ESITI" "$EVIDENZE/esiti.txt" 2>/dev/null || true
-  # RC4 (punto 6): percorso assoluto, versione e SHA-256 dello strumento eseguito
-  cp -p "$STRUMENTI_TSV" "$EVIDENZE/strumenti_eseguiti.tsv" 2>/dev/null || true
-
-  commit="sconosciuto"
-  if [ -n "${SORGENTE:-}" ] && [ -f "$SORGENTE/COMMIT" ]; then
-    commit="$(cat "$SORGENTE/COMMIT" 2>/dev/null)"
-  elif [ -n "${ZIP_ARG:-}" ] && [ -f "${SORGENTE:-/nonexistent}/COMMIT" ]; then
-    commit="$(cat "$SORGENTE/COMMIT" 2>/dev/null)"
+  if ! cp -p "$ESITI" "$EVIDENZE/esiti.txt" 2>/dev/null; then
+    copiati_falliti=$((copiati_falliti+1))
+    printf 'ATTENZIONE: copia non riuscita: %s\n' "$ESITI" >>"$EVIDENZE/COPIE_MANCANTI.txt"
   fi
+  if ! cp -p "$STRUMENTI_TSV" "$EVIDENZE/strumenti_eseguiti.tsv" 2>/dev/null; then
+    copiati_falliti=$((copiati_falliti+1))
+    printf 'ATTENZIONE: copia non riuscita: %s\n' "$STRUMENTI_TSV" >>"$EVIDENZE/COPIE_MANCANTI.txt"
+  fi
+  # provenienza del pacchetto (C05): scritta prima di ogni altra cosa, sempre
+  provenienza_pacchetto >"$EVIDENZE/provenienza_pacchetto.json" 2>/dev/null \
+    || printf '{"provenienza":"non disponibile: errore durante la raccolta"}\n' >"$EVIDENZE/provenienza_pacchetto.json"
+  commit="$("${VENVPY:-python3}" -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d.get("commit_pacchetto","non-disponibile"))' "$EVIDENZE/provenienza_pacchetto.json" 2>/dev/null || echo "non-disponibile")"
+  versione_pacchetto="$("${VENVPY:-python3}" -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d.get("versione_pacchetto","non dichiarata"))' "$EVIDENZE/provenienza_pacchetto.json" 2>/dev/null || echo "non dichiarata")"
+  zip_sha_pacchetto="$("${VENVPY:-python3}" -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d.get("zip_sha256","non calcolabile"))' "$EVIDENZE/provenienza_pacchetto.json" 2>/dev/null || echo "non calcolabile")"
   ambiente="$(uname -srm 2>/dev/null || echo 'sistema non dichiarato') · bash ${BASH_VERSION:-?}"
   if [ -x "${VENVPY:-}" ]; then
     ambiente="$ambiente · $("$VENVPY" -V 2>&1)"
@@ -598,19 +739,21 @@ conserva_evidenze() { # codice di uscita
 
   {
     printf "KORA Studio Light %s — evidenze dell'aggiornamento\n" "$VERSIONE"
-    printf 'quando:            %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-    printf 'modalità:          %s\n' "${MODALITA:-nessuna}"
-    printf 'installazione:     %s\n' "${CARTELLA:-non indicata}"
-    printf 'ambiente:          %s\n' "$ambiente"
-    printf 'commit pacchetto:  %s\n' "$commit"
-    printf 'esiti:             PASS %s · FAIL %s · WARN %s\n' "$PASS" "$FAIL" "$WARN"
-    printf 'codice di uscita:  %s\n' "$codice"
-    printf 'backup:            %s\n' "$backup"
-    printf 'rollback:          %s\n' "$rollback"
-    printf 'transcript:        %s\n' "$transcript"
-    printf 'credenziali:       %s · nessun file di dati copiato qui\n' "${PRIMA_CARTESIA:-non determinabile}"
-    printf 'chiavi ambiente:   Cartesia %s · OpenAI %s · Gemini %s (solo presenza, valori mai letti)\n' "${in_env_cartesia:-assente}" "${in_env_openai:-assente}" "${in_env_gemini:-assente}"
-    printf '\nstrumenti eseguiti (percorso assoluto · versione · sha256):\n'
+    printf 'quando:              %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+    printf 'modalità:            %s\n' "${MODALITA:-nessuna}"
+    printf 'installazione:       %s\n' "${CARTELLA:-non indicata}"
+    printf 'ambiente:            %s\n' "$ambiente"
+    printf 'versione pacchetto:  %s\n' "$versione_pacchetto"
+    printf 'commit pacchetto:    %s\n' "$commit"
+    printf 'SHA256 ZIP:          %s\n' "$zip_sha_pacchetto"
+    printf 'esiti:               PASS %s · FAIL %s · WARN %s · NOT_TESTED %s\n' "$PASS" "$FAIL" "$WARN" "$NOT_TESTED"
+    printf 'codice di uscita:    %s\n' "$codice"
+    printf 'backup:              %s\n' "$backup"
+    printf 'rollback:            %s\n' "$rollback"
+    printf 'transcript:          %s\n' "$transcript"
+    printf 'credenziali:         %s · nessun file di dati copiato qui\n' "${PRIMA_CARTESIA:-non determinabile}"
+    printf 'chiavi ambiente:     Cartesia %s · OpenAI %s · Gemini %s (solo presenza, valori mai letti)\n' "${in_env_cartesia:-assente}" "${in_env_openai:-assente}" "${in_env_gemini:-assente}"
+    printf '\nstrumenti eseguiti (percorso assoluto risolto · versione · sha256):\n'
     if [ -s "$STRUMENTI_TSV" ]; then
       awk -F '\t' '{ printf "  · %s: %s · versione %s · sha256 %s\n", $1, $2, $3, substr($4, 1, 16) }' "$STRUMENTI_TSV"
     else
@@ -628,8 +771,10 @@ conserva_evidenze() { # codice di uscita
     printf '  "cartella": "%s",\n' "$(json_escape "${CARTELLA:-}")"
     printf '  "quando": "%s",\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
     printf '  "ambiente": "%s",\n' "$(json_escape "$ambiente")"
+    printf '  "versione_pacchetto": "%s",\n' "$(json_escape "$versione_pacchetto")"
     printf '  "commit_pacchetto": "%s",\n' "$(json_escape "$commit")"
-    printf '  "conteggi": {"PASS": %s, "FAIL": %s, "WARN": %s},\n' "$PASS" "$FAIL" "$WARN"
+    printf '  "zip_sha256": "%s",\n' "$(json_escape "$zip_sha_pacchetto")"
+    printf '  "conteggi": {"PASS": %s, "FAIL": %s, "WARN": %s, "NOT_TESTED": %s},\n' "$PASS" "$FAIL" "$WARN" "$NOT_TESTED"
     printf '  "codice_uscita": %s,\n' "$codice"
     printf '  "backup": "%s",\n' "$(json_escape "$backup")"
     printf '  "rollback": "%s",\n' "$(json_escape "$rollback")"
@@ -646,11 +791,35 @@ conserva_evidenze() { # codice di uscita
 
   printf '%s\n' "$codice" >"$EVIDENZE/codice_uscita.txt" 2>/dev/null || true
 
-  # pulizia SOLO dopo la conservazione (MAC-04): la cartella temporanea non è
-  # più necessaria, le evidenze sì.
-  rm -rf "$LAVORO" 2>/dev/null || true
+  # C04 — manifest SHA-256 di tutto ciò che è stato conservato, poi verifica.
+  # La cartella temporanea si elimina SOLO se ogni file dichiarato è presente
+  # e coerente; altrimenti resta lì, dichiarata, e l'evidenza lo registra.
+  verifica_ok=0
+  # installer.log è una trascrizione in corso: dichiararlo come escluso, non verificabile
+  # byte per byte mentre lo si scrive; tutto il resto è nel manifest e viene verificato.
+  if ( cd "$EVIDENZE" \
+       && find . -type f ! -name 'evidenze_manifest.sha256' ! -name 'installer.log' -print0 \
+            | sort -z \
+            | xargs -0 shasum -a 256 > evidenze_manifest.sha256 2>/dev/null \
+       && shasum -a 256 -c evidenze_manifest.sha256 >/dev/null 2>&1 ); then
+    verifica_ok=1
+  fi
+  {
+    printf 'manifest: %s\n' "$([ "$verifica_ok" -eq 1 ] && echo "verificato — ogni file dichiarato è presente e coerente" || echo "NON VERIFICATO — vedere COPIE_MANCANTI.txt")"
+    printf 'file dichiarati: %s\n' "$( [ "$verifica_ok" -eq 1 ] && wc -l <"$EVIDENZE/evidenze_manifest.sha256" | tr -d ' ' || echo "?")"
+    printf 'escluso:         installer.log (trascrizione in corso, impronta non dichiarata)\n'
+    printf 'copie mancanti:  %s\n' "$copiati_falliti"
+    printf 'cartella temporanea: %s\n' "$([ "$verifica_ok" -eq 1 ] && [ "$copiati_falliti" -eq 0 ] && echo "eliminabile (e infatti eliminata)" || echo "NON eliminata: $LAVORO")"
+  } >"$EVIDENZE/manifesto_evidenze.txt" 2>/dev/null || true
+
+  if [ "$verifica_ok" -eq 1 ] && [ "$copiati_falliti" -eq 0 ]; then
+    rm -rf "$LAVORO" 2>/dev/null || true
+  else
+    printf 'ATTENZIONE: evidenze non integralmente verificate — la cartella di lavoro NON è stata eliminata: %s\n' "$LAVORO" >&2
+  fi
   printf '\n   ·  evidenze conservate in %s (codice di uscita %s)\n' "$(abbrevia "$EVIDENZE")" "$codice"
 }
+
 trap 'codice_rc3=$?; conserva_evidenze "$codice_rc3"' EXIT
 
 # ================================================= 0-ter. il pacchetto (RC4)
@@ -809,8 +978,95 @@ elif [ "$FAIL" -gt 0 ]; then
 fi
 
 # ------------------------------------------------------------------- strumenti
-if command -v ffmpeg >/dev/null 2>&1; then esito PASS "ffmpeg" "$(ffmpeg -version 2>/dev/null | head -1 | cut -d' ' -f3)"; else esito WARN "ffmpeg assente" "brew install ffmpeg"; fi
-if command -v ffprobe >/dev/null 2>&1; then esito PASS "ffprobe" "$(ffprobe -version 2>/dev/null | head -1 | cut -d' ' -f3)"; else esito WARN "ffprobe assente" "brew install ffmpeg"; fi
+# RC5.3 (C02): la selezione di FFmpeg/FFprobe passa SOLO dal risolutore verificato
+# (risolvi_binari_3753.sh): candidato conforme = esistente dopo la risoluzione dei
+# collegamenti simbolici, eseguibile, Mach-O x86_64 verificato con `file`/`lipo`,
+# versione base 8.0.1 (8.0.1 o 8.0.1-tessus ammesse; 7.1, 8.0.0, 9.x rifiutate).
+# Niente Homebrew, niente sudo, nessuna installazione nuova. Il percorso assoluto
+# risolto viene esportato (KORA_FFMPEG/KORA_FFPROBE) e ereditato da tutte le
+# macrofasi, dai collaudi e dal backend. Un KORA_FFMPEG/KORA_FFPROBE nell'ambiente
+# è accettato SOLO se supera le stesse verifiche; altrimenti è un FAIL esplicito.
+risolvi_binari_3753() {
+  local cand
+  for cand in "$QUI_SCRIPT/risolvi_binari_3753.sh"               "$QUI_SCRIPT/collaudo/risolvi_binari_3753.sh"               "$QUI_SCRIPT/app/tools/collaudo_3753/risolvi_binari_3753.sh"               "$QUI_SCRIPT/tools/collaudo_3753/risolvi_binari_3753.sh"; do
+    [ -f "$cand" ] || continue
+    # solo un file leggibile e realmente il risolutore, non un omonimo
+    if grep -q "risolvi_collegamento" "$cand" 2>/dev/null; then
+      printf '%s' "$cand"; return 0
+    fi
+  done
+  return 1
+}
+
+registra_binario() { # ruolo percorso_risolto versione
+  local ruolo="$1" percorso="$2" versione="$3" impronta arco
+  impronta="$(sha_file "$percorso")"
+  arco="$( { file -b "$percorso" 2>/dev/null || uname -m; } | sed 's/,.*//' | head -1)"
+  printf '%s\t%s\t%s\t%s\n' "$ruolo" "$percorso" "${versione:-n/d}" "${impronta:-}" >>"$STRUMENTI_TSV"
+  info "binario · $ruolo · $percorso · versione ${versione:-n/d} · sha256 ${impronta:0:16}… · ${arco:-n/d}"
+}
+
+RISOLVI_BINARI="$(risolvi_binari_3753)"
+if [ -z "$RISOLVI_BINARI" ]; then
+  esito FAIL "Risoluzione FFmpeg/FFprobe non disponibile" \
+        "risolvi_binari_3753.sh assente accanto a questo script (package o repository) — estrarre di nuovo il pacchetto completo; nessuna installazione viene avviata"
+else
+  # shellcheck source=/dev/null
+  . "$RISOLVI_BINARI"
+  if [ -n "${KORA_FFMPEG:-}" ]; then
+    if verifica_binario "$KORA_FFMPEG"; then
+      FFMPEG_RISOLTO="$R_RISOLTO"; FFV="$R_VERSIONE"
+    else
+      esito FAIL "KORA_FFMPEG indicato non conforme" "$KORA_FFMPEG → $R_MOTIVO"
+      FFMPEG_RISOLTO=""; FFV=""
+    fi
+  else
+    seleziona_binario ffmpeg "$CARTELLA"
+    FF_RC=$?; FF_TENTATI="$SEL_TENTATI"
+    if [ "$FF_RC" -eq 0 ]; then FFMPEG_RISOLTO="$SEL_RISOLTO"; FFV="$SEL_VERSIONE"; else FFMPEG_RISOLTO=""; FFV=""; fi
+  fi
+  if [ -n "${KORA_FFPROBE:-}" ]; then
+    if verifica_binario "$KORA_FFPROBE"; then
+      FFPROBE_RISOLTO="$R_RISOLTO"; FPV="$R_VERSIONE"
+    else
+      esito FAIL "KORA_FFPROBE indicato non conforme" "$KORA_FFPROBE → $R_MOTIVO"
+      FFPROBE_RISOLTO=""; FPV=""
+    fi
+  else
+    seleziona_binario ffprobe "$CARTELLA"
+    FP_RC=$?; FP_TENTATI="$SEL_TENTATI"
+    if [ "$FP_RC" -eq 0 ]; then FFPROBE_RISOLTO="$SEL_RISOLTO"; FPV="$SEL_VERSIONE"; else FFPROBE_RISOLTO=""; FPV=""; fi
+  fi
+  if [ -n "$FFMPEG_RISOLTO" ] && [ -n "$FFPROBE_RISOLTO" ]; then
+    coppia_conforme 0 0 "$FFV" "$FPV"
+    case $? in
+      0)
+        export KORA_FFMPEG="$FFMPEG_RISOLTO" KORA_FFPROBE="$FFPROBE_RISOLTO"
+        if [ "$(uname -s)" = "Darwin" ]; then
+          ARCH_NOTA="Mach-O x86_64 verificata"
+        else
+          ARCH_NOTA="architettura soggetta a verifica su macOS · ${R_MOTIVO:-host non-macOS}"
+        fi
+        esito PASS "FFmpeg/FFprobe (risoluzione verificata)" \
+              "ffmpeg $FFV · ffprobe $FPV · $FFMPEG_RISOLTO · $FFPROBE_RISOLTO · $ARCH_NOTA"
+        registra_binario "ffmpeg (verificato)" "$FFMPEG_RISOLTO" "$FFV"
+        registra_binario "ffprobe (verificato)" "$FFPROBE_RISOLTO" "$FPV"
+        ;;
+      2)
+        esito FAIL "FFmpeg/FFprobe di versioni base differenti" "ffmpeg $FFV · ffprobe $FPV — attesa la stessa versione base: 8.0.1"
+        unset KORA_FFMPEG KORA_FFPROBE
+        ;;
+      *)
+        esito FAIL "FFmpeg/FFprobe non conformi" "8.0.1 (tessus x86_64) attesi"
+        unset KORA_FFMPEG KORA_FFPROBE
+        ;;
+    esac
+  else
+    [ -z "$FFMPEG_RISOLTO" ] && esito FAIL "FFmpeg non conforme" "8.0.1 (tessus x86_64) atteso in <Installazione>/.venv/bin o nel PATH; candidati respinti: ${FF_TENTATI:-n/d}; nessuna installazione avviata da qui"
+    [ -z "$FFPROBE_RISOLTO" ] && esito FAIL "FFprobe non conforme" "8.0.1 (tessus x86_64) atteso in <Installazione>/.venv/bin o nel PATH; candidati respinti: ${FP_TENTATI:-n/d}; nessuna installazione avviata da qui"
+    unset KORA_FFMPEG KORA_FFPROBE
+  fi
+fi
 SPAZIO="$(df -Pk "$CARTELLA" 2>/dev/null | awk 'NR==2{print int($4/1024)}')"
 if [ -n "${SPAZIO:-}" ] && [ "$SPAZIO" -ge 2048 ]; then
   esito PASS "Spazio libero" "${SPAZIO} MB"
@@ -1101,7 +1357,7 @@ diagnosi_tipografia "$LAVORO/tipografia_verifica.json" verifica
 DIAGNOSI_DOPO="$LAVORO/tipografia_verifica.json"
 titolo "9-bis" "Firma sonora dei progetti (sola lettura)"
 diagnosi_firma "$LAVORO/firma_verifica.json" verifica
-collaudo_firma "$LAVORO/collaudo_firma_verifica.json" || true
+collaudo_firma "$LAVORO/collaudo_firma_verifica.json" preliminare || true
 
 if [ "$MODALITA" = "verifica" ]; then
   titolo "Rapporto" "verifica non distruttiva"
@@ -1127,6 +1383,7 @@ dati = {
         "PASS": sum(1 for v in voci if v["esito"] == "PASS"),
         "FAIL": sum(1 for v in voci if v["esito"] == "FAIL"),
         "WARN": sum(1 for v in voci if v["esito"] == "WARN"),
+        "NOT_TESTED": sum(1 for v in voci if v["esito"] == "NOT_TESTED"),
     },
     "prove": voci,
 }
@@ -1205,17 +1462,38 @@ verifica_contenuto() {
 
 # ==================================================================== 9. backup
 crea_backup() { # [etichetta]
-  local etichetta dir ok_db
+  local etichetta dir ok_db liberi_margin
   etichetta="${1:-$STAMP}"
-  dir="$HOME/KORA_backup_${VERSIONE}_${etichetta}"
+  # destinazione del backup: --backup-dir (C06) o il default in $HOME; mai il backup stabile
+  if [ -n "${BACKUP_ARG:-}" ]; then
+    dir="$BACKUP_ARG"
+    if [ -e "$dir" ] && [ -n "$(ls -A "$dir" 2>/dev/null)" ]; then
+      esito FAIL "--backup-dir indica una cartella non vuota" "$dir — un backup esistente non viene sovrascritto"
+      return 1
+    fi
+  else
+    dir="$HOME/KORA_backup_${VERSIONE}_${etichetta}"
+  fi
   case "$dir" in
     "$BACKUP_STABILE"*)
       esito FAIL "Il backup stabile della 3.7.5 non si tocca" "$(abbrevia "$BACKUP_STABILE")"
       return 1 ;;
   esac
+  # C06 — spazio verificato PRIMA di scrivere qualsiasi cosa: se non basta, stop
+  verifica_spazio_o_ferma "$(dirname "$dir")" "backup completo e manutenzione" || return 1
   mkdir -p "$dir" || { esito FAIL "Backup: cartella non creabile" "$dir"; return 1; }
   chmod 700 "$dir" 2>/dev/null
 
+  verifica_margine_minimo() {
+    local liberi
+    liberi="$(df -Pk "$dir" 2>/dev/null | awk 'NR==2{print int($4)}')"
+    [ -n "$liberi" ] || liberi=0
+    if [ "$liberi" -lt 262144 ]; then
+      esito FAIL "Spazio in esaurimento durante il backup" "restano $((liberi/1024)) MB in $dir: arresto sicuro prima di scrivere altro; nessuna bonifica automatica"
+      return 1
+    fi
+    return 0
+  }
   # 1) codice (senza dati, senza .venv, senza assets)
   if ! tar -czf "$dir/codice.tar.gz" -C "$CARTELLA" \
         --exclude './kora_data' --exclude './.venv' --exclude './assets' \
@@ -1240,6 +1518,7 @@ crea_backup() { # [etichetta]
     esito WARN "kora_data assente" "backup solo del codice"
   fi
 
+  verifica_margine_minimo || return 1
   # 3) copia calda del database con l'API di SQLite (una cp mentre l'app scrive non è un backup)
   ok_db=0
   if [ -f "$DB" ]; then
@@ -1269,6 +1548,7 @@ sys.exit(0 if esito == "ok" else 1)' "$DB" "$dir/dati/kora_studio.db" >"$LAVORO/
     [ -f "$CARTELLA/$f" ] && { cp -p "$CARTELLA/$f" "$dir/$f" && chmod 600 "$dir/$f"; }
   done
 
+  verifica_margine_minimo || return 1
   # 5) il backup si verifica: un archivio che non si apre non è un backup
   tar -tzf "$dir/codice.tar.gz" >/dev/null 2>&1 || { esito FAIL "Backup codice illeggibile"; return 1; }
   [ "$(tar -tzf "$dir/codice.tar.gz" 2>/dev/null | grep -c 'kora_studio/api/app.py')" -ge 1 ] \
@@ -1709,7 +1989,7 @@ if [ "$MODALITA" = "applica" ]; then
   FIRMA_DOPO="$DATI/logs/aggiornamento_3.7.5.2/firma_progetti_${STAMP}.json"
   diagnosi_firma "$FIRMA_DOPO" dopo
   confronta_firma
-  collaudo_firma "$DATI/logs/aggiornamento_3.7.5.2/collaudo_firma_${STAMP}.json" installazione || true
+  collaudo_firma "$DATI/logs/aggiornamento_3.7.5.2/collaudo_firma_${STAMP}.json" post-aggiornamento || true
   verifica_backup_stabile
 
 

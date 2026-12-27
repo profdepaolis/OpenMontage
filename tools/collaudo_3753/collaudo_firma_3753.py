@@ -26,7 +26,10 @@ Uso::
 
     .venv/bin/python collaudo_firma_3753.py --cartella . [--out rapporto.json]
 
-Codici di uscita (contratto MAC-03): 0 tutte PASS · 2 PASS con WARN · 1 FAIL.
+Codici di uscita (contratto MAC-03): 0 tutte PASS · 2 PASS con WARN · 1 FAIL ·
+3 prerequisito assente (la baseline non contiene kora_studio.core: il collaudo
+si esegue DOPO l'aggiornamento). Il 3 non è un FAIL dell'installazione e non
+è un PASS: il rapporto lo dichiara NOT_TESTED. Mai un traceback come esito.
 """
 
 from __future__ import annotations
@@ -42,6 +45,12 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
+
+#: 3.7.5.3 RC5.3 — codice di uscita per prerequisito non soddisfatto (baseline
+#: senza kora_studio.core). Un FAIL resta 1, un PASS resta 0: un «ambiente non
+#: ancora pronto» non è un fallimento dell'installazione, ma non è nemmeno un
+#: PASS travestito.
+ESITO_PREREQUISITO = 3
 
 PROTOCOLLO = "kora-collaudo-firma/3"
 #: dichiarata qui perché l'installer la scrive nel log accanto a percorso e
@@ -120,6 +129,31 @@ def impronta_fixture(strumento: Any) -> str:
         return sha256_file(modello)
 
 
+def _diagnostica(radice: Path) -> dict:
+    """Il perché dell'import, dichiarato: interprete, cwd, sys.path, cerca-trova."""
+    import os
+    import platform
+    try:
+        versione = platform.python_version()
+    except Exception:  # pragma: no cover - la diagnostica non deve fallire
+        versione = "sconosciuta"
+    attesi = [
+        "kora_studio/core/__init__.py",
+        "kora_studio/core/firma_resolver.py",
+        "kora_studio/agents/sonic_signature.py",
+    ]
+    presenza = {rel: (radice / rel).is_file() for rel in attesi}
+    return {
+        "interprete": sys.executable,
+        "interprete_versione": versione,
+        "cwd": os.getcwd(),
+        "sys_path": list(sys.path),
+        "radice": str(radice),
+        "presenza_file_attesi": presenza,
+        "sys_path_contiene_radice": str(radice) in sys.path,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     argomenti = list(sys.argv[1:] if argv is None else argv)
     parser = argparse.ArgumentParser(description="Collaudo firma 3.7.5.3 — livello A (fixture sintetica isolata)")
@@ -137,9 +171,88 @@ def main(argv: list[str] | None = None) -> int:
 
     if str(radice) not in sys.path:
         sys.path.insert(0, str(radice))
-    from kora_studio.core import firma_resolver
+    try:
+        from kora_studio.core import firma_resolver
 
-    attesa_vera = firma_resolver.SHA_ISTITUZIONALE
+        attesa_vera = firma_resolver.SHA_ISTITUZIONALE
+    except ImportError as errore:
+        # C01 — la verifica PRELIMINARE gira sulla baseline 3.7.5.2, che non
+        # contiene kora_studio.core: non è un FAIL dell'installazione, è un
+        # prerequisito assente. L'evidenza la scrive lo strumento, senza crash
+        # e senza PASS travestiti: exit 3 + rapporto NOT_TESTED.
+        rapporto = {
+            "protocollo": PROTOCOLLO,
+            "livello": LIVELLO,
+            "versione": VERSIONE_STRUMENTO,
+            "quando": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "installazione": str(radice),
+            "strumento": Path(__file__).name,
+            "esito": "NOT_TESTED",
+            "codice_uscita": ESITO_PREREQUISITO,
+            "esito_motivo": "prerequisito assente: kora_studio.core non importabile da questa installazione",
+            "dettaglio_errore": f"{type(errore).__name__}: {errore}",
+            "diagnostica": _diagnostica(radice),
+            "sostituzione_costante": None,
+            "costante_ripristinata": None,
+            "prove_totali": 1,
+            "conteggi": {"PASS": 0, "FAIL": 0, "WARN": 0, "NOT_TESTED": 1},
+            "prove": [
+                {
+                    "prova": "prerequisito kora_studio.core",
+                    "esito": "NOT_TESTED",
+                    "dettaglio": (
+                        f"{type(errore).__name__}: {errore} — il collaudo livello A "
+                        "si esegue dopo la sostituzione del codice, sulla 3.7.5.3 "
+                        "appena installata; sulla baseline non è eseguibile e non si "
+                        "finge superato"
+                    ),
+                }
+            ],
+            "nota": (
+                "installazione senza kora_studio.core (baseline 3.7.5.2): il collaudo "
+                "livello A non è eseguibile qui. Eseguirlo DOPO --applica, sulla copia "
+                "aggiornata; lì un fallimento dell'import è un FAIL autentico."
+            ),
+        }
+        uscita.parent.mkdir(parents=True, exist_ok=True)
+        uscita.write_text(json.dumps(rapporto, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print("NOT_TESTED: kora_studio.core non importabile da questa installazione (atteso sulla baseline 3.7.5.2)", file=sys.stderr)
+        print(f"rapporto: {uscita}", file=sys.stderr)
+        return ESITO_PREREQUISITO
+    except Exception as errore:
+        # Un errore autentico (codice corrotto, firma_resolver illeggibile) non
+        # va travestito da NOT_TESTED: FAIL esplicito, con la traccia integrale.
+        import traceback
+
+        traceback.print_exc()
+        rapporto = {
+            "protocollo": PROTOCOLLO,
+            "livello": LIVELLO,
+            "versione": VERSIONE_STRUMENTO,
+            "quando": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "installazione": str(radice),
+            "strumento": Path(__file__).name,
+            "esito": "FAIL",
+            "codice_uscita": 1,
+            "esito_motivo": f"import di kora_studio.core fallito con {type(errore).__name__}",
+            "dettaglio_errore": f"{type(errore).__name__}: {errore}",
+            "diagnostica": _diagnostica(radice),
+            "sostituzione_costante": None,
+            "costante_ripristinata": None,
+            "prove_totali": 1,
+            "conteggi": {"PASS": 0, "FAIL": 1, "WARN": 0, "NOT_TESTED": 0},
+            "prove": [
+                {
+                    "prova": "prerequisito kora_studio.core",
+                    "esito": "FAIL",
+                    "dettaglio": f"{type(errore).__name__}: {errore}",
+                }
+            ],
+            "nota": "errore autentico durante l'import: vedere il log integrale accanto a questo rapporto",
+        }
+        uscita.parent.mkdir(parents=True, exist_ok=True)
+        uscita.write_text(json.dumps(rapporto, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return 1
     fixture_sha = impronta_fixture(strumento)
     if fixture_sha == attesa_vera:  # pragma: no cover - difesa: la fixture cambierebbe senso
         print("la fixture coincide con l'asset approvato: livello A non applicabile", file=sys.stderr)
@@ -182,6 +295,7 @@ def main(argv: list[str] | None = None) -> int:
         "interprete": sys.executable,
         "strumento": Path(__file__).name,
         "strumento_3752": str(percorso_3752),
+        "diagnostica": _diagnostica(radice),
         "sostituzione_costante": sostituzione,
         "costante_ripristinata": ripristino_ok,
         "prove_totali": len(prove),

@@ -190,6 +190,11 @@ chiudi() { # codice
   exit "$codice"
 }
 
+# C02 — sha256 di un binario risolto (per la tracciabilità nelle evidenze)
+sha_locale() { # file
+  if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | awk '{print $1}'; elif command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}'; else printf "n/d"; fi
+}
+
 titolo "Fase 0 — Prerequisiti del Mac Intel"
 if [ "$(uname -s)" != "Darwin" ]; then
   esito FAIL "Sistema" "questo collaudo è per macOS (Darwin): $(uname -s)"
@@ -239,7 +244,16 @@ FFPROBE_BIN="$SEL_RISOLTO"; FPV="$SEL_VERSIONE"; FP_ORIGINE="$SEL_ORIGINE"; FP_M
 coppia_conforme "$FF_SELEZIONATO" "$FP_SELEZIONATO" "$FFV" "$FPV"
 COP_RC=$?
 if [ "$COP_RC" -eq 0 ]; then
-  esito PASS "FFmpeg/FFprobe" "ffmpeg $FFV · ffprobe $FPV · $FF_ORIGINE → $FFMPEG_BIN · $FFPROBE_BIN"
+  # C02 — il backend e le macrofasi ereditano gli stessi binari VERIFICATI,
+  # non un ffmpeg qualsiasi del PATH: nessun «brew install ffmpeg», mai.
+  export KORA_FFMPEG="$FFMPEG_BIN" KORA_FFPROBE="$FFPROBE_BIN"
+  if [ -n "${EVID:-}" ]; then
+    printf '%s\n' "$FFMPEG_BIN" >"$EVID/FFMPEG_PATH.txt" 2>/dev/null || true
+    printf '%s\n' "$FFPROBE_BIN" >"$EVID/FFPROBE_PATH.txt" 2>/dev/null || true
+    { printf 'ffmpeg %s · sha256 %s\n' "$FFMPEG_BIN" "$(sha_locale "$FFMPEG_BIN")"
+      printf 'ffprobe %s · sha256 %s\n' "$FFPROBE_BIN" "$(sha_locale "$FFPROBE_BIN")"; } >"$EVID/FFMPEG_SHA256.txt" 2>/dev/null || true
+  fi
+  esito PASS "FFmpeg/FFprobe" "ffmpeg $FFV · ffprobe $FPV · $FF_ORIGINE → $FFMPEG_BIN · $FFPROBE_BIN · arch x86_64 verificata · KORA_FFMPEG/KORA_FFPROBE esportati"
 elif [ "$F810" = "1" ]; then
   esito WARN "FFmpeg/FFprobe" "ffmpeg ${FFV:-assente} · ffprobe ${FPV:-assente} — accettato per scelta esplicita (--consenti-ffmpeg)"
 else
@@ -293,6 +307,16 @@ else
   chiudi 1
 fi
 LOGROOT="$SESSA/log"; EVID="$SESSA/evidenze"
+# C02 — registra i binari FFmpeg/FFprobe VERIFICATI nella sessione di evidenze
+# (i PASS della FASE0 esportano KORA_FFMPEG/KORA_FFPROBE a tutte le macrofasi)
+{
+  printf 'ffmpeg %s\n' "${KORA_FFMPEG:-n/d}"
+  printf 'ffprobe %s\n' "${KORA_FFPROBE:-n/d}"
+  printf 'ffmpeg_sha256 %s\n' "$(sha_locale "${KORA_FFMPEG:-/nonexistent}")"
+  printf 'ffprobe_sha256 %s\n' "$(sha_locale "${KORA_FFPROBE:-/nonexistent}")"
+  printf 'versione_ffmpeg %s\n' "${FFV:-n/d}"
+  printf 'versione_ffprobe %s\n' "${FPV:-n/d}"
+} >"$EVID/FFMPEG_VERIFICATO.txt" 2>/dev/null || true
 mkdir -p "$LOGROOT" "$EVID"
 # porta locale libera: senza --porta esplicito il collaudo non ne fissa nessuna
 # e sceglie una porta libera, dichiarata nelle evidenze
@@ -565,7 +589,7 @@ titolo "Fase 7 — INDICE delle evidenze"
   done
   printf '\nRapporti JSON:\n'
   for f in ZIP_SHA256.txt verifica_pacchetto.json render_reale.json analisi_stadi.json \
-           revisions.json export_bundle.json firma_diagnostica.json rete_chiusa.json; do
+           revisions.json export_bundle.json firma_diagnostica.json rete_chiusa.json FFMPEG_VERIFICATO.txt; do
     [ -f "$EVID/$f" ] && printf -- '- presente: %s\n' "$f"
   done
   mancanti=""

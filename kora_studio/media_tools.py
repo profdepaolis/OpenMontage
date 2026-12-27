@@ -20,8 +20,14 @@ from kora_studio.config import REPO_ROOT
 
 
 def find_ffmpeg() -> Optional[str]:
-    """Locate ffmpeg executable reliably across virtualenv, PATH, and imageio-ffmpeg."""
+    """Locate ffmpeg executable reliably across virtualenv, PATH, and imageio-ffmpeg.
+
+    C02: ``KORA_FFMPEG`` (percorso assoluto, esportato dal collaudo o
+    dall'installer dopo la selezione verificata) ha la precedenza su tutto.
+    """
+    candidati_ambiente = os.environ.get("KORA_FFMPEG")
     candidates = [
+        candidati_ambiente,
         shutil.which("ffmpeg"),
         str(Path(sys.executable).parent / "ffmpeg"),
         str(REPO_ROOT / ".venv" / "bin" / "ffmpeg"),
@@ -42,8 +48,13 @@ def find_ffmpeg() -> Optional[str]:
 
 
 def find_ffprobe() -> Optional[str]:
-    """Locate ffprobe executable reliably across virtualenv, PATH, and .runtime."""
+    """Locate ffprobe executable reliably across virtualenv, PATH, and .runtime.
+
+    C02: ``KORA_FFPROBE`` (percorso assoluto verificato) ha la precedenza.
+    """
+    candidati_ambiente = os.environ.get("KORA_FFPROBE")
     candidates = [
+        candidati_ambiente,
         shutil.which("ffprobe"),
         str(Path(sys.executable).parent / "ffprobe"),
         str(REPO_ROOT / ".venv" / "bin" / "ffprobe"),
