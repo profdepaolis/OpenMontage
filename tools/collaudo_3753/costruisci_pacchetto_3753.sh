@@ -79,6 +79,14 @@ done
 [ -f "$RADICE/tools/collaudo_3753/collaudo_mac_intel_rc52.sh" ] \
   && cp "$RADICE/tools/collaudo_3753/collaudo_mac_intel_rc52.sh" "$PKG/collaudo/" \
   && chmod +x "$PKG/collaudo/collaudo_mac_intel_rc52.sh"
+# C08/C10 — il collaudo definitivo (BACKUP-INTERNO, 11 macrofasi, PID/log/exit code)
+[ -f "$RADICE/tools/collaudo_3753/collaudo_definitivo_3753.sh" ] \
+  && cp "$RADICE/tools/collaudo_3753/collaudo_definitivo_3753.sh" "$PKG/collaudo/" \
+  && chmod +x "$PKG/collaudo/collaudo_definitivo_3753.sh"
+# C08/C10 — launcher a doppio click per il Product Owner (accanto a VERSIONE)
+[ -f "$RADICE/KORA_Collaudo_3753.command" ] \
+  && cp "$RADICE/KORA_Collaudo_3753.command" "$PKG/KORA_Collaudo_3753.command" \
+  && chmod +x "$PKG/KORA_Collaudo_3753.command"
 # HOTFIX1 — risoluzione verificata dei binari FFmpeg/FFprobe (incluso dal collaudo)
 [ -f "$RADICE/tools/collaudo_3753/risolvi_binari_3753.sh" ] \
   && cp "$RADICE/tools/collaudo_3753/risolvi_binari_3753.sh" "$PKG/collaudo/" \
@@ -238,6 +246,23 @@ audiovisivo dichiarato dal deposito: lo dichiara solo il Product Owner.
 Mac Intel reale: obbligatorio, non ancora superato · Linux: solo fixture.
 Leggere: documenti/rc53_01_RAPPORTO_CONSOLIDAMENTO_RC_3.7.5.3.md
 RC53TXT
+cat >>"$PKG/collaudo/LEGGIMI.txt" <<'RC54TXT'
+
+DEFINITIVO (2026-12-27) — collaudo con BACKUP-INTERNO, C08 del mandato C07-C10
+
+Doppio click su KORA_Collaudo_3753.command nella radice del pacchetto, oppure
+bash collaudo/collaudo_definitivo_3753.sh [ZIP]. Il comando verifica pacchetto,
+prerequisiti e spazio sul volume BACKUP-INTERNO, sigilla la baseline 3.7.5.2,
+seleziona una porta libera, crea l'ambiente isolato sotto BACKUP-INTERNO,
+installa SOLO sulla copia, esegue la suite, duplica nativamente prj_0614530f2c,
+renderizza realmente (1080x1920 · 25 fps · 625 fotogrammi · 25.0 s), valida
+tecnicamente (render graph, manifest, QC, export bundle, revisioni), conserva
+MP4/rapporti/log/checksum su BACKUP-INTERNO, esegue il rollback isolato e la
+verifica finale della baseline, e infine apre il Reel per l'accettazione
+audiovisiva del Product Owner. PID, log ed exit code reale persistenti;
+nessuna cancellazione automatica. BACKUP-INTERNO non e' un backup
+fisicamente indipendente. Dettagli: documenti/rc53_06_COMANDO_UNICO_DEFINITIVO_C08_3.7.5.3.md
+RC54TXT
 
 # --- 3. documenti, versione, script ------------------------------------------
 # il documento che dichiara l'impronta dell'archivio resta fuori, come il .sha256
