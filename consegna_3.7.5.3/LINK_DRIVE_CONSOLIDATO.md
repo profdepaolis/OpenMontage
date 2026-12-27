@@ -14,12 +14,12 @@ eseguito e resta obbligatorio** per qualunque uso operativo.
 
 | File | ID Drive | Dettagli |
 |---|---|---|
-| `KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate_Consolidato.zip` | _VEDI_UPLOAD_ | SHA-256 `0848f4d894d80a0a8c4779c72b1c64c6bca98be201a5e585e2f7677f7425a768` · **4 378 008 byte** · manifesto cita commit di build `c8923f8` · motore **invariato** |
+| `KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate_Consolidato.zip` | _VEDI_UPLOAD_ | SHA-256 `3ce6b55acb4b832b6fb97e706f32220b2ba955e46a5a825f73d5646360757d3e` · **4 378 008 byte** · manifesto cita commit di build `0a3be2a` · motore invariato (0 file di codice toccati dal commit di consegna; manifesto verificato) |
 | `KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate_Consolidato.zip.sha256` | _VEDI_UPLOAD_ | companion SHA256 esterno |
 | `verifica_pacchetto_CONSOLIDATO.json` | _VEDI_UPLOAD_ | ok:true · manifest ok (1136) · SHA256SUMS 1135/1135 · `app/` **1047/1047 identici a HEAD** (in repo) · commit NON_APPLICABILE fuori repo |
 | `aggiorna_kora_3.7.5.3.sh` | _VEDI_UPLOAD_ | installer invariato dall'hotfix |
 
-Commit di build: **`c8923f8`** · ramo `arena/36db4987-openmontage`.
+Commit di build: **`0a3be2a`** · ramo `arena/36db4987-openmontage`.
 
 ## Perché esiste
 
@@ -58,7 +58,7 @@ sonde di rete `sandbox-exec` sulla copia):
 set -e
 cd "$HOME/Downloads" && \
 ZIP="KORA_Studio_3.7.5.3_macOS_Intel_Release_Candidate_Consolidato.zip" && \
-printf '%s  %s\n' "0848f4d894d80a0a8c4779c72b1c64c6bca98be201a5e585e2f7677f7425a768" "$ZIP" > "$ZIP.sha256" && \
+printf '%s  %s\n' "3ce6b55acb4b832b6fb97e706f32220b2ba955e46a5a825f73d5646360757d3e" "$ZIP" > "$ZIP.sha256" && \
 shasum -a 256 -c "$ZIP.sha256" && \
 RC_DIR="$HOME/Downloads/KORA_CONSOLIDATED_$(date +%Y%m%d-%H%M%S)" && mkdir -p "$RC_DIR" && \
 unzip -oq "$HOME/Downloads/$ZIP" -d "$RC_DIR" && \
@@ -98,7 +98,7 @@ payoff · logo. Baseline installata: **3.7.5.2 intatta**, nessuna promozione in 
 ## Riferimenti
 
 `consegna_3.7.5.3/LINK_DRIVE_RELEASE_CANDIDATE.md` (RC precedente, registro storico) ·
-documenti `rc53_*` nel pacchetto (rapporto, matrice, unico comando) · commit `c8923f8`
+documenti `rc53_*` nel pacchetto (rapporto, matrice, unico comando) · commit `0a3be2a`
 per il codice di build. Le evidenze del 2026-12-26 sono depositate
 (`KORA_EVIDENZE_REALI_3.7.5.3.zip`, invariate); `evidenze_collaudo_20261226T213106Z_9af926/`
 nel repository di lavoro resta locale/non committata.
