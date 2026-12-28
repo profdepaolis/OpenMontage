@@ -60,6 +60,16 @@ def test_a_rc4_10_il_doppio_fps_resta_dichiarato_e_documentato():
     assert "concat=n={n_clips}:v=1:a=0,fps={fps}[vcat]" in sorgente, "il fps del concat resta"
     assert 'f"fps={fps},scale={width}:{height},format=yuv420p"' in sorgente, "il fps della clip resta"
 
+    # i documenti del repository non viaggiano nel pacchetto distribuito: sulla
+    # copia/installazione il controllo non è eseguibile (l'asserzione di codice
+    # sopra resta però vincolante ovunque). Sul repository il test gira per intero.
+    if not (RADICE / "master_roadmap_v2").is_dir():
+        pytest.skip(
+            "documenti del repository assenti dal layout distribuito: "
+            "la declaratoria A-RC4-10 è nel sorgente (vedi cinematic_editor.py); "
+            "il controllo documentale gira solo nel repository"
+        )
+
     documenti = list((RADICE / "master_roadmap_v2").rglob("*.md"))
     dichiarato = [
         documento
