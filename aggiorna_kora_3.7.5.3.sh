@@ -262,9 +262,9 @@ risolvi_strumento() { # relativo [nome-piatto] [preferenza: pacchetto|installazi
     )
   fi
   if [ "$preferenza" = "installazione" ]; then
-    ordine=("${dall_installazione[@]}" "${dal_collaudo[@]}" "${dal_pacchetto[@]}" "${dallo_script[@]}")
+    ordine=("${dall_installazione[@]}" "${dal_collaudo[@]}" "${dal_pacchetto[@]}" ${dallo_script[@]+"${dallo_script[@]}"})
   else
-    ordine=("${dal_pacchetto[@]}" "${dal_collaudo[@]}" "${dall_installazione[@]}" "${dallo_script[@]}")
+    ordine=("${dal_pacchetto[@]}" "${dal_collaudo[@]}" "${dall_installazione[@]}" ${dallo_script[@]+"${dallo_script[@]}"})
   fi
   for candidato in "${ordine[@]}"; do
     case "$candidato" in ""|/app/*|/tools/*|/collaudo/*|/collaudo_3.7.5.2/*) continue ;; esac
@@ -1146,7 +1146,7 @@ PY
            "$CARTELLA/assets/kora/audio"/*.wav; do
     [ -f "$f" ] && candidati+=("$f")
   done
-  for f in "${candidati[@]}"; do
+  for f in ${candidati[@]+"${candidati[@]}"}; do
     [ -f "$f" ] || continue
     s="$(sha_file "$f")"
     if [ "$s" = "$FIRMA_SHA" ]; then printf '%s' "$f"; return 0; fi

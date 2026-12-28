@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from kora_studio.agents import voce_diretta
+RADICE_TEST = Path(__file__).resolve().parents[2]
 
 
 class _Esito:
@@ -155,7 +156,7 @@ def test_il_confronto_elenca_le_varianti_per_scena(progetto_con_scene):
 def test_la_firma_istituzionale_non_viene_mai_toccata(progetto_con_scene):
     """Il Voice Director legge la firma e basta: nessun ramo la rigenera."""
     director, pid = progetto_con_scene
-    sorgente = Path("kora_studio/agents/voce_diretta.py").read_text(encoding="utf-8")
+    sorgente = (RADICE_TEST / "kora_studio" / "agents/voce_diretta.py").read_text(encoding="utf-8")
     # la firma si importa in sola lettura, e non si chiamano funzioni che la scrivono
     for vietato in ("sintetizza_firma", "costruisci(", "approva_variante", "importa("):
         assert vietato not in sorgente, f"{vietato} scriverebbe la firma dal Voice Director"
@@ -172,7 +173,7 @@ def test_un_progetto_senza_storyboard_lo_dice_con_chiarezza(isolated_env):
 
 
 def test_il_pannello_chiede_conferma_prima_di_spendere():
-    sorgente = Path("kora_studio/frontend/src/components/VoiceDirectorPanel.tsx").read_text(encoding="utf-8")
+    sorgente = (RADICE_TEST / "kora_studio" / "frontend/src/components/VoiceDirectorPanel.tsx").read_text(encoding="utf-8")
     assert "conferma: false" in sorgente
     assert "conferma: true" in sorgente
     assert "data-kora-conferma" in sorgente

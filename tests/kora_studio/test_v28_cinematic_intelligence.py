@@ -11,6 +11,7 @@ Test tiers are explicit:
 """
 
 from __future__ import annotations
+from tests.kora_studio._precondizioni import FFPROBE_ASSENTE, MOTIVO_FFPROBE, ASSETS_MANCANTI, MOTIVO_ASSETS
 
 import json
 import shutil
@@ -29,7 +30,6 @@ from kora_studio.ai_engine.models import BILLING_FREE_QUOTA, BILLING_PAID_API, E
 from kora_studio.db.database import Database
 from kora_studio.db.models import AuthenticityStatus, CameraMotion, StoryboardScene
 from kora_studio.providers.registry import ProviderManager
-
 
 # --------------------------------------------------------------------- fixtures
 @pytest.fixture()
@@ -441,6 +441,7 @@ def preview_director(env):
     return director, project["id"]
 
 
+@pytest.mark.skipif(FFPROBE_ASSENTE, reason=MOTIVO_FFPROBE)
 def test_preview_manifest_has_all_card_elements_and_cache(preview_director, env):
     director, project_id = preview_director
     manifest = director.render_preview(project_id)
@@ -468,6 +469,7 @@ def test_preview_manifest_has_all_card_elements_and_cache(preview_director, env)
     assert int(stream["nb_read_frames"]) == manifest["total_frames"]
 
 
+@pytest.mark.skipif(ASSETS_MANCANTI, reason=MOTIVO_ASSETS)
 def test_single_scene_revision_keeps_other_scenes(preview_director):
     director, project_id = preview_director
     director.render_preview(project_id)
@@ -487,6 +489,7 @@ def test_single_scene_revision_keeps_other_scenes(preview_director):
     assert res["card"]["scene_number"] == 2
 
 
+@pytest.mark.skipif(ASSETS_MANCANTI, reason=MOTIVO_ASSETS)
 def test_preview_api_flow_and_vision_endpoints(env):
     from fastapi.testclient import TestClient
     from kora_studio.api.app import create_app

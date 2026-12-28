@@ -38,6 +38,16 @@ from pathlib import Path
 import pytest
 
 RADICE = Path(__file__).resolve().parents[2]
+
+# gli installer-behaviour test richiedono il contesto di build (repository o
+# pacchetto): sulla copia prodotto l'installer NON e' installato per progetto.
+_RADICE_BUILD = RADICE / "aggiorna_kora_3.7.5.3.sh"
+if not _RADICE_BUILD.is_file():
+    pytest.skip(
+        "contesto di build assente: l'installer del pacchetto non e' parte dell'installazione prodotto "
+        "(RADICE=%s). Si esegue nel repository o nel pacchetto estratto con i percorsi corretti." % RADICE,
+        allow_module_level=True,
+    )
 INSTALLER = RADICE / "aggiorna_kora_3.7.5.3.sh"
 COSTRUISCI = RADICE / "tools/collaudo_3753" / "costruisci_pacchetto_3753.sh"
 STRUMENTO_3752 = RADICE / "tools" / "collaudo_3752" / "diagnosi_progetti_tipografia.py"

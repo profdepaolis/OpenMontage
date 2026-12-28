@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import pytest
+from tests.kora_studio._precondizioni import ASSETS_MANCANTI, MOTIVO_ASSETS, FFPROBE_ASSENTE, MOTIVO_FFPROBE
+
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -10,6 +13,7 @@ from kora_studio.api.app import create_app
 from kora_studio.media_tools import parse_fps, probe_media
 
 
+@pytest.mark.skipif(ASSETS_MANCANTI or FFPROBE_ASSENTE, reason=MOTIVO_ASSETS + " · " + MOTIVO_FFPROBE if ASSETS_MANCANTI and FFPROBE_ASSENTE else (MOTIVO_ASSETS if ASSETS_MANCANTI else MOTIVO_FFPROBE))
 def test_api_endpoints_and_full_e2e_reel_production(isolated_env):
     app = create_app(db_path=isolated_env["db_path"], auto_seed=True)
     client = TestClient(app)

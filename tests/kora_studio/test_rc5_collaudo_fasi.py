@@ -21,6 +21,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.kora_studio._precondizioni import interprete_conforme, MOTIVO_INTERPRETE
+
 RADICE = Path(__file__).resolve().parents[2]
 CUMULATIVO = RADICE / "tools" / "collaudo_3753" / "collaudo_cumulativo_3753.sh"
 RENDER = RADICE / "tools" / "collaudo_3753" / "collaudo_render_3753.py"
@@ -30,6 +32,7 @@ pytestmark = pytest.mark.skipif(not CUMULATIVO.is_file(), reason="collaudo cumul
 
 
 # ------------------------------------------------------------ ambiente minimo
+@pytest.mark.skipif(not interprete_conforme(), reason=MOTIVO_INTERPRETE)
 def test_la_fase_0_dichiara_ambiente_e_avvisi(tmp_path):
     esito = subprocess.run(
         ["bash", str(CUMULATIVO), "--fase", "0", "--out", str(tmp_path / "fase0.json")],

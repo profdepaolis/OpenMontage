@@ -12,13 +12,13 @@ silenzioso (la maschera chiamata «blu» contava il giallo).
 """
 
 from __future__ import annotations
+from tests.kora_studio._precondizioni import ASSETS_MANCANTI, MOTIVO_ASSETS
 
 import importlib.util
 import sys
 from pathlib import Path
 
 import pytest
-
 RADICE = Path(__file__).resolve().parents[2]
 
 
@@ -42,6 +42,7 @@ def _senza_font_di_sistema(monkeypatch, tmp_path: Path):
     return fonts
 
 
+@pytest.mark.skipif(ASSETS_MANCANTI, reason=MOTIVO_ASSETS)
 def test_il_font_di_marca_e_quello_usato_quando_c_e():
     from kora_studio.agents import fonts
 

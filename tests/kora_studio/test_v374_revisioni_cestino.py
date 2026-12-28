@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 
 from fastapi.testclient import TestClient
+RADICE_TEST = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture()
@@ -135,7 +136,7 @@ def test_l_eliminazione_definitiva_richiede_il_titolo_esatto(client):
 
 
 def test_il_pannello_cestino_non_elimina_senza_il_titolo():
-    sorgente = Path("kora_studio/frontend/src/components/CestinoPanel.tsx").read_text(encoding="utf-8")
+    sorgente = (RADICE_TEST / "kora_studio" / "frontend/src/components/CestinoPanel.tsx").read_text(encoding="utf-8")
     assert "digitato !== progetto.title" in sorgente
     assert "disabled={!corrisponde" in sorgente
 
@@ -163,7 +164,7 @@ def test_le_varianti_della_firma_sono_separate_dall_ufficiale(isolated_env, monk
 def test_la_costante_della_firma_approvata_non_cambia():
     costante = "e55e558908a6f07250d065ee52a24dba"
     testi = [
-        Path("kora_studio/agents/sonic_signature.py").read_text(encoding="utf-8"),
-        Path("kora_studio/agents/voce_diretta.py").read_text(encoding="utf-8"),
+        (RADICE_TEST / "kora_studio" / "agents/sonic_signature.py").read_text(encoding="utf-8"),
+        (RADICE_TEST / "kora_studio" / "agents/voce_diretta.py").read_text(encoding="utf-8"),
     ]
     assert any(costante in testo for testo in testi), "l'impronta approvata deve restare dichiarata nel codice"

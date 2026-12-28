@@ -92,16 +92,15 @@ if [ -z "$VOLUME" ]; then
   STAMPA_ERRORE "Nessuna scrittura è stata avviata; il volume principale non è stato usato."
   exit 3
 fi
-VOLUME_KB="$(df -k "$VOLUME" | awk 'NR==2 {print $4}')"
+COLLAUDO_BASE="$VOLUME/KORA_COLLAUDO_3753"
+LOG_BASE="$VOLUME/KORA_COLLAUDO_3753_LOG"
+mkdir -p "$COLLAUDO_BASE" "$LOG_BASE" || { STAMPA_ERRORE "impossibile creare la base del collaudo in $VOLUME"; exit 3; }
+VOLUME_KB="$(df -k "$COLLAUDO_BASE" | awk 'NR==2 {print $4}')"
 if [ "${VOLUME_KB:-0}" -lt 10485760 ]; then
   STAMPA_ERRORE "BACKUP-INTERNO troppo pieno: $(( ${VOLUME_KB:-0} / 1024 / 1024 )) Gi liberi, ne servono almeno 10 Gi."
   STAMPA_ERRORE "Nessuna scrittura è stata avviata."
   exit 3
 fi
-# mai sovrascrivere: base e log con nome univoco al secondo
-COLLAUDO_BASE="$VOLUME/KORA_COLLAUDO_3753"
-LOG_BASE="$VOLUME/KORA_COLLAUDO_3753_LOG"
-mkdir -p "$COLLAUDO_BASE" "$LOG_BASE" || { STAMPA_ERRORE "impossibile creare la base del collaudo in $VOLUME"; exit 3; }
 LOGFILE="$LOG_BASE/collaudo_$(date +%Y%m%d-%H%M%S)_$$.log"
 PID_FILE="$LOG_BASE/ultimo_pid.txt"
 ESITO_FILE="$LOG_BASE/ULTIMO_EXIT_CODE.txt"

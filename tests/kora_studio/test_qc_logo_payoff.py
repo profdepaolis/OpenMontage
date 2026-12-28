@@ -20,7 +20,8 @@ from kora_studio.brand.brand_brain import BrandBrain
 from kora_studio.db.database import Database
 from kora_studio.vault.media_vault import MediaVault
 
-FOTO = Path("docs/KORA_Teaser_01_Il_Vento_v2_FOTO.json")
+RADICE_TEST = Path(__file__).resolve().parents[2]
+FOTO = (RADICE_TEST / "docs" / "KORA_Teaser_01_Il_Vento_v2_FOTO.json")
 NOME_CONTROLLO = "Logo originale e payoff esatto 'The Art of Being'"
 
 
@@ -31,6 +32,9 @@ def db(isolated_env) -> Database:
 
 @pytest.fixture()
 def vault(db) -> MediaVault:
+    from tests.kora_studio._precondizioni import ASSETS_MANCANTI, MOTIVO_ASSETS
+    if ASSETS_MANCANTI:
+        pytest.skip(MOTIVO_ASSETS)
     v = MediaVault(db)
     v.seed_kora_authentic_assets()
     return v

@@ -5,15 +5,17 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
 from kora_studio.agents.brand_guardian import BrandGuardian
 from kora_studio.brand.brand_brain import BrandBrain
 from kora_studio.config import ASSETS_KORA_DIR
+from tests.kora_studio._precondizioni import ASSETS_MANCANTI, MOTIVO_ASSETS
 from kora_studio.db.database import Database
 from kora_studio.vault.media_vault import MediaVault
 
-
+@pytest.mark.skipif(ASSETS_MANCANTI, reason=MOTIVO_ASSETS)
 def test_brand_brain_versioning_rollback_and_palette(isolated_env):
     db = Database(isolated_env["db_path"])
     brain = BrandBrain(db)
@@ -42,6 +44,7 @@ def test_brand_brain_versioning_rollback_and_palette(isolated_env):
     assert palette_data["palette"]["colors"]["blu_mediterraneo"]["hex"].startswith("#")
 
 
+@pytest.mark.skipif(ASSETS_MANCANTI, reason=MOTIVO_ASSETS)
 def test_brand_guardian_rejects_aggressive_copy_and_unverified_logo(isolated_env):
     db = Database(isolated_env["db_path"])
     brain = BrandBrain(db)
@@ -65,6 +68,7 @@ def test_brand_guardian_rejects_aggressive_copy_and_unverified_logo(isolated_env
     assert logo_ok["approved"]
 
 
+@pytest.mark.skipif(ASSETS_MANCANTI, reason=MOTIVO_ASSETS)
 def test_media_vault_immutability_dedup_and_semantic_search(isolated_env):
     db = Database(isolated_env["db_path"])
     vault = MediaVault(db)

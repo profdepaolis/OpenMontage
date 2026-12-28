@@ -13,9 +13,10 @@ from kora_studio import reel_spec
 from kora_studio.agents.director import KoraDirector
 from kora_studio.api.app import create_app
 from kora_studio.db.database import Database
+RADICE_TEST = Path(__file__).resolve().parents[2]
 
-TEASER_V2 = Path("docs/KORA_Teaser_01_Il_Vento_v2.json")
-TEASER_V1 = Path("docs/esempio_reel_scuola_vela.json")
+TEASER_V2 = (RADICE_TEST / "docs" / "KORA_Teaser_01_Il_Vento_v2.json")
+TEASER_V1 = (RADICE_TEST / "docs" / "esempio_reel_scuola_vela.json")
 
 
 def _carica(percorso: Path) -> dict:

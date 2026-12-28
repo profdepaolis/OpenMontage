@@ -50,6 +50,7 @@ def _pacchetto_finto(base: Path) -> Path:
 
 
 # ------------------------------------------------------------- A-RC5-07
+@pytest.mark.skipif(not (RADICE / ".git").exists(), reason="il layout del pacchetto rileva \"pacchetto\" per definizione; il caso repository si prova nel repository")
 def test_percorsi_riconosce_il_repository():
     esito = _esegui(str(STRUMENTI / "percorsi_3753.py"), "--radice", str(RADICE), "--json")
     assert esito.returncode == 0, esito.stderr

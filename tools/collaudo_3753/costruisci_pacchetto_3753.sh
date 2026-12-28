@@ -37,11 +37,15 @@ mkdir -p "$PKG/app" "$PKG/collaudo/fixtures" "$PKG/documenti"
 ( cd "$RADICE" && tar -cf - \
     --exclude='__pycache__' --exclude='*.pyc' --exclude='.pytest_cache' \
     --exclude='kora_studio/frontend/node_modules' --exclude='kora_studio/frontend/.next' \
-    --exclude='kora_studio/frontend/src' --exclude='*.map' \
+    --exclude='*.map' \
     kora_studio lib tools pipeline_defs schemas skills styles tests \
     start.sh setup.sh verifica.sh requirements.txt requirements-dev.txt README.md \
   2>/dev/null ) | tar -xf - -C "$PKG/app"
 
+# A01 — fixture JSON reali referenziate dalla suite di regressione distribuita
+for fixture in KORA_Teaser_01_Il_Vento_v2.json KORA_Teaser_01_Il_Vento_v2_FOTO.json esempio_reel_scuola_vela.json; do
+  [ -f "$RADICE/docs/$fixture" ] && mkdir -p "$PKG/app/docs" && cp "$RADICE/docs/$fixture" "$PKG/app/docs/$fixture"
+done
 find "$PKG/app" -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null || true
 find "$PKG/app" -name '*.pyc' -delete 2>/dev/null || true
 echo "file di codice: $(find "$PKG/app" -type f | wc -l | tr -d ' ')"

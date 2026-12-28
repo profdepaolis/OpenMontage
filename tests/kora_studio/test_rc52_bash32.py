@@ -48,11 +48,19 @@ def test_trova_costrutti_di_bash4(tmp_path):
 
 
 def test_script_del_pacchetto_puliti():
-    codice, uscita = _esegui("--cartella", str(RADICE), "--json")
-    rapporto = json.loads(uscita)
-    assert rapporto["violazioni"] == [], rapporto["violazioni"]
-    assert codice == 0
-    assert rapporto["file"] >= 20
+    radici = [RADICE]
+    # nel pacchetto estratto servono anche gli script della radice (collaudo/,
+    # il .command, aggiorna_*.sh): il controllo vale su entrambi i layout
+    if (RADICE / "app").is_dir() is False and (RADICE.parent / "VERSIONE").is_file():
+        radici.append(RADICE.parent)
+    tot = 0
+    for rad in radici:
+        codice, uscita = _esegui("--cartella", str(rad), "--json")
+        rapporto = json.loads(uscita)
+        assert rapporto["violazioni"] == [], (rad, rapporto["violazioni"])
+        assert codice == 0
+        tot += rapporto["file"]
+    assert tot >= 20
 
 def test_cartella_scende_nelle_sottocartelle(tmp_path):
     """Il pacchetto mette gli script in collaudo/: cercare solo in radice li mancherebbe."""

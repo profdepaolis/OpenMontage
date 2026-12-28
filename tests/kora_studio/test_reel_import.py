@@ -13,8 +13,9 @@ from kora_studio import reel_spec
 from kora_studio.agents.director import KoraDirector
 from kora_studio.api.app import create_app
 from kora_studio.db.database import Database
+RADICE_TEST = Path(__file__).resolve().parents[2]
 
-ESEMPIO = Path("docs/esempio_reel_scuola_vela.json")
+ESEMPIO = (RADICE_TEST / "docs" / "esempio_reel_scuola_vela.json")
 
 
 @pytest.fixture()

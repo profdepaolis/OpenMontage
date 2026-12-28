@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import pytest
+from tests.kora_studio._precondizioni import ASSETS_MANCANTI, MOTIVO_ASSETS
+
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -23,7 +26,6 @@ from kora_studio.db.models import (
 from kora_studio.providers.registry import ProviderManager
 from kora_studio.vault.media_vault import MediaVault
 from kora_studio.vault.sound_library import SoundLibrary
-
 
 def _seed_test_vault(tmp_path: Path, vault: MediaVault, sound_lib: SoundLibrary) -> None:
     """Create diverse realistic test assets + KORA logo + sound library."""
@@ -366,6 +368,7 @@ def test_scenario_11_security_and_multimodal_vault(isolated_env):
     assert r_dup.status_code == 409
 
 
+@pytest.mark.skipif(ASSETS_MANCANTI, reason=MOTIVO_ASSETS)
 def test_scenario_12_manual_elevenlabs_voiceover_roundtrip(isolated_env):
     """Scenario 12: copione esportabile -> MP3 generato fuori -> import -> storyboard riallineato e usato nel render."""
     import subprocess

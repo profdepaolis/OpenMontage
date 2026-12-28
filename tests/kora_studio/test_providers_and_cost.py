@@ -1,6 +1,7 @@
 """Tests for AI Provider Manager, SecretVault encryption, CostGuard, and Anti-Repetition."""
 
 from __future__ import annotations
+from tests.kora_studio._precondizioni import ASSETS_MANCANTI, MOTIVO_ASSETS, FFPROBE_ASSENTE, MOTIVO_FFPROBE
 
 import pytest
 
@@ -11,7 +12,6 @@ from kora_studio.db.database import Database
 from kora_studio.providers.cost_guard import CostGuard
 from kora_studio.providers.registry import ProviderManager
 from kora_studio.vault.media_vault import MediaVault
-
 
 def test_secret_vault_encrypts_and_masks(isolated_env):
     sv = SecretVault(isolated_env["master_key_path"])
@@ -49,6 +49,7 @@ def test_cost_guard_defaults_to_zero_and_caps_at_20_eur(isolated_env):
     assert not guard.check_authorization(16.0, explicit_user_authorization=True)["authorized"]
 
 
+@pytest.mark.skipif(FFPROBE_ASSENTE, reason=MOTIVO_FFPROBE)
 def test_provider_manager_registry_and_zero_spend_selection(isolated_env):
     db = Database(isolated_env["db_path"])
     pm = ProviderManager(db)
@@ -246,6 +247,7 @@ def test_dynamic_scene_count_sync_and_hyperframes_captions(isolated_env):
     assert synced["audio_plan"]["music_volume"] == 0.22
 
 
+@pytest.mark.skipif(ASSETS_MANCANTI, reason=MOTIVO_ASSETS)
 def test_elevenlabs_reason_preservation_and_full_hyperframes_api(isolated_env):
     from fastapi.testclient import TestClient
     from kora_studio.agents.hyperframes_captions import (

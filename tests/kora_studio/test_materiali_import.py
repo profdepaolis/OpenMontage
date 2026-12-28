@@ -16,8 +16,9 @@ from kora_studio import reel_spec
 from kora_studio.agents.director import KoraDirector
 from kora_studio.api.app import create_app
 from kora_studio.db.database import Database
+RADICE_TEST = Path(__file__).resolve().parents[2]
 
-FOTO = Path("docs/KORA_Teaser_01_Il_Vento_v2_FOTO.json")
+FOTO = (RADICE_TEST / "docs" / "KORA_Teaser_01_Il_Vento_v2_FOTO.json")
 
 
 @pytest.fixture()
@@ -197,7 +198,7 @@ def test_blocco_materiali_letto_e_normalizzato(reel):
 
 
 def test_blocco_materiali_assente_resta_compatibile():
-    vecchio = json.loads(Path("docs/esempio_reel_scuola_vela.json").read_text(encoding="utf-8"))
+    vecchio = json.loads((RADICE_TEST / "docs" / "esempio_reel_scuola_vela.json").read_text(encoding="utf-8"))
     assert "materiali" not in vecchio
     normalizzato = reel_spec.normalizza(vecchio)
     assert normalizzato["materiali"]["cartella"] == ""
@@ -480,7 +481,7 @@ def test_cartella_di_lavoro_usata_come_ripiego(client, reel, tmp_path):
 
 
 def test_retrocompatibilita_file_v1_senza_blocco_materiali(client):
-    vecchio = json.loads(Path("docs/esempio_reel_scuola_vela.json").read_text(encoding="utf-8"))
+    vecchio = json.loads((RADICE_TEST / "docs" / "esempio_reel_scuola_vela.json").read_text(encoding="utf-8"))
     res = client.post("/api/reel/importa", json={"reel": vecchio})
     assert res.status_code == 200, res.text
     dati = res.json()

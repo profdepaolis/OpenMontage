@@ -19,8 +19,9 @@ import pytest
 
 from kora_studio import reel_spec
 from kora_studio.agents.cinematic_editor import CinematicEditor
+RADICE_TEST = Path(__file__).resolve().parents[2]
 
-TEASER_V2 = Path("docs/KORA_Teaser_01_Il_Vento_v2.json")
+TEASER_V2 = (RADICE_TEST / "docs" / "KORA_Teaser_01_Il_Vento_v2.json")
 
 
 def _scene():

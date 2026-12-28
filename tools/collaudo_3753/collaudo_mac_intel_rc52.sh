@@ -269,9 +269,12 @@ else
   chiudi 1
 fi
 
-SPAZIO_KB="$(df -k "$HOME" | awk 'NR==2 {print $4}')"
+if [ ! -d "$BASE" ]; then mkdir -p "$BASE" 2>/dev/null || true; fi
+if [ -d "$BASE" ]; then SPAZIO_DEST="$BASE"; else SPAZIO_DEST="$(dirname "$BASE")"; fi
+[ -d "$SPAZIO_DEST" ] || SPAZIO_DEST="$HOME"
+SPAZIO_KB="$(df -k "$SPAZIO_DEST" | awk 'NR==2 {print $4}')"
 if [ "${SPAZIO_KB:-0}" -ge 10485760 ]; then
-  esito PASS "Spazio disco" "$((SPAZIO_KB / 1024 / 1024)) Gi liberi"
+  esito PASS "Spazio disco (destinazione collaudo)" "$((SPAZIO_KB / 1024 / 1024)) Gi liberi su $SPAZIO_DEST"
 else
   esito FAIL "Spazio disco" "$((SPAZIO_KB / 1024 / 1024)) Gi liberi — servono almeno 10 Gi (liberare prima del collaudo)"
   chiudi 1

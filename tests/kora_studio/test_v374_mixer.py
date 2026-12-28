@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from kora_studio.agents import mixer
+RADICE_TEST = Path(__file__).resolve().parents[2]
 
 
 def _progetto(director, titolo="Mixer"):
@@ -119,7 +120,7 @@ def test_lo_stato_elenca_le_tracce_anche_senza_reel(isolated_env):
 
 def test_il_manifest_del_reel_dichiara_il_mixer(tmp_path: Path):
     """Il blocco `mixer` nel manifest è la prova che il render l'ha applicato."""
-    testo = Path("kora_studio/agents/production_json.py").read_text(encoding="utf-8")
+    testo = (RADICE_TEST / "kora_studio" / "agents/production_json.py").read_text(encoding="utf-8")
     assert "applica_al_piano" in testo
     assert '"mixer"' in testo
     assert "3.7.4" in testo
@@ -127,6 +128,6 @@ def test_il_manifest_del_reel_dichiara_il_mixer(tmp_path: Path):
 
 def test_il_pannello_ha_una_voce_per_ogni_traccia():
     """La UI non inventa tracce: le legge dal backend."""
-    sorgente = Path("kora_studio/frontend/src/components/MixerPanel.tsx").read_text(encoding="utf-8")
+    sorgente = (RADICE_TEST / "kora_studio" / "frontend/src/components/MixerPanel.tsx").read_text(encoding="utf-8")
     for parola in ("stato.tracce.map", "mixerSalva", "mixerAscoltoUrl", "fade_in_sec", "ducking"):
         assert parola in sorgente

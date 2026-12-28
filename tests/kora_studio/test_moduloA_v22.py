@@ -21,6 +21,9 @@ from kora_studio import versione
 
 RADICE = pathlib.Path(__file__).resolve().parents[2]
 AGGIONA = RADICE / "aggiorna_kora_3.7.5.3.sh"
+if not AGGIONA.is_file():
+    # nel pacchetto distribuito l'installer e' nella radice del pacchetto (un livello sopra app/)
+    AGGIONA = RADICE.parent / "aggiorna_kora_3.7.5.3.sh"
 BUNDLE = RADICE / "kora_studio" / "frontend" / "out"
 SORGENTI = RADICE / "kora_studio" / "frontend" / "src"
 
