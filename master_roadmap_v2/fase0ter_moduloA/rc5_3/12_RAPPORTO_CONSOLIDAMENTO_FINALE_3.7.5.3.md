@@ -17,7 +17,7 @@
 |---|---|
 | ZIP | `KORA_Studio_3.7.5.3_macOS_Intel_Stable_Candidate.zip` |
 | Companion | `KORA_Studio_3.7.5.3_macOS_Intel_Stable_Candidate.zip.sha256` |
-| Commit sorgente (dopo i documenti di chiusura) | vedi §7 — il commit di **codice** consolidato è `efcde74`; la consegna include anche i documenti `09–13` (nessun cambio di codice) |
+| Commit sorgente definitivo | **`0973208`** (codice consolidato `efcde74`; i commit `efcde74..0973208` contengono solo test dichiarativi e documenti `09–13`, nessun'altra riga di prodotto) |
 | Procedura | **Clean Build C** da `a31477f` (+ chiusura documenti): venv da zero, `npm ci`+`build` exit 0, suite completa, health HTTP 200 — vedi §4 |
 | Status | **Stable Candidate** — mai «release stabile» prima del collaudo Mac Intel del PO |
 
@@ -100,8 +100,8 @@ atteso di render; la firma istituzionale; l'installazione operativa 3.7.5.2.
 | `10_RAPPORTO_ANOMALIE_RESIDUE.md` | 4 anomalie residue + cestino fluttuante + radici sistemiche |
 | `11_ISTRUZIONI_ACCETTAZIONE_MAC_INTEL.md` | protocollo unico del PO (21 verifiche + controlli Mac Intel + precheck + durata/spazio) |
 | `12_RAPPORTO_CONSOLIDAMENTO_FINALE_3.7.5.3.md` | questo documento |
-| `13_VERIFICA_INTEGRITA_PACCHETTO.md` | verifica ZIP: SHA-256, contenuto, manifest, import dall'estratto, commit ID |
-| identificativo del commit definitivo | nel nome del rapporto di consegna/della verifica (documento 13) |
+| `13_VERIFICA_INTEGRITA_PACCHETTO.md` | verifica ZIP: SHA-256, contenuto, manifest, import dall'estratto, commit ID dichiarato (`0973208`) |
+| identificativo del commit definitivo | **`0973208`** (dichiarato in §1, documento 13 e nel manifest del pacchetto) |
 
 Niente credenziali, niente `.env`, niente evidenze personali non sanificate.
 
