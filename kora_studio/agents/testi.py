@@ -303,6 +303,12 @@ def scrivi_elementi(scena: Any, elementi: list[dict[str, Any]]) -> None:
             "fine": e["fine"],
             "ruolo": e["ruolo"],
             "elemento_id": e["id"],
+            # 3.7.5.3 — la provenienza viaggia anche con lo specchio. Senza questa
+            # riga una scelta importata rientrava dal salvataggio senza `stile_origine`
+            # e il motore la trattava come scelta manuale a livello di elemento,
+            # scavalcando il pannello/progetto (il difetto della 3.7.4.1 che
+            # ricompariva dopo un giro dal database).
+            **({"stile_origine": e["stile_origine"]} if e.get("stile_origine") else {}),
             # lo stile viaggia anche annidato: chi legge `screen_texts` come faceva
             # prima (pannello, test, strumenti) ritrova gli stessi campi
             "stile": dict(e.get("stile") or {}),
